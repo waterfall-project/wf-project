@@ -1,0 +1,11 @@
+{
+  "summary": "Variante contrefactuelle : le journal d'audit des clients suivi-engagements et assistant-planning (client). Un import de coûts réels appliqué par le compte technique « Suivi des engagements », sous la référence que son client a donnée à l'appel, et une ligne de coût réel sortie du périmètre suivi par Camille Martin, à travers le client qu'elle laisse agir en son nom ; l'auteur est chaque fois celui sous lequel le client agit (WF-SEC-0030, WF-ARC-0120, WF-OBS-0020).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "items": [
+      {"audit_event_id":"01926f3a-7c00-7000-8000-000700000142","occurred_at":"2026-06-03T14:05:00Z","actor":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin","has_avatar":false,"avatar_version":0},"client":"assistant-planning","client_reference":null,"action":"cost_line_exclude","object":{"kind":"cost_line","object_id":"01926f3a-7c00-7000-8000-000000000c01","label":"FA-2026-0412","revision":null},"project":{"project_id":"01926f3a-7c00-7000-8000-000000000001","code":"PRJ-001","label":"Modernisation du poste de commande","can_open":true},"params":{},"correlation_id":"01926f3a-7c00-7000-8000-000800000142"},
+      {"audit_event_id":"01926f3a-7c00-7000-8000-000700000141","occurred_at":"2026-06-03T14:05:00Z","actor":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000390","display_name":"Suivi des engagements","has_avatar":false,"avatar_version":0},"client":"suivi-engagements","client_reference":"extraction-2026-05","action":"import_apply","object":{"kind":"import","object_id":"01926f3a-7c00-7000-8000-000000000a41","label":"couts-reels-2026-05-complement.xlsx","revision":null},"project":{"project_id":"01926f3a-7c00-7000-8000-000000000001","code":"PRJ-001","label":"Modernisation du poste de commande","can_open":true},"params":{"import_kind":"actual_costs"},"correlation_id":"01926f3a-7c00-7000-8000-000800000141"}
+    ],
+    "meta": {"limit":50,"offset":0,"total":2}
+  }
+}

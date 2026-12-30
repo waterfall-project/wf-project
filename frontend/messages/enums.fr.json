@@ -67,7 +67,8 @@
     "UserOrigin": {
       "local": "Créé dans Waterfall",
       "directory": "Importé de l’annuaire",
-      "identity_provider": "Créé par le fournisseur d’identité"
+      "identity_provider": "Créé par le fournisseur d’identité",
+      "technical": "Compte technique"
     },
     "ActorRef": {
       "kind": {
@@ -226,6 +227,7 @@
       "last_name": "Nom",
       "first_name": "Prénom",
       "email": "Adresse électronique",
+      "label": "Libellé",
       "org_node_id": "Nœud d’organisation"
     },
     "ReferenceReadiness": {
@@ -342,6 +344,7 @@
       "import_structure_unchanged": "structure inchangée depuis l’analyse",
       "pending_uploads_below_limit": "moins de vingt imports en attente pour le compte",
       "is_local_account": "compte créé dans Waterfall",
+      "is_person_account": "compte d’une personne",
       "is_active_account": "compte actif",
       "is_deactivated_account": "compte désactivé",
       "is_not_anonymized": "compte non anonymisé",

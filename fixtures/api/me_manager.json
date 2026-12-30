@@ -5,6 +5,7 @@
     "last_name": "Bernard",
     "first_name": "Dominique",
     "email": "dominique.bernard@example.com",
+    "label": null,
     "anonymized_at": null,
     "is_active": true,
     "origin": "directory",
@@ -29,6 +30,7 @@
       }
     },
     "lock_version": 1,
+    "contract_version": "1.13.0",
     "display_preferences": {
       "language": "default",
       "theme": "default",

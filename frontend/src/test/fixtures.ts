@@ -104,7 +104,8 @@ type StatusAnswer<X, S extends keyof X & number, E> = X[S] extends { content: in
 
 /**
  * The headers a response declares, each a string — none when it declares none: the index
- * signature the generated types add is not one of them.
+ * signature the generated types add is not one of them, nor is the correlation identifier, which
+ * every response of the contract carries and no test has to repeat (#6815).
  */
 type DeclaredHeaders<R> = R extends { headers: infer H }
   ? keyof Named<H> extends never
@@ -112,8 +113,10 @@ type DeclaredHeaders<R> = R extends { headers: infer H }
     : { readonly headers: { readonly [K in keyof Named<H>]: string } }
   : { readonly headers?: never };
 
-/** The named keys of a record, without its index signature. */
-type Named<H> = { [K in keyof H as string extends K ? never : K]: H[K] };
+/** The named keys of the headers, without the index signature nor the correlation identifier. */
+type Named<H> = {
+  [K in keyof H as string extends K ? never : K extends "X-Correlation-ID" ? never : K]: H[K];
+};
 
 /** The keys of an answer: it must have none of the others, or a type would take any extra key. */
 type Keys<K extends AnswerKey> = Partial<Readonly<Record<Exclude<AnswerKey, K>, never>>>;

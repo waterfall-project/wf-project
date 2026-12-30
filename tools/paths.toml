@@ -816,7 +816,9 @@ by = "make fixtures"
 # tools/tests/test_mockslice.py), and the readings of the contract of EP-42 (wftools.mockergonomics,
 # held by tools/tests/test_contractep42.py), and the examples the contract 1.6.0 awaited
 # (wftools.mockawaited, held by tools/tests/test_contractep38.py), and the forms its third lot adds
-# (wftools.mockforms, held by tools/tests/test_contractep38.py).
+# (wftools.mockforms, held by tools/tests/test_contractep38.py), and the technical accounts, the
+# agreements and the clients of the journal of the contract of EP-47 (wftools.mocktechnical, held
+# by tools/tests/test_contractep47.py).
 paths = [
     "fixtures/api/volume/**",
     "fixtures/witness/portfolio/**",
@@ -1064,6 +1066,25 @@ paths = [
     "fixtures/api/audit_events_manager_added.json",
     "fixtures/api/audit_events_manager_removed.json",
     "fixtures/api/audit_facets.json",
+    "fixtures/api/audit_events_by_client.json",
+    "fixtures/api/audit_facets_clients.json",
+    "fixtures/api/client_grant_unknown.json",
+    "fixtures/api/client_grants.json",
+    "fixtures/api/client_grants_empty.json",
+    "fixtures/api/client_grants_unavailable.json",
+    "fixtures/api/me_technical.json",
+    "fixtures/api/technical_account_already_attached.json",
+    "fixtures/api/technical_account_attached.json",
+    "fixtures/api/technical_account_label_taken.json",
+    "fixtures/api/technical_account_not_declared.json",
+    "fixtures/api/technical_accounts_declared.json",
+    "fixtures/api/technical_accounts_declared_empty.json",
+    "fixtures/api/technical_accounts_unavailable.json",
+    "fixtures/api/user_technical.json",
+    "fixtures/api/user_technical_anonymization_refused.json",
+    "fixtures/api/user_technical_relabelled.json",
+    "fixtures/api/user_technical_update_refused.json",
+    "fixtures/api/users_technical.json",
     "fixtures/api/org_nodes_reader.json",
     "fixtures/api/resource_roles_reader.json",
     "fixtures/api/resource_roles_bounded.json",

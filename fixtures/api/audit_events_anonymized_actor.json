@@ -12,6 +12,8 @@
           "has_avatar": false,
           "avatar_version": 0
         },
+        "client": "waterfall-front",
+        "client_reference": null,
         "action": "import_apply",
         "object": {
           "kind": "import",

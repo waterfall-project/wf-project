@@ -2,6 +2,7 @@
 # (WF-INTF-0150), and every import runs in two steps (WF-ARC-0100).
 
 /file-uploads:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: uploadFile
     tags: [exchanges]
@@ -40,6 +41,7 @@
     responses:
       '201':
         description: File uploaded.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/FileUpload }
@@ -53,6 +55,7 @@
           `params.missing_permission` naming `planning.write`, the first of them, as the writes
           of the grids that any of three permissions opens name the first (WF-ADM-0020; #4423).
           Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -65,6 +68,7 @@
           `pending_uploads_below_limit` and `params.maximum` to `20` (WF-DAT-0120; #4423). Judged
           after the permission, a 409 and not a 429, like every refusal of a state (J-01). Nothing
           is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -79,6 +83,7 @@
           `fields[].params.max_length` at `255`, like every `VALUE_TOO_LONG`; a name that holds
           the NUL character, `/file` with `VALIDATION_FAILED`, as every text that holds it is
           refused (BEX-08, #4426, #4423). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -88,6 +93,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /chunked-uploads:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: openChunkedUpload
     tags: [exchanges]
@@ -114,6 +120,7 @@
     responses:
       '201':
         description: Upload opened, with no chunk received.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/ChunkedUpload }
@@ -130,6 +137,7 @@
           `VALUE_TOO_LONG`; a size outside its bounds, `/size_bytes` with
           `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the only bound crossed,
           like any bound of a write. Nothing is opened.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -139,6 +147,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /chunked-uploads/{chunked_upload_id}/parts/{part_number}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: uploadChunk
     tags: [exchanges]
@@ -166,6 +175,7 @@
     responses:
       '200':
         description: Chunk received.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/ChunkedUpload }
@@ -179,6 +189,7 @@
         description: >-
           A chunk that does not have the expected size: `VALIDATION_FAILED`, `fields` designating
           `/body` with `VALUE_OUT_OF_RANGE`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -188,6 +199,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /chunked-uploads/{chunked_upload_id}/completion:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: completeChunkedUpload
     tags: [exchanges]
@@ -212,6 +224,7 @@
     responses:
       '201':
         description: File assembled and uploaded.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/FileUpload }
@@ -225,6 +238,7 @@
         description: >-
           A chunk is missing: `STATE_FORBIDS_OPERATION`, `params.missing_parts` the numbers of the
           chunks the upload has not received, as an array of integers.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -234,6 +248,7 @@
         description: >-
           The assembled file is not a backup archive whose manifest, its first
           member, states the date, with its time zone: `FILE_FORMAT_UNREADABLE`, without parameters.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -243,6 +258,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/imports:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listImports
     tags: [exchanges]
@@ -316,6 +332,7 @@
         description: >-
           Imports, analysed, applied or abandoned, from the most recent to the oldest; an import
           expired or abandoned until the pass of the purge deletes it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -340,6 +357,7 @@
           whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the
           start given), a malformed instant (`/query/from` or `/query/to`, `DATE_INVALID`), a sort
           outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -426,6 +444,7 @@
     responses:
       '202':
         description: Analysis queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/ImportDetail }
@@ -457,6 +476,7 @@
           `params.columns` the required columns without a label (`ActualCostSourceColumn`, in
           the order of the mapping; WF-REF-0190). It is judged after the state of the project, in
           the order in which the command names its conditions.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -497,6 +517,7 @@
           recognised with the header, before any analysis; on a differential it is analysed, and
           imports without removing anything (`ImportReport.filtered`, WF-INTF-0100; #6460, #6766).
           Nothing is queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -513,6 +534,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/imports/{import_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getImport
     tags: [exchanges]
@@ -565,6 +587,7 @@
     responses:
       '200':
         description: Import and its report.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/ImportDetail }
@@ -624,6 +647,7 @@
         description: >-
           Import abandoned, or already abandoned, expired, failed or refused (without effect); an
           import abandoned or expired that the purge has deleted since is a 404.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -632,6 +656,7 @@
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `import_not_applied`: the
           import is applied or being applied (`applying`, `applied`), and what it has written is
           not undone by abandoning it (WF-INTF-0080; I-02, #1789). Nothing is changed.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -641,6 +666,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/imports/{import_id}/apply:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: applyImport
     tags: [exchanges]
@@ -685,6 +711,7 @@
     responses:
       '202':
         description: Application queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -741,6 +768,7 @@
           the own estimate is recomposed and updated (WF-INTF-0090, WF-RIS-0070); like
           `no_background_task_running`, these conditions refuse the application without refusing
           the import, which stays `analysed`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -758,6 +786,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/imports/{import_id}/duration-rule:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setImportDurationRule
     tags: [exchanges]
@@ -797,6 +826,7 @@
         description: >-
           The rule sent is the one the report was computed under: nothing is analysed again, and
           the import is returned as it is.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/ImportDetail }
@@ -806,6 +836,7 @@
         description: >-
           Analysis queued under the rule sent: the import `analysing`, without a report until
           the analysis ends, its task the new one.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/exchanges.yaml#/ImportDetail }
@@ -824,6 +855,7 @@
           calendar gap (`ImportReport.calendar_gap` null), which offers no choice (WF-INTF-0040,
           WF-INTF-0080). A replay of the rule while the import is `analysing` (after a lost 202) is
           refused here: the client reads the import again (`getImport`). The import does not change.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -835,6 +867,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/exports:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: requestExport
     tags: [exchanges]
@@ -889,6 +922,7 @@
     responses:
       '202':
         description: Export queued; the result is downloaded through the task.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -906,6 +940,7 @@
           the estimate and the two monthly breakdown tables of the project (`spending_detail`,
           `workload_detail`, under `export_estimate`), `remaining.read` for the remaining to
           commit —, nothing being queued (`permission_missing`; #2483).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -915,6 +950,7 @@
         description: >-
           Project not visible, or revision unknown or of another project (WF-ADM-0110):
           `NOT_FOUND`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -930,6 +966,7 @@
           revision and is requested by `requestPortfolioExport`, `/kind` (US-4270; #5977); the
           filter of the estimate (`filtered` true) asked for another kind, or for the estimate of
           a structure that is not a differential, `/filtered` (WF-INTF-0110; #6460).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

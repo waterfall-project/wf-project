@@ -1,0 +1,15 @@
+# Shared response headers.
+
+CorrelationId:
+  description: >-
+    The correlation identifier of the request, the one its logs, its entries of the audit log and
+    the envelope of its refusal carry (`Problem.correlation_id`, `AuditEvent.correlation_id`,
+    WF-OBS-0020). The service always draws it, and declares it in its responses alone: an
+    identifier a caller sends under this name is never taken up, a caller having no say in what
+    links the entries of an action. The reference a client gives its own call is
+    `X-Client-Reference` (#6815).
+  required: true
+  schema:
+    type: string
+    pattern: '^[A-Za-z0-9._-]{1,64}$'
+  example: 01926f3a-7c00-7000-8000-000000000500

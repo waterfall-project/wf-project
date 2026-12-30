@@ -683,7 +683,7 @@ d'aller plus loin :
 
 ## US-5320 — Un programme accomplit par le contrat les flux d'un compte, sous les mêmes contrôles que l'IHM, et le contrat dit comment obtenir son jeton
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-INTF-0150-A`
 - **opérations** : `getMe`
 - **issue** : #7737

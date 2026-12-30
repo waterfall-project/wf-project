@@ -1,4 +1,5 @@
 /projects/{project_id}/revisions:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listRevisions
     tags: [revisions]
@@ -33,6 +34,7 @@
         description: >-
           Revisions by creation date, the most recent first: the current revision, the most
           recently created, comes first (WF-REV-0090).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -121,6 +123,7 @@
     responses:
       '202':
         description: Opening queued, `revision_open`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -144,6 +147,7 @@
           themselves create the current revision (WF-REV-0010, WF-INTF-0090; E-13, US-0702/L2),
           and while another opening of the project is queued or running (`revision_open`,
           EP-45). Nothing is written, and no task queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -158,6 +162,7 @@
           revision_open`, `task_open_horizon_exceeded`). `PROJECT_HORIZON_EXCEEDED` and
           `TASK_WITHOUT_WORKING_HOURS` are the codes of that `problem`, never those of a 422 of
           this operation.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -165,6 +170,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getRevision
     tags: [revisions]
@@ -183,6 +189,7 @@
     responses:
       '200':
         description: Revision, with the reference data values and the parameters kept (WF-REV-0030).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/Revision }
@@ -232,6 +239,7 @@
     responses:
       '200':
         description: Description written; the revision, its counter advanced.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/Revision }
@@ -245,6 +253,7 @@
           `PERMISSION_MISSING`, `params.missing_permission` at `revisions.write` (WF-ADM-0100);
           or the capacity of the caller on the project, `NOT_CONTRIBUTOR`, as for every write of
           the revision (WF-PRJ-0060). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -257,6 +266,7 @@
           this order: `project_not_terminal` on a terminal project, whatever the revision
           (WF-CYC-0100), then `revision_draft` on a marked revision, whose description is the one
           of its marking and no longer changes (WF-REV-0020, WF-DAT-0020). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -266,6 +276,7 @@
         description: >-
           `STALE_LOCK_VERSION`: the revision has been written since it was read, and nothing is
           written; `params.expected_lock_version` is its current counter (WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -313,6 +324,7 @@
     responses:
       '204':
         description: Revision abandoned.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -324,6 +336,7 @@
           (WF-DAT-0020), then `no_background_task_running` during a marking, a merge, the
           processing of an occurrence or the application of an import, which write to the
           revision or freeze it (E-13, US-0702/L2). Nothing is deleted.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -334,6 +347,7 @@
           `STALE_LOCK_VERSION`: the revision has been written since it was read, and nothing is
           abandoned; `params.expected_lock_version` is its current counter (WF-IHM-0110,
           US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -344,6 +358,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/mark:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: markRevision
     tags: [revisions]
@@ -379,6 +394,7 @@
     responses:
       '202':
         description: Marking queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -401,6 +417,7 @@
           the processing of an occurrence or the application of an import (E-12, US-0702/L2),
           then `no_restore_running` while a restore is queued or running, which replaces the
           database where the marking would be written (WF-ADM-0160). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -414,6 +431,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/reference-revision:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: designateReferenceRevision
     tags: [revisions]
@@ -439,6 +457,7 @@
         description: >-
           Reference designated: the project, its new reference and its state — In progress if
           it carries its project code (WF-CYC-0030).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
@@ -450,6 +469,7 @@
           `confirmed` absent or false: `CONFIRMATION_REQUIRED`, without a parameter, like the
           exit (`exitProject`, `project_exit_unconfirmed`) and the restore (US-0702/L3). Nothing
           is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -475,6 +495,7 @@
           `reference_not_correctable`); or, during the marking of the revision, the only
           background task after which it would be designable, `no_background_task_running`
           (EP-15/US-0490).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -487,6 +508,7 @@
           `STALE_LOCK_VERSION`: the project has been written since it was read, and the
           reference does not change; `params.expected_lock_version` is its current counter
           (WF-IHM-0110, US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -497,6 +519,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/rate-update:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getRateUpdateProposal
     tags: [revisions]
@@ -537,6 +560,7 @@
     responses:
       '200':
         description: Update proposal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/RateUpdateProposal }
@@ -575,6 +599,7 @@
       '200':
         description: >-
           Rates updated on the categories retained; the revision, one version higher.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/Revision }
@@ -593,6 +618,7 @@
           `rate_update_available` when the proposal presents no category
           (`getRateUpdateProposal`); `no_background_task_running` while a background task runs
           on the revision (EP-15/US-0490; #1351).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -607,6 +633,7 @@
           sent, with `UNKNOWN_COST_CATEGORY` (`category_not_proposed`); or an empty list, on
           `/cost_category_ids`. Nothing
           is written (`RateUpdateApply`, WF-REV-0060; #1755).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -617,6 +644,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/comparison:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: compareRevisions
     tags: [revisions]
@@ -771,6 +799,7 @@
     responses:
       '200':
         description: Comparison.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/RevisionComparison }
@@ -788,6 +817,7 @@
           The project, or either revision, is nonexistent or invisible, as the common
           `NotFound` response states; a revision that is not one of the project's is refused
           likewise (WF-ADM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -797,6 +827,7 @@
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `revision_marked`. A base
           is a marked revision, which no longer changes (WF-REV-0080, WF-DAT-0020); nothing is
           read. The current revision read (`to_revision_id`) is not refused.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -815,6 +846,7 @@
           have, or an identifier written otherwise than in its hyphenated form, in
           `subproject_id`, as `listNodes` refuses it: `/query/subproject_id` with
           `UNKNOWN_SUBPROJECT` (`SubprojectFilter`, `subproject_unknown`, WF-IND-0020, #3597).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -828,6 +860,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listCostStructures
     tags: [revisions]
@@ -848,6 +881,7 @@
     responses:
       '200':
         description: Structures.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -896,6 +930,7 @@
     responses:
       '201':
         description: Structure created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/CostStructure }
@@ -914,6 +949,7 @@
           processing of an occurrence or the application of an import (WF-REV-0100; E-14,
           US-0702/L2). The label is not unique: several differentials coexist, each one
           designated by its identifier. Nothing is created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -924,6 +960,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   patch:
     operationId: updateCostStructure
     tags: [revisions]
@@ -960,6 +997,7 @@
           Structure modified: the tasks it re-dates, their amounts, inflation included, when
           they change year, the summary tasks recomputed, the totals and the counter of the
           structure (`NodesWritten`, WF-PLA-0020, WF-DEV-0040).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -980,6 +1018,7 @@
           of a risk, `own_estimate_whole` on a pruned one, not consumed, and `own_estimate_up_to_date` on an out
           of date one (WF-RIS-0030, WF-RIS-0070); `project_not_terminal` on a terminal project
           (WF-CYC-0100). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -991,6 +1030,7 @@
           or a change of its planning start date or label —, and nothing is written;
           `params.expected_lock_version` is its current counter (`StructureUpdate.lock_version`,
           WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1014,6 +1054,7 @@
           #4439). Nothing is written. Or a planning start date sent on the own estimate of a risk,
           whose date is the main structure's: `fields` on `/planning_start_on` with
           `FIELD_READ_ONLY`; nothing is written (WF-RIS-0030).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1059,6 +1100,7 @@
     responses:
       '204':
         description: Differential abandoned.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -1075,6 +1117,7 @@
           a merged differential (WF-REV-0100, WF-REV-0050). On this operation the condition
           says that the structure aimed at is not an unmerged differential, not that the
           revision holds none: others may exist. Nothing is deleted.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1086,6 +1129,7 @@
           `STALE_LOCK_VERSION`: the differential has been written since it was read, and
           nothing is abandoned; `params.expected_lock_version` is its current counter
           (WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1096,6 +1140,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/merge:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getStructureMergeReport
     tags: [revisions]
@@ -1130,6 +1175,7 @@
     responses:
       '200':
         description: What the merge would do, and what refuses it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/StructureMergeReport }
@@ -1151,6 +1197,7 @@
           is first updated (`rebaseCostStructure`); on the last marked revision of a project
           without a current revision, which no update reaches, it waits for the current revision
           that takes it over (#4174).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1234,6 +1281,7 @@
     responses:
       '202':
         description: Merge queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -1276,6 +1324,7 @@
           judged at submission, nothing is queued, and no current revision is created only to
           fail at the marking (E-05, US-0702/L2). The check of the state and the submission of
           the task are done under the lock of the project, which holds its current revision.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1295,6 +1344,7 @@
           `params.expected_lock_version` the current counter of the differential, the object
           that the path names, even when only the main structure has changed, and nothing else,
           like any 412 (#296); the client reads the report again, which returns both.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1305,6 +1355,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getStructureRebaseReport
     tags: [revisions]
@@ -1352,6 +1403,7 @@
     responses:
       '200':
         description: What the update would write into the differential, what it keeps, and what refuses it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/StructureRebaseReport }
@@ -1369,6 +1421,7 @@
           This structure has no update report: `STATE_FORBIDS_OPERATION`,
           `params.missing_condition` the first missing condition, as in the 409 of its update
           (`rebaseCostStructure`) — `own_estimate_whole` for a pruned own estimate.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1426,6 +1479,7 @@
         description: >-
           Differential updated: the structure, up to date, its counter advanced
           (`CostStructure`); the grid reads its nodes again (`listNodes`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/CostStructure }
@@ -1451,6 +1505,7 @@
           recomposed (`recomposeCostStructure`); then `structure_out_of_date` for a differential
           or an own estimate already up to date, whose base is the main structure as it is: there
           is nothing to carry over (#4034, WF-RIS-0070). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1464,6 +1519,7 @@
           current counter of the differential, the object that the path names, even when only
           the main structure has changed, like the 412 of a merge (WF-IHM-0110). The client reads
           the report again, which returns both.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1482,6 +1538,7 @@
           names a task that the main structure adds, having no node in the differential, by
           its lineage and its label (`ProblemImportedTask`; #4245). Nothing is written. Or a
           body that is not a confirmation (`VALIDATION_FAILED`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1491,6 +1548,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/recompose:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: recomposeCostStructure
     tags: [revisions]
@@ -1524,6 +1582,7 @@
         description: >-
           Own estimate recomposed: the structure, whole, its counter advanced, up to date or
           out of date (`CostStructure`); the grid reads its nodes again (`listNodes`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/CostStructure }
@@ -1545,6 +1604,7 @@
           `own_estimate_pruned` for a structure that is not a pruned own estimate — the main
           structure, a differential, a whole own estimate, which has nothing to recompose.
           Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1554,6 +1614,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listNodes
     tags: [revisions]
@@ -1734,6 +1795,7 @@
           structure itself. Without `fields`, each node is whole, as `Node` describes it; with
           `fields`, it is projected: the four properties always returned and those that `fields`
           names (`NodeProjection`, #2485).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -1788,6 +1850,7 @@
           identifier written otherwise than in its hyphenated form, in `subproject_id`,
           `/query/subproject_id` with `UNKNOWN_SUBPROJECT` (`SubprojectFilter`,
           `subproject_unknown`, WF-IND-0020, #3597): no empty list stands in for a refusal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1869,6 +1932,7 @@
         description: >-
           Node created, with the siblings it pushed down a rank, its ancestors recomputed and
           the totals of the structure (`NodesWritten`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -1903,6 +1967,7 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1954,6 +2019,7 @@
           `VALIDATION_FAILED`, `fields` on `/parent_id` with `VALIDATION_FAILED`, without a
           parameter, `params.tasks` naming the task by its project, its node and its label
           (WF-DAT-0100; US-4050, #4439). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1978,6 +2044,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rows/{row_number}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: resolveRowNumber
     tags: [revisions]
@@ -2010,6 +2077,7 @@
     responses:
       '200':
         description: The node that carries the number.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/RowNumberResolution }
@@ -2021,6 +2089,7 @@
         description: >-
           No node of the structure carries this number, or the structure is nonexistent or
           invisible: `NOT_FOUND`, without a parameter (WF-ADM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2031,6 +2100,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   delete:
     operationId: deleteNode
     tags: [revisions]
@@ -2098,6 +2168,7 @@
           Node deleted; `nodes` returns only the provision lines it moves, written under their
           new task (`provision_moved`), empty when it carried none (`deleted`); the ancestors
           and the totals are recomputed without it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2135,6 +2206,7 @@
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
           `own_estimate_up_to_date` is not missing to this deletion: on an own estimate out of date
           it goes through, the way out when its update is refused (#4595).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2149,6 +2221,7 @@
         description: >-
           `STALE_LOCK_VERSION`: the node has been written since it was read, and nothing is
           deleted; `params.expected_lock_version` is its current counter (WF-IHM-0110, #1210).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2159,6 +2232,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/dependencies:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getComputedValueDependencies
     tags: [revisions]
@@ -2185,6 +2259,7 @@
     responses:
       '200':
         description: What the value depends on.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/ComputedValueDependencies }
@@ -2208,6 +2283,7 @@
           `VALIDATION_FAILED`, `fields` on `/query/field`, as an invalid row number is on
           `/path/row_number` (`resolveRowNumber`): these two reads have no body, and no
           400.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2217,6 +2293,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/task:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   patch:
     operationId: updateTaskFacet
     tags: [revisions]
@@ -2261,6 +2338,7 @@
           critical path shifts —, the amounts, inflation included, of the lines and tasks it
           moves from one year to another and the totals of the structure (`NodesWritten`,
           WF-PLA-0020, WF-DEV-0040).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2292,6 +2370,7 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2341,6 +2420,7 @@
           a parameter, `params.tasks` naming the task by its project, its node and its label, as a
           derived amount that overflows its column is refused (WF-DAT-0100; US-4050, #4439).
           Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2369,6 +2449,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/estimate-line:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   patch:
     operationId: updateEstimateLine
     tags: [estimate]
@@ -2409,6 +2490,7 @@
         description: >-
           Line modified, with its amount recomputed, the amounts of its ancestors and the
           totals of the structure (`NodesWritten`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2441,6 +2523,7 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2477,6 +2560,7 @@
           without a parameter — without `fields` when the request does not send the role —,
           `params.tasks` naming the task of the line by its project, its node and its label
           (WF-DAT-0100; US-4050, #4439). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2493,6 +2577,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/predecessors:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setPredecessors
     tags: [planning]
@@ -2520,6 +2605,7 @@
           Links saved, dates recomputed; the ancestors, the tasks that the link
           re-dates — the successors, and what the critical path shifts — and the totals as well
           (`NodesWritten`, WF-PLA-0020, WF-PLA-0100).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2546,6 +2632,7 @@
           `own_estimate_up_to_date` is not missing to a replacement that only takes links away, on
           an own estimate out of date: it goes through, the way out when its update is refused; a
           replacement that adds or changes a link is refused by it (#4595).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2576,6 +2663,7 @@
           `params.tasks` naming the task by its project, its node and its label, as a derived
           amount that overflows its column is refused (WF-DAT-0100; US-4050, #5762). Nothing
           is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2589,6 +2677,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/progress:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setTaskProgress
     tags: [remaining]
@@ -2627,6 +2716,7 @@
           accepts re-estimation (`remaining_entry`, WF-RAE-0040) —, and a grid that holds them
           reads the lines of the task again (`listNodes`, `subtree_of`) before offering an entry
           on them (#1154).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2655,6 +2745,7 @@
           commit and whose command alone names that phase (WF-RAE-0040; #2494) — the action on a
           task of another structure lacks no condition of the phase —, then
           `revision_draft` and `no_background_task_running`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2676,6 +2767,7 @@
           `fields[].params.minimum` the date of the start (`completed_before_start`); nothing is
           written. Or a value outside the rules, `fields` locating it, as the common response
           `UnprocessableEntity` says.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2687,6 +2779,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/remaining:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setLineRemaining
     tags: [remaining]
@@ -2714,6 +2807,7 @@
         description: >-
           Re-estimate saved; the re-estimated amounts of the ancestors and the totals
           recomputed (`NodesWritten`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2732,6 +2826,7 @@
           provision line, whose amount is the one its risk computes
           (`remaining_provision_refused`, WF-RIS-0010, WF-RAE-0010) —, or a background task
           running on the revision, `no_background_task_running`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2751,6 +2846,7 @@
           require without an hourly rate — its labour category without a rate for the reference
           year of the revision — is refused with `HOURLY_RATE_MISSING`, without `fields`,
           `params.missing_rates` naming the categories one by one (WF-DEV-0010).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2760,6 +2856,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/tracking:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setNodeTracking
     tags: [planning]
@@ -2798,6 +2895,7 @@
     responses:
       '200':
         description: Registrations saved (`NodesWritten`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2819,6 +2917,7 @@
           `editable_fields` do not name `task.tracking`: a registration is carried by the
           lineage of a task of the main structure, the one executed and tracked (WF-PLA-0060,
           WF-REV-0100; #2497). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2835,6 +2934,7 @@
           project, with `UNKNOWN_TIMELINE` (WF-PLA-0140; F-11, US-0702/L2); or a value outside
           the rules, `fields` locating it, as the common response `UnprocessableEntity` says
           (`TrackingEntry`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2846,6 +2946,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/move:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: moveNodes
     tags: [revisions]
@@ -2902,6 +3003,7 @@
           their former and new ancestors recomputed, and the totals
           (`NodesWritten`). An indent is a move under the task above, at its
           level (`nodes_indented`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2933,6 +3035,7 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2977,6 +3080,7 @@
           task moved with its lines —: `VALIDATION_FAILED`, `fields` on `/parent_id` with
           `VALIDATION_FAILED`, without a parameter, `params.tasks` naming the task by its project,
           its node and its label (WF-DAT-0100; US-4050, #4439). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2994,6 +3098,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste-preview:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: previewPaste
     tags: [revisions]
@@ -3128,6 +3233,7 @@
           dates pasted in inserting in the planning, the dates of the automatic one ignored and
           counted (`ignored_dates`, #5754), `refused_motive` cells of figures that are not read,
           each refused with its motive (`params.motive`, #5658).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PastePlan }
@@ -3165,6 +3271,7 @@
           longer, of the project: `PASTE_SOURCE_UNKNOWN` (`source_unknown`; #5587). Or another
           rule refused, as the common response `UnprocessableEntity` says. Nothing is written
           (WF-IHM-0050).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3175,6 +3282,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: applyPaste
     tags: [revisions]
@@ -3236,6 +3344,7 @@
         description: >-
           Paste applied, wholly or in part; the counter of the structure has moved forward as
           soon as a line is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PasteApplied }
@@ -3265,6 +3374,7 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3275,6 +3385,7 @@
           The counter sent is stale, or the structure has changed since the preview, whatever
           the counter sent (`PasteApply`): `STALE_LOCK_VERSION`, `params.expected_lock_version`
           the current counter of the structure; nothing is written (WF-IHM-0050, WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3294,6 +3405,7 @@
           `fields` — the body carries the plan, not the cells —, `params.tasks` naming the task by
           its project, its node and its label (WF-DAT-0100; US-4050, #4439); nothing is
           written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3303,6 +3415,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/undo:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: undoLastChange
     tags: [revisions]
@@ -3333,6 +3446,7 @@
     responses:
       '200':
         description: Change undone.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/UndoResult }
@@ -3359,6 +3473,7 @@
           valid and the caller known, so it is not a 401, which would send the front back to a
           sign-in that gives the same token; a write made with such a token is made all the same
           and enters no history, so nothing is there to undo (WF-IHM-0110; #2472).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3402,6 +3517,7 @@
           (WF-RIS-0070, #4595); nothing is undone. It is judged after the permission of the
           entry: whoever no longer holds it is refused by 403 `PERMISSION_MISSING` first, the 403
           coming before the 409 (#5624).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3424,6 +3540,7 @@
           meets what other changes have made of the structure since: `PROJECT_HORIZON_EXCEEDED`,
           `params.task` naming, by its node and its label, the task that finishes last, an undo
           blaming no task of its own (WF-PLA-0150; CTC-02, #4466); nothing is undone.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3433,6 +3550,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/redo:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: redoLastUndo
     tags: [revisions]
@@ -3447,6 +3565,7 @@
     responses:
       '200':
         description: Change redone (WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/UndoResult }
@@ -3462,6 +3581,7 @@
           the entry it redoes, the one its write asked for, as for the undo (`undoLastChange`,
           #2774). Nothing is redone. Or the token of the caller carries no session of sign-in (`sid`):
           `SESSION_ID_MISSING`, as for the undo (`undoLastChange`; #2472).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3499,6 +3619,7 @@
           the undo (`undoLastChange`, WF-RIS-0070, #4595); nothing is redone. It is judged after
           the permission of the entry, the 403 `PERMISSION_MISSING` coming first, like the undo
           (#5624).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3521,6 +3642,7 @@
           like the undo (`undoLastChange`): `PROJECT_HORIZON_EXCEEDED`, `params.task` naming, by
           its node and its label, the task that finishes last (WF-PLA-0150; CTC-02, #4466);
           nothing is redone.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3530,6 +3652,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/revisions/{revision_id}/skeleton:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: generatePlanningSkeleton
     tags: [planning]
@@ -3564,6 +3687,7 @@
           work package, then that of each of its items followed by its deliverables and its end
           milestone, then the end milestone of the work package —, without an ancestor to
           recompute or a task re-dated.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -3581,6 +3705,7 @@
           `no_background_task_running` during a marking, an import, the processing of a risk
           occurrence or a merge (WF-IHM-0080). On a marked revision, the command
           lacks only `revision_draft` (`marked_refused`, WF-DAT-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

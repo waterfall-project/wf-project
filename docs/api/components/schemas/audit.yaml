@@ -170,9 +170,19 @@ AuditProject:
 AuditEvent:
   type: object
   required:
-    [audit_event_id, occurred_at, actor, action, object, project, params, correlation_id]
+    - audit_event_id
+    - occurred_at
+    - actor
+    - client
+    - client_reference
+    - action
+    - object
+    - project
+    - params
+    - correlation_id
   description: >-
-    An entry of the audit log: the date, the author, the action, the object concerned and the
+    An entry of the audit log: the date, the author, the client of the contract through which they
+    acted (WF-ARC-0120), the action, the object concerned and the
     project if there is one (WF-SEC-0030), and the correlation identifier of the request or of
     the background task that produced it, that of the platform's logs (WF-OBS-0020). An entry
     can be neither modified nor deleted: no operation allows it, and a restore does not lose
@@ -200,6 +210,23 @@ AuditEvent:
         (WF-SEC-0030) —; `platform` for what the platform does of its own accord —
         a scheduled backup, an account created on its first sign-in by the identity provider
         or by the read of the identity provider —, and what the installation creates.
+    client:
+      anyOf: [{ $ref: access.yaml#/ClientIdentifier }, { type: 'null' }]
+      description: >-
+        The client of the contract through which the author acted, by its identifier as it was at
+        the time of the action, like the author, and still readable once the client is no longer
+        declared: `waterfall-front` for what is done on the screen (WF-SEC-0030). For an action
+        handed to the worker, the client of the request that asked for it. Null for an entry
+        without an author, which the platform writes itself, and for an entry written before the
+        log kept the client.
+    client_reference:
+      anyOf:
+        - { type: string, pattern: '^[A-Za-z0-9._-]{1,64}$' }
+        - { type: 'null' }
+      description: >-
+        The reference the client gave its call (`X-Client-Reference`), null if it gave none, or
+        one without the form. It is the client's word: it never links the entries of an action,
+        which `correlation_id` alone does (WF-OBS-0020; #6815).
     action: { $ref: '#/AuditAction' }
     object: { $ref: '#/AuditObject' }
     project:
@@ -269,12 +296,14 @@ AuditParams:
       description: >-
         `user_create`: the origin of the account created — by an administrator (`local`), by
         the read of the identity provider (`directory`), on the first sign-in of a person
-        relayed by an external provider (`identity_provider`).
+        relayed by an external provider (`identity_provider`), or by the attachment of a technical
+        account declared at the identity provider (`technical`, `attachTechnicalAccount`).
     fields:
       type: array
       description: >-
         `user_update`: the fields of the account that the modification changed, in the order of
-        the account — its identity and its attachment to an organisation node (#1739); their
+        the account — its identity, or the label of a technical account, and its attachment to an
+        organisation node (#1739); their
         values are not in it, neither the before nor the after.
       items: { $ref: '#/AuditUserField' }
     attached:
@@ -333,11 +362,12 @@ AuditParams:
 
 AuditUserField:
   type: string
-  enum: [last_name, first_name, email, org_node_id]
+  enum: [last_name, first_name, email, label, org_node_id]
   description: >-
     A field of the account that a modification changes (`user_update`), named like the column of
     the accounts table, which the front renders through its catalogue (WF-ARC-0110): the last
-    name, the first name, the address, and the attachment to the organisation node
+    name, the first name, the address, the label of a technical account (`label`, WF-ADM-0210),
+    and the attachment to the organisation node
     (`org_node_id`), given, changed or removed (WF-ADM-0030, WF-ADM-0050); the value is not in
     it, as for the other fields.
 
@@ -366,9 +396,9 @@ AuditActorFacet:
 
 AuditFacets:
   type: object
-  required: [actors, projects]
+  required: [actors, clients, projects]
   description: >-
-    The authors and projects that the whole log names, to choose one of them in the filters
+    The authors, clients and projects that the whole log names, to choose one of them in the filters
     of `listAuditEvents` (WF-IHM-0130): the permission to view the log suffices to read them,
     without the one to read the accounts or the projects (WF-ADM-0100).
   properties:
@@ -379,6 +409,15 @@ AuditFacets:
         identifier — an anonymised account, which no longer has a name, after the names —; the
         platform is not in it: `actor_kind` retains it.
       items: { $ref: '#/AuditActorFacet' }
+    clients:
+      type: array
+      uniqueItems: true
+      description: >-
+        The clients of the contract of at least one entry, each once, by the identifier the
+        entries keep (`AuditEvent.client`), in the order of the Unicode code points, whether or
+        not they are still declared at the identity provider (WF-SEC-0030). The entries without
+        a client add nothing to it.
+      items: { $ref: access.yaml#/ClientIdentifier }
     projects:
       type: array
       description: >-

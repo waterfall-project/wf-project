@@ -6,8 +6,8 @@ cite dans ses propres mots, résumé ou description ; les paramètres, les corps
 les réponses en citent d'autres, comptées dans la couverture ci-dessous mais pas
 dans le tableau.
 
-**183 opérations sur 140 chemins, dans 13 familles.**
-Le contrat cite **204 des 230 exigences** de la spécification.
+**187 opérations sur 144 chemins, dans 13 familles.**
+Le contrat cite **206 des 230 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -26,32 +26,36 @@ Le contrat cite **204 des 230 exigences** de la spécification.
 
 ## Compte courant, préférences et avatar
 
-`paths/me.yaml` — 5 opérations
+`paths/me.yaml` — 7 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| GET | `/me` | My account and my preferences | WF-ADM-0040, WF-ADM-0050, WF-ADM-0060, WF-ADM-0110, WF-ADM-0180, WF-ARC-0030, WF-IHM-0090, WF-SEC-0020 |
+| GET | `/me` | My account and my preferences | WF-ADM-0040, WF-ADM-0050, WF-ADM-0060, WF-ADM-0110, WF-ADM-0180, WF-ADM-0210, WF-ARC-0030, WF-ARC-0120, WF-IHM-0090, WF-SEC-0020 |
 | DELETE | `/me/sessions` | Sign me out | WF-ARC-0030, WF-SEC-0020 |
 | PATCH | `/me/preferences` | Edit my display preferences | WF-ADM-0040, WF-IHM-0060, WF-IHM-0070, WF-INTF-0160, WF-PLA-0110, WF-PLA-0120, WF-PLA-0140 |
+| GET | `/me/client-grants` | The clients I have let act in my name | WF-ADM-0210, WF-ARC-0120 |
+| DELETE | `/me/client-grants/{client_id}` | Withdraw my agreement from a client | WF-ARC-0120, WF-SEC-0020 |
 | PUT | `/me/avatar` | Upload or replace my avatar | WF-ADM-0080, WF-EXP-0020 |
 | DELETE | `/me/avatar` | Remove my avatar | WF-ADM-0080 |
 
 ## Comptes, rôles et permissions
 
-`paths/access.yaml` — 20 opérations
+`paths/access.yaml` — 22 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| GET | `/users` | User accounts | WF-ADM-0030, WF-ADM-0050, WF-ADM-0060, WF-ADM-0090, WF-ADM-0120, WF-DAT-0070, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130 |
+| GET | `/users` | User accounts | WF-ADM-0030, WF-ADM-0050, WF-ADM-0060, WF-ADM-0090, WF-ADM-0120, WF-ADM-0210, WF-DAT-0070, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130 |
 | POST | `/users` | Create a local account | WF-ADM-0050, WF-ADM-0070, WF-ADM-0090, WF-ADM-0100, WF-ADM-0140, WF-ADM-0180 |
 | GET | `/users/{user_id}` | A user account | WF-ADM-0030, WF-ADM-0050 |
-| PATCH | `/users/{user_id}` | Modify an account | WF-ADM-0050, WF-ADM-0060, WF-ADM-0070, WF-ADM-0090 |
+| PATCH | `/users/{user_id}` | Modify an account | WF-ADM-0050, WF-ADM-0060, WF-ADM-0070, WF-ADM-0090, WF-ADM-0210 |
 | PUT | `/users/{user_id}/activation` | Deactivate or reactivate an account | WF-ADM-0060, WF-ADM-0120, WF-SEC-0020 |
-| POST | `/users/{user_id}/anonymization` | Anonymise a deactivated account | WF-ADM-0060, WF-ADM-0070, WF-ADM-0100, WF-SEC-0030 |
+| POST | `/users/{user_id}/anonymization` | Anonymise a deactivated account | WF-ADM-0060, WF-ADM-0070, WF-ADM-0100, WF-ADM-0210, WF-SEC-0030 |
 | PUT | `/users/{user_id}/access-roles` | Assign the access roles of an account | WF-ADM-0090, WF-ADM-0120, WF-SEC-0020 |
 | POST | `/users/{user_id}/password-link` | Get the password setup link of an account | WF-ADM-0090, WF-ADM-0100, WF-ADM-0140, WF-CMP-0030, WF-EXP-0020, WF-SEC-0030 |
 | POST | `/users/{user_id}/invitation` | Resend the password setup email of an account | WF-ADM-0090, WF-ADM-0100, WF-ADM-0140, WF-CMP-0030, WF-EXP-0040, WF-SEC-0030 |
 | GET | `/users/{user_id}/avatar` | Avatar of an account | WF-ADM-0080 |
+| POST | `/technical-accounts` | Attach a technical account | WF-ADM-0090, WF-ADM-0100, WF-ADM-0210, WF-PRJ-0060, WF-SEC-0030 |
+| GET | `/technical-accounts/declared` | Technical accounts declared and not attached | WF-ADM-0100, WF-ADM-0210, WF-ARC-0030 |
 | POST | `/identity-syncs` | Read the identity provider's accounts | WF-ADM-0050, WF-ADM-0070, WF-ADM-0180, WF-ARC-0090 |
 | GET | `/identity-syncs/latest` | Report of the latest account read | WF-ADM-0070 |
 | GET | `/identity-sync-schedule` | Periodicity of the account read | WF-ADM-0070, WF-ADM-0100, WF-ADM-0170 |
@@ -87,7 +91,7 @@ Le contrat cite **204 des 230 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/audit-events` | Audit log | WF-ADM-0100, WF-ADM-0110, WF-ADM-0160, WF-ADM-0190, WF-IHM-0060, WF-IHM-0130, WF-SEC-0030 |
-| GET | `/audit-events/facets` | Authors and projects of the audit log | WF-ADM-0060, WF-ADM-0100, WF-ADM-0190, WF-IHM-0130, WF-SEC-0030 |
+| GET | `/audit-events/facets` | Authors, clients and projects of the audit log | WF-ADM-0060, WF-ADM-0100, WF-ADM-0190, WF-IHM-0130, WF-SEC-0030 |
 
 ## Référentiel commun
 
@@ -285,13 +289,12 @@ Le contrat cite **204 des 230 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-26 sur 230. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+24 sur 230. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
 |---|---|---|
-| ADM | WF-ADM-0210 | Le compte technique (WF-ADM-0210), ajouté par la spécification 1.0.16 : EP-47 écrit son contrat (US-5290), dont les issues s'ouvrent avec celles de ses lots. |
-| ARC | WF-ARC-0010, WF-ARC-0070, WF-ARC-0080, WF-ARC-0120 | Choix d'architecture interne : noyau unique, rôles des composants de données, empaquetage, autorité du serveur, absence d'état. Ils se vérifient sur le dépôt et le déploiement. Les clients du contrat (WF-ARC-0120), ajoutés par la spécification 1.0.16 : EP-47 écrit ce que le contrat en dit (US-5320). |
+| ARC | WF-ARC-0010, WF-ARC-0070, WF-ARC-0080 | Choix d'architecture interne : noyau unique, rôles des composants de données, empaquetage, autorité du serveur, absence d'état. Ils se vérifient sur le dépôt et le déploiement. |
 | CMP | WF-CMP-0010 | Compatibilité des navigateurs et largeurs d'affichage : propriété du front. |
 | DAT | WF-DAT-0050, WF-DAT-0140, WF-DAT-0150 | Partitionnement et migrations : propriétés du schéma, invisibles du contrat. |
 | DEV | WF-DEV-0110 | La page de chiffrage (WF-DEV-0110), ajoutée par la spécification 1.0.16 : EP-46 la réalise sur les opérations du devis et du reste à engager, et y écrit ce que le contrat en cite. |

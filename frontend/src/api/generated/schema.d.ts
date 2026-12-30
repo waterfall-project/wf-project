@@ -7,7 +7,10 @@ export interface paths {
     "/health": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -27,7 +30,10 @@ export interface paths {
     "/health/ready": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -47,7 +53,10 @@ export interface paths {
     "/metrics": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -67,7 +76,10 @@ export interface paths {
     "/system/status": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -87,7 +99,10 @@ export interface paths {
     "/installation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -107,7 +122,10 @@ export interface paths {
     "/tasks": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -127,7 +145,10 @@ export interface paths {
     "/tasks/{task_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -147,7 +168,10 @@ export interface paths {
     "/tasks/{task_id}/result": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -167,13 +191,16 @@ export interface paths {
     "/me": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
         /**
          * My account and my preferences
-         * @description The signed-in account, its roles, its display preferences and its effective permissions (WF-ADM-0050, WF-ADM-0040, WF-ADM-0110). The permissions are evaluated on each request, from the roles the account holds in the database: the API takes only the identity from the token (WF-ARC-0030, WF-SEC-0020). The front reads them to know what to present, without their replacing the refusal the API opposes to a call it would have sent all the same (WF-IHM-0090). An account unknown to Waterfall — a directory account before its first read, or a person coming from an external provider — is created without a role on its first request, and then has no permission (WF-ADM-0180). A deactivated account is refused with 401 `ACCOUNT_DEACTIVATED` (WF-ADM-0060); an account that Waterfall does not admit, with 401 `ACCOUNT_NOT_ADMITTED`.
+         * @description The signed-in account, its roles, its display preferences and its effective permissions (WF-ADM-0050, WF-ADM-0040, WF-ADM-0110). The permissions are evaluated on each request, from the roles the account holds in the database: the API takes only the identity from the token (WF-ARC-0030, WF-SEC-0020). The front reads them to know what to present, without their replacing the refusal the API opposes to a call it would have sent all the same (WF-IHM-0090). An account unknown to Waterfall — a directory account before its first read, or a person coming from an external provider — is created without a role on its first request, and then has no permission (WF-ADM-0180). A deactivated account is refused with 401 `ACCOUNT_DEACTIVATED` (WF-ADM-0060); an account that Waterfall does not admit, with 401 `ACCOUNT_NOT_ADMITTED`. A client of the contract other than the front also reads there the version of the contract that the installation serves (`contract_version`), once authenticated, whether it acts in the name of a person or under a technical account (WF-ARC-0120, WF-ADM-0210; #6815).
          */
         get: operations["getMe"];
         put?: never;
@@ -187,7 +214,10 @@ export interface paths {
     "/me/preferences": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -207,7 +237,10 @@ export interface paths {
     "/me/sessions": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -224,10 +257,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/client-grants": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The clients I have let act in my name
+         * @description The clients of the contract other than the front that the caller has accepted to see act in their name, at their first sign-in through each (WF-ARC-0120): read from the identity provider, which holds these agreements, in the order of the client identifiers. The front, which asks for none, is not in it; the list is empty for whoever has accepted none, and for a technical account, which signs in through no client (WF-ADM-0210). No permission is required: the operation reads the caller's own agreements alone. Without pagination: a person accepts a few clients, those the administrator of the installation declares.
+         */
+        get: operations["listMyClientGrants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/client-grants/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw my agreement from a client
+         * @description Withdraws from a client of the contract the agreement the caller gave it (WF-ARC-0120). It takes effect at the client's next request, refused with 401 `SESSION_REVOKED` whatever token it holds from before, while the caller's session through the front and through the other clients goes on (WF-SEC-0020); the client acts in their name again only once they have accepted it anew, at a new sign-in through it. The agreement is withdrawn at the identity provider first: when the provider does not record it, the operation returns 503 and nothing is written in Waterfall, the withdrawal never being said done. No permission is required. The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+         */
+        delete: operations["revokeMyClientGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/avatar": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -251,13 +333,17 @@ export interface paths {
     "/users": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
         /**
          * User accounts
          * @description The installation's accounts, with their state and their attachment to the organisation (WF-ADM-0050, WF-ADM-0060, WF-ADM-0030). A flat table: each column sorts in both directions, on the server (WF-IHM-0060). Each account carries its commands, available or not (`available_commands`, WF-IHM-0090): deactivating the last administrator — the last active account that has already signed in and holds the four administration permissions — is unavailable (WF-ADM-0120), which the list, being paginated, would not let one infer; the setup link and the resending of the invitation of an account that holds a permission the caller does not hold are not listed (WF-ADM-0090).
+         *     A technical account, which has no name, is read by its label (`UserAccount.label`, WF-ADM-0210), which stands for its last name in the sort and in the search.
          *     The filters combine (WF-IHM-0130): the search (`search`) covers the last name, the first name and the address, and the first name followed by the last name, as the table shows them; the origin (`origins`), the node (`org_node_id`) and the roles (`access_role_ids`, and the accounts without one with `without_access_role`, in union with them) are filtered, the state with `is_active` — deactivated accounts being added to active ones with `include_inactive` —; the audit columns (WF-DAT-0070) with a period each (`created_at_from`, `created_at_to`, `updated_at_from`, `updated_at_to`) and by their author, an account or the platform (`created_by_user_id`, `created_by_kind`, `updated_by_user_id`, `updated_by_kind`); `meta.total` counts the accounts retained. A deactivated author stays named in the audit columns (WF-ADM-0060); an anonymised author no longer has a name there (`ActorRef.display_name` null), which the front presents under the neutral label of its catalogue. A tie in the sort is broken by the order of the unsorted list — the last name then the first name —, then by the account identifier, in ascending order, so that two successive pages neither repeat nor omit any account (WF-IHM-0060, #741).
          */
         get: operations["listUsers"];
@@ -276,7 +362,10 @@ export interface paths {
     "/users/{user_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -292,7 +381,7 @@ export interface paths {
         head?: never;
         /**
          * Modify an account
-         * @description The last name, first name and address of an account that does not come from Waterfall (`origin` other than `local`) cannot be modified here: the identity provider holds them (WF-ADM-0050, WF-ADM-0070). No screen offers to delete an account (WF-ADM-0060). Changing the address of a local account that holds a permission the caller does not hold is refused with 403 `PERMISSION_MISSING`, the caller's own account excepted: the new address would receive the provider's reset email, and the account with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). Its last name and first name, which do not give the account, stay modifiable.
+         * @description The last name, first name and address of an account that does not come from Waterfall (`origin` other than `local`) cannot be modified here: the identity provider holds them (WF-ADM-0050, WF-ADM-0070). No screen offers to delete an account (WF-ADM-0060). Changing the address of a local account that holds a permission the caller does not hold is refused with 403 `PERMISSION_MISSING`, the caller's own account excepted: the new address would receive the provider's reset email, and the account with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). Its last name and first name, which do not give the account, stay modifiable. A technical account has neither name, address nor organisation node: its label alone is modified here (WF-ADM-0210).
          */
         patch: operations["updateUser"];
         trace?: never;
@@ -300,7 +389,10 @@ export interface paths {
     "/users/{user_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -320,7 +412,10 @@ export interface paths {
     "/users/{user_id}/anonymization": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -328,7 +423,7 @@ export interface paths {
         put?: never;
         /**
          * Anonymise a deactivated account
-         * @description At the person's request, a deactivated account is anonymised, irreversibly (WF-ADM-0060): its last name, first name and address become null (`anonymized_at` says when), its avatar is removed, and the label that designates it in the audit log, as author or as object, is erased from all entries, their number, their dates and their actions unchanged (WF-SEC-0030); the front presents it everywhere under the neutral label of its catalogue. Its actions remain attributed to it, by its identifier; it keeps its roles, its attachment, and the identifier the identity provider gives it, by which the account read recognises it without modifying or recreating it (WF-ADM-0070). A local account is moreover removed from the identity provider, before the anonymisation is written: if the provider does not respond, 503 (`identity_provider`), nothing is written, and the anonymisation is requested again. An account from the directory or from an external provider is not touched in the provider. No confirmation is requested here: the screen requests it. The anonymisation is recorded in the audit log (`user_anonymize`, the object being the account, with no label or parameter). Under the permission to modify accounts (`users.write`, WF-ADM-0100); an anonymised account can no longer be reactivated, nor anonymised again.
+         * @description At the person's request, a deactivated account is anonymised, irreversibly (WF-ADM-0060): its last name, first name and address become null (`anonymized_at` says when), its avatar is removed, and the label that designates it in the audit log, as author or as object, is erased from all entries, their number, their dates and their actions unchanged (WF-SEC-0030); the front presents it everywhere under the neutral label of its catalogue. Its actions remain attributed to it, by its identifier; it keeps its roles, its attachment, and the identifier the identity provider gives it, by which the account read recognises it without modifying or recreating it (WF-ADM-0070). A local account is moreover removed from the identity provider, before the anonymisation is written: if the provider does not respond, 503 (`identity_provider`), nothing is written, and the anonymisation is requested again. An account from the directory or from an external provider is not touched in the provider. No confirmation is requested here: the screen requests it. The anonymisation is recorded in the audit log (`user_anonymize`, the object being the account, with no label or parameter). Under the permission to modify accounts (`users.write`, WF-ADM-0100); an anonymised account can no longer be reactivated, nor anonymised again. A technical account designates no one: anonymisation does not apply to it, and is refused (WF-ADM-0210).
          */
         post: operations["anonymizeUser"];
         delete?: never;
@@ -340,7 +435,10 @@ export interface paths {
     "/users/{user_id}/access-roles": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -360,7 +458,10 @@ export interface paths {
     "/users/{user_id}/password-link": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -380,7 +481,10 @@ export interface paths {
     "/users/{user_id}/invitation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -400,7 +504,10 @@ export interface paths {
     "/users/{user_id}/avatar": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -417,10 +524,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/technical-accounts": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach a technical account
+         * @description Attaches to Waterfall a technical account that the administrator of the installation has declared at the identity provider, chosen among those `listDeclaredTechnicalAccounts` gives, and gives it its label (WF-ADM-0210): until then, its requests are refused with 401 `ACCOUNT_NOT_ADMITTED`. The account is born active and without a role: its roles are then assigned to it by `setUserAccessRoles`, like those of any account, and it is registered among the contributors of a project like any other (WF-ADM-0090, WF-PRJ-0060). It has no last name, first name, address, organisation node, language or avatar. Waterfall neither receives nor keeps its secret, which is declared and renewed at the identity provider. The attachment is recorded in the audit log (`user_create`, `params.origin` at `technical`, WF-SEC-0030). Under the permission to modify accounts (`users.write`, WF-ADM-0100).
+         */
+        post: operations["attachTechnicalAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/technical-accounts/declared": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Technical accounts declared and not attached
+         * @description The technical accounts that the identity provider declares and that Waterfall has not attached, to choose one to attach (`attachTechnicalAccount`, WF-ADM-0210): each by the identifier of its client and the name the provider gives it, in the order of the identifiers. The clients delivered with the platform are not in it, nor is an account already attached, deactivated included; the attached ones are read among the accounts (`listUsers`, `origins=technical`). The list also gives the account of a client that is not declared for the API: attached, it stays refused, its token not being issued for the API (WF-ARC-0030). Under the permission to modify accounts (`users.write`, WF-ADM-0100), the only use of the list being the attachment: without it, 403. Without pagination: an installation declares a few technical accounts.
+         */
+        get: operations["listDeclaredTechnicalAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/identity-syncs": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -440,7 +596,10 @@ export interface paths {
     "/identity-syncs/latest": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -460,7 +619,10 @@ export interface paths {
     "/identity-sync-schedule": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -484,7 +646,10 @@ export interface paths {
     "/permissions": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -504,7 +669,10 @@ export interface paths {
     "/access-roles": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -528,7 +696,10 @@ export interface paths {
     "/access-roles/{access_role_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -556,7 +727,10 @@ export interface paths {
     "/backups": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -580,7 +754,10 @@ export interface paths {
     "/backups/{backup_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -604,7 +781,10 @@ export interface paths {
     "/backups/{backup_id}/content": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -624,7 +804,10 @@ export interface paths {
     "/backup-schedule": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -648,7 +831,10 @@ export interface paths {
     "/external-backup-locations": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -668,7 +854,10 @@ export interface paths {
     "/external-backup-locations/{location_name}/test": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -688,7 +877,10 @@ export interface paths {
     "/restores": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -708,13 +900,16 @@ export interface paths {
     "/audit-events": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
         /**
          * Audit log
-         * @description The consultation of the audit log (WF-ADM-0190): its entries, each with its date, its author, its action, the object concerned and the project if there is one (WF-SEC-0030): the irreversible or structuring actions, of all projects and of the platform. The log is kept as long as the projects: that of a project completed years ago reads like that of a project in progress, through the same filter. It is read only here: no operation writes, modifies or deletes an entry, which only the action itself produces, and a restore does not lose it: its entries absent from the restored log are read back before the databases are replaced and rewritten after, and the entry of the restore is written once the restore is done (WF-ADM-0160, #539). The filters combine (WF-IHM-0130), the search (`search`) bearing on the label of the object that the entry keeps, and the five filters of WF-ADM-0190 are the period (`from`, `to`), the author (`user_id`, `actor_kind`), the action (`actions`), the project (`project_id`) and the object (`object_kind`, `object_id`); a flat table, sortable on each of its columns — the date, the author, the action, the kind of the object, its label, the project and the correlation (WF-IHM-0060): without a sort, by date, the most recent first, two entries of the same instant in the order they were written, reversed in descending order; two entries that another column ties, in this unsorted order, then by their identifier. The server paginates. The authors and projects that the log names are read through `listAuditFacets`. Readable under the sole permission to view the log (`audit_log.read`, WF-ADM-0100, WF-ADM-0190), without a contributor condition and without any project being open — the path names none —, which opens the whole log: a project is named in it by its code and its label, whether or not the caller is a contributor to it; the entry leads only to a project the caller can open (WF-ADM-0110), which the server states for them (`AuditProject.can_open`), and only to an object they can view; a project that no longer exists — created after the backup that a restore put back in place — is named likewise, without leading to it (WF-ADM-0190).
+         * @description The consultation of the audit log (WF-ADM-0190): its entries, each with its date, its author, its action, the object concerned and the project if there is one (WF-SEC-0030): the irreversible or structuring actions, of all projects and of the platform. The log is kept as long as the projects: that of a project completed years ago reads like that of a project in progress, through the same filter. It is read only here: no operation writes, modifies or deletes an entry, which only the action itself produces, and a restore does not lose it: its entries absent from the restored log are read back before the databases are replaced and rewritten after, and the entry of the restore is written once the restore is done (WF-ADM-0160, #539). The filters combine (WF-IHM-0130), the search (`search`) bearing on the label of the object that the entry keeps, and the five filters of WF-ADM-0190 are the period (`from`, `to`), the author (`user_id`, `actor_kind`), the action (`actions`), the project (`project_id`) and the object (`object_kind`, `object_id`), to which is added the client of the contract through which the author acted (`client`, WF-SEC-0030); a flat table, sortable on each of its columns — the date, the author, the action, the kind of the object, its label, the project and the correlation (WF-IHM-0060): without a sort, by date, the most recent first, two entries of the same instant in the order they were written, reversed in descending order; two entries that another column ties, in this unsorted order, then by their identifier. The server paginates. The authors, clients and projects that the log names are read through `listAuditFacets`. Readable under the sole permission to view the log (`audit_log.read`, WF-ADM-0100, WF-ADM-0190), without a contributor condition and without any project being open — the path names none —, which opens the whole log: a project is named in it by its code and its label, whether or not the caller is a contributor to it; the entry leads only to a project the caller can open (WF-ADM-0110), which the server states for them (`AuditProject.can_open`), and only to an object they can view; a project that no longer exists — created after the backup that a restore put back in place — is named likewise, without leading to it (WF-ADM-0190).
          */
         get: operations["listAuditEvents"];
         put?: never;
@@ -728,13 +923,16 @@ export interface paths {
     "/audit-events/facets": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
         /**
-         * Authors and projects of the audit log
-         * @description The accounts and projects that the whole audit log names, each once, to choose the author and the project in the filters of the log (WF-SEC-0030, WF-ADM-0190, WF-IHM-0130): the accounts that authored at least one entry, deactivated included (WF-ADM-0060), and the projects of at least one entry, whether or not the caller can view them. The whole log, whatever the filters of `listAuditEvents`, which the operation does not take: a list of choices does not empty itself as the other filters change. Readable under the sole permission to view the log (`audit_log.read`), without a contributor condition or an open project: a read-only function has only the permission to view (WF-ADM-0100, WF-ADM-0190), and an auditor who reads neither the accounts nor all the projects thus filters the log by author and by project. Without pagination: there are at most as many authors as accounts and as many projects as the installation keeps, that is at most 500 accounts and 600 projects kept over twenty years at the volumes of §4.6.2 — a response of the order of a hundred kilobytes, when a page of 50 entries weighs about twenty.
+         * Authors, clients and projects of the audit log
+         * @description The accounts, clients of the contract and projects that the whole audit log names, each once, to choose the author, the client and the project in the filters of the log (WF-SEC-0030, WF-ADM-0190, WF-IHM-0130): the accounts that authored at least one entry, deactivated included (WF-ADM-0060), the clients through which they acted, still declared or not, and the projects of at least one entry, whether or not the caller can view them. The whole log, whatever the filters of `listAuditEvents`, which the operation does not take: a list of choices does not empty itself as the other filters change. Readable under the sole permission to view the log (`audit_log.read`), without a contributor condition or an open project: a read-only function has only the permission to view (WF-ADM-0100, WF-ADM-0190), and an auditor who reads neither the accounts nor all the projects thus filters the log by author and by project. Without pagination: there are at most as many authors as accounts and as many projects as the installation keeps, that is at most 500 accounts and 600 projects kept over twenty years at the volumes of §4.6.2 — a response of the order of a hundred kilobytes, when a page of 50 entries weighs about twenty.
          */
         get: operations["listAuditFacets"];
         put?: never;
@@ -748,7 +946,10 @@ export interface paths {
     "/reference/readiness": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -768,7 +969,10 @@ export interface paths {
     "/reference/settings": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -792,7 +996,10 @@ export interface paths {
     "/reference/org-nodes": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -816,7 +1023,10 @@ export interface paths {
     "/reference/org-nodes/{org_node_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -836,7 +1046,10 @@ export interface paths {
     "/reference/org-nodes/{org_node_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -856,7 +1069,10 @@ export interface paths {
     "/reference/resource-roles": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -880,7 +1096,10 @@ export interface paths {
     "/reference/resource-roles/{resource_role_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -900,7 +1119,10 @@ export interface paths {
     "/reference/resource-roles/{resource_role_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -920,7 +1142,10 @@ export interface paths {
     "/reference/duration-units": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -944,7 +1169,10 @@ export interface paths {
     "/reference/calendars": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -968,7 +1196,10 @@ export interface paths {
     "/reference/calendars/{calendar_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -988,7 +1219,10 @@ export interface paths {
     "/reference/calendars/{calendar_id}/default": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1008,7 +1242,10 @@ export interface paths {
     "/reference/calendars/{calendar_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1028,7 +1265,10 @@ export interface paths {
     "/reference/cost-types": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1052,7 +1292,10 @@ export interface paths {
     "/reference/cost-types/{cost_type_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1072,7 +1315,10 @@ export interface paths {
     "/reference/cost-types/{cost_type_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1092,7 +1338,10 @@ export interface paths {
     "/reference/cost-categories": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1116,7 +1365,10 @@ export interface paths {
     "/reference/cost-categories/{cost_category_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1136,7 +1388,10 @@ export interface paths {
     "/reference/cost-categories/{cost_category_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1156,7 +1411,10 @@ export interface paths {
     "/reference/hourly-rates": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1176,7 +1434,10 @@ export interface paths {
     "/reference/cost-categories/{cost_category_id}/hourly-rates": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1196,7 +1457,10 @@ export interface paths {
     "/reference/cost-categories/{cost_category_id}/hourly-rates/{year}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1220,7 +1484,10 @@ export interface paths {
     "/reference/activities": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1244,7 +1511,10 @@ export interface paths {
     "/reference/activities/{activity_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1264,7 +1534,10 @@ export interface paths {
     "/reference/activities/{activity_id}/activation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1284,7 +1557,10 @@ export interface paths {
     "/reference/actual-cost-mapping": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1308,7 +1584,10 @@ export interface paths {
     "/projects": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1332,7 +1611,10 @@ export interface paths {
     "/projects/{project_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1356,7 +1638,10 @@ export interface paths {
     "/projects/{project_id}/state-transitions": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1376,7 +1661,10 @@ export interface paths {
     "/projects/{project_id}/next-state": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1396,7 +1684,10 @@ export interface paths {
     "/projects/{project_id}/exit": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1416,7 +1707,10 @@ export interface paths {
     "/projects/{project_id}/work-breakdown": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1440,7 +1734,10 @@ export interface paths {
     "/projects/{project_id}/subprojects": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1464,7 +1761,10 @@ export interface paths {
     "/projects/{project_id}/subprojects/{subproject_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1488,7 +1788,10 @@ export interface paths {
     "/projects/{project_id}/contributors": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1512,7 +1815,10 @@ export interface paths {
     "/projects/{project_id}/contributors/suggestions": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1532,7 +1838,10 @@ export interface paths {
     "/projects/{project_id}/contributor-candidates": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1552,7 +1861,10 @@ export interface paths {
     "/projects/{project_id}/timelines": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1576,7 +1888,10 @@ export interface paths {
     "/projects/{project_id}/timelines/{timeline_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1596,7 +1911,10 @@ export interface paths {
     "/projects/{project_id}/revisions": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1620,7 +1938,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1648,7 +1969,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/mark": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1668,7 +1992,10 @@ export interface paths {
     "/projects/{project_id}/reference-revision": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1688,7 +2015,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/rate-update": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1712,7 +2042,10 @@ export interface paths {
     "/projects/{project_id}/revisions/comparison": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1732,7 +2065,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1756,7 +2092,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1780,7 +2119,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/merge": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1804,7 +2146,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1828,7 +2173,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/recompose": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1848,7 +2196,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1877,7 +2228,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rows/{row_number}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1898,7 +2252,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1918,7 +2275,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/dependencies": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1938,7 +2298,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/task": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1958,7 +2321,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/estimate-line": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1978,7 +2344,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/predecessors": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1998,7 +2367,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/progress": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2018,7 +2390,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/remaining": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2038,7 +2413,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/tracking": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2058,7 +2436,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/move": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2078,7 +2459,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste-preview": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2098,7 +2482,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2118,7 +2505,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/undo": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2138,7 +2528,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/redo": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2158,7 +2551,10 @@ export interface paths {
     "/projects/{project_id}/revisions/{revision_id}/skeleton": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2178,7 +2574,10 @@ export interface paths {
     "/projects/{project_id}/estimate-indicators": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2198,7 +2597,10 @@ export interface paths {
     "/projects/{project_id}/estimate-indicators/missing-rates": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2218,7 +2620,10 @@ export interface paths {
     "/projects/{project_id}/workload": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2238,7 +2643,10 @@ export interface paths {
     "/projects/{project_id}/spending": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2258,7 +2666,10 @@ export interface paths {
     "/projects/{project_id}/remaining-indicators": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2278,7 +2689,10 @@ export interface paths {
     "/projects/{project_id}/remaining-indicators/startable-tasks": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2298,7 +2712,10 @@ export interface paths {
     "/projects/{project_id}/indicators": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2318,7 +2735,10 @@ export interface paths {
     "/projects/{project_id}/indicators/milestone-tracking": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2338,7 +2758,10 @@ export interface paths {
     "/projects/{project_id}/indicators/cost-curve": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2358,7 +2781,10 @@ export interface paths {
     "/projects/{project_id}/indicators/earned-value-curves": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2378,7 +2804,10 @@ export interface paths {
     "/projects/{project_id}/indicators/index-history": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2398,7 +2827,10 @@ export interface paths {
     "/projects/{project_id}/risks": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2422,7 +2854,10 @@ export interface paths {
     "/projects/{project_id}/risks/{risk_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2450,7 +2885,10 @@ export interface paths {
     "/projects/{project_id}/risks/{risk_id}/provision": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2470,7 +2908,10 @@ export interface paths {
     "/projects/{project_id}/risks/{risk_id}/reviews": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2494,7 +2935,10 @@ export interface paths {
     "/projects/{project_id}/risks/{risk_id}/occurrence": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2518,7 +2962,10 @@ export interface paths {
     "/projects/{project_id}/risks/matrix": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2538,7 +2985,10 @@ export interface paths {
     "/projects/{project_id}/risks/coverage": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2558,7 +3008,10 @@ export interface paths {
     "/projects/{project_id}/actual-costs": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2578,7 +3031,10 @@ export interface paths {
     "/projects/{project_id}/actual-costs/{cost_line_id}/tracked-scope": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2598,7 +3054,10 @@ export interface paths {
     "/projects/{project_id}/cost-imports": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2618,7 +3077,10 @@ export interface paths {
     "/file-uploads": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2638,7 +3100,10 @@ export interface paths {
     "/chunked-uploads": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2658,7 +3123,10 @@ export interface paths {
     "/chunked-uploads/{chunked_upload_id}/parts/{part_number}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2678,7 +3146,10 @@ export interface paths {
     "/chunked-uploads/{chunked_upload_id}/completion": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2698,7 +3169,10 @@ export interface paths {
     "/projects/{project_id}/imports": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2722,7 +3196,10 @@ export interface paths {
     "/projects/{project_id}/imports/{import_id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2746,7 +3223,10 @@ export interface paths {
     "/projects/{project_id}/imports/{import_id}/apply": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2766,7 +3246,10 @@ export interface paths {
     "/projects/{project_id}/imports/{import_id}/duration-rule": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2786,7 +3269,10 @@ export interface paths {
     "/projects/{project_id}/exports": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2806,7 +3292,10 @@ export interface paths {
     "/portfolio/projects": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2826,7 +3315,10 @@ export interface paths {
     "/portfolio/value": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2846,7 +3338,10 @@ export interface paths {
     "/portfolio/workload": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2866,7 +3361,10 @@ export interface paths {
     "/portfolio/exports": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2886,7 +3384,10 @@ export interface paths {
     "/portfolio/performance": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2906,7 +3407,10 @@ export interface paths {
     "/portfolio/cost-structure": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2926,7 +3430,10 @@ export interface paths {
     "/portfolio/risks": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2946,7 +3453,10 @@ export interface paths {
     "/portfolio/cost-curve": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2966,7 +3476,10 @@ export interface paths {
     "/portfolio/pilot-health": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2991,17 +3504,17 @@ export interface components {
          * @description Catalogue of error codes: every refusal the API can raise, every reason for rejecting a pasted or imported line, and every signal of an import report (`ImportSignal`), has its code there, which the front renders as a sentence through its own catalogue of texts (WF-ARC-0110). A new code is a modification of the contract; the front meets none that it cannot render. The parameters a code carries are named by `Problem.params`.
          * @enum {string}
          */
-        ErrorCode: "MALFORMED_REQUEST" | "CONFIRMATION_REQUIRED" | "SESSION_REQUIRED" | "SESSION_EXPIRED" | "SESSION_REVOKED" | "ACCOUNT_DEACTIVATED" | "ACCOUNT_NOT_ADMITTED" | "PERMISSION_MISSING" | "NOT_CONTRIBUTOR" | "NOT_PROJECT_MANAGER" | "SESSION_ID_MISSING" | "NOT_FOUND" | "STATE_FORBIDS_OPERATION" | "ALREADY_EXISTS" | "UNDO_CONFLICT" | "LAST_ADMINISTRATOR" | "LAST_PROJECT_MANAGER" | "ACCESS_ROLE_IN_USE" | "REFERENCE_INCOMPLETE" | "STALE_LOCK_VERSION" | "FILE_TOO_LARGE" | "VALIDATION_FAILED" | "COMPUTED_VALUE" | "SUMMARY_TASK_DERIVED" | "LINK_CYCLE" | "LINK_FORBIDDEN" | "RESOURCE_ROLE_REQUIRED" | "LABOUR_CATEGORY_REQUIRED" | "HOURLY_RATE_MISSING" | "OWN_ESTIMATES_OUT_OF_DATE" | "PASTE_TOO_WIDE" | "PASTE_TARGET_REMOVED" | "PASTE_ROW_NOT_SHOWN" | "PASTE_KIND_NOT_SHOWN" | "PASTE_SOURCE_UNKNOWN" | "FILE_FORMAT_UNREADABLE" | "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL" | "TASK_WITHOUT_WORKING_HOURS" | "VALUE_REQUIRED" | "VALUE_TOO_LONG" | "VALUE_OUT_OF_RANGE" | "NUMBER_INVALID" | "DATE_INVALID" | "UNKNOWN_COST_CATEGORY" | "UNKNOWN_COST_TYPE" | "UNKNOWN_ACTIVITY" | "UNKNOWN_CALENDAR" | "UNKNOWN_RESOURCE_ROLE" | "EMAIL_MISSING" | "UNKNOWN_ACCESS_ROLE" | "UNKNOWN_ORG_NODE" | "FIELD_READ_ONLY" | "UNKNOWN_SUBPROJECT" | "UNKNOWN_TASK" | "INACTIVE_REFERENCE_OBJECT" | "ORG_NODE_CYCLE" | "NODE_CYCLE" | "NODE_NOT_SIBLING" | "MILESTONE_HAS_NO_SUBTASK" | "MILESTONE_REQUIRED" | "MILESTONE_SINGLE_DATE" | "UNKNOWN_TIMELINE" | "UNKNOWN_RISK" | "DUPLICATE_PREDECESSOR" | "UPLOAD_PURPOSE_MISMATCH" | "BACKUP_FROM_NEWER_VERSION" | "TASK_INTERRUPTED_BY_RESTORE" | "TASK_TREE_IMAGE_TOO_LARGE" | "PROVISION_CATEGORY_RESERVED" | "PROVISION_CATEGORY_REQUIRED" | "PROVISION_LINE_MOVED_BY_RISK" | "PROVISION_WITHOUT_TASK" | "COMPLETION_DATE_REQUIRED" | "UNKNOWN_USER" | "USER_INACTIVE" | "UNKNOWN_EXTERNAL_BACKUP_LOCATION" | "PATH_INVALID" | "BOUNDS_NOT_ORDERED" | "THRESHOLD_NOT_BELOW_WATCH" | "THRESHOLD_NOT_BETWEEN_ZERO_AND_ONE" | "DURATION_UNIT_NOT_POSITIVE" | "UNKNOWN_WORK_BREAKDOWN_ITEM" | "WORK_BREAKDOWN_ITEMS_EXCLUSIVE" | "WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED" | "ORDER_ITEM_OUTSIDE_WORK_PACKAGE" | "WORK_BREAKDOWN_MAIN_STRUCTURE_ONLY" | "DUPLICATE_WORK_BREAKDOWN_ITEM" | "PROJECT_HORIZON_EXCEEDED" | "FIELD_NOT_ACCEPTED" | "NON_WORKING_DAY" | "WBS_ELEMENT_OUTSIDE_PROJECT" | "AMBIGUOUS_TASK_LABEL" | "SUBPROJECT_HAS_ACTUAL_COSTS" | "SUBPROJECT_CODE_INVALID" | "DUPLICATE_COLUMN_LABEL" | "DUPLICATE_COST_LINE" | "DUPLICATE_LINEAGE" | "AMOUNT_ROUNDED" | "COMPONENT_UNAVAILABLE" | "INTERNAL_ERROR" | "RESTORE_TEST_FAILED" | "WRITE_INTERRUPTED";
+        ErrorCode: "MALFORMED_REQUEST" | "CONFIRMATION_REQUIRED" | "SESSION_REQUIRED" | "SESSION_EXPIRED" | "SESSION_REVOKED" | "ACCOUNT_DEACTIVATED" | "ACCOUNT_NOT_ADMITTED" | "PERMISSION_MISSING" | "NOT_CONTRIBUTOR" | "NOT_PROJECT_MANAGER" | "SESSION_ID_MISSING" | "NOT_FOUND" | "STATE_FORBIDS_OPERATION" | "ALREADY_EXISTS" | "UNDO_CONFLICT" | "LAST_ADMINISTRATOR" | "LAST_PROJECT_MANAGER" | "ACCESS_ROLE_IN_USE" | "REFERENCE_INCOMPLETE" | "STALE_LOCK_VERSION" | "FILE_TOO_LARGE" | "VALIDATION_FAILED" | "COMPUTED_VALUE" | "SUMMARY_TASK_DERIVED" | "LINK_CYCLE" | "LINK_FORBIDDEN" | "RESOURCE_ROLE_REQUIRED" | "LABOUR_CATEGORY_REQUIRED" | "HOURLY_RATE_MISSING" | "OWN_ESTIMATES_OUT_OF_DATE" | "PASTE_TOO_WIDE" | "PASTE_TARGET_REMOVED" | "PASTE_ROW_NOT_SHOWN" | "PASTE_KIND_NOT_SHOWN" | "PASTE_SOURCE_UNKNOWN" | "FILE_FORMAT_UNREADABLE" | "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL" | "TASK_WITHOUT_WORKING_HOURS" | "VALUE_REQUIRED" | "VALUE_TOO_LONG" | "VALUE_OUT_OF_RANGE" | "NUMBER_INVALID" | "DATE_INVALID" | "UNKNOWN_COST_CATEGORY" | "UNKNOWN_COST_TYPE" | "UNKNOWN_ACTIVITY" | "UNKNOWN_CALENDAR" | "UNKNOWN_RESOURCE_ROLE" | "EMAIL_MISSING" | "UNKNOWN_ACCESS_ROLE" | "UNKNOWN_ORG_NODE" | "UNKNOWN_TECHNICAL_ACCOUNT" | "FIELD_READ_ONLY" | "UNKNOWN_SUBPROJECT" | "UNKNOWN_TASK" | "INACTIVE_REFERENCE_OBJECT" | "ORG_NODE_CYCLE" | "NODE_CYCLE" | "NODE_NOT_SIBLING" | "MILESTONE_HAS_NO_SUBTASK" | "MILESTONE_REQUIRED" | "MILESTONE_SINGLE_DATE" | "UNKNOWN_TIMELINE" | "UNKNOWN_RISK" | "DUPLICATE_PREDECESSOR" | "UPLOAD_PURPOSE_MISMATCH" | "BACKUP_FROM_NEWER_VERSION" | "TASK_INTERRUPTED_BY_RESTORE" | "TASK_TREE_IMAGE_TOO_LARGE" | "PROVISION_CATEGORY_RESERVED" | "PROVISION_CATEGORY_REQUIRED" | "PROVISION_LINE_MOVED_BY_RISK" | "PROVISION_WITHOUT_TASK" | "COMPLETION_DATE_REQUIRED" | "UNKNOWN_USER" | "USER_INACTIVE" | "UNKNOWN_EXTERNAL_BACKUP_LOCATION" | "PATH_INVALID" | "BOUNDS_NOT_ORDERED" | "THRESHOLD_NOT_BELOW_WATCH" | "THRESHOLD_NOT_BETWEEN_ZERO_AND_ONE" | "DURATION_UNIT_NOT_POSITIVE" | "UNKNOWN_WORK_BREAKDOWN_ITEM" | "WORK_BREAKDOWN_ITEMS_EXCLUSIVE" | "WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED" | "ORDER_ITEM_OUTSIDE_WORK_PACKAGE" | "WORK_BREAKDOWN_MAIN_STRUCTURE_ONLY" | "DUPLICATE_WORK_BREAKDOWN_ITEM" | "PROJECT_HORIZON_EXCEEDED" | "FIELD_NOT_ACCEPTED" | "NON_WORKING_DAY" | "WBS_ELEMENT_OUTSIDE_PROJECT" | "AMBIGUOUS_TASK_LABEL" | "SUBPROJECT_HAS_ACTUAL_COSTS" | "SUBPROJECT_CODE_INVALID" | "DUPLICATE_COLUMN_LABEL" | "DUPLICATE_COST_LINE" | "DUPLICATE_LINEAGE" | "AMOUNT_ROUNDED" | "COMPONENT_UNAVAILABLE" | "INTERNAL_ERROR" | "RESTORE_TEST_FAILED" | "WRITE_INTERRUPTED";
         /**
          * @description The name of the contract enumeration of which `Problem.params.state` is a value, returned with it, so that the front names the state through its own catalogue (WF-ARC-0110). An additional enumeration that a refusal would name is a modification of the contract.
          * @enum {string}
          */
         StateEnumeration: "ProjectState";
         /**
-         * @description Condition that a command requires, named by the server when it is missing, and rendered by the front in the reader's language (WF-IHM-0090, WF-ARC-0110). `is_contributor` is missing for whoever opens the project through "view every project" without being a contributor of it, for every command that their permission would give them: it is listed unavailable, the capacity named (WF-IHM-0090, WF-PRJ-0060) — except `manage_contributors`, which WF-PRJ-0060 opens to them when no project manager of the project has an active account (`ProjectCommand`). `is_project_manager` is missing for whoever is only a contributor, for a structuring action or the project settings, reserved to project managers (WF-PRJ-0060, WF-ADM-0110), and, with `is_contributor`, for a non-contributor. A command names its missing capacity before its state conditions; sent regardless, the write is refused with 403, `NOT_CONTRIBUTOR` or `NOT_PROJECT_MANAGER`, the capacity named (`Forbidden`). Any other missing condition is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming it (README, "Conventions"; US-0702/L1). `project_not_terminal` is missing for every write of a terminal project — Completed, Lost or Abandoned —, which nothing modifies any more (WF-CYC-0100, WF-CYC-0080): only the 409 `STATE_FORBIDS_OPERATION` of a direct call names it, in the order the operation states (US-0702/L3). No `missing_conditions` ever contains it — neither that of a listed command, nor that of an entry (`EntryAvailability`) —, a terminal project listing no command but `manage_contributors`, and its objects none (`Project.available_commands`); it remains in this enumeration because `params.missing_condition` is one of its values (#1675); `revision_draft` for every command that would modify a marked revision, which no longer changes (WF-DAT-0020) — every revision of a terminal project is one. `project_in_progress` is missing outside the In progress state for what is done only during execution: the exit to Completed (`complete`, WF-CYC-0060), the entry of the remaining to commit (below), the import of the actual costs and the exclusion of a line from the tracked scope (`import_actual_costs`, `exclude_cost_lines`; WF-CRE-0020, WF-CRE-0030), which `setActualCostTrackedScope` names in its 409 after `project_not_terminal`. `project_in_pricing` is missing for the declaration of loss (`lose`) of a Created project: a project is declared lost only from Pricing (WF-CYC-0060). `no_current_revision` is missing for opening a revision (`create_revision`) as long as the project holds a current one, the only one to receive entries (WF-REV-0010); `createRevision` names it in its 409 (J-01, #1795). It names `no_background_task_running` after it while a task that writes in the project is queued or running, the opening of a revision among them (`revision_open`; EP-45, #6456). `reference_revision_designated` is missing, as long as the project has no reference revision, for the declaration of an occurred risk (`declare_risk_occurrence`, WF-RIS-0060); and `reference_revision_designated`, `project_code_set`, as long as the project has no project code, and `revision_has_tasks_and_lines`, as long as no marked revision bears an estimate line, are the conditions of the passage to In progress, which the next state names one by one, in Pricing only: in the order of the passage (the code, the lines, the reference), which is not that of the enumeration; in Created, the passage to Pricing names none, the first revision being its only fact (`NextState.missing_conditions`, `getProjectNextState`, WF-CYC-0030, WF-CYC-0050, WF-PRJ-0010; J-11, US-0702/L1; #2634). `undo_history_not_empty` is missing for undo when the caller's history on the revision is empty, `redo_history_not_empty` for redo when no undo is left to redo: `undoLastChange` and `redoLastUndo` name them in their 409, no command stating them in advance — `UndoResult.remaining_depth` states what remains to undo (WF-IHM-0110; E-07, US-0702/L1). `no_background_task_running` is missing as long as a background task runs on the object — marking, merge of a differential, occurrence of a risk, import —, whichever user launched it: the commands it would make obsolete name it. During the marking of a revision, these are all the commands that modify it: the entry of the planning, the estimate, the remaining to commit and the risks, the declaration of a risk (`declare_risk`), the opening of a differential, its merge, the rate update, the marking, the designation of the reference and the abandonment, and the imports of the project that would write to it — its exports, which read it, remain available. During the application of a planning, estimate or remaining to commit import (`Import.status` at `applying`), and during the processing of an occurrence declaration, which merges into the current revision (WF-RIS-0060), these are the commands that would write to the current revision — `edit_planning`, `generate_skeleton`, `edit_estimate`, `edit_remaining`, `edit_risks`, `declare_risk`, `create_structure`, `merge_structure`, `apply_rate_update`, `mark`, `abandon` —, the declaration of an occurrence and the imports of the project; its exports remain available. During any background task that writes to the current revision or freezes it — marking, merge, occurrence, application of an import —, it is also the entry of the work breakdown (`ProjectCommand.update_work_breakdown`), which removes the attachment of the tasks of the current revision (WF-PLA-0170); `setWorkBreakdown` names it in its 409 (EP-14/L42s); it is the change of the inflation rate of the project (`inflation_rate` of `updateProject` other than the project's), which would reprice the current revision under the task — a marking would freeze amounts its author has not seen —, the other fields of the project remaining modifiable: no command states it in advance, and `updateProject` names it in its 409 (WF-PRJ-0040, WF-ARC-0100; US-4110); these are also the three exits from the lifecycle (`complete`, `lose`, `abandon`), whose fate would mark or abandon the current revision (WF-CYC-0090) — the marking that an exit has launched included (`exitProject`, US-0701/L9). A project without a current revision has one being born: the application of an import, in a single transaction (WF-INTF-0080), and the merge of a differential of the last marked revision create the current revision they write (WF-INTF-0090, WF-REV-0050; #790), invisible until they end, as the opening of a revision does (`createRevision`). Meanwhile, the project names the condition for the commands it carries that would create, open or await this revision — the imports, `generate_skeleton` (EP-15/US-0490/L4), `edit_risks`, `declare_risk` —, and the last marked revision for its merge (`RevisionCommand.merge_structure`). The analysis of an import (`analysing`) suspends nothing: it modifies nothing (WF-ARC-0100), and the actual costs import does not write to the revision (WF-INTF-0090, WF-CRE-0010, WF-IHM-0080, WF-IHM-0090, WF-ARC-0090). `may_create_revision` is missing, when the project has no current revision, for whoever lacks the permission to create a revision (`revisions.write`), for a command that would create it: the imports of a planning, an estimate or a remaining to commit (WF-INTF-0090) and the merge of a differential of the last marked revision (`RevisionCommand.merge_structure`, WF-REV-0050; #790); and for a command that requires opening the revision first: the generation of the planning skeleton (`ProjectCommand.generate_skeleton`, WF-PRJ-0030, WF-REV-0010; EP-15/US-0490/L4). `current_revision_exists`, the reverse of `no_current_revision`, is missing for every entry of a risk on a project without a current revision, none of which opens one: the revision is opened first by its own command (`createRevision`), which hands the copy to the worker (WF-RIS-0010, WF-ARC-0090; #7054, #7609). The project names it for the entry of the risks and the declaration of a risk (`edit_risks`, `declare_risk`), the risk for each of its commands (`Risk.available_commands`), and `createRisk`, `updateRisk`, `deleteRisk`, `updateRiskProvision`, `reviewRisk`, `getRiskOccurrenceReport` and `declareRiskOccurrence` in their 409, after `project_not_terminal` and, where the operation names it, `no_background_task_running`, before `at_least_one_task` and the conditions of the risk. It is a condition of state: it is said to whoever holds the permission to create a revision as to whoever lacks it, and `may_create_revision` is named for no entry of a risk. `restored_subproject_exists` is missing for every undo and every redo (`undoLastChange`, `redoLastUndo`) that would bring back a subproject deleted since: for the provision of a risk — its creation, its modification or its deletion undone or redone — or for an estimate line — any write of the grid, the deletion of a line or of a task and of its lines included —; refused, they undo and redo nothing (WF-IHM-0110; decision of the author, #732). Three conditions depend on the state of a risk, and the risk names them (`Risk.available_commands`): `risk_not_occurred` is missing for the modification, the review and the deletion of an occurred risk, from which no transition leaves; `risk_identified` for the occurrence declaration and for the change of the category or the subproject of the provision of a risk that is not identified (WF-RIS-0010, `update_provision`); `risk_not_cited` for the deletion of a risk that a marked revision cites: it can no longer be deleted, it is dismissed (WF-RIS-0020); `deleteRisk` names it in its 409. Four depend on the state of a reference data object, and the object names them (`ReferenceCommand`, `CalendarCommand`): `org_node_parent_active` is missing for the reactivation of a node whose parent is deactivated, `org_node_active` for that of a role whose node is deactivated (WF-REF-0080); `calendar_not_default` for the deactivation of the default calendar, as long as another has not been designated (WF-REF-0120); `calendar_active` for the designation as default of a deactivated calendar, the default calendar being active (WF-REF-0120). The activation operations and `setDefaultCalendar` name them in their 409. `cost_type_active` is missing for the reactivation of a cost category whose cost type is deactivated: "a category can be reactivated only if its cost type is active" (WF-REF-0010; EP-14/L42s, C-291); the category names it (`CostCategory.available_commands`), and `setCostCategoryActivation` in its 409. Three depend on the categories of a cost type, and the cost type names them (`CostType.available_commands`): `cost_type_unused` is missing for the modification of the type of a cost type one of whose attached categories is in use, `cost_type_unrated` when one carries an hourly rate, `cost_type_without_role` when a resource role, active or deactivated, is attached to one (WF-REF-0030); `updateCostType` names in its 409 the first one missing, in this order, with the categories at issue for the first two (`params.cost_categories`, EP-14/L42s) and the roles at issue for the last one (`params.resource_roles`). Three depend on a cost category, and the category names them (`CostCategory.available_commands`): `cost_category_unused` is missing for its attachment to a cost type of another type when it is in use, `cost_category_unrated` when it carries hourly rates (WF-REF-0030, WF-REF-0050, #577), `cost_category_without_role` when a resource role, active or deactivated, is attached to it (WF-REF-0040); `updateCostCategory` names in its 409 the first one missing, in this order, and for the last one the roles at issue (`params.resource_roles`). Three depend on the active resource roles, and the object names them for its deactivation (`deactivate`): `cost_category_without_active_role` is missing for the deactivation of a cost category that an active resource role carries, `cost_type_without_active_role` for that of a cost type one of whose categories an active role carries — none of its categories is then deactivated —, and `calendar_without_active_role` for that of a calendar that an active role carries: "The deactivation of a cost category or a calendar that active resource roles carry is refused, naming them, as is that of a cost type one of whose categories is in this case" (WF-REF-0010; US-4100, #3985). A deactivated role does not count, unlike `cost_category_without_role` and `cost_type_without_role`, which count every role for the change of kind: each name keeps one meaning. The deactivation becomes available once each role is deactivated or attached to another category or calendar; `setCostCategoryActivation`, `setCostTypeActivation` and `setCalendarActivation` name it in their 409, with the active roles at issue (`params.resource_roles`), and a calendar names it after `calendar_not_default`. `active_provision_category` is missing for the declaration of a risk, and for the return of a dismissed risk to the identified state, when no active cost category is of the risk provision type (WF-RIS-0010; EP-14/L42p, #579) — an active category always is so under an active cost type (WF-REF-0010, C-291): the entry of the risks (`edit_risks`) changes the provision, reviews and deletes without it, the declaration states it in advance (`declare_risk`, EP-14/L42s), and `createRisk` and `reviewRisk` name it in their 409; the return of a dismissed risk, through the category of the risk (`Risk.provision_cost_category_is_active`); and the creation of a project requires it (`ReferenceReadiness.missing`, WF-CYC-0120). It is also missing for every undo and every redo that would recreate the provision line of a risk with a category that is no longer active and of the risk provision type, whatever the others: sending nothing, they cannot designate another one (`undoLastChange`, `redoLastUndo`; #795). `at_least_one_task` is missing for the declaration of a risk on a revision whose main structure contains no task: "The declaration of a risk on a main structure without a task is refused, naming the missing condition" (WF-RIS-0010) — the provision line would have no task in which to be placed; `createRisk` names it in its 409, after the state conditions of the entry of the risks, `project_not_terminal` — named by the 409 alone, a terminal project listing no other command than `manage_contributors` — then `no_background_task_running` and `current_revision_exists`, and before `active_provision_category`. The `declare_risk` command of the revision, or of the project without a current revision, states in advance, in this order on a non-terminal state, `no_background_task_running`, `current_revision_exists` — on the project alone —, `at_least_one_task` and `active_provision_category` (EP-14/L42s; #7609). `at_least_one_task` is also missing for the return of a dismissed risk to the identified state on such a structure, which `reviewRisk` names in its 409, before `active_provision_category` (WF-RIS-0010; decision of the author, #787); and likewise for every undo and every redo that would recreate the provision line of a risk on a main structure without a task (`undoLastChange`, `redoLastUndo`; WF-RIS-0010, #795); and for the deletion of a task that would leave without a task a main structure that carries a provision line, refused, naming the risks (`deleteNode`, `params.risks`, WF-RIS-0010; H-05, US-0702/L2). Three depend on the import, and the import names them (`ImportDetail.available_commands`, WF-IHM-0090; I-01, I-02, #1789). `import_awaiting_decision` is missing for the application of an import that is no longer `analysed` — applied or being applied, abandoned, expired, failed or refused: there is nothing left to apply (WF-ARC-0100) —, and `applyImport` names it in its 409 before any other. `import_file_accepted` is missing for the application of an import whose report rejects the entire file (`ImportReport.refusals`, WF-INTF-0040, WF-PLA-0150): only abandoning remains on offer, and `applyImport` names it in its 409 next (EP-14/L42s). `import_not_applied` is missing for the abandonment of an import applied or being applied (`applying`, `applied`): what it has written is not undone by abandoning (WF-INTF-0080); `abandonImport` names it in its 409. `import_calendar_gap` is missing for the change of the duration rule of an import whose report presents no calendar gap (`ImportReport.calendar_gap` null, WF-INTF-0040): there is no choice to make, and `setImportDurationRule` names it in its 409 after `import_awaiting_decision`; no command states it in advance, the report saying it by its `calendar_gap` (#2977). `import_structure_unchanged` is missing for the application of an import whose structure has been written since its analysis: the analysis keeps the write counter of the structure it read, and the application is refused once that counter has moved — "between the analysis and the confirmation, no data of the project has changed" (WF-ARC-0100). The rule holds for the three kinds that write a structure, an MS Project schedule, an estimate and a remaining to commit, any write of the tree of the structure making the report obsolete — a cell, a paste, a move, a creation, a deletion —; it does not hold for an actual cost extraction, which writes in no structure (WF-CRE-0010). A structure analysed in the last marked revision, the project having no current revision, remains unchanged when a revision opened since copies it, as long as nothing has been written in that copy; the revision the application creates itself is not compared (WF-INTF-0090). `applyImport` names it in its 409 after `import_file_accepted`, the import refused for good, and the task of the application fails on the same reason when the structure is written between the request and the execution; no command states it in advance, the comparison being made at the request and at the execution only (#4420). `pending_uploads_below_limit` is missing for the upload of an import file by an account that already holds twenty uploads for an import that no import has used and that have not expired (WF-DAT-0120): `uploadFile` names it in its 409, `params.maximum` at `20`; no command states it in advance (#4423). One depends on the accounts, and the account names it (`User.available_commands`): `last_administrator` is missing for the deactivation of the last administrator — the last active account that has already signed in and holds the four permissions of the administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write`; an account that holds them without ever having signed in does not count (WF-ADM-0120; #5405) —; `setUserActivation` names it in its 409. Two depend on the nature of the account, and `createPasswordSetupLink` and `resendInvitation` name them in their 409: `is_local_account` is missing for an account that is not local — an account from the directory or from an external provider authenticates with the identity provider and has no password to set in Waterfall, and does not list these commands —, and `is_active_account` for a deactivated account, which the account names (`create_password_link`, `resend_invitation`) (WF-ADM-0140, WF-ADM-0060). Two depend on the anonymisation of an account, which is irreversible (WF-ADM-0060): `is_deactivated_account`, mirror of `is_active_account`, is missing for the anonymisation of an active account, which `anonymizeUser` names in its 409 — the `anonymize` command is listed only for a deactivated account —; `is_not_anonymized` is missing for the reactivation and the anonymisation of an anonymised account, which the account names (`User.available_commands`) and `setUserActivation` and `anonymizeUser` in their 409, and for the modification of its last name, its first name or its address, which `updateUser` names in its 409; it is also missing for the setup link and the resending of the invitation of an anonymised local account, removed from the identity provider, which `createPasswordSetupLink` and `resendInvitation` name in their 409, judged between `is_local_account` and `is_active_account` — the anonymised account does not list these commands (#1737). `known_to_identity_provider` is missing for the setup link and the resending of the invitation of a local account that the identity provider does not know — removed from it outside Waterfall, or never created there, as the accounts of the witness —: `createPasswordSetupLink` and `resendInvitation` name it in their 409, judged last, after `is_active_account`; no command states it in advance, the service learning it only by asking the provider (US-4380; #5979). `holds_account_permissions` is missing for the setup link and the resending of the invitation of an account that holds a permission the caller does not hold, the caller's own account excepted: the account names it for its commands `create_password_link` and `resend_invitation`, listed unavailable, first among their missing conditions; sent regardless, the two operations are refused with 403 `PERMISSION_MISSING`, the first such permission named — it is a permission that is missing from the caller, which the condition states in advance so that the screen says why (WF-ADM-0090, WF-IHM-0090; #3342, US-4390, #5980). The removal of one of these permissions through `setUserAccessRoles` or `updateAccessRole` depends on the roles sent, which no command states in advance: it is refused with `LAST_ADMINISTRATOR`, unconditionally. Three depend on the backups, and the backup names them (`Backup.available_commands`, `BackupCommand`): `backup_verified` is missing for the download and the restore of a backup whose verification has not succeeded, pending or failed (WF-ADM-0150); `no_backup_running` is missing, while a backup is running — from its queuing to the production of the backup, the verification that follows preventing nothing (`backup_pending`) —, for the restore and the triggering of a second backup; `no_restore_running` is missing, while a restore is running — from its queuing to the disconnection of the users —, for the restore, the triggering of a backup, the marking and the setting of the schedule (WF-ADM-0160, #1742). `startBackup`, `retainBackup`, `downloadBackup`, `startRestore` and `setBackupSchedule` name them in their 409. `project_before_in_progress` is missing for the modification of the win probability (`ProjectCommand.update_win_probability`) of a project that has reached In progress, or a terminal state: it is modifiable only in the Created and Pricing states (WF-PRJ-0090); sent regardless of the command, `updateProject` names it in its 409. It is likewise missing for the clearing of the project code (`code` null) of a project that has reached In progress: the code is corrected from then on, never cleared (WF-PRJ-0010; US-4110, #3989); no command states it in advance, and `updateProject` names it in its 409. It is also missing for the entry of the estimate of the main structure (`StructureCommand.edit_estimate`) from In progress onwards, the estimate grid remaining readable, and `project_in_progress` for that of its remaining to commit (`StructureCommand.edit_remaining`) outside the In progress state, before it as in a terminal state: in pricing the estimate, in execution the remaining to commit (WF-DEV-0050, WF-RAE-0040; C-358). `project_before_in_progress` is likewise missing for the import of an estimate on the main structure, which `openImport` and `applyImport` name in their 409 (WF-INTF-0100; C-358). Three depend on a subproject, and the subproject names them (`Subproject.available_commands`): `subproject_not_cited` is missing for the deletion of a subproject that a marked revision cites — it cannot be deleted, the subprojects determining the earned value curve (§4.4.1, WF-DAT-0080, WF-PRJ-0050) —; `subproject_without_actual_costs` for the deletion of a subproject to which actual costs are charged (WF-PRJ-0050); `subproject_without_estimate_lines` for the deletion of a subproject carried by estimate lines of the current revision (WF-DAT-0080, WF-PRJ-0050; EP-14/L42q, C-273). `deleteSubproject` names in its 409 the first one missing, in the order in which the command lists them (`SubprojectCommand`). `main_structure_without_tasks` is missing for the generation of the planning skeleton (`RevisionCommand.generate_skeleton`) as soon as the main structure of the revision contains a task: "It is no longer offered as soon as the main structure contains a task" (Vérif of WF-PRJ-0030); `generatePlanningSkeleton` names in its 409 the first one missing, in the order in which the command lists them (EP-14/L42k). On a project without a current revision (`ProjectCommand.generate_skeleton`), it is judged on the revision that its opening would create: it is missing when the main structure of the last marked revision, which this opening would copy, contains a task (WF-REV-0010; EP-15/US-0490/L4). `task_not_completed` is missing for the re-estimation to remaining to commit of a line of a completed task, whose lines are not modified (`EstimateLine.remaining_entry`, WF-RAE-0040), and, on the main structure, for the creation of a line under a completed task, the modification and the deletion of a line of such a task, and the move of a line to it or from it, the task being reopened first from the Kanban: `createNode`, `updateEstimateLine`, `deleteNode` and `moveNodes` name it in their 409, and the paste in the refusal of the cell (`PasteRejection`); the line then names no field (`Node.editable_fields`). A new line imported under such a task is rejected in the report by the same condition, the task named (`ImportRejection`, WF-INTF-0120; I-05, #1793). In a differential, it is never missing: the lines of a completed task are entered there like the others, so that the amendment rebudgets them (WF-DEV-0050, WF-RAE-0030, WF-RAE-0040, WF-REV-0050; #1184, #1214, #1766). `line_not_provision` is missing for the re-estimation of a provision line, whose amount is the one its risk computes and which the remaining to commit counts for that amount (`EstimateLineFacet.remaining_entry`, WF-RIS-0010, WF-RAE-0010); `setLineRemaining` names it in its 409, and `deleteNode` for the deletion of a provision line of the main structure, which its risk alone writes and removes, the risk named (`params.risks`, WF-RIS-0010; #4007). `task_not_started` is missing for the deletion of a started or completed task, or of a summary task one of whose subordinates is: "A started or completed task cannot be deleted" (WF-PLA-0070); its remaining to commit is set to zero instead. `deleteNode` names it in its 409; no command states it in advance, the state of the task showing it (`TaskFacet.progress`; F-04, US-0702/L2). `task_succeeded` is missing for the download of the result of a background task that has not succeeded — queued, running or failed (`BackgroundTaskRef.status`) —: `getBackgroundTaskResult` names it in its 409; no command states it in advance, the state of the task showing it (WF-ARC-0090; A-05, US-0702/L2). Four depend on the nature and the lines of a task, and the Kanban card names them (`KanbanTask.available_commands`, WF-RAE-0030, WF-PLA-0050): `task_is_milestone` is missing for the completion of a not-started task that is not a milestone; `task_without_lines` for the completion from the Kanban of a task that carries a non-provision line, which the entry of a zero remaining to commit on all its lines completes (WF-RAE-0040); `task_not_milestone` for starting a milestone, which does not go through the started state, and for reopening a completed milestone to the started state; `completed_milestone` for the return to the not-started state of a task that is not a completed milestone — "No command takes a started task to the not-started state" (WF-RAE-0030). `setTaskProgress` names in its 409 the first one missing. `unmerged_amendment_exists` is missing for the merge (`merge_structure`) as long as no differential of the revision is to be merged, and the revision names it (`Revision.available_commands`); the opening of a differential (`create_structure`) does not depend on it, several coexisting (WF-REV-0100; decision of the author, #1211). It is also missing for the abandonment (`deleteCostStructure`) of a structure that is not a differential not merged — the main structure, the own estimate of a risk, a merged differential —, which names it in its 409 after the state conditions; no command states it in advance, `StructureCommand.delete` being listed on a differential not merged alone (WF-REV-0100, WF-REV-0050). `main_structure` is missing for the registration for tracking of a task of a structure other than the main one (`setNodeTracking`), the registrations being carried by the lineage of a task of the main structure, the one executed and tracked (WF-PLA-0060, WF-REV-0100; #2497): `setNodeTracking` names it in its 409, after `revision_draft` and `no_background_task_running`; no command states it in advance, the node not naming `task.tracking` in its `editable_fields`. Two depend on whether a differential is up to date with the main structure, its base being the main structure as it is (`CostStructure.is_up_to_date`, #4034): `structure_up_to_date` is missing for the merge of an out of date differential, which `getStructureMergeReport` and `mergeCostStructure` name in their 409 after the conditions of the merge — no command states it in advance, the structure saying it —; `structure_out_of_date` for the update of a differential already up to date (`StructureCommand.rebase`), which `getStructureRebaseReport` and `rebaseCostStructure` name in their 409 after `unmerged_amendment_exists`; it is missing likewise for the update of the own estimate of a risk already up to date. Two depend on the state of the own estimate of a risk (`CostStructure.is_pruned`, `CostStructure.is_up_to_date`; WF-RIS-0030, WF-RIS-0070), in this order, the recomposition coming before the update: `own_estimate_whole` is missing on a pruned own estimate not consumed, which a marking has reduced to what it designates and which has no base — for its entry (`StructureCommand.edit_planning`, `edit_estimate`; the writes of the tree, the paste and the application of an import on it) and for its update (`StructureCommand.rebase`, `getStructureRebaseReport`, `rebaseCostStructure`), the own estimate being first recomposed (`recomposeCostStructure`); and for the review that leaves or makes its risk identified (`reviewRisk`), the preliminary report of its occurrence and its declaration (`getRiskOccurrenceReport`, `declareRiskOccurrence`), which require it whole. Without a current revision, these three name neither condition: `current_revision_exists` comes first, and the own estimate is judged once the revision is opened. `own_estimate_up_to_date` is missing on an out of date own estimate — the main structure having changed since its base, the write of a provision line apart — for its entry, for the review that leaves or makes its risk identified, and for the report and the declaration of its occurrence, which wait for its update (`rebaseCostStructure`): an entry on an out of date own estimate would be priced on a project that no longer exists, and an occurrence would merge a designation that has not been confronted with it. The writes that only take away go through on an out of date own estimate — `deleteNode`, and `setPredecessors` whose new predecessors are all among the old, unchanged —: the way out of the project manager when the update is refused, every other entry staying refused; `edit_planning` stays refused beforehand. Known limit: an update refused for its horizon or for a task with no hour worked is lifted only by deleting the task. A pruned own estimate refuses them all (`own_estimate_whole`). `own_estimate_pruned` is missing on a structure that is not a pruned own estimate — the main structure, a differential, a whole own estimate —, for its recomposition (`StructureCommand.recompose`, `recomposeCostStructure`), which is listed on a pruned own estimate not consumed only. The own estimate consumed by the occurrence of its risk, pruned too, is outside `own_estimate_whole` and `own_estimate_up_to_date`: its update and its recomposition are refused by `risk_not_occurred`. The review that dismisses the risk requires neither. The structure names them in its commands (`StructureCommand`) and each of these operations in its 409, after its state conditions; nothing is written. `rate_update_available` is missing for the rate update (`apply_rate_update`) of a current revision whose proposal presents no category — its reference year is that of the revision of which it is the copy, or each category presented has already been accepted (WF-REV-0060) —; the revision names it, and `applyRateUpdate` in its 409 (#1351). Two depend on the designation of the reference (`designate_reference`), after `revision_marked`, which is missing for a current revision: `revision_has_tasks_and_lines` is missing for a revision whose main structure carries no task or no estimate line — "The designation as reference of a revision that carries no task or no estimate line is refused, naming the missing condition" (WF-CYC-0030) —; `reference_correctable` when the designation can no longer be corrected, the project having received an actual cost or a revision having been marked since the last designation (WF-REV-0040). `designateReferenceRevision` refuses in its 409 with the first one missing, in this order, `STATE_FORBIDS_OPERATION` naming it, like any other (EP-15/US-0490; J-01, #1795); on a terminal project, it names first `project_not_terminal` (#1674). `actual_cost_mapping_complete` is missing for the import of the actual costs (`ProjectCommand.import_actual_costs`) as long as one of the four required columns of the extraction mapping has no heading — as on a new installation, whose mapping is empty (WF-REF-0190); the command names it after the conditions of the project state and of the background tasks, and `openImport` in its 409, with `params.columns`, the required columns without a heading (EP-16/US-0620).
+         * @description Condition that a command requires, named by the server when it is missing, and rendered by the front in the reader's language (WF-IHM-0090, WF-ARC-0110). `is_contributor` is missing for whoever opens the project through "view every project" without being a contributor of it, for every command that their permission would give them: it is listed unavailable, the capacity named (WF-IHM-0090, WF-PRJ-0060) — except `manage_contributors`, which WF-PRJ-0060 opens to them when no project manager of the project has an active account (`ProjectCommand`). `is_project_manager` is missing for whoever is only a contributor, for a structuring action or the project settings, reserved to project managers (WF-PRJ-0060, WF-ADM-0110), and, with `is_contributor`, for a non-contributor. A command names its missing capacity before its state conditions; sent regardless, the write is refused with 403, `NOT_CONTRIBUTOR` or `NOT_PROJECT_MANAGER`, the capacity named (`Forbidden`). Any other missing condition is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming it (README, "Conventions"; US-0702/L1). `project_not_terminal` is missing for every write of a terminal project — Completed, Lost or Abandoned —, which nothing modifies any more (WF-CYC-0100, WF-CYC-0080): only the 409 `STATE_FORBIDS_OPERATION` of a direct call names it, in the order the operation states (US-0702/L3). No `missing_conditions` ever contains it — neither that of a listed command, nor that of an entry (`EntryAvailability`) —, a terminal project listing no command but `manage_contributors`, and its objects none (`Project.available_commands`); it remains in this enumeration because `params.missing_condition` is one of its values (#1675); `revision_draft` for every command that would modify a marked revision, which no longer changes (WF-DAT-0020) — every revision of a terminal project is one. `project_in_progress` is missing outside the In progress state for what is done only during execution: the exit to Completed (`complete`, WF-CYC-0060), the entry of the remaining to commit (below), the import of the actual costs and the exclusion of a line from the tracked scope (`import_actual_costs`, `exclude_cost_lines`; WF-CRE-0020, WF-CRE-0030), which `setActualCostTrackedScope` names in its 409 after `project_not_terminal`. `project_in_pricing` is missing for the declaration of loss (`lose`) of a Created project: a project is declared lost only from Pricing (WF-CYC-0060). `no_current_revision` is missing for opening a revision (`create_revision`) as long as the project holds a current one, the only one to receive entries (WF-REV-0010); `createRevision` names it in its 409 (J-01, #1795). It names `no_background_task_running` after it while a task that writes in the project is queued or running, the opening of a revision among them (`revision_open`; EP-45, #6456). `reference_revision_designated` is missing, as long as the project has no reference revision, for the declaration of an occurred risk (`declare_risk_occurrence`, WF-RIS-0060); and `reference_revision_designated`, `project_code_set`, as long as the project has no project code, and `revision_has_tasks_and_lines`, as long as no marked revision bears an estimate line, are the conditions of the passage to In progress, which the next state names one by one, in Pricing only: in the order of the passage (the code, the lines, the reference), which is not that of the enumeration; in Created, the passage to Pricing names none, the first revision being its only fact (`NextState.missing_conditions`, `getProjectNextState`, WF-CYC-0030, WF-CYC-0050, WF-PRJ-0010; J-11, US-0702/L1; #2634). `undo_history_not_empty` is missing for undo when the caller's history on the revision is empty, `redo_history_not_empty` for redo when no undo is left to redo: `undoLastChange` and `redoLastUndo` name them in their 409, no command stating them in advance — `UndoResult.remaining_depth` states what remains to undo (WF-IHM-0110; E-07, US-0702/L1). `no_background_task_running` is missing as long as a background task runs on the object — marking, merge of a differential, occurrence of a risk, import —, whichever user launched it: the commands it would make obsolete name it. During the marking of a revision, these are all the commands that modify it: the entry of the planning, the estimate, the remaining to commit and the risks, the declaration of a risk (`declare_risk`), the opening of a differential, its merge, the rate update, the marking, the designation of the reference and the abandonment, and the imports of the project that would write to it — its exports, which read it, remain available. During the application of a planning, estimate or remaining to commit import (`Import.status` at `applying`), and during the processing of an occurrence declaration, which merges into the current revision (WF-RIS-0060), these are the commands that would write to the current revision — `edit_planning`, `generate_skeleton`, `edit_estimate`, `edit_remaining`, `edit_risks`, `declare_risk`, `create_structure`, `merge_structure`, `apply_rate_update`, `mark`, `abandon` —, the declaration of an occurrence and the imports of the project; its exports remain available. During any background task that writes to the current revision or freezes it — marking, merge, occurrence, application of an import —, it is also the entry of the work breakdown (`ProjectCommand.update_work_breakdown`), which removes the attachment of the tasks of the current revision (WF-PLA-0170); `setWorkBreakdown` names it in its 409 (EP-14/L42s); it is the change of the inflation rate of the project (`inflation_rate` of `updateProject` other than the project's), which would reprice the current revision under the task — a marking would freeze amounts its author has not seen —, the other fields of the project remaining modifiable: no command states it in advance, and `updateProject` names it in its 409 (WF-PRJ-0040, WF-ARC-0100; US-4110); these are also the three exits from the lifecycle (`complete`, `lose`, `abandon`), whose fate would mark or abandon the current revision (WF-CYC-0090) — the marking that an exit has launched included (`exitProject`, US-0701/L9). A project without a current revision has one being born: the application of an import, in a single transaction (WF-INTF-0080), and the merge of a differential of the last marked revision create the current revision they write (WF-INTF-0090, WF-REV-0050; #790), invisible until they end, as the opening of a revision does (`createRevision`). Meanwhile, the project names the condition for the commands it carries that would create, open or await this revision — the imports, `generate_skeleton` (EP-15/US-0490/L4), `edit_risks`, `declare_risk` —, and the last marked revision for its merge (`RevisionCommand.merge_structure`). The analysis of an import (`analysing`) suspends nothing: it modifies nothing (WF-ARC-0100), and the actual costs import does not write to the revision (WF-INTF-0090, WF-CRE-0010, WF-IHM-0080, WF-IHM-0090, WF-ARC-0090). `may_create_revision` is missing, when the project has no current revision, for whoever lacks the permission to create a revision (`revisions.write`), for a command that would create it: the imports of a planning, an estimate or a remaining to commit (WF-INTF-0090) and the merge of a differential of the last marked revision (`RevisionCommand.merge_structure`, WF-REV-0050; #790); and for a command that requires opening the revision first: the generation of the planning skeleton (`ProjectCommand.generate_skeleton`, WF-PRJ-0030, WF-REV-0010; EP-15/US-0490/L4). `current_revision_exists`, the reverse of `no_current_revision`, is missing for every entry of a risk on a project without a current revision, none of which opens one: the revision is opened first by its own command (`createRevision`), which hands the copy to the worker (WF-RIS-0010, WF-ARC-0090; #7054, #7609). The project names it for the entry of the risks and the declaration of a risk (`edit_risks`, `declare_risk`), the risk for each of its commands (`Risk.available_commands`), and `createRisk`, `updateRisk`, `deleteRisk`, `updateRiskProvision`, `reviewRisk`, `getRiskOccurrenceReport` and `declareRiskOccurrence` in their 409, after `project_not_terminal` and, where the operation names it, `no_background_task_running`, before `at_least_one_task` and the conditions of the risk. It is a condition of state: it is said to whoever holds the permission to create a revision as to whoever lacks it, and `may_create_revision` is named for no entry of a risk. `restored_subproject_exists` is missing for every undo and every redo (`undoLastChange`, `redoLastUndo`) that would bring back a subproject deleted since: for the provision of a risk — its creation, its modification or its deletion undone or redone — or for an estimate line — any write of the grid, the deletion of a line or of a task and of its lines included —; refused, they undo and redo nothing (WF-IHM-0110; decision of the author, #732). Three conditions depend on the state of a risk, and the risk names them (`Risk.available_commands`): `risk_not_occurred` is missing for the modification, the review and the deletion of an occurred risk, from which no transition leaves; `risk_identified` for the occurrence declaration and for the change of the category or the subproject of the provision of a risk that is not identified (WF-RIS-0010, `update_provision`); `risk_not_cited` for the deletion of a risk that a marked revision cites: it can no longer be deleted, it is dismissed (WF-RIS-0020); `deleteRisk` names it in its 409. Four depend on the state of a reference data object, and the object names them (`ReferenceCommand`, `CalendarCommand`): `org_node_parent_active` is missing for the reactivation of a node whose parent is deactivated, `org_node_active` for that of a role whose node is deactivated (WF-REF-0080); `calendar_not_default` for the deactivation of the default calendar, as long as another has not been designated (WF-REF-0120); `calendar_active` for the designation as default of a deactivated calendar, the default calendar being active (WF-REF-0120). The activation operations and `setDefaultCalendar` name them in their 409. `cost_type_active` is missing for the reactivation of a cost category whose cost type is deactivated: "a category can be reactivated only if its cost type is active" (WF-REF-0010; EP-14/L42s, C-291); the category names it (`CostCategory.available_commands`), and `setCostCategoryActivation` in its 409. Three depend on the categories of a cost type, and the cost type names them (`CostType.available_commands`): `cost_type_unused` is missing for the modification of the type of a cost type one of whose attached categories is in use, `cost_type_unrated` when one carries an hourly rate, `cost_type_without_role` when a resource role, active or deactivated, is attached to one (WF-REF-0030); `updateCostType` names in its 409 the first one missing, in this order, with the categories at issue for the first two (`params.cost_categories`, EP-14/L42s) and the roles at issue for the last one (`params.resource_roles`). Three depend on a cost category, and the category names them (`CostCategory.available_commands`): `cost_category_unused` is missing for its attachment to a cost type of another type when it is in use, `cost_category_unrated` when it carries hourly rates (WF-REF-0030, WF-REF-0050, #577), `cost_category_without_role` when a resource role, active or deactivated, is attached to it (WF-REF-0040); `updateCostCategory` names in its 409 the first one missing, in this order, and for the last one the roles at issue (`params.resource_roles`). Three depend on the active resource roles, and the object names them for its deactivation (`deactivate`): `cost_category_without_active_role` is missing for the deactivation of a cost category that an active resource role carries, `cost_type_without_active_role` for that of a cost type one of whose categories an active role carries — none of its categories is then deactivated —, and `calendar_without_active_role` for that of a calendar that an active role carries: "The deactivation of a cost category or a calendar that active resource roles carry is refused, naming them, as is that of a cost type one of whose categories is in this case" (WF-REF-0010; US-4100, #3985). A deactivated role does not count, unlike `cost_category_without_role` and `cost_type_without_role`, which count every role for the change of kind: each name keeps one meaning. The deactivation becomes available once each role is deactivated or attached to another category or calendar; `setCostCategoryActivation`, `setCostTypeActivation` and `setCalendarActivation` name it in their 409, with the active roles at issue (`params.resource_roles`), and a calendar names it after `calendar_not_default`. `active_provision_category` is missing for the declaration of a risk, and for the return of a dismissed risk to the identified state, when no active cost category is of the risk provision type (WF-RIS-0010; EP-14/L42p, #579) — an active category always is so under an active cost type (WF-REF-0010, C-291): the entry of the risks (`edit_risks`) changes the provision, reviews and deletes without it, the declaration states it in advance (`declare_risk`, EP-14/L42s), and `createRisk` and `reviewRisk` name it in their 409; the return of a dismissed risk, through the category of the risk (`Risk.provision_cost_category_is_active`); and the creation of a project requires it (`ReferenceReadiness.missing`, WF-CYC-0120). It is also missing for every undo and every redo that would recreate the provision line of a risk with a category that is no longer active and of the risk provision type, whatever the others: sending nothing, they cannot designate another one (`undoLastChange`, `redoLastUndo`; #795). `at_least_one_task` is missing for the declaration of a risk on a revision whose main structure contains no task: "The declaration of a risk on a main structure without a task is refused, naming the missing condition" (WF-RIS-0010) — the provision line would have no task in which to be placed; `createRisk` names it in its 409, after the state conditions of the entry of the risks, `project_not_terminal` — named by the 409 alone, a terminal project listing no other command than `manage_contributors` — then `no_background_task_running` and `current_revision_exists`, and before `active_provision_category`. The `declare_risk` command of the revision, or of the project without a current revision, states in advance, in this order on a non-terminal state, `no_background_task_running`, `current_revision_exists` — on the project alone —, `at_least_one_task` and `active_provision_category` (EP-14/L42s; #7609). `at_least_one_task` is also missing for the return of a dismissed risk to the identified state on such a structure, which `reviewRisk` names in its 409, before `active_provision_category` (WF-RIS-0010; decision of the author, #787); and likewise for every undo and every redo that would recreate the provision line of a risk on a main structure without a task (`undoLastChange`, `redoLastUndo`; WF-RIS-0010, #795); and for the deletion of a task that would leave without a task a main structure that carries a provision line, refused, naming the risks (`deleteNode`, `params.risks`, WF-RIS-0010; H-05, US-0702/L2). Three depend on the import, and the import names them (`ImportDetail.available_commands`, WF-IHM-0090; I-01, I-02, #1789). `import_awaiting_decision` is missing for the application of an import that is no longer `analysed` — applied or being applied, abandoned, expired, failed or refused: there is nothing left to apply (WF-ARC-0100) —, and `applyImport` names it in its 409 before any other. `import_file_accepted` is missing for the application of an import whose report rejects the entire file (`ImportReport.refusals`, WF-INTF-0040, WF-PLA-0150): only abandoning remains on offer, and `applyImport` names it in its 409 next (EP-14/L42s). `import_not_applied` is missing for the abandonment of an import applied or being applied (`applying`, `applied`): what it has written is not undone by abandoning (WF-INTF-0080); `abandonImport` names it in its 409. `import_calendar_gap` is missing for the change of the duration rule of an import whose report presents no calendar gap (`ImportReport.calendar_gap` null, WF-INTF-0040): there is no choice to make, and `setImportDurationRule` names it in its 409 after `import_awaiting_decision`; no command states it in advance, the report saying it by its `calendar_gap` (#2977). `import_structure_unchanged` is missing for the application of an import whose structure has been written since its analysis: the analysis keeps the write counter of the structure it read, and the application is refused once that counter has moved — "between the analysis and the confirmation, no data of the project has changed" (WF-ARC-0100). The rule holds for the three kinds that write a structure, an MS Project schedule, an estimate and a remaining to commit, any write of the tree of the structure making the report obsolete — a cell, a paste, a move, a creation, a deletion —; it does not hold for an actual cost extraction, which writes in no structure (WF-CRE-0010). A structure analysed in the last marked revision, the project having no current revision, remains unchanged when a revision opened since copies it, as long as nothing has been written in that copy; the revision the application creates itself is not compared (WF-INTF-0090). `applyImport` names it in its 409 after `import_file_accepted`, the import refused for good, and the task of the application fails on the same reason when the structure is written between the request and the execution; no command states it in advance, the comparison being made at the request and at the execution only (#4420). `pending_uploads_below_limit` is missing for the upload of an import file by an account that already holds twenty uploads for an import that no import has used and that have not expired (WF-DAT-0120): `uploadFile` names it in its 409, `params.maximum` at `20`; no command states it in advance (#4423). One depends on the accounts, and the account names it (`User.available_commands`): `last_administrator` is missing for the deactivation of the last administrator — the last active account that has already signed in and holds the four permissions of the administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write`; an account that holds them without ever having signed in does not count (WF-ADM-0120; #5405) —; `setUserActivation` names it in its 409. Two depend on the nature of the account, and `createPasswordSetupLink` and `resendInvitation` name them in their 409: `is_local_account` is missing for an account that is not local — an account from the directory or from an external provider authenticates with the identity provider and has no password to set in Waterfall, and does not list these commands —, and `is_active_account` for a deactivated account, which the account names (`create_password_link`, `resend_invitation`) (WF-ADM-0140, WF-ADM-0060). `is_person_account` is missing for the anonymisation of a technical account, which designates no one (WF-ADM-0210): `anonymizeUser` names it in its 409 before any other, and the account does not list the command. Two depend on the anonymisation of an account, which is irreversible (WF-ADM-0060): `is_deactivated_account`, mirror of `is_active_account`, is missing for the anonymisation of an active account, which `anonymizeUser` names in its 409 — the `anonymize` command is listed only for a deactivated account —; `is_not_anonymized` is missing for the reactivation and the anonymisation of an anonymised account, which the account names (`User.available_commands`) and `setUserActivation` and `anonymizeUser` in their 409, and for the modification of its last name, its first name or its address, which `updateUser` names in its 409; it is also missing for the setup link and the resending of the invitation of an anonymised local account, removed from the identity provider, which `createPasswordSetupLink` and `resendInvitation` name in their 409, judged between `is_local_account` and `is_active_account` — the anonymised account does not list these commands (#1737). `known_to_identity_provider` is missing for the setup link and the resending of the invitation of a local account that the identity provider does not know — removed from it outside Waterfall, or never created there, as the accounts of the witness —: `createPasswordSetupLink` and `resendInvitation` name it in their 409, judged last, after `is_active_account`; no command states it in advance, the service learning it only by asking the provider (US-4380; #5979). `holds_account_permissions` is missing for the setup link and the resending of the invitation of an account that holds a permission the caller does not hold, the caller's own account excepted: the account names it for its commands `create_password_link` and `resend_invitation`, listed unavailable, first among their missing conditions; sent regardless, the two operations are refused with 403 `PERMISSION_MISSING`, the first such permission named — it is a permission that is missing from the caller, which the condition states in advance so that the screen says why (WF-ADM-0090, WF-IHM-0090; #3342, US-4390, #5980). The removal of one of these permissions through `setUserAccessRoles` or `updateAccessRole` depends on the roles sent, which no command states in advance: it is refused with `LAST_ADMINISTRATOR`, unconditionally. Three depend on the backups, and the backup names them (`Backup.available_commands`, `BackupCommand`): `backup_verified` is missing for the download and the restore of a backup whose verification has not succeeded, pending or failed (WF-ADM-0150); `no_backup_running` is missing, while a backup is running — from its queuing to the production of the backup, the verification that follows preventing nothing (`backup_pending`) —, for the restore and the triggering of a second backup; `no_restore_running` is missing, while a restore is running — from its queuing to the disconnection of the users —, for the restore, the triggering of a backup, the marking and the setting of the schedule (WF-ADM-0160, #1742). `startBackup`, `retainBackup`, `downloadBackup`, `startRestore` and `setBackupSchedule` name them in their 409. `project_before_in_progress` is missing for the modification of the win probability (`ProjectCommand.update_win_probability`) of a project that has reached In progress, or a terminal state: it is modifiable only in the Created and Pricing states (WF-PRJ-0090); sent regardless of the command, `updateProject` names it in its 409. It is likewise missing for the clearing of the project code (`code` null) of a project that has reached In progress: the code is corrected from then on, never cleared (WF-PRJ-0010; US-4110, #3989); no command states it in advance, and `updateProject` names it in its 409. It is also missing for the entry of the estimate of the main structure (`StructureCommand.edit_estimate`) from In progress onwards, the estimate grid remaining readable, and `project_in_progress` for that of its remaining to commit (`StructureCommand.edit_remaining`) outside the In progress state, before it as in a terminal state: in pricing the estimate, in execution the remaining to commit (WF-DEV-0050, WF-RAE-0040; C-358). `project_before_in_progress` is likewise missing for the import of an estimate on the main structure, which `openImport` and `applyImport` name in their 409 (WF-INTF-0100; C-358). Three depend on a subproject, and the subproject names them (`Subproject.available_commands`): `subproject_not_cited` is missing for the deletion of a subproject that a marked revision cites — it cannot be deleted, the subprojects determining the earned value curve (§4.4.1, WF-DAT-0080, WF-PRJ-0050) —; `subproject_without_actual_costs` for the deletion of a subproject to which actual costs are charged (WF-PRJ-0050); `subproject_without_estimate_lines` for the deletion of a subproject carried by estimate lines of the current revision (WF-DAT-0080, WF-PRJ-0050; EP-14/L42q, C-273). `deleteSubproject` names in its 409 the first one missing, in the order in which the command lists them (`SubprojectCommand`). `main_structure_without_tasks` is missing for the generation of the planning skeleton (`RevisionCommand.generate_skeleton`) as soon as the main structure of the revision contains a task: "It is no longer offered as soon as the main structure contains a task" (Vérif of WF-PRJ-0030); `generatePlanningSkeleton` names in its 409 the first one missing, in the order in which the command lists them (EP-14/L42k). On a project without a current revision (`ProjectCommand.generate_skeleton`), it is judged on the revision that its opening would create: it is missing when the main structure of the last marked revision, which this opening would copy, contains a task (WF-REV-0010; EP-15/US-0490/L4). `task_not_completed` is missing for the re-estimation to remaining to commit of a line of a completed task, whose lines are not modified (`EstimateLine.remaining_entry`, WF-RAE-0040), and, on the main structure, for the creation of a line under a completed task, the modification and the deletion of a line of such a task, and the move of a line to it or from it, the task being reopened first from the Kanban: `createNode`, `updateEstimateLine`, `deleteNode` and `moveNodes` name it in their 409, and the paste in the refusal of the cell (`PasteRejection`); the line then names no field (`Node.editable_fields`). A new line imported under such a task is rejected in the report by the same condition, the task named (`ImportRejection`, WF-INTF-0120; I-05, #1793). In a differential, it is never missing: the lines of a completed task are entered there like the others, so that the amendment rebudgets them (WF-DEV-0050, WF-RAE-0030, WF-RAE-0040, WF-REV-0050; #1184, #1214, #1766). `line_not_provision` is missing for the re-estimation of a provision line, whose amount is the one its risk computes and which the remaining to commit counts for that amount (`EstimateLineFacet.remaining_entry`, WF-RIS-0010, WF-RAE-0010); `setLineRemaining` names it in its 409, and `deleteNode` for the deletion of a provision line of the main structure, which its risk alone writes and removes, the risk named (`params.risks`, WF-RIS-0010; #4007). `task_not_started` is missing for the deletion of a started or completed task, or of a summary task one of whose subordinates is: "A started or completed task cannot be deleted" (WF-PLA-0070); its remaining to commit is set to zero instead. `deleteNode` names it in its 409; no command states it in advance, the state of the task showing it (`TaskFacet.progress`; F-04, US-0702/L2). `task_succeeded` is missing for the download of the result of a background task that has not succeeded — queued, running or failed (`BackgroundTaskRef.status`) —: `getBackgroundTaskResult` names it in its 409; no command states it in advance, the state of the task showing it (WF-ARC-0090; A-05, US-0702/L2). Four depend on the nature and the lines of a task, and the Kanban card names them (`KanbanTask.available_commands`, WF-RAE-0030, WF-PLA-0050): `task_is_milestone` is missing for the completion of a not-started task that is not a milestone; `task_without_lines` for the completion from the Kanban of a task that carries a non-provision line, which the entry of a zero remaining to commit on all its lines completes (WF-RAE-0040); `task_not_milestone` for starting a milestone, which does not go through the started state, and for reopening a completed milestone to the started state; `completed_milestone` for the return to the not-started state of a task that is not a completed milestone — "No command takes a started task to the not-started state" (WF-RAE-0030). `setTaskProgress` names in its 409 the first one missing. `unmerged_amendment_exists` is missing for the merge (`merge_structure`) as long as no differential of the revision is to be merged, and the revision names it (`Revision.available_commands`); the opening of a differential (`create_structure`) does not depend on it, several coexisting (WF-REV-0100; decision of the author, #1211). It is also missing for the abandonment (`deleteCostStructure`) of a structure that is not a differential not merged — the main structure, the own estimate of a risk, a merged differential —, which names it in its 409 after the state conditions; no command states it in advance, `StructureCommand.delete` being listed on a differential not merged alone (WF-REV-0100, WF-REV-0050). `main_structure` is missing for the registration for tracking of a task of a structure other than the main one (`setNodeTracking`), the registrations being carried by the lineage of a task of the main structure, the one executed and tracked (WF-PLA-0060, WF-REV-0100; #2497): `setNodeTracking` names it in its 409, after `revision_draft` and `no_background_task_running`; no command states it in advance, the node not naming `task.tracking` in its `editable_fields`. Two depend on whether a differential is up to date with the main structure, its base being the main structure as it is (`CostStructure.is_up_to_date`, #4034): `structure_up_to_date` is missing for the merge of an out of date differential, which `getStructureMergeReport` and `mergeCostStructure` name in their 409 after the conditions of the merge — no command states it in advance, the structure saying it —; `structure_out_of_date` for the update of a differential already up to date (`StructureCommand.rebase`), which `getStructureRebaseReport` and `rebaseCostStructure` name in their 409 after `unmerged_amendment_exists`; it is missing likewise for the update of the own estimate of a risk already up to date. Two depend on the state of the own estimate of a risk (`CostStructure.is_pruned`, `CostStructure.is_up_to_date`; WF-RIS-0030, WF-RIS-0070), in this order, the recomposition coming before the update: `own_estimate_whole` is missing on a pruned own estimate not consumed, which a marking has reduced to what it designates and which has no base — for its entry (`StructureCommand.edit_planning`, `edit_estimate`; the writes of the tree, the paste and the application of an import on it) and for its update (`StructureCommand.rebase`, `getStructureRebaseReport`, `rebaseCostStructure`), the own estimate being first recomposed (`recomposeCostStructure`); and for the review that leaves or makes its risk identified (`reviewRisk`), the preliminary report of its occurrence and its declaration (`getRiskOccurrenceReport`, `declareRiskOccurrence`), which require it whole. Without a current revision, these three name neither condition: `current_revision_exists` comes first, and the own estimate is judged once the revision is opened. `own_estimate_up_to_date` is missing on an out of date own estimate — the main structure having changed since its base, the write of a provision line apart — for its entry, for the review that leaves or makes its risk identified, and for the report and the declaration of its occurrence, which wait for its update (`rebaseCostStructure`): an entry on an out of date own estimate would be priced on a project that no longer exists, and an occurrence would merge a designation that has not been confronted with it. The writes that only take away go through on an out of date own estimate — `deleteNode`, and `setPredecessors` whose new predecessors are all among the old, unchanged —: the way out of the project manager when the update is refused, every other entry staying refused; `edit_planning` stays refused beforehand. Known limit: an update refused for its horizon or for a task with no hour worked is lifted only by deleting the task. A pruned own estimate refuses them all (`own_estimate_whole`). `own_estimate_pruned` is missing on a structure that is not a pruned own estimate — the main structure, a differential, a whole own estimate —, for its recomposition (`StructureCommand.recompose`, `recomposeCostStructure`), which is listed on a pruned own estimate not consumed only. The own estimate consumed by the occurrence of its risk, pruned too, is outside `own_estimate_whole` and `own_estimate_up_to_date`: its update and its recomposition are refused by `risk_not_occurred`. The review that dismisses the risk requires neither. The structure names them in its commands (`StructureCommand`) and each of these operations in its 409, after its state conditions; nothing is written. `rate_update_available` is missing for the rate update (`apply_rate_update`) of a current revision whose proposal presents no category — its reference year is that of the revision of which it is the copy, or each category presented has already been accepted (WF-REV-0060) —; the revision names it, and `applyRateUpdate` in its 409 (#1351). Two depend on the designation of the reference (`designate_reference`), after `revision_marked`, which is missing for a current revision: `revision_has_tasks_and_lines` is missing for a revision whose main structure carries no task or no estimate line — "The designation as reference of a revision that carries no task or no estimate line is refused, naming the missing condition" (WF-CYC-0030) —; `reference_correctable` when the designation can no longer be corrected, the project having received an actual cost or a revision having been marked since the last designation (WF-REV-0040). `designateReferenceRevision` refuses in its 409 with the first one missing, in this order, `STATE_FORBIDS_OPERATION` naming it, like any other (EP-15/US-0490; J-01, #1795); on a terminal project, it names first `project_not_terminal` (#1674). `actual_cost_mapping_complete` is missing for the import of the actual costs (`ProjectCommand.import_actual_costs`) as long as one of the four required columns of the extraction mapping has no heading — as on a new installation, whose mapping is empty (WF-REF-0190); the command names it after the conditions of the project state and of the background tasks, and `openImport` in its 409, with `params.columns`, the required columns without a heading (EP-16/US-0620).
          * @enum {string}
          */
-        CommandCondition: "is_contributor" | "is_project_manager" | "project_not_terminal" | "project_in_progress" | "project_in_pricing" | "project_code_set" | "reference_revision_designated" | "at_least_one_task" | "no_current_revision" | "current_revision_exists" | "revision_draft" | "revision_marked" | "reference_correctable" | "revision_has_tasks_and_lines" | "unmerged_amendment_exists" | "rate_update_available" | "task_not_completed" | "task_not_started" | "line_not_provision" | "task_is_milestone" | "task_not_milestone" | "task_without_lines" | "completed_milestone" | "no_background_task_running" | "may_create_revision" | "restored_subproject_exists" | "risk_not_cited" | "risk_not_occurred" | "risk_identified" | "active_provision_category" | "org_node_parent_active" | "org_node_active" | "calendar_not_default" | "calendar_active" | "cost_type_active" | "cost_type_unused" | "cost_type_unrated" | "cost_type_without_role" | "cost_category_unused" | "cost_category_unrated" | "cost_category_without_role" | "cost_type_without_active_role" | "cost_category_without_active_role" | "calendar_without_active_role" | "last_administrator" | "backup_verified" | "no_backup_running" | "no_restore_running" | "project_before_in_progress" | "subproject_not_cited" | "subproject_without_actual_costs" | "subproject_without_estimate_lines" | "main_structure_without_tasks" | "main_structure" | "structure_up_to_date" | "structure_out_of_date" | "own_estimate_whole" | "own_estimate_up_to_date" | "own_estimate_pruned" | "import_awaiting_decision" | "import_file_accepted" | "import_not_applied" | "import_calendar_gap" | "import_structure_unchanged" | "pending_uploads_below_limit" | "is_local_account" | "is_active_account" | "is_deactivated_account" | "is_not_anonymized" | "known_to_identity_provider" | "holds_account_permissions" | "actual_cost_mapping_complete" | "undo_history_not_empty" | "redo_history_not_empty" | "task_succeeded";
+        CommandCondition: "is_contributor" | "is_project_manager" | "project_not_terminal" | "project_in_progress" | "project_in_pricing" | "project_code_set" | "reference_revision_designated" | "at_least_one_task" | "no_current_revision" | "current_revision_exists" | "revision_draft" | "revision_marked" | "reference_correctable" | "revision_has_tasks_and_lines" | "unmerged_amendment_exists" | "rate_update_available" | "task_not_completed" | "task_not_started" | "line_not_provision" | "task_is_milestone" | "task_not_milestone" | "task_without_lines" | "completed_milestone" | "no_background_task_running" | "may_create_revision" | "restored_subproject_exists" | "risk_not_cited" | "risk_not_occurred" | "risk_identified" | "active_provision_category" | "org_node_parent_active" | "org_node_active" | "calendar_not_default" | "calendar_active" | "cost_type_active" | "cost_type_unused" | "cost_type_unrated" | "cost_type_without_role" | "cost_category_unused" | "cost_category_unrated" | "cost_category_without_role" | "cost_type_without_active_role" | "cost_category_without_active_role" | "calendar_without_active_role" | "last_administrator" | "backup_verified" | "no_backup_running" | "no_restore_running" | "project_before_in_progress" | "subproject_not_cited" | "subproject_without_actual_costs" | "subproject_without_estimate_lines" | "main_structure_without_tasks" | "main_structure" | "structure_up_to_date" | "structure_out_of_date" | "own_estimate_whole" | "own_estimate_up_to_date" | "own_estimate_pruned" | "import_awaiting_decision" | "import_file_accepted" | "import_not_applied" | "import_calendar_gap" | "import_structure_unchanged" | "pending_uploads_below_limit" | "is_local_account" | "is_person_account" | "is_active_account" | "is_deactivated_account" | "is_not_anonymized" | "known_to_identity_provider" | "holds_account_permissions" | "actual_cost_mapping_complete" | "undo_history_not_empty" | "redo_history_not_empty" | "task_succeeded";
         /**
          * @description Catalogue code, delivered and not modifiable: two permissions per second-level function, view and modify, except for read-only functions — the system status (FBS-1.3), the audit log (FBS-1.5), the portfolio views (FBS-2.1 to FBS-2.7), the indicators of a project (FBS-4.8) and its lifecycle (FBS-4.9) —, which only have the view permission (WF-ADM-0100, #739, #3975): the exit from the lifecycle is declared under `project_exit`; the permission of a function covering its sub-functions; plus a dedicated permission per irreversible or structuring action — create a project, mark a revision, abandon an in-progress revision, designate the reference revision, merge a differential, declare an exit from the life cycle, declare an occurred risk, exclude a cost line, restore the platform —, and "view all projects", which opens for viewing the projects of which the user is not a contributor (WF-ADM-0100, WF-PRJ-0060). Declaring that a risk has occurred carries the merge it triggers and does not require `structure_merge` (WF-ADM-0100). Viewing the audit log (`audit_log.read`, WF-SEC-0030) is that of the function the specification gives it under administration, FBS-1.5 "Audit log". The installation (`installation.read`, `installation.write`) is the function FBS-1.6 "Installation" under administration (author's decision of 2026-11-13, #3088, and of 2026-11-15, #3197): it views what the bootstrap set, and modifies the company name (`updateReferenceSettings`), and `installation.read` opens the company name and who set the settings in `getReferenceSettings` (WF-ADM-0200). The view permissions of the application settings (FBS-3) open the reads of their function, each 404 without it, a session without a role included — without a role, no permission (WF-ADM-0020; author's decision of 2026-11-18, #3349, #3960, #3962) —, and the presentation of its screen (`UserSelf.permissions`, WF-IHM-0090): `cost_settings.read` opens the cost types (`listCostTypes`), the categories (`listCostCategories`), the hourly rate grid (`getHourlyRateGrid`), the rates of a category (`listHourlyRates`) and the mapping of the actual cost extraction (`getActualCostMapping`); `resource_settings.read` the organisation nodes (`listOrgNodes`), the resource roles (`listResourceRoles`), the calendars (`listCalendars`) and the duration units (`getDurationUnits`); `risk_settings.read` the risk matrix, and `indicator_settings.read` the index thresholds and the interval between two reviews, the fields of `getReferenceSettings` that their function sets. Their deactivated objects and their writes fall under the permission to modify the function. Any open session reads the currency and the default language (`getReferenceSettings`), by exception (author's decision of 2026-11-21, EP-29). The prerequisites of a project (`getReferenceReadiness`) are read under `project_create` or any of these four. The view permissions of a project's functions (FBS-4.1 to FBS-4.9) each open the reads of their function, and any one of them, for a contributor or with "view all projects", the list and the opening of the project (`listProjects`, `getProject`, WF-ADM-0110); its attributes of settings under `project_settings.read` alone (`Project`, #3974). The catalogue keeps them all (WF-ADM-0100). The enumeration is the catalogue: a new permission is a modification of the contract.
          * @enum {string}
@@ -3157,7 +3670,7 @@ export interface components {
             params?: components["schemas"]["ProblemParams"];
             /** @description Per-field errors, for an entity refused at validation (422), or by a uniqueness constraint (409 `ALREADY_EXISTS`), each field whose value is already carried being designated. A key carried by the path, and not by the body — the category and the year of an hourly rate (`setHourlyRate`) —, has no field to designate: its `ALREADY_EXISTS` has no `fields`. */
             fields?: components["schemas"]["FieldProblem"][];
-            /** @description Correlation identifier of the request, repeated in the logs (WF-OBS-0020): generated by the platform, never empty, and made of these characters only — an identifier taken from an incoming header that does not respect them is replaced, not passed on. The front displays it as the reference of an unexpected error, and may put it as is in a path or a digest. */
+            /** @description Correlation identifier of the request, repeated in the logs (WF-OBS-0020): always generated by the platform, never empty, and made of these characters only — an identifier a caller sends is never taken up, the reference of a client being kept apart (`X-Client-Reference`; #6815). It is that of the `X-Correlation-ID` header of the response. The front displays it as the reference of an unexpected error, and may put it as is in a path or a digest. */
             correlation_id: string;
         };
         /**
@@ -3294,11 +3807,13 @@ export interface components {
             offset: number;
             total: number;
         };
+        /** @description The label of a technical account, which stands for its name wherever an account is displayed (WF-ADM-0210). Unique among the technical accounts, regardless of case: one already borne, 409 `ALREADY_EXISTS`. */
+        TechnicalAccountLabel: string;
         /**
-         * @description Origin of the account: created in Waterfall (`local`), read from the identity provider that federates the directory (`directory`), or created at the first sign-in of a person coming from an external provider (`identity_provider`) (WF-ADM-0050, WF-ADM-0070, WF-ADM-0180).
+         * @description Origin of the account: created in Waterfall (`local`), read from the identity provider that federates the directory (`directory`), created at the first sign-in of a person coming from an external provider (`identity_provider`), or technical account declared at the identity provider and attached in Waterfall (`technical`), which designates no person (WF-ADM-0050, WF-ADM-0070, WF-ADM-0180, WF-ADM-0210).
          * @enum {string}
          */
-        UserOrigin: "local" | "directory" | "identity_provider";
+        UserOrigin: "local" | "directory" | "identity_provider" | "technical";
         /** @description The version of the avatar of an account: 0 for an account that has never carried one, and advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, and at the anonymisation of an account that carries an avatar, which withdraws it (WF-ADM-0060; #7391), so that an image replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers`, the contributors of a project (`Contributor`) and the author of a write (`ActorRef`) —, and given by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the avatar does not advance. */
         AvatarVersion: number;
         /** @description The author of a write: an account, by its identifier, its display name and its avatar — `has_avatar` and `avatar_version` —, all four required for `user` (WF-DAT-0070, WF-ADM-0060, WF-ADM-0080), or the platform, which is no account and has none of them. */
@@ -3306,7 +3821,7 @@ export interface components {
             /** @enum {string} */
             kind: "user" | "platform";
             user_id?: components["schemas"]["Uuid"];
-            /** @description Display name of the account, kept after its deactivation (WF-ADM-0060); null for an anonymised account, which the front presents under the neutral label of its catalogue, the API returning no sentence (WF-ADM-0060, WF-ARC-0110). Absent for the platform. */
+            /** @description Display name of the account, kept after its deactivation (WF-ADM-0060) — for a technical account, its label (`UserAccount.label`, WF-ADM-0210) —; null for an anonymised account, which the front presents under the neutral label of its catalogue, the API returning no sentence (WF-ADM-0060, WF-ARC-0110). Absent for the platform. */
             display_name?: string | null;
             /** @description True when the account carries an avatar today, as `UserAccount.has_avatar` says: the screen shows it beside the name, and an account without one by its initials, without asking `getUserAvatar` for each author (WF-ADM-0080; #6575). False for an anonymised account, whose avatar is withdrawn (WF-ADM-0060). Absent for the platform. */
             has_avatar?: boolean;
@@ -3323,18 +3838,20 @@ export interface components {
         /** @description An account, without its commands: the one `getMe` returns (`UserSelf`), and which the accounts table completes with its own (`User`). */
         UserAccount: {
             user_id: components["schemas"]["Uuid"];
-            /** @description Null for an anonymised account only (`anonymized_at`, WF-ADM-0060). */
+            /** @description Null for an anonymised account (`anonymized_at`, WF-ADM-0060) and for a technical account (`label`, WF-ADM-0210), and for them only. */
             last_name: string | null;
-            /** @description Null for an anonymised account only (`anonymized_at`, WF-ADM-0060). */
+            /** @description Null for an anonymised account (`anonymized_at`, WF-ADM-0060) and for a technical account (`label`, WF-ADM-0210), and for them only. */
             first_name: string | null;
-            /** @description Unique in the installation; it is what identifies the person (WF-ADM-0050). Null for an anonymised account only (`anonymized_at`, WF-ADM-0060). */
+            /** @description Unique in the installation; it is what identifies the person (WF-ADM-0050). Null for an anonymised account (`anonymized_at`, WF-ADM-0060) and for a technical account (`label`, WF-ADM-0210), and for them only. */
             email: string | null;
+            /** @description The label of a technical account (`origin` at `technical`), which stands for its name wherever an account is displayed; null for any other account (WF-ADM-0210). */
+            label: components["schemas"]["TechnicalAccountLabel"] | null;
             /** @description The instant the account was anonymised, null as long as it is not (WF-ADM-0060). An anonymised account no longer has a last name, first name, address or avatar: these three fields are null, and the front presents it everywhere under the neutral label of its catalogue, the API returning no sentence (WF-ARC-0110); its actions remain attributed to it, by its identifier. Anonymisation is irreversible: an anonymised account is not reactivated. */
             anonymized_at: components["schemas"]["Timestamp"] | null;
             /** @description The state of the account (WF-ADM-0050): true for "active" (`active`), false for "deactivated" (`deactivated`). A deactivated account is refused on every request, with 401 `ACCOUNT_DEACTIVATED`, and its sessions are closed (WF-SEC-0020). */
             is_active: boolean;
             origin: components["schemas"]["UserOrigin"];
-            /** @description Optional attachment, which grants no permission (WF-ADM-0030). Null for an account attached to no node. */
+            /** @description Optional attachment, which grants no permission (WF-ADM-0030). Null for an account attached to no node, as a technical account always is (WF-ADM-0210). */
             org_node_id: components["schemas"]["Uuid"] | null;
             /** @description Label of the attachment node, resolved on read, active or deactivated (WF-REF-0150); null without an attachment. The front does not match the organisation against the accounts (WF-ARC-0020). */
             org_node_label: string | null;
@@ -3444,9 +3961,19 @@ export interface components {
         };
         /** @description The signed-in account, its display preferences (WF-ADM-0040) and its effective permissions. It does not carry the commands of the accounts table: an account is not administered through `getMe`. */
         UserSelf: components["schemas"]["UserAccount"] & {
+            /** @description The version of the contract that the installation serves, that of `info.version`: a client generated from the contract compares it with its own before acting (WF-ARC-0120; #6815). Read under authentication alone: `getInstallation`, public, does not give it. Declared in this version of the contract, and required as soon as the service returns it (US-5320/L2). */
+            contract_version?: string;
             display_preferences?: components["schemas"]["DisplayPreferences"];
             /** @description The account's effective permissions, the union of those of its roles, evaluated on each request (WF-ADM-0090, WF-ADM-0110) and returned so that the front knows what to present (WF-IHM-0090): a function the account cannot view is not presented. Empty for an account without a role (WF-ADM-0180). */
             permissions: components["schemas"]["PermissionCode"][];
+        };
+        /** @description The identifier of a client of the contract, as the administrator of the installation declares it at the identity provider (WF-ARC-0120): `waterfall-front` for the front. It is the one the provider gives the client, not its display name. */
+        ClientIdentifier: string;
+        /** @description A client of the contract other than the front that the caller has accepted to see act in their name (`listMyClientGrants`, WF-ARC-0120). */
+        ClientGrant: {
+            client_id: components["schemas"]["ClientIdentifier"];
+            /** @description The display name of the client at the identity provider, which Waterfall does not keep; null when the provider gives none, the screen then naming the client by its identifier. */
+            name: string | null;
         };
         /**
          * @description The author of an entry, an account or the platform, as `ActorRef.kind` says: named to filter the log.
@@ -3454,7 +3981,7 @@ export interface components {
          */
         AuditActorKind: "user" | "platform";
         /**
-         * @description Commands carried by an account (WF-IHM-0090): deactivating and reactivating it, through `setUserActivation` — none of them deletes it (WF-ADM-0060) —, anonymising it, through `anonymizeUser` (WF-ADM-0060), assigning its access roles, through `setUserAccessRoles` (WF-ADM-0090), getting the setup link of its password, through `createPasswordSetupLink`, and resending it the email that carries the link, through `resendInvitation` (WF-ADM-0140). These last two are listed only for a non-anonymised local account: an account from the directory or from an external provider never carries them, nor does an anonymised account, removed from the identity provider (WF-ADM-0060) — a final state removes the command, as on a closed project; they are available for an active account, and unavailable for a deactivated account, `is_active_account` missing (author's decision of 2026-11-01, #1737). An account carries only the one that changes its state: `deactivate` if it is active, `reactivate` if it is deactivated — unavailable for an anonymised account, `is_not_anonymized` missing, anonymisation being irreversible; it carries `anonymize` if it is deactivated, like `reactivate` which it follows — available as long as it is not anonymised, unavailable afterwards, `is_not_anonymized` missing —, and always `set_access_roles`. All of them fall under the permission to modify accounts (`users.write`, WF-ADM-0100); `set_access_roles` additionally requires the permission to modify access roles (`access_roles.write`): assigning a role falls under their management (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are listed unavailable for an account that holds a permission the caller does not hold — the caller's own account excepted —, `holds_account_permissions` missing, first of their missing conditions: obtaining the link of such an account, or having it sent, would take the account and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse with 403 `PERMISSION_MISSING`, a permission that is missing from the caller (WF-ADM-0090, WF-IHM-0090; author's decision of 2026-11-21, #3342). They were absent from the list for such an account until EP-42: the screen left the command out without saying why (author's decision of 2026-12-08, US-4390, #5980). The refusal of the identity provider that does not know the account (`known_to_identity_provider`) is never listed in advance (US-4380). The last administrator — the last active account that has already signed in and holds the four permissions of the administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write` — has its deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes available as soon as a second active account that has already signed in holds them; an account that holds them without ever having signed in does not count (author's decision of 2026-11-21, #5405). The assignment of its roles stays available: WF-ADM-0120 only forbids removing these permissions from it, and giving it more remains possible (WF-IHM-0090: only what truly is unavailable is shown as such); only an assignment that would remove one of them from it is refused, with the 409 `LAST_ADMINISTRATOR` of `setUserAccessRoles`, which depends on the roles sent. Every other listed command is available, except `reactivate` and `anonymize` of an anonymised account, and `create_password_link` and `resend_invitation` of a deactivated account or of an account that holds a permission the caller does not hold.
+         * @description Commands carried by an account (WF-IHM-0090): deactivating and reactivating it, through `setUserActivation` — none of them deletes it (WF-ADM-0060) —, anonymising it, through `anonymizeUser` (WF-ADM-0060), assigning its access roles, through `setUserAccessRoles` (WF-ADM-0090), getting the setup link of its password, through `createPasswordSetupLink`, and resending it the email that carries the link, through `resendInvitation` (WF-ADM-0140). These last two are listed only for a non-anonymised local account: an account from the directory or from an external provider, or a technical account, never carries them, nor does an anonymised account, removed from the identity provider (WF-ADM-0060) — a final state removes the command, as on a closed project; they are available for an active account, and unavailable for a deactivated account, `is_active_account` missing (author's decision of 2026-11-01, #1737). An account carries only the one that changes its state: `deactivate` if it is active, `reactivate` if it is deactivated — unavailable for an anonymised account, `is_not_anonymized` missing, anonymisation being irreversible; it carries `anonymize` if it is deactivated, like `reactivate` which it follows — available as long as it is not anonymised, unavailable afterwards, `is_not_anonymized` missing —, except a technical account, which designates no one and never carries it (WF-ADM-0210); and always `set_access_roles`. All of them fall under the permission to modify accounts (`users.write`, WF-ADM-0100); `set_access_roles` additionally requires the permission to modify access roles (`access_roles.write`): assigning a role falls under their management (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are listed unavailable for an account that holds a permission the caller does not hold — the caller's own account excepted —, `holds_account_permissions` missing, first of their missing conditions: obtaining the link of such an account, or having it sent, would take the account and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse with 403 `PERMISSION_MISSING`, a permission that is missing from the caller (WF-ADM-0090, WF-IHM-0090; author's decision of 2026-11-21, #3342). They were absent from the list for such an account until EP-42: the screen left the command out without saying why (author's decision of 2026-12-08, US-4390, #5980). The refusal of the identity provider that does not know the account (`known_to_identity_provider`) is never listed in advance (US-4380). The last administrator — the last active account that has already signed in and holds the four permissions of the administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write` — has its deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes available as soon as a second active account that has already signed in holds them; an account that holds them without ever having signed in does not count (author's decision of 2026-11-21, #5405), nor does a technical account, which never signs in: the last administrator is always a person (WF-ADM-0210). The assignment of its roles stays available: WF-ADM-0120 only forbids removing these permissions from it, and giving it more remains possible (WF-IHM-0090: only what truly is unavailable is shown as such); only an assignment that would remove one of them from it is refused, with the 409 `LAST_ADMINISTRATOR` of `setUserAccessRoles`, which depends on the roles sent. Every other listed command is available, except `reactivate` and `anonymize` of an anonymised account, and `create_password_link` and `resend_invitation` of a deactivated account or of an account that holds a permission the caller does not hold.
          * @enum {string}
          */
         UserCommand: "deactivate" | "reactivate" | "anonymize" | "set_access_roles" | "create_password_link" | "resend_invitation";
@@ -3466,7 +3993,7 @@ export interface components {
         };
         /** @description An account as the accounts table reads it: the account, and its commands (`available_commands`, WF-IHM-0090). */
         User: components["schemas"]["UserAccount"] & {
-            /** @description The account's commands that the caller has the permission to exercise, each available or not, with the conditions it is missing (WF-IHM-0090), in the order of `UserCommand`: at most five, the one that changes its state, its anonymisation if it is deactivated, the assignment of its roles, and for a non-anonymised local account, the setup link of its password and the resending of its invitation. A command absent from the list is not presented; the list is empty for whoever reads the accounts without the permission to modify them (`users.write`, WF-ADM-0100), and `set_access_roles` is there only for whoever also holds the permission to modify access roles (`access_roles.write`, WF-ADM-0090). The front does not match roles against accounts to know who is the last administrator (WF-ARC-0020): the account says so. A call sent despite the list is refused with its error code. */
+            /** @description The account's commands that the caller has the permission to exercise, each available or not, with the conditions it is missing (WF-IHM-0090), in the order of `UserCommand`: at most five, the one that changes its state, its anonymisation if it is deactivated, the assignment of its roles, and for a non-anonymised local account, the setup link of its password and the resending of its invitation; a technical account carries only the first and the third (WF-ADM-0210). A command absent from the list is not presented; the list is empty for whoever reads the accounts without the permission to modify them (`users.write`, WF-ADM-0100), and `set_access_roles` is there only for whoever also holds the permission to modify access roles (`access_roles.write`, WF-ADM-0090). The front does not match roles against accounts to know who is the last administrator (WF-ARC-0020): the account says so. A call sent despite the list is refused with its error code. */
             available_commands: components["schemas"]["UserCommandAvailability"][];
         };
         /** @description A local account is born without a role, like an account read from the directory (WF-ADM-0070): its roles are then assigned to it by `setUserAccessRoles`, under the permission to modify access roles (WF-ADM-0090, WF-ADM-0100). */
@@ -3488,12 +4015,14 @@ export interface components {
             /** @description True when the identity provider has sent the holder the email that carries their setup link; false when it has not sent it — installation without email (WF-CMP-0030), failing mail server, unreachable provider: the account nevertheless exists, and the screen immediately offers the link to be handed over by another channel (`createPasswordSetupLink`). The email can be resent later (`resendInvitation`). */
             invitation_sent: boolean;
         };
-        /** @description The last name, first name and address of an account that does not come from Waterfall (`origin` other than `local`) cannot be modified here: a value different from the account's is refused, `FIELD_READ_ONLY`, the field sent back unchanged is not (WF-ADM-0050). */
+        /** @description The last name, first name and address of an account that does not come from Waterfall (`origin` other than `local`) cannot be modified here: a value different from the account's is refused, `FIELD_READ_ONLY`, the field sent back unchanged is not (WF-ADM-0050). A technical account has none of the three, nor an attachment to a node: any value given to one of them is refused likewise; its label alone is modified, which no other account has (WF-ADM-0210). */
         UserUpdate: {
             last_name?: string;
             first_name?: string;
             /** Format: email */
             email?: string;
+            /** @description The new label of a technical account; one another technical account bears, 409 `ALREADY_EXISTS`. Sent for an account that is not technical, `FIELD_READ_ONLY` (WF-ADM-0210). */
+            label?: components["schemas"]["TechnicalAccountLabel"];
             /** @description Null detaches the account from its node; absent, the attachment does not change. */
             org_node_id?: components["schemas"]["Uuid"] | null;
             lock_version: components["schemas"]["LockVersion"];
@@ -3531,6 +4060,18 @@ export interface components {
         AvatarCacheControl: "private";
         /** @description The `ETag` of `getUserAvatar`: the version of the avatar (`AvatarVersion`) between double quotes, a strong validator (RFC 9110, §8.8.3; #4322). */
         AvatarEntityTag: string;
+        /** @description The attachment of a technical account declared at the identity provider (`attachTechnicalAccount`, WF-ADM-0210). It carries no secret: Waterfall neither receives nor keeps it. */
+        TechnicalAccountAttach: {
+            /** @description The client of the account, as `listDeclaredTechnicalAccounts` gives it. Already attached, 409 `ALREADY_EXISTS`; one the provider does not declare, or a client delivered with the platform, `UNKNOWN_TECHNICAL_ACCOUNT`. */
+            client_id: components["schemas"]["ClientIdentifier"];
+            label: components["schemas"]["TechnicalAccountLabel"];
+        };
+        /** @description A technical account that the identity provider declares and that no account of Waterfall carries yet (`listDeclaredTechnicalAccounts`, WF-ADM-0210). */
+        DeclaredTechnicalAccount: {
+            client_id: components["schemas"]["ClientIdentifier"];
+            /** @description The name the identity provider gives the account, to recognise it in the list; the label it bears in Waterfall is chosen at the attachment (`TechnicalAccountAttach.label`). */
+            name: string;
+        };
         /** @description What the reading of the accounts left as is. A Waterfall account (`account`) is kept in the report only by its identifier: its last name, its first name and its address are those it carries at viewing time, null for an account anonymised since, which the front presents under the neutral label of its catalogue (WF-ADM-0060, #920). A person from the identity provider who has no account (`person`) is named as the provider holds them (#918) — except one whose address a Waterfall account carries (`ALREADY_EXISTS`): this address being that of the account, the entry keeps only the person's identifier at the provider (`subject`) and that of the account (`user_id`), and the last name, the first name and the address are those of the account at viewing time, null if it has been anonymised since (#920). Thus `account` carries `user_id` and never `subject`; `person` always carries `subject`, and `user_id` for `ALREADY_EXISTS` only. */
         IdentitySyncSkipped: {
             /** @enum {string} */
@@ -3757,10 +4298,10 @@ export interface components {
          */
         ExchangeKind: "ms_project_schedule" | "estimate" | "remaining" | "actual_costs";
         /**
-         * @description A field of the account that a modification changes (`user_update`), named like the column of the accounts table, which the front renders through its catalogue (WF-ARC-0110): the last name, the first name, the address, and the attachment to the organisation node (`org_node_id`), given, changed or removed (WF-ADM-0030, WF-ADM-0050); the value is not in it, as for the other fields.
+         * @description A field of the account that a modification changes (`user_update`), named like the column of the accounts table, which the front renders through its catalogue (WF-ARC-0110): the last name, the first name, the address, the label of a technical account (`label`, WF-ADM-0210), and the attachment to the organisation node (`org_node_id`), given, changed or removed (WF-ADM-0030, WF-ADM-0050); the value is not in it, as for the other fields.
          * @enum {string}
          */
-        AuditUserField: "last_name" | "first_name" | "email" | "org_node_id";
+        AuditUserField: "last_name" | "first_name" | "email" | "label" | "org_node_id";
         /**
          * @description Code that the catalogue held before version 1.1.0 of the contract and no longer holds: the modification of the indicators of a project (FBS-4.8) and of its lifecycle (FBS-4.9), which opened nothing (#3975). No role holds it any more, no operation accepts it; the audit log keeps the inscriptions written before its withdrawal, which may cite it (`AuditParams`, WF-SEC-0030).
          * @enum {string}
@@ -3784,9 +4325,9 @@ export interface components {
             backup_taken_at?: components["schemas"]["Timestamp"];
             /** @description `import_apply`: the kind of the import applied (WF-INTF-0090) — a planning, an estimate or a remaining to commit, which are written into a revision, or actual costs, charged to the project. */
             import_kind?: components["schemas"]["ExchangeKind"];
-            /** @description `user_create`: the origin of the account created — by an administrator (`local`), by the read of the identity provider (`directory`), on the first sign-in of a person relayed by an external provider (`identity_provider`). */
+            /** @description `user_create`: the origin of the account created — by an administrator (`local`), by the read of the identity provider (`directory`), on the first sign-in of a person relayed by an external provider (`identity_provider`), or by the attachment of a technical account declared at the identity provider (`technical`, `attachTechnicalAccount`). */
             origin?: components["schemas"]["UserOrigin"];
-            /** @description `user_update`: the fields of the account that the modification changed, in the order of the account — its identity and its attachment to an organisation node (#1739); their values are not in it, neither the before nor the after. */
+            /** @description `user_update`: the fields of the account that the modification changed, in the order of the account — its identity, or the label of a technical account, and its attachment to an organisation node (#1739); their values are not in it, neither the before nor the after. */
             fields?: components["schemas"]["AuditUserField"][];
             /** @description `user_update`: true when the modification attaches the account to a person of the directory who carries its address (#707) — the account takes its identifier at the provider and henceforth comes from the directory; absent otherwise. */
             attached?: boolean;
@@ -3803,13 +4344,17 @@ export interface components {
             /** @description `user_access_roles_set`: the roles that the attribution withdrew from the account; empty if it withdrew none. */
             access_roles_withdrawn?: components["schemas"]["AuditAccessRole"][];
         };
-        /** @description An entry of the audit log: the date, the author, the action, the object concerned and the project if there is one (WF-SEC-0030), and the correlation identifier of the request or of the background task that produced it, that of the platform's logs (WF-OBS-0020). An entry can be neither modified nor deleted: no operation allows it, and a restore does not lose it — the entries absent from the restored log are read back before the databases are replaced and rewritten after, and its `restore` entry is written once the restore is done (WF-ADM-0160, #539). An action that produces others records them all, at the same instant and under the same correlation: the merge of a differential records `structure_merge` on its structure, then `revision_mark` and `reference_designate` on the resulting revision (WF-REV-0050). */
+        /** @description An entry of the audit log: the date, the author, the client of the contract through which they acted (WF-ARC-0120), the action, the object concerned and the project if there is one (WF-SEC-0030), and the correlation identifier of the request or of the background task that produced it, that of the platform's logs (WF-OBS-0020). An entry can be neither modified nor deleted: no operation allows it, and a restore does not lose it — the entries absent from the restored log are read back before the databases are replaced and rewritten after, and its `restore` entry is written once the restore is done (WF-ADM-0160, #539). An action that produces others records them all, at the same instant and under the same correlation: the merge of a differential records `structure_merge` on its structure, then `revision_mark` and `reference_designate` on the resulting revision (WF-REV-0050). */
         AuditEvent: {
             audit_event_id: components["schemas"]["Uuid"];
             /** @description The instant the action took effect: for an action handed to the worker — marking, merge, occurrence, application of an import, restore —, the one at which the task succeeded; for a backup, its date (`Backup.taken_at`), the instant of the state it copies. */
             occurred_at: components["schemas"]["Timestamp"];
             /** @description The author: an account, by its identifier and its display name, kept after its deactivation (WF-ADM-0060) — null after its anonymisation, which erases it from all the entries it authored, their number, their dates and their actions unchanged (WF-SEC-0030) —; `platform` for what the platform does of its own accord — a scheduled backup, an account created on its first sign-in by the identity provider or by the read of the identity provider —, and what the installation creates. */
             actor: components["schemas"]["ActorRef"];
+            /** @description The client of the contract through which the author acted, by its identifier as it was at the time of the action, like the author, and still readable once the client is no longer declared: `waterfall-front` for what is done on the screen (WF-SEC-0030). For an action handed to the worker, the client of the request that asked for it. Null for an entry without an author, which the platform writes itself, and for an entry written before the log kept the client. */
+            client: components["schemas"]["ClientIdentifier"] | null;
+            /** @description The reference the client gave its call (`X-Client-Reference`), null if it gave none, or one without the form. It is the client's word: it never links the entries of an action, which `correlation_id` alone does (WF-OBS-0020; #6815). */
+            client_reference: string | null;
             action: components["schemas"]["AuditAction"];
             object: components["schemas"]["AuditObject"];
             /** @description The project of the object; null for an object of the platform — account, role, backup, upload of a backup. */
@@ -3824,10 +4369,12 @@ export interface components {
             /** @description The display name of the account today, deactivated included: an account is never deleted (WF-ADM-0060); null for an anonymised account, which the front presents under the neutral label of its catalogue. */
             display_name: string | null;
         };
-        /** @description The authors and projects that the whole log names, to choose one of them in the filters of `listAuditEvents` (WF-IHM-0130): the permission to view the log suffices to read them, without the one to read the accounts or the projects (WF-ADM-0100). */
+        /** @description The authors, clients and projects that the whole log names, to choose one of them in the filters of `listAuditEvents` (WF-IHM-0130): the permission to view the log suffices to read them, without the one to read the accounts or the projects (WF-ADM-0100). */
         AuditFacets: {
             /** @description The accounts that authored at least one entry, each once, by display name then by identifier — an anonymised account, which no longer has a name, after the names —; the platform is not in it: `actor_kind` retains it. */
             actors: components["schemas"]["AuditActorFacet"][];
+            /** @description The clients of the contract of at least one entry, each once, by the identifier the entries keep (`AuditEvent.client`), in the order of the Unicode code points, whether or not they are still declared at the identity provider (WF-SEC-0030). The entries without a client add nothing to it. */
+            clients: components["schemas"]["ClientIdentifier"][];
             /** @description The projects of at least one entry, each once, by their code and their label of today — a project that no longer exists, by the code and the label of its last entry —, in the order of the codes then of the identifiers: whether or not the caller can view them, as the log names them. A project without a code — recorded before its code was entered, and that still has none — appears in it, `code` null, after the codes, as the sort of the log by project places it (#2166). */
             projects: components["schemas"]["AuditProject"][];
         };
@@ -4494,7 +5041,7 @@ export interface components {
         /** @description Contributor of a project, with their capacity. Viewing and entering data on a project are reserved to its contributors, each under its permission; the permission "view every project" opens for viewing the projects of which the user is not a contributor (WF-PRJ-0060). */
         Contributor: {
             user_id: components["schemas"]["Uuid"];
-            /** @description The displayed name of the account, kept after its deactivation (WF-ADM-0060); null for an anonymised account, which the front presents under the neutral label of its catalogue, the API returning neither its name (WF-ADM-0060) nor a sentence (WF-ARC-0110), like `ActorRef.display_name` (#870). The sort places it after the names in ascending order (`listContributors`), and the search on the name never retains it. */
+            /** @description The displayed name of the account, kept after its deactivation (WF-ADM-0060) — for a technical account, its label (WF-ADM-0210) —; null for an anonymised account, which the front presents under the neutral label of its catalogue, the API returning neither its name (WF-ADM-0060) nor a sentence (WF-ARC-0110), like `ActorRef.display_name` (#870). The sort places it after the names in ascending order (`listContributors`), and the search on the name never retains it. */
             display_name: string | null;
             kind: components["schemas"]["ContributorKind"];
             /** @description False for an account deactivated since its registration, which the list keeps and flags (WF-ADM-0060). Always returned: the screen guesses nothing from an absent value. */
@@ -4537,7 +5084,7 @@ export interface components {
         /** @description An account found by its name, that a project manager may register on the project (`searchContributorCandidates`): active, not anonymised, not yet a contributor. Its identifier and its displayed name alone (author's decision of 2026-11-21, #4487). */
         ContributorCandidate: {
             user_id: components["schemas"]["Uuid"];
-            /** @description The displayed name of the account, the first name followed by the last name, as `Contributor.display_name` gives it; never null, an anonymised account being never found (WF-ADM-0060). */
+            /** @description The displayed name of the account, the first name followed by the last name, or the label of a technical account, as `Contributor.display_name` gives it; never null, an anonymised account being never found (WF-ADM-0060). */
             display_name: string;
         };
         /** @description The accounts found, twenty at most, sorted by name, and whether others match the text searched for: a search narrows, it is not paged through (#4487). */
@@ -6904,6 +7451,7 @@ export interface components {
         /** @description Unexpected error of the service: `INTERNAL_ERROR`, without parameter, the cause written only to the log with the stack trace and the correlation identifier, which the response carries (`correlation_id`) and which the front displays as the reference of the error (WF-OBS-0020, WF-ARC-0060). Every operation declares it, none says more about it: nothing of what failed is returned; `make lint-openapi` checks it (`rule/operation-declares-500`). */
         InternalError: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6913,15 +7461,17 @@ export interface components {
         /** @description An unavailable component prevents the operation; `params.component` names it and the operation is never presented as successful (WF-EXP-0040). During the maintenance of a restore (`startRestore`), every operation responds this way, `component` at `database`, except `getLiveness`, which reports the maintenance (WF-ADM-0160, #604), and `getMetrics`, which Prometheus keeps collecting so that it sees the instance during the restore (#4226). Every guarded operation declares it: reading the realm keys and admitting an account wait on the identity provider (`identity_provider`). The database is unavailable too, `component` at `database`, to a request that does not obtain one of its locks within the bounded delay, to a query that the database interrupts for its duration, and to a transaction it closes for its inactivity: nothing is written (#4694). A write that the database interrupted to resolve a deadlock (SQLSTATE `40P01`) — two writes that each wait for what the other holds, a marking, an abandonment or a designation of the reference at the same instant — is refused here too, `WRITE_INTERRUPTED`, without parameter: no component is down, nothing is written, the service replays nothing, and the same request, sent again, goes through; the front says to try again (US-4120, #4442). */
         ServiceUnavailable: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Token absent or invalid (`SESSION_REQUIRED`), or expired (`SESSION_EXPIRED`), WF-SEC-0020; token from a login that precedes the last closing of the account's sessions, or falls within its second — logout, deactivation, removal of all its roles —, refreshed or not (`SESSION_REVOKED`, WF-SEC-0020): the next login asks for the credentials again, since the identity provider's session may still be alive if its closing failed, whereas a mere expiry does not ask for them again (#855); a token that is both expired and earlier than the closing first receives `SESSION_EXPIRED`, expiry taking precedence, and the refreshed token, if the identity provider missed the closing, receives `SESSION_REVOKED`; if it closed the session, the refresh itself is refused; deactivated account (`ACCOUNT_DEACTIVATED`, WF-ADM-0060); or account that Waterfall does not admit (`ACCOUNT_NOT_ADMITTED`) — a local account of the provider that Waterfall did not create, without last name, without first name or without email address, or whose address is already taken. The front tells the last two apart so as not to send back to a login that would loop. */
+        /** @description Token absent or invalid (`SESSION_REQUIRED`), or expired (`SESSION_EXPIRED`), WF-SEC-0020; token from a login that precedes the last closing of the account's sessions, or falls within its second — logout, deactivation, removal of all its roles —, refreshed or not (`SESSION_REVOKED`, WF-SEC-0020): the next login asks for the credentials again, since the identity provider's session may still be alive if its closing failed, whereas a mere expiry does not ask for them again (#855); a token that is both expired and earlier than the closing first receives `SESSION_EXPIRED`, expiry taking precedence, and the refreshed token, if the identity provider missed the closing, receives `SESSION_REVOKED`; if it closed the session, the refresh itself is refused; token issued to a client of the contract before the person withdrew their agreement from it (`SESSION_REVOKED`, `revokeMyClientGrant`, WF-SEC-0020), which only that client's tokens receive; deactivated account (`ACCOUNT_DEACTIVATED`, WF-ADM-0060); or account that Waterfall does not admit (`ACCOUNT_NOT_ADMITTED`) — a local account of the provider that Waterfall did not create, without last name, without first name or without email address, or whose address is already taken; or a technical account declared at the provider that no one has attached (`attachTechnicalAccount`, WF-ADM-0210). The front tells the last two apart so as not to send back to a login that would loop. */
         Unauthorized: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6931,6 +7481,7 @@ export interface components {
         /** @description Nonexistent object, or invisible for lack of the permission to consult it: the refusal does not reveal its existence (Vérif of WF-ADM-0110). */
         NotFound: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6940,6 +7491,7 @@ export interface components {
         /** @description Malformed request. */
         BadRequest: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6949,6 +7501,7 @@ export interface components {
         /** @description The write is not permitted to the caller, who can consult the object: a missing permission, `PERMISSION_MISSING`, `params.missing_permission` naming it; or their standing on the project, `params.missing_condition` naming it — `NOT_CONTRIBUTOR`, `is_contributor`, for someone who is not a contributor; `NOT_PROJECT_MANAGER`, `is_project_manager`, for someone who is only a contributor, for a structuring action or the project's settings (WF-ADM-0110, WF-PRJ-0060). The state of an object is never refused with 403: a terminal project, a marked revision are 409 `STATE_FORBIDS_OPERATION`, the condition missing named, as the conventions of the contract say. */
         Forbidden: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6958,6 +7511,7 @@ export interface components {
         /** @description Stale `lock_version`: the object has been modified since it was read, and nothing is written. `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version of the object that the path names (WF-IHM-0110). */
         PreconditionFailed: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6967,6 +7521,7 @@ export interface components {
         /** @description Entity admissible but refused by a business rule; `fields` locates each refusal. */
         UnprocessableEntity: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6976,6 +7531,7 @@ export interface components {
         /** @description A deletion without a body whose counter, passed as a parameter, is missing, not a non-negative integer, or beyond 2147483647: `VALIDATION_FAILED`, `fields` on `/query/lock_version` (`VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` beyond the bound, #2232), and nothing is deleted (WF-IHM-0110; US-0702/L2). */
         LockVersionInvalid: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6985,6 +7541,7 @@ export interface components {
         /** @description Uploaded file beyond the allowed size (WF-CMP-0020, §4.6.2), or a JSON body beyond 12 MB, the bound of every write that the README of the contract says once (`previewPaste`): `FILE_TOO_LARGE`, nothing written. */
         PayloadTooLarge: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -6994,6 +7551,7 @@ export interface components {
         /** @description A refused portfolio period, according to the rule of every period of the contract (WF-IHM-0130): an end that precedes the start, `VALIDATION_FAILED`, `fields[]` designating `/query/to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given; a malformed start or end, `/query/from` or `/query/to` with `DATE_INVALID`. A single bound is completed with that of the default period — the end, the calculation date; the start, the calculation date minus twelve months (28 February for a 29 February), then the next day — and the completed period follows the same rule: the refusal designates the bound sent, `params` naming the completed bound — a start later than the calculation date, `/query/from` with `VALUE_OUT_OF_RANGE`, `params.maximum` the completed end; an end earlier than the default start, `/query/to`, `params.minimum` the completed start. No empty view stands in for a refusal. */
         PortfolioPeriodRefused: {
             headers: {
+                "X-Correlation-ID": components["headers"]["CorrelationId"];
                 [name: string]: unknown;
             };
             content: {
@@ -7002,11 +7560,15 @@ export interface components {
         };
     };
     parameters: {
+        /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+        ClientReference: string;
         /** @description Page size: 50 when absent, at most 500 (WF-IHM-0060). The screens offer 10, 25, 50 or 100 lines per page (`GridPreferences.page_size`); the larger pages serve the lists read as a choice, such as the categories and roles of an estimate line, which are read page after page up to `meta.total` with the largest page. */
         Limit: number;
         /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
         Offset: number;
         TaskId: components["schemas"]["Uuid"];
+        /** @description The identifier of a client of the contract, as the identity provider declares it (`ClientGrant.client_id`), percent-encoded: it is a text of the administrator's choice, not a UUID. */
+        ClientId: components["schemas"]["ClientIdentifier"];
         /** @description Start, inclusive, of the creation period: restricts to the rows created at this instant or after it (`audit.created_at`, WF-IHM-0130). */
         CreatedAtFrom: components["schemas"]["Timestamp"];
         /** @description End, exclusive, of the creation period: restricts to the rows created before this instant (WF-IHM-0130). Earlier than `created_at_from`, it is refused with 422, `fields[]` designating `/query/created_at_to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given; equal, the period is empty. */
@@ -7265,7 +7827,13 @@ export interface components {
         PortfolioLastMarkedAtTo: components["schemas"]["Timestamp"];
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /**
+         * @description The correlation identifier of the request, the one its logs, its entries of the audit log and the envelope of its refusal carry (`Problem.correlation_id`, `AuditEvent.correlation_id`, WF-OBS-0020). The service always draws it, and declares it in its responses alone: an identifier a caller sends under this name is never taken up, a caller having no say in what links the entries of an action. The reference a client gives its own call is `X-Client-Reference` (#6815).
+         * @example 01926f3a-7c00-7000-8000-000000000500
+         */
+        CorrelationId: string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -7273,7 +7841,10 @@ export interface operations {
     getLiveness: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7282,6 +7853,7 @@ export interface operations {
             /** @description The process answers; in maintenance or not. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7306,7 +7878,10 @@ export interface operations {
     getReadiness: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7315,6 +7890,7 @@ export interface operations {
             /** @description The instance can serve requests. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7332,7 +7908,10 @@ export interface operations {
     getMetrics: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7341,6 +7920,7 @@ export interface operations {
             /** @description Prometheus exposition. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7350,6 +7930,7 @@ export interface operations {
             /** @description Requested through the public entry point, which the metrics endpoint does not use (WF-SEC-0010): `NOT_FOUND`, without parameters. */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7362,7 +7943,10 @@ export interface operations {
     getSystemStatus: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7371,6 +7955,7 @@ export interface operations {
             /** @description Current status. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7386,7 +7971,10 @@ export interface operations {
     getInstallation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7395,6 +7983,7 @@ export interface operations {
             /** @description Public settings of the installation. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7405,6 +7994,7 @@ export interface operations {
             /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the database before the bootstrap of the installation (WF-EXP-0020), which creates the row of its settings. */
             503: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7425,7 +8015,10 @@ export interface operations {
                 /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
                 offset?: components["parameters"]["Offset"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7434,6 +8027,7 @@ export interface operations {
             /** @description The caller's tasks, most recent first. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7447,6 +8041,7 @@ export interface operations {
             /** @description A refused filter, `VALIDATION_FAILED`, `fields` designating each faulty parameter: a status outside `BackgroundTaskStatus`, `/query/status` with the reason `VALIDATION_FAILED`; a malformed date, `/query/finished_since` with `DATE_INVALID`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7460,7 +8055,10 @@ export interface operations {
     getBackgroundTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 task_id: components["parameters"]["TaskId"];
             };
@@ -7471,6 +8069,7 @@ export interface operations {
             /** @description State of the task. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7486,7 +8085,10 @@ export interface operations {
     getBackgroundTaskResult: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 task_id: components["parameters"]["TaskId"];
             };
@@ -7497,6 +8099,7 @@ export interface operations {
             /** @description The file, as a named attachment, of the kind of the export (`ExportKind`): an estimate or a remaining to commit as an Excel workbook (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `.xlsx`), an MS Project schedule in XML (`application/xml`, `.xml`), the image of the tree in PNG (`image/png`, `.png`) (WF-INTF-0110, WF-INTF-0130, WF-INTF-0050, WF-PLA-0120). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     /** @description `attachment`, and the file name the server gives it (`filename`), with the extension of its kind. A name that is not in ASCII is also written in `filename*`, in percent-encoded UTF-8 (RFC 6266, RFC 8187), `filename` then carrying its ASCII equivalent. */
                     "Content-Disposition": string;
                     [name: string]: unknown;
@@ -7512,6 +8115,7 @@ export interface operations {
             /** @description The task has not succeeded — queued, running or failed (`BackgroundTaskRef.status`): `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `task_succeeded` (WF-ARC-0090; A-05, US-0702/L2). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7525,7 +8129,10 @@ export interface operations {
     getMe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7534,6 +8141,7 @@ export interface operations {
             /** @description Current account. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7543,6 +8151,7 @@ export interface operations {
             /** @description Token missing, invalid or expired, as the shared response `Unauthorized` says; or an account deactivated (`ACCOUNT_DEACTIVATED`, WF-ADM-0060), or that Waterfall does not admit (`ACCOUNT_NOT_ADMITTED`), which the front tells apart so as not to send back to a sign-in that would loop. */
             401: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7556,7 +8165,10 @@ export interface operations {
     updateMyPreferences: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7569,6 +8181,7 @@ export interface operations {
             /** @description Preferences saved. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7581,6 +8194,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating the faulty field. A column width narrower than the smallest allowed, twenty points (`GridPreferences`): `/grids/<grid>/column_widths/<column>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a write (WF-IHM-0060). A negative timeline lane (`TimelinePreferences`): `/timelines/<timeline>/lanes/<task>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0`. A colour of a timeline or of a task tree that is not `#rrggbb` in lower case (`TimelinePreferences`, `TaskTreePreferences`): `/timelines/<timeline>/colors/<task>` or `/task_trees/<project>/colors/<task>`, nothing being kept (#5978, #6348). A height of the "Details" panel of a grid out of 120 to 800 pixels (`GridPreferences`, EP-37/US-3740): `/grids/<grid>/details_panel/height` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `120` or `fields[].params.maximum` at `800`. A number of rows per page other than 10, 25, 50 or 100 (`GridPreferences`, C-351): `/grids/<grid>/page_size` by `VALUE_OUT_OF_RANGE`, without a parameter. A preference larger than its bounds — more than a hundred grids, a hundred timelines, a hundred task trees or a hundred charts, a name of a grid, column, filter, timeline, task or chart of more than 64 characters, more than 64 hidden or known columns, widths, placed or coloured tasks of a timeline, more than 200 coloured tasks of a task tree, more than 20 filters, a filter of more than 500 characters (`DisplayPreferences`, #874, #6348) —: `VALUE_TOO_LONG`, a name that is too long at the pointer of the object that carries it. The hundred grids, timelines, task trees and charts also bound what the preferences keep, once the change is merged with what they were: a change that would bring `grids`, `timelines`, `task_trees` or `charts` beyond a hundred entries is refused on `/grids`, `/timelines`, `/task_trees` or `/charts` by `VALUE_TOO_LONG` (#1235); a change that does not increase them never is for their size. Nothing is saved in Waterfall. One caveat: this refusal beyond a hundred entries, and that of more than 200 coloured tasks of a task tree (#7348), which are judged once the account is locked, come after the language sent has been passed on to the identity provider (WF-INTF-0160), which may have taken it; choosing the displayed language again repairs the mismatch. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7594,7 +8208,10 @@ export interface operations {
     closeMySessions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7603,6 +8220,7 @@ export interface operations {
             /** @description Sessions of the account closed. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -7613,10 +8231,97 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listMyClientGrants: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clients accepted, possibly none. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientGrant"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the identity provider, without which no agreement is read, never an empty list; or any other, as for every operation (`ServiceUnavailable`). */
+            503: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeMyClientGrant: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path: {
+                /** @description The identifier of a client of the contract, as the identity provider declares it (`ClientGrant.client_id`), percent-encoded: it is a text of the administrator's choice, not a UUID. */
+                client_id: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agreement withdrawn. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description A client to which the caller has given no agreement, or whose agreement is already withdrawn, declared at the identity provider or not (`NOT_FOUND`); the front is one. */
+            404: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the identity provider, which does not withdraw the agreement, nothing being written; or any other, as for every operation (`ServiceUnavailable`). */
+            503: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     putMyAvatar: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7630,6 +8335,7 @@ export interface operations {
             /** @description Avatar saved. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -7637,6 +8343,7 @@ export interface operations {
             /** @description A declared type other than `image/png` or `image/jpeg`, or an empty body: `MALFORMED_REQUEST`; the avatar of the account is not touched. */
             400: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7648,6 +8355,7 @@ export interface operations {
             /** @description Image beyond `Installation.avatar_max_bytes`: `FILE_TOO_LARGE`, refused before being read (WF-ADM-0080, WF-CMP-0020). */
             413: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7657,6 +8365,7 @@ export interface operations {
             /** @description A content that is neither a PNG nor a JPEG, whatever its declared type, or that does not decode as one: `VALIDATION_FAILED`, `fields` designating the whole body (pointer `/body`); the avatar of the account is not touched (WF-ADM-0080). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7667,6 +8376,7 @@ export interface operations {
             /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the database before the bootstrap of the installation (WF-EXP-0020); or any other, as for every operation (`ServiceUnavailable`). */
             503: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7678,7 +8388,10 @@ export interface operations {
     deleteMyAvatar: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7687,6 +8400,7 @@ export interface operations {
             /** @description Avatar removed; the account is displayed with a default image (WF-ADM-0080). */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -7704,7 +8418,7 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
                 offset?: components["parameters"]["Offset"];
-                /** @description Search on the last name, the first name, the email address, and on the first name followed by the last name, as the table shows them: an account is retained as soon as one of them contains the text, compared like any search of the contract, ignoring case and accents (README, "A search…"; WF-IHM-0130): "ines roux" finds Inès Roux by the first name followed by the last name, which no column carries whole. */
+                /** @description Search on the last name, the first name, the email address, and on the first name followed by the last name, as the table shows them: an account is retained as soon as one of them contains the text, compared like any search of the contract, ignoring case and accents (README, "A search…"; WF-IHM-0130): "ines roux" finds Inès Roux by the first name followed by the last name, which no column carries whole. A technical account is searched by its label (WF-ADM-0210). */
                 search?: string;
                 /** @description Includes deactivated accounts, readable under the same permission as active ones (`users.read`): a deactivated account stays displayed wherever it has acted (WF-ADM-0060). Specific to accounts: the reference data rule, which reserves deactivated objects for the write permission (`IncludeInactive`, WF-REF-0150), does not apply here (author's decision of 2026-11-01, #1736). */
                 include_inactive?: boolean;
@@ -7739,7 +8453,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7748,6 +8465,7 @@ export interface operations {
             /** @description Accounts, deactivated ones remaining readable (WF-ADM-0060). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7762,6 +8480,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields[]` designating each parameter refused by its schema: a value outside its schema; a malformed instant, `/query/<column>_from` or `/query/<column>_to` with `DATE_INVALID`. An inconsistency between parameters, once the schemas are satisfied: a period whose end precedes its start, at its end (`/query/created_at_to`, `/query/updated_at_to`) with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period in the contract. No empty list stands in for a refusal. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7775,7 +8494,10 @@ export interface operations {
     createUser: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7788,6 +8510,7 @@ export interface operations {
             /** @description Account created, and whether the invitation went out (`invitation_sent`): when false, the holder expects no email, and their setup link is handed over manually (`createPasswordSetupLink`). */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7800,6 +8523,7 @@ export interface operations {
             /** @description Email address already held by another account (WF-ADM-0050): `ALREADY_EXISTS`, `fields` designating `/email` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the account that holds it, absent when only the identity provider holds it — an account of the realm that Waterfall does not know (#814); nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7809,6 +8533,7 @@ export interface operations {
             /** @description A write refused per field, `VALIDATION_FAILED`, `fields` designating each faulty field (WF-ADM-0050): an organisation node the installation does not have (`/org_node_id`, `UNKNOWN_ORG_NODE`), or that the reference data has deactivated (`INACTIVE_REFERENCE_OBJECT`); an address, a last name or a first name that the identity provider refuses although the contract's rule for addresses and names admits them — consecutive dots, a local part of more than 64 characters, a character it forbids in a name (`/email`, `/last_name`, `/first_name`, `VALIDATION_FAILED`, #815). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7822,7 +8547,10 @@ export interface operations {
     getUser: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -7833,6 +8561,7 @@ export interface operations {
             /** @description Account. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7848,7 +8577,10 @@ export interface operations {
     updateUser: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -7863,6 +8595,7 @@ export interface operations {
             /** @description Account modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7874,6 +8607,7 @@ export interface operations {
             /** @description The permission to modify accounts missing (`PERMISSION_MISSING`, `params.missing_permission` at `users.write`); or the address of a local account changed for an account that holds a permission the caller does not hold, the caller's own account excepted: `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after the permissions of the caller and before the state of the account; nothing is written, and the identity provider is not called upon. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7881,9 +8615,10 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description Email address already held by another account (WF-ADM-0050): `ALREADY_EXISTS`, `fields` designating `/email` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the account that holds it. A last name, first name or address sent for an anonymised account, anonymisation being irreversible (WF-ADM-0060): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`. Nothing is written. */
+            /** @description Email address already held by another account (WF-ADM-0050): `ALREADY_EXISTS`, `fields` designating `/email` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the account that holds it. The label of another technical account, regardless of case (WF-ADM-0210): `ALREADY_EXISTS` likewise, on `/label`. A last name, first name or address sent for an anonymised account, anonymisation being irreversible (WF-ADM-0060): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7891,9 +8626,10 @@ export interface operations {
                 };
             };
             412: components["responses"]["PreconditionFailed"];
-            /** @description A write refused per field, `VALIDATION_FAILED`, `fields` designating each faulty field (WF-ADM-0050): a value of the last name, first name or address, different from the account's, when it does not come from Waterfall and the identity provider holds them (`/last_name`, `/first_name`, `/email`, `FIELD_READ_ONLY`) — sending the field unchanged is not refused —; an organisation node the installation does not have (`/org_node_id`, `UNKNOWN_ORG_NODE`), or that the reference data has deactivated (`INACTIVE_REFERENCE_OBJECT`). Nothing is written. */
+            /** @description A write refused per field, `VALIDATION_FAILED`, `fields` designating each faulty field (WF-ADM-0050): a value of the last name, first name or address, different from the account's, when it does not come from Waterfall and the identity provider holds them (`/last_name`, `/first_name`, `/email`, `FIELD_READ_ONLY`) — sending the field unchanged is not refused —; a last name, a first name, an address or an organisation node given to a technical account, which has none, or a label given to an account that is not technical (`/last_name`, `/first_name`, `/email`, `/org_node_id`, `/label`, `FIELD_READ_ONLY`, WF-ADM-0210); an organisation node the installation does not have (`/org_node_id`, `UNKNOWN_ORG_NODE`), or that the reference data has deactivated (`INACTIVE_REFERENCE_OBJECT`). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7907,7 +8643,10 @@ export interface operations {
     setUserActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -7922,6 +8661,7 @@ export interface operations {
             /** @description Account activated or deactivated. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7935,6 +8675,7 @@ export interface operations {
             /** @description Deactivating the last administrator — the last active account that has already signed in and holds the four administration permissions; a second account that holds them without ever having signed in does not count —, refused, nothing being written (WF-ADM-0120): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `last_administrator`, which the account's `deactivate` command says in advance (`available_commands`). Reactivating an anonymised account, refused, nothing being written (WF-ADM-0060): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`, which the account's `reactivate` command says in advance. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7950,7 +8691,10 @@ export interface operations {
     anonymizeUser: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -7965,6 +8709,7 @@ export interface operations {
             /** @description Account anonymised. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7975,9 +8720,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description An active account, refused: only a deactivated account can be anonymised (WF-ADM-0060), and the `anonymize` command is listed only for it: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_deactivated_account`. An already anonymised account, refused, which its `anonymize` command says in advance: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`. Nothing is written, and the identity provider is not called upon. */
+            /** @description A technical account, active or deactivated, refused before any other condition, its `anonymize` command never being listed (WF-ADM-0210): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_person_account`. An active account, refused: only a deactivated account can be anonymised (WF-ADM-0060), and the `anonymize` command is listed only for it: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_deactivated_account`. An already anonymised account, refused, which its `anonymize` command says in advance: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`. Nothing is written, and the identity provider is not called upon. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7990,6 +8736,7 @@ export interface operations {
             /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the identity provider, which does not remove a local account, nothing being written; or any other, as for every operation (`ServiceUnavailable`). */
             503: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8001,7 +8748,10 @@ export interface operations {
     setUserAccessRoles: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -8016,6 +8766,7 @@ export interface operations {
             /** @description Roles assigned. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8029,6 +8780,7 @@ export interface operations {
             /** @description Roles that would remove one of the four administration permissions — `users.read`, `users.write`, `access_roles.read`, `access_roles.write` — from the last administrator, the last active account that has already signed in and holds them, refused, nothing being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, like `LAST_PROJECT_MANAGER` — the refusal depends on the roles sent, which no command says in advance. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8039,6 +8791,7 @@ export interface operations {
             /** @description A write refused per field, `VALIDATION_FAILED`, `fields` designating each faulty field (WF-ADM-0050): an access role the installation does not have, or a deleted one (`/access_role_ids/<rank>`, `UNKNOWN_ACCESS_ROLE`). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8052,7 +8805,10 @@ export interface operations {
     createPasswordSetupLink: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -8063,6 +8819,7 @@ export interface operations {
             /** @description Link generated, to be handed over to the holder. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8073,6 +8830,7 @@ export interface operations {
             /** @description The permission to modify accounts missing (`PERMISSION_MISSING`, `params.missing_permission` at `users.write`); or the link requested for an account that holds a permission the caller does not hold, the caller's own account excepted: `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). The account lists the command unavailable, `holds_account_permissions` missing (US-4390, #5980). Judged after the permissions of the caller and before the state of the account; nothing is written, nothing is recorded in the audit log, and the identity provider is not called upon. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8080,9 +8838,10 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the missing condition (`CommandCondition`), the one the account states in advance for its command (`create_password_link`), judged in this order: `is_local_account` when the account is not local — an account from the directory or from an external provider authenticates with the identity provider and has no password to set here —, `is_not_anonymized` when it is anonymised — removed from the identity provider, irreversibly, which its reactivation would not undo —, `is_active_account` when it is deactivated (WF-ADM-0140, WF-ADM-0060). The refusal names the first one missing. Then, last, `known_to_identity_provider` when the identity provider does not know the account — removed from it outside Waterfall, or never created there —, which no command states in advance: the service learns it by asking the provider for the link, and answers this refusal instead of an internal error; nothing is written, and the refusal is logged without an error, with its correlation identifier (US-4380; #5979). */
+            /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the missing condition (`CommandCondition`), the one the account states in advance for its command (`create_password_link`), judged in this order: `is_local_account` when the account is not local — an account from the directory or from an external provider authenticates with the identity provider and has no password to set here, and a technical account has none at all (WF-ADM-0210) —, `is_not_anonymized` when it is anonymised — removed from the identity provider, irreversibly, which its reactivation would not undo —, `is_active_account` when it is deactivated (WF-ADM-0140, WF-ADM-0060). The refusal names the first one missing. Then, last, `known_to_identity_provider` when the identity provider does not know the account — removed from it outside Waterfall, or never created there —, which no command states in advance: the service learns it by asking the provider for the link, and answers this refusal instead of an internal error; nothing is written, and the refusal is logged without an error, with its correlation identifier (US-4380; #5979). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8096,7 +8855,10 @@ export interface operations {
     resendInvitation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -8107,6 +8869,7 @@ export interface operations {
             /** @description Email sent by the identity provider. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -8115,6 +8878,7 @@ export interface operations {
             /** @description The permission to modify accounts missing (`PERMISSION_MISSING`, `params.missing_permission` at `users.write`); or the email requested for an account that holds a permission the caller does not hold, the caller's own account excepted: `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). The account lists the command unavailable, `holds_account_permissions` missing (US-4390, #5980). Judged after the permissions of the caller and before the state of the account; nothing is written, nothing is recorded in the audit log, no email goes out, and the identity provider is not called upon. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8125,6 +8889,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the missing condition (`CommandCondition`), the one the account states in advance for its command (`resend_invitation`), judged as for the link, in this order: `is_local_account` when the account is not local, `is_not_anonymized` when it is anonymised, `is_active_account` when it is deactivated (WF-ADM-0140, WF-ADM-0060). The refusal names the first one missing. Then, last, `known_to_identity_provider` when the identity provider does not know the account, which no command states in advance, as for the link (US-4380; #5979). No email goes out. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8135,6 +8900,7 @@ export interface operations {
             /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the identity provider, which does not send the email, never presented as sent; or any other, as for every operation (`ServiceUnavailable`). */
             503: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8147,6 +8913,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
                 /** @description The validator of the image the reader holds, as a previous answer gave it (`ETag`): when it is that of the avatar as it is, the answer is 304, without a body; any other value, or a list of validators none of which is the current one, is answered with the image, 200. `*` is answered with 304 when the account carries an avatar (RFC 9110, §13.1.2). An account without an avatar is a 404, whatever the header. */
                 "If-None-Match"?: string;
             };
@@ -8160,6 +8928,7 @@ export interface operations {
             /** @description Avatar image. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     /** @description `private`: the image is kept by the cache of the reader's browser alone, never by a shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a lifetime: the reader revalidates it by its validator (`ETag`, #4322). */
                     "Cache-Control"?: components["schemas"]["AvatarCacheControl"];
                     /** @description The version of the avatar (`UserAccount.avatar_version`), a strong validator written between double quotes — `"3"` for the version 3 —, which changes at each `putMyAvatar` and `deleteMyAvatar` of its holder (RFC 9110, §8.8.3; #4322). */
@@ -8174,6 +8943,7 @@ export interface operations {
             /** @description The avatar has not changed since the version the reader holds (`If-None-Match`): no body, the reader shows the image it keeps (RFC 9110, §15.4.5; #4322). */
             304: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     /** @description `private`, as for the image (#4491). */
                     "Cache-Control"?: components["schemas"]["AvatarCacheControl"];
                     /** @description The version of the avatar, as the image would carry it. */
@@ -8185,6 +8955,7 @@ export interface operations {
             /** @description `MALFORMED_REQUEST`: the `If-None-Match` header is longer than 1 000 characters, the bound of its schema (#6568). */
             400: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8197,10 +8968,112 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    attachTechnicalAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TechnicalAccountAttach"];
+            };
+        };
+        responses: {
+            /** @description Technical account attached. */
+            201: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description `ALREADY_EXISTS`, `fields` designating each value already borne, `fields[].params.conflicting_object_id` the account that bears it (WF-ADM-0210): the technical account already attached (`/client_id`), deactivated included; the label of another technical account, regardless of case (`/label`). Nothing is written. */
+            409: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A write refused per field, `VALIDATION_FAILED`, `fields` designating each faulty field: a technical account that the identity provider does not declare, or that of a client delivered with the platform (`/client_id`, `UNKNOWN_TECHNICAL_ACCOUNT`); a label missing, blank or too long (`/label`). Nothing is written (WF-ADM-0210). */
+            422: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the identity provider, which does not say whether the account is declared, nothing being written; or any other, as for every operation (`ServiceUnavailable`). */
+            503: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listDeclaredTechnicalAccounts: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The technical accounts to attach, possibly none. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclaredTechnicalAccount"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            /** @description An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`, `params.component` naming it (WF-EXP-0040): the identity provider, without which no declaration is read, never an empty list; or any other, as for every operation (`ServiceUnavailable`). */
+            503: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     startIdentitySync: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8209,6 +9082,7 @@ export interface operations {
             /** @description Synchronisation queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8224,7 +9098,10 @@ export interface operations {
     getLatestIdentitySync: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8233,6 +9110,7 @@ export interface operations {
             /** @description Report of the latest read (WF-ADM-0070, WF-ADM-0130). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8248,7 +9126,10 @@ export interface operations {
     getIdentitySyncSchedule: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8257,6 +9138,7 @@ export interface operations {
             /** @description Current periodicity (WF-ADM-0070). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8272,7 +9154,10 @@ export interface operations {
     setIdentitySyncSchedule: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8285,6 +9170,7 @@ export interface operations {
             /** @description Periodicity saved, with its next lock version. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8298,6 +9184,7 @@ export interface operations {
             /** @description A refused periodicity, `VALIDATION_FAILED`, `fields` designating each faulty field, like that of backups: a missing frequency or time, with `VALUE_REQUIRED`; a time outside `HH:MM` (`/at_time`) or a frequency outside `daily` and `weekly` (`/frequency`), `VALIDATION_FAILED`; a day outside 1 to 7 (`/weekday`), `VALUE_OUT_OF_RANGE`, `params.minimum` or `maximum` the only bound crossed; a null day for a weekly read, `/weekday` with `VALUE_REQUIRED`, or one given to a daily read, `/weekday` with the pattern's `VALIDATION_FAILED` (WF-ADM-0070). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8311,7 +9198,10 @@ export interface operations {
     listPermissions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8320,6 +9210,7 @@ export interface operations {
             /** @description Complete catalogue. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8363,7 +9254,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8372,6 +9266,7 @@ export interface operations {
             /** @description Roles, including the three predefined ones (WF-ADM-0010). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8383,6 +9278,7 @@ export interface operations {
             /** @description A malformed bound, which is not a positive or zero integer: `VALIDATION_FAILED`, `fields[]` designating it, `/query/<bound>`, with `NUMBER_INVALID`. An upper bound lower than the lower bound: `fields[]` designating `/query/holder_count_max` with `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given. A malformed instant, `/query/<column>_from` or `/query/<column>_to` with `DATE_INVALID`; a period whose end precedes its start, at its end (`/query/created_at_to`, `/query/updated_at_to`) with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period in the contract. `fields[]` designates each parameter refused by its schema, and an inconsistency between parameters once the schemas are satisfied. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8396,7 +9292,10 @@ export interface operations {
     createAccessRole: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8409,6 +9308,7 @@ export interface operations {
             /** @description Role created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8426,7 +9326,10 @@ export interface operations {
     getAccessRole: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 access_role_id: components["parameters"]["AccessRoleId"];
             };
@@ -8437,6 +9340,7 @@ export interface operations {
             /** @description Role. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8455,7 +9359,10 @@ export interface operations {
                 /** @description The lock version of the deleted role, as the screen read it (`AccessRole.lock_version`): when stale, the deletion is refused with 412 and nothing is deleted (WF-IHM-0110; author's decision of 2026-11-01, #1733). */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 access_role_id: components["parameters"]["AccessRoleId"];
             };
@@ -8466,6 +9373,7 @@ export interface operations {
             /** @description Role deleted. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -8476,6 +9384,7 @@ export interface operations {
             /** @description Role still held by an account, deactivated ones included, `ACCESS_ROLE_IN_USE` (WF-ADM-0090); nothing is deleted. The role that gives the last administrator — the last active account that has already signed in and holds the four administration permissions — its permissions is held, and is refused so, before any judgement of the last administrator (WF-ADM-0120). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8485,6 +9394,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the role has been written since it was read, and nothing is deleted; `params.expected_lock_version` is its current lock version (WF-IHM-0110, #1733). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8499,7 +9409,10 @@ export interface operations {
     updateAccessRole: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 access_role_id: components["parameters"]["AccessRoleId"];
             };
@@ -8514,6 +9427,7 @@ export interface operations {
             /** @description Role modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8527,6 +9441,7 @@ export interface operations {
             /** @description A modification that would remove one of the four administration permissions — `users.read`, `users.write`, `access_roles.read`, `access_roles.write`, a permission to consult included — from the last administrator, the last active account that has already signed in and holds them, refused, nothing being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, the refusal depending on the permissions sent. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8565,7 +9480,10 @@ export interface operations {
                 /** @description Sort direction; when absent, descending for the date — the most recent backups first —, ascending for any other column. */
                 sort_order?: components["schemas"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8574,6 +9492,7 @@ export interface operations {
             /** @description List of the backups. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8588,6 +9507,7 @@ export interface operations {
             /** @description A period refused under the rule of every period of the contract (WF-IHM-0130): an end that precedes the start, `VALIDATION_FAILED`, `fields[]` designating `/query/to` by `VALUE_OUT_OF_RANGE`, `params.minimum` the given start; a malformed start or end, `/query/from` or `/query/to` by `DATE_INVALID`. A malformed bound of the size, `/query/<bound>` by `NUMBER_INVALID`; `size_bytes_max` lower than `size_bytes_min`, `/query/size_bytes_max` by `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower bound. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8601,7 +9521,10 @@ export interface operations {
     startBackup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8610,6 +9533,7 @@ export interface operations {
             /** @description Backup queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8621,6 +9545,7 @@ export interface operations {
             /** @description A backup or a restore is already running: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming `no_backup_running` or `no_restore_running`; nothing is queued. Two backups at once would read the same database for nothing, and a backup taken during a restore would be of no consistent state (WF-ADM-0150, WF-ADM-0160). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8634,7 +9559,10 @@ export interface operations {
     getBackup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 backup_id: components["parameters"]["BackupId"];
             };
@@ -8645,6 +9573,7 @@ export interface operations {
             /** @description Backup. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8660,7 +9589,10 @@ export interface operations {
     retainBackup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 backup_id: components["parameters"]["BackupId"];
             };
@@ -8675,6 +9607,7 @@ export interface operations {
             /** @description Mark recorded. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8688,6 +9621,7 @@ export interface operations {
             /** @description A restore is running, which replaces the database where the mark would be written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming `no_restore_running`; nothing is written (WF-ADM-0160). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8702,7 +9636,10 @@ export interface operations {
     downloadBackup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 backup_id: components["parameters"]["BackupId"];
             };
@@ -8713,6 +9650,7 @@ export interface operations {
             /** @description Content of the backup, as a named attachment, of the length it states. The archive carries the instant of its backup (`Backup.taken_at`), which the upload of a restore reads back (`uploadFile`, WF-ADM-0160). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     /** @description `attachment`, and the name the server gives the file (`filename`): `waterfall-backup-`, the instant of the backup in universal time without separators (`20260603T010000Z` for `2026-06-03T01:00:00Z`), and the extension of its archive, which operations set. A name in ASCII, which a workstation saves as is, and which `filename*` (RFC 8187) need not repeat (RFC 6266). */
                     "Content-Disposition": string;
                     /** @description The length of the file, in bytes: `Backup.size_bytes`, the body transmitted as it is stored, without any encoding that would change its length, so that the workstation can show the progress of the download (WF-ADM-0150). No example: the fake back would replay the length from the list on a body of a few bytes, and the front's route that relays the download copies the header. */
@@ -8729,6 +9667,7 @@ export interface operations {
             /** @description A backup whose verification has not succeeded, pending or failed: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming `backup_verified`; nothing is transmitted (WF-ADM-0150). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8742,7 +9681,10 @@ export interface operations {
     getBackupSchedule: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8751,6 +9693,7 @@ export interface operations {
             /** @description Current schedule (WF-ADM-0170). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8766,7 +9709,10 @@ export interface operations {
     setBackupSchedule: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8779,6 +9725,7 @@ export interface operations {
             /** @description Schedule recorded. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8791,6 +9738,7 @@ export interface operations {
             /** @description A restore is running, which reads the schedule back before replacing the databases and rewrites it after: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming `no_restore_running`; nothing is written (WF-ADM-0160, WF-EXP-0040). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8801,6 +9749,7 @@ export interface operations {
             /** @description A refused schedule, `VALIDATION_FAILED`, `fields` designating each faulty field by its reason: a required field missing (`/is_enabled`, `/frequency`, `/at_time`, `/retained_count`, `/external_copy/is_enabled`…), `VALUE_REQUIRED`; a time outside `HH:MM` (`/at_time`) or a frequency outside `daily` and `weekly` (`/frequency`), `VALIDATION_FAILED`; and, specific to the schedule, a retention outside 1 to 365, on the platform (`/retained_count`) or on the location (`/external_copy/retained_count`), or a day outside 1 to 7 (`/weekday`), `VALUE_OUT_OF_RANGE`, `params.minimum` or `maximum` the only bound crossed (WF-ADM-0170); a null day for a weekly schedule, `/weekday` by `VALUE_REQUIRED`, or one given to a daily schedule, `/weekday` with the reason `VALIDATION_FAILED`; and, for the external copy, a location the installation does not declare (`/external_copy/location`, `UNKNOWN_EXTERNAL_BACKUP_LOCATION`), a path that is not relative or that leaves the folder (`/external_copy/path`, `PATH_INVALID`), a retention lower than the platform's (`/external_copy/retained_count`, `VALUE_OUT_OF_RANGE`, `params.minimum`, WF-EXP-0050). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8814,7 +9763,10 @@ export interface operations {
     listExternalBackupLocations: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8823,6 +9775,7 @@ export interface operations {
             /** @description Declared locations; an empty list when the installation declares none. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8838,7 +9791,10 @@ export interface operations {
     testExternalBackupLocation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 /** @description The name of an external location that the installation declares. */
                 location_name: components["parameters"]["ExternalBackupLocationName"];
@@ -8854,6 +9810,7 @@ export interface operations {
             /** @description Outcome of the test, succeeded or not. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8866,6 +9823,7 @@ export interface operations {
             /** @description A location the installation does not declare, or reading the backups refused, without distinction (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8875,6 +9833,7 @@ export interface operations {
             /** @description A folder that is not relative or that leaves the location: `VALIDATION_FAILED`, `fields` designating `/path` by `PATH_INVALID`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8888,7 +9847,10 @@ export interface operations {
     startRestore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8901,6 +9863,7 @@ export interface operations {
             /** @description Restore queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8910,6 +9873,7 @@ export interface operations {
             /** @description Malformed request (`MALFORMED_REQUEST`), or an unconfirmed restore (`CONFIRMATION_REQUIRED`, WF-ADM-0160): `confirmed` absent or false, or a confirmation that does not name the date of the designated backup, from the list (`Backup.taken_at`) or uploaded (`FileUpload.backup_taken_at`) — the confirmation is a single thing. Nothing is queued. */
             400: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8921,6 +9885,7 @@ export interface operations {
             /** @description A backup the list does not have (`backup_id`), or that the caller cannot read for lack of the permission to view the backups, or an unknown or expired upload (`external_backup_upload_id`) — an upload lives only one day (WF-DAT-0120) —: `NOT_FOUND`, without parameters or `fields`, as for opening an import (`openImport`); the refusal does not distinguish the unknown object from the vanished object nor from the object the caller does not see (WF-ADM-0110). Nothing is queued. */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8930,6 +9895,7 @@ export interface operations {
             /** @description A state that forbids the restore: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the missing condition, for a backup from the list the one its `restore` command reported as missing (`BackupCommand`) — `backup_verified`, the designated backup from the list not being verified, pending or failed (WF-ADM-0150); `no_backup_running`, a backup running, from its queuing to the production of its file (`startBackup`); `no_restore_running`, a restore already queued or in progress (WF-ADM-0160). The last two refuse any restore, from the list as from an upload (#4365). Nothing is queued. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8939,6 +9905,7 @@ export interface operations {
             /** @description An upload that was not made for a restore — the file of an import (`FileUploadPurpose`) —: `VALIDATION_FAILED`, `fields` designating `/external_backup_upload_id` by `UPLOAD_PURPOSE_MISMATCH`, alone: the date is compared only with a backup upload, the upload of an import having none (`backup_taken_at` null). A request that designates two backups, from the list and uploaded, `/external_backup_upload_id` with the reason `VALIDATION_FAILED`; one that designates none, `/backup_id` by `VALUE_REQUIRED` (`RestoreRequest`). Nothing is queued. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8964,6 +9931,8 @@ export interface operations {
                 user_id?: components["schemas"]["Uuid"];
                 /** @description Retains the entries of an account (`user`) or of the platform (`platform`); when absent, both. */
                 actor_kind?: components["schemas"]["AuditActorKind"];
+                /** @description Retains the entries made through one of these clients of the contract, each by its identifier (`AuditEvent.client`), compared as it is written, case included; when absent, all, those without a client included. A client that no entry names retains nothing, whether it is still declared or not. The values being separated by commas, an identifier that itself contains one cannot be named here (WF-SEC-0030, WF-IHM-0130). */
+                client?: components["schemas"]["ClientIdentifier"][];
                 /** @description Retains the entries of these actions; when absent, all. */
                 actions?: components["schemas"]["AuditAction"][];
                 /** @description Retains the entries of this project; a project that no entry names retains nothing, whether it still exists or not. */
@@ -8981,7 +9950,10 @@ export interface operations {
                 /** @description Sort direction; when absent, descending for the date — the most recent entries first —, ascending for any other column. */
                 sort_order?: components["schemas"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -8990,6 +9962,7 @@ export interface operations {
             /** @description Entries retained, one page, and their count. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9004,6 +9977,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a period whose end precedes its start, designated in `fields` (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the given start, the rule of every period of the contract); a malformed instant, `/query/from` or `/query/to` by `DATE_INVALID`. No empty list stands in for a refusal. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9017,15 +9991,19 @@ export interface operations {
     listAuditFacets: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Authors and projects of the log. */
+            /** @description Authors, clients and projects of the log. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9041,7 +10019,10 @@ export interface operations {
     getReferenceReadiness: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9050,6 +10031,7 @@ export interface operations {
             /** @description State of the minimum reference data. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9060,6 +10042,7 @@ export interface operations {
             /** @description A session that holds neither `project_create` nor any of the four permissions to consult the reference data: `NOT_FOUND`, naming nothing (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9073,7 +10056,10 @@ export interface operations {
     getReferenceSettings: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9082,6 +10068,7 @@ export interface operations {
             /** @description Settings (WF-REF-0140, WF-REF-0160, WF-REF-0170, WF-REF-0180, WF-INTF-0160, WF-EXP-0020). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9096,7 +10083,10 @@ export interface operations {
     updateReferenceSettings: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9109,6 +10099,7 @@ export interface operations {
             /** @description Settings saved, with their next lock version, bounded as `getReferenceSettings` bounds them: each field the session does not consult is absent, the currency, the default language and the lock version always returned (WF-ADM-0110). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9120,6 +10111,7 @@ export interface operations {
             /** @description A field for whose function the session does not hold the permission: `PERMISSION_MISSING`, `params.missing_permission` naming it — `installation.write` for the company name, `risk_settings.write` for the matrix, `indicator_settings.write` for the thresholds and the interval (WF-ADM-0100, WF-ADM-0110); nothing is written. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9129,6 +10121,7 @@ export interface operations {
             /** @description Stale `lock_version`: the settings have been modified since they were read, by one screen or the other, and nothing is written. `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version (WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9138,6 +10131,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each faulty field: an empty company name, `/company_name` with `VALUE_REQUIRED`, or one longer than 200 characters, with `VALUE_TOO_LONG` (WF-EXP-0020); a bound of the matrix that is not strictly greater than the previous one, `/risk_matrix/probability_bounds/<rank>` or `/risk_matrix/severity_bounds/<rank>` with `BOUNDS_NOT_ORDERED`, the rank being that of the bound that breaks the order (WF-REF-0160); an alert threshold that is not strictly below the watch threshold of its index, `/index_thresholds/cost_alert` or `/index_thresholds/schedule_alert` with `THRESHOLD_NOT_BELOW_WATCH` (WF-REF-0170); a threshold that is not a decimal (pattern of `Decimal`), `/index_thresholds/<threshold>` with `NUMBER_INVALID`; a decimal outside ]0, 1[, which the pattern of `IndexThreshold` refuses, `/index_thresholds/<threshold>` with `THRESHOLD_NOT_BETWEEN_ZERO_AND_ONE`, without a parameter (WF-REF-0170); an interval between two reviews outside `1` to `104` weeks, `/max_weeks_between_reviews` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the only bound crossed (WF-REF-0180). The form of a threshold is judged before its range, and the order of the thresholds only between thresholds within ]0, 1[. Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9166,7 +10160,10 @@ export interface operations {
                 /** @description Restricts to one of the two states, the state column of a reference data table being filtered (WF-IHM-0130): true, only the active objects; false, only the deactivated ones, read under the permission that `include_inactive` requires (WF-REF-0150). It takes precedence over `include_inactive`, which only adds the deactivated objects to the active ones; absent, `include_inactive` decides. `include_inactive` remains refused without its permission, even when `is_active` makes it ineffective: the permission is judged on the request, not on what it would return. */
                 is_active?: components["parameters"]["IsActive"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9175,6 +10172,7 @@ export interface operations {
             /** @description Nodes, without a depth limit, in the order of the tree. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9185,6 +10183,7 @@ export interface operations {
             /** @description The deactivated nodes requested without the permission to modify the resource settings: `PERMISSION_MISSING`, `params.missing_permission` at `resource_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9194,6 +10193,7 @@ export interface operations {
             /** @description A session that does not hold the permission to consult the resource settings (`resource_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9203,6 +10203,7 @@ export interface operations {
             /** @description A malformed depth bound, `/query/<bound>` with `NUMBER_INVALID`, or `level_max` lower than `level_min`, `/query/level_max` with `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower bound: `VALIDATION_FAILED`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9216,7 +10217,10 @@ export interface operations {
     createOrgNode: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9229,6 +10233,7 @@ export interface operations {
             /** @description Node created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9241,6 +10246,7 @@ export interface operations {
             /** @description A code already held by another node, active or deactivated (WF-REF-0070): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the node that holds it and `conflicting_object_label` its label — the tree read without the deactivated ones, or filtered, may not show it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9250,6 +10256,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`; a parent that the reference data does not have, `/parent_id` with `UNKNOWN_ORG_NODE`, or a deactivated one, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080); a node to be placed after that is not a sibling under that parent, `/after_org_node_id` with `NODE_NOT_SIBLING` (#6259). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9263,7 +10270,10 @@ export interface operations {
     updateOrgNode: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 org_node_id: components["parameters"]["OrgNodeId"];
             };
@@ -9278,6 +10288,7 @@ export interface operations {
             /** @description Node modified; the marked revisions are unchanged (WF-REF-0130). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9291,6 +10302,7 @@ export interface operations {
             /** @description A code already held by another node, active or deactivated (WF-REF-0070): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the node that holds it and `conflicting_object_label` its label, as on creation; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9300,6 +10312,7 @@ export interface operations {
             /** @description The version sent is no longer that of the node: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9309,6 +10322,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty, with `VALUE_REQUIRED`, or too long, with `VALUE_TOO_LONG`; `/parent_id` absent, with `VALUE_REQUIRED` — `null` designates the root —, unknown, with `UNKNOWN_ORG_NODE`, the node itself or one of its descendants, with `ORG_NODE_CYCLE`, and, when the modification changes the parent, a deactivated node, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080) — a single reason, in this order; then a node to be placed after that is not a sibling under the parent sent, `/after_org_node_id` with `NODE_NOT_SIBLING` (#6259). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9322,7 +10336,10 @@ export interface operations {
     setOrgNodeActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 org_node_id: components["parameters"]["OrgNodeId"];
             };
@@ -9340,6 +10357,7 @@ export interface operations {
             /** @description Activation changed: the nodes and the roles whose state has changed, the cascade applied on a deactivation; the node alone on a reactivation. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9356,6 +10374,7 @@ export interface operations {
             /** @description The reactivation of a node whose parent is deactivated, refused, nothing being written (WF-REF-0080): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `org_node_parent_active`, `params.conflicting_object_id` the deactivated parent, to be reactivated first. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9365,6 +10384,7 @@ export interface operations {
             /** @description The version sent is no longer that of the node: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9410,7 +10430,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9419,6 +10442,7 @@ export interface operations {
             /** @description Roles and their capacity (WF-REF-0090, WF-REF-0100). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9432,6 +10456,7 @@ export interface operations {
             /** @description The deactivated roles requested (`include_inactive`, `is_active` false) without the permission to modify the resource settings: `PERMISSION_MISSING`, `params.missing_permission` at `resource_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9441,6 +10466,7 @@ export interface operations {
             /** @description A session that does not hold the permission to consult the resource settings (`resource_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9450,6 +10476,7 @@ export interface operations {
             /** @description A malformed bound, which is not a number of its type: `VALIDATION_FAILED`, `fields[]` designating it, `/query/<bound>`, with `NUMBER_INVALID`. An upper bound lower than its lower bound (`monthly_hours`, `headcount`): `fields[]` designating the upper bound, `/query/<column>_max`, with `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower bound. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9463,7 +10490,10 @@ export interface operations {
     createResourceRole: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9476,6 +10506,7 @@ export interface operations {
             /** @description Role created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9488,6 +10519,7 @@ export interface operations {
             /** @description A code already held by another role, active or deactivated (WF-REF-0090): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the role that holds it and `conflicting_object_label` its label — the list read without the deactivated ones, filtered or paginated, may not show it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9497,6 +10529,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`; an absent or null attachment, `/org_node_id`, `/cost_category_id` or `/calendar_id` with `VALUE_REQUIRED` — all three are mandatory (WF-REF-0090) —; an attachment that the reference data does not have, with `UNKNOWN_ORG_NODE`, `UNKNOWN_COST_CATEGORY` or `UNKNOWN_CALENDAR`; a category outside labour, `/cost_category_id` with `LABOUR_CATEGORY_REQUIRED`; a deactivated attachment, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0080, WF-REF-0090); a negative headcount, `/capacity/headcount` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0`; hours per month sent, which are calculated (WF-REF-0100), `/capacity/monthly_hours` with `VALIDATION_FAILED`, like any property the capacity does not declare (`RoleCapacityWrite`). A field carries only one reason: a category that is both deactivated and outside labour is reported as outside labour, which its reactivation would not lift. Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9510,7 +10543,10 @@ export interface operations {
     updateResourceRole: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 resource_role_id: components["parameters"]["ResourceRoleId"];
             };
@@ -9525,6 +10561,7 @@ export interface operations {
             /** @description Role modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9538,6 +10575,7 @@ export interface operations {
             /** @description A code already held by another role, active or deactivated (WF-REF-0090): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the role that holds it and `conflicting_object_label` its label, as on creation; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9547,6 +10585,7 @@ export interface operations {
             /** @description The version sent is no longer that of the role: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9556,6 +10595,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty or too long; a node sent other than the role's, `/org_node_id` with `FIELD_READ_ONLY` — sent back unchanged, it is not refused (WF-REF-0090); `/cost_category_id` or `/calendar_id` absent or null, with `VALUE_REQUIRED`, unknown, with `UNKNOWN_COST_CATEGORY` or `UNKNOWN_CALENDAR`; a category outside labour, with `LABOUR_CATEGORY_REQUIRED` — the category a role keeps never is, no category to which a role is attached leaving labour (WF-REF-0040, `cost_category_without_role`) —; a negative headcount, `/capacity/headcount` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0`; hours per month sent, `/capacity/monthly_hours` with `VALIDATION_FAILED`, as on creation; and, when the modification changes the category or the calendar of the role, a deactivated object, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0090) — a role that keeps its own, deactivated since, can be modified. Or else the calendar given to the role would leave a task of an ongoing revision without any working hour in the week: it never overlaps that of another role of its labour lines, or, on a task of which this role is the only one, it has no hour in the week (EP-14/L42s): `TASK_WITHOUT_WORKING_HOURS`, `params.resource_roles` naming the roles concerned, by their identifier, their code and their label (#1684), and `params.projects` each project concerned, by its label and its code (`project_label`, `project_code`), without identifier or task: the caller may not be allowed to consult it (WF-PLA-0010, WF-ADM-0110). A change of the role's calendar redates and reprices the ongoing revisions, as a change of the hours of a calendar does (`updateCalendar`; WF-PLA-0010, WF-PLA-0020, WF-PLA-0160): when that would take a project beyond fifteen years, the write is refused — `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.projects` naming each project concerned by its label and its code (`project_label`, `project_code`), without identifier or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110; #2505). A single project at the limit is enough to refuse it. When it would reprice a line beyond what its amount column holds, the write is refused with `VALIDATION_FAILED`, `fields` designating `/calendar_id` with `VALIDATION_FAILED`, without a parameter, as a derived amount that overflows its column is refused at the field that causes it (#3401). Nothing is written. Or a calendar given to the role that would carry the consumption year of an estimate line out of 2000 to 2100, the years it is kept in, by redating its task: `VALIDATION_FAILED`, `fields` on `/calendar_id`, its reason `VALIDATION_FAILED` bearing no parameter, `params.projects` naming each project refused by its label and its code (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9569,7 +10609,10 @@ export interface operations {
     setResourceRoleActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 resource_role_id: components["parameters"]["ResourceRoleId"];
             };
@@ -9587,6 +10630,7 @@ export interface operations {
             /** @description Activation changed (WF-REF-0010, WF-REF-0020). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9600,6 +10644,7 @@ export interface operations {
             /** @description The reactivation of a role whose node is deactivated, refused, nothing being written (WF-REF-0080): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `org_node_active`, `params.conflicting_object_id` the deactivated node, to be reactivated first. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9609,6 +10654,7 @@ export interface operations {
             /** @description The version sent is no longer that of the role: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9623,7 +10669,10 @@ export interface operations {
     getDurationUnits: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9632,6 +10681,7 @@ export interface operations {
             /** @description The three constants, 8, 40 and 20 by default (WF-PLA-0160). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9642,6 +10692,7 @@ export interface operations {
             /** @description A session that does not hold the permission to consult the resource settings (`resource_settings.read`): `NOT_FOUND`, naming nothing (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9655,7 +10706,10 @@ export interface operations {
     setDurationUnits: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9668,6 +10722,7 @@ export interface operations {
             /** @description Constants saved, at their next version. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9680,6 +10735,7 @@ export interface operations {
             /** @description The constants have been modified since they were read: `STALE_LOCK_VERSION`, `params.expected_lock_version` their current version; nothing is written, the form offers to re-read (WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9689,6 +10745,7 @@ export interface operations {
             /** @description A zero constant: `VALIDATION_FAILED`, `fields` designating it, `/hours_per_day`, `/hours_per_week` or `/days_per_month`, with `DURATION_UNIT_NOT_POSITIVE`, without a parameter — the bound, strictly positive, excludes zero: it has no smallest allowed value that `VALUE_OUT_OF_RANGE` could name. A constant that is not an unsigned decimal, with `VALIDATION_FAILED` at the same pointer (WF-PLA-0160). The ongoing revisions are recalculated (WF-PLA-0160): when that would take a project beyond fifteen years, the write is refused — `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.projects` naming each project concerned by its label and its code (`project_label`, `project_code`), without identifier or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110; #2505). A single project at the limit is enough to refuse it. Nothing is written. Or constants that would carry the consumption year of an estimate line out of 2000 to 2100, the years it is kept in, by redating its task: `VALIDATION_FAILED`, `fields` on each constant changed, `/hours_per_day`, `/hours_per_week` or `/days_per_month`, each reason `VALIDATION_FAILED` bearing no parameter, `params.projects` naming each project refused by its label and its code (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9717,7 +10774,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9726,6 +10786,7 @@ export interface operations {
             /** @description Calendars, including the default one (WF-REF-0110, WF-REF-0120). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9739,6 +10800,7 @@ export interface operations {
             /** @description The deactivated calendars requested without the permission to modify the resource settings: `PERMISSION_MISSING`, `params.missing_permission` at `resource_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9748,6 +10810,7 @@ export interface operations {
             /** @description A session that does not hold the permission to consult the resource settings (`resource_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9762,7 +10825,10 @@ export interface operations {
     createCalendar: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9775,6 +10841,7 @@ export interface operations {
             /** @description Calendar created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9787,6 +10854,7 @@ export interface operations {
             /** @description A label already held by another calendar, active or deactivated (WF-REF-0110): `ALREADY_EXISTS`, `fields` designating `/label` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the calendar that holds it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9796,6 +10864,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty label, `/label` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`; the hours of a day outside 0 to 24, `/weekly_hours/<day>` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0` or `maximum` at `24`, the only bound crossed (WF-REF-0110). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9809,7 +10878,10 @@ export interface operations {
     updateCalendar: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 calendar_id: components["parameters"]["CalendarId"];
             };
@@ -9824,6 +10896,7 @@ export interface operations {
             /** @description Calendar modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9837,6 +10910,7 @@ export interface operations {
             /** @description A label already held by another calendar, active or deactivated (WF-REF-0110), as on creation: `ALREADY_EXISTS`, `fields` designating `/label` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the calendar that holds it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9846,6 +10920,7 @@ export interface operations {
             /** @description The version sent is no longer that of the calendar: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9855,6 +10930,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/label` empty or too long, the hours of a day outside 0 to 24 with `VALUE_OUT_OF_RANGE`, the only bound crossed (WF-REF-0110). Or else the hours given to the calendar would leave a task of an ongoing revision without any working hour in the week: the calendars of the roles of its labour lines no longer overlapping on any day, or, on a task of which a role is the only one, the calendar of that role no longer having any hour in the week — `params.resource_roles` then naming that single role, like `updateResourceRole` (EP-14/L42s, #795) —; or, for the default calendar, a task without a labour line that would no longer have any hour at all: `TASK_WITHOUT_WORKING_HOURS`, `params.resource_roles` naming the roles concerned, by their identifier, their code and their label (#1684) — empty when only tasks without a labour line lose their hours — and `params.projects` each project concerned, by its label and its code (`project_label`, `project_code`), without identifier or task: the caller may not be allowed to consult it (WF-PLA-0010, WF-ADM-0110). The ongoing revisions are recalculated (WF-PLA-0160): when that would take a project beyond fifteen years, the write is refused — `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.projects` naming each project concerned by its label and its code (`project_label`, `project_code`), without identifier or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110; #2505). A single project at the limit is enough to refuse it. Nothing is written. Or hours that would carry the consumption year of an estimate line out of 2000 to 2100, the years it is kept in, by redating its task: `VALIDATION_FAILED`, `fields` on each day whose hours change, `/weekly_hours/<day>`, each reason `VALIDATION_FAILED` bearing no parameter, `params.projects` naming each project refused by its label and its code (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9868,7 +10944,10 @@ export interface operations {
     setDefaultCalendar: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 calendar_id: components["parameters"]["CalendarId"];
             };
@@ -9886,6 +10965,7 @@ export interface operations {
             /** @description Calendar designated as the default. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9899,6 +10979,7 @@ export interface operations {
             /** @description The designation of a deactivated calendar, refused, nothing being written (WF-REF-0120): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `calendar_active`, the condition that its `set_default` command states as missing; the calendar is reactivated first. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9908,6 +10989,7 @@ export interface operations {
             /** @description The version sent is no longer that of the calendar: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9917,6 +10999,7 @@ export interface operations {
             /** @description The designated calendar has no hour in the week, and tasks without a labour line of an ongoing revision, which would come under it, would no longer have any working hour: `TASK_WITHOUT_WORKING_HOURS`, `params.resource_roles` empty, `params.projects` naming each project concerned by its label and its code (`project_label`, `project_code`), without identifier or task (WF-PLA-0010, WF-ADM-0110). The ongoing revisions are recalculated (WF-PLA-0160): when that would take a project beyond fifteen years, the write is refused — `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.projects` naming each project concerned by its label and its code (`project_label`, `project_code`), without identifier or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110; #2505). A single project at the limit is enough to refuse it. Or a refused body, a lock version absent or of another type: `VALIDATION_FAILED`, `fields` designating `/lock_version`. Or a calendar designated the default that would carry the consumption year of an estimate line out of 2000 to 2100, the years it is kept in, by redating its task: `VALIDATION_FAILED`, without `fields`, the request carrying none of them, `params.projects` naming each project refused by its label and its code (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9930,7 +11013,10 @@ export interface operations {
     setCalendarActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 calendar_id: components["parameters"]["CalendarId"];
             };
@@ -9948,6 +11034,7 @@ export interface operations {
             /** @description Activation changed. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9961,6 +11048,7 @@ export interface operations {
             /** @description The deactivation of the default calendar, refused, nothing being written (WF-REF-0120): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `calendar_not_default`; another calendar is first designated as the default (`setDefaultCalendar`). Then the deactivation of a calendar that active resource roles carry, refused, nothing being written (WF-REF-0010; US-4100): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `calendar_without_active_role`, `params.resource_roles` naming each active role that carries it, by its identifier, its code and its label, in the order of their code — the resource settings screen reads them, but the refusal names them without rereading. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9970,6 +11058,7 @@ export interface operations {
             /** @description The version sent is no longer that of the calendar: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10001,7 +11090,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10010,6 +11102,7 @@ export interface operations {
             /** @description Cost types and their type (WF-REF-0030). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10023,6 +11116,7 @@ export interface operations {
             /** @description The deactivated cost types requested without the permission to modify the cost settings: `PERMISSION_MISSING`, `params.missing_permission` at `cost_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10032,6 +11126,7 @@ export interface operations {
             /** @description A session that does not hold the permission to consult the cost settings (`cost_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10046,7 +11141,10 @@ export interface operations {
     createCostType: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10059,6 +11157,7 @@ export interface operations {
             /** @description Cost type created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10071,6 +11170,7 @@ export interface operations {
             /** @description A code already held by another cost type, active or deactivated (WF-REF-0030): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the cost type that holds it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10080,6 +11180,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED`, or longer than the schema allows — twenty characters for the code, two hundred for the label —, with `VALUE_TOO_LONG`; nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10093,7 +11194,10 @@ export interface operations {
     updateCostType: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_type_id: components["parameters"]["CostTypeId"];
             };
@@ -10108,6 +11212,7 @@ export interface operations {
             /** @description Cost type modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10121,6 +11226,7 @@ export interface operations {
             /** @description Another type for a cost type one of whose categories is used, carries an hourly rate or is attached to a resource role (WF-REF-0030): `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first of the conditions that the `change_kind` command states as missing, `cost_type_unused`, then `cost_type_unrated`, then `cost_type_without_role`. The first two are lifted by attaching the categories concerned to another cost type of the same type, which is never unavailable (`CostCategoryCommand`), and the refusal names them (WF-IHM-0090; EP-14/L42s): `params.cost_categories`, the categories of the cost type that are used for `cost_type_unused`, those that carry an hourly rate for `cost_type_unrated`, active or deactivated, each by its identifier, its code and its label, in the order of their code. The last one names roles: `params.resource_roles` the roles attached to the categories of the cost type, active or deactivated, each by its identifier, its code and its label, which must first be attached to a labour category outside the cost type. A code already held by another cost type, active or deactivated: `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the cost type that holds it. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10130,6 +11236,7 @@ export interface operations {
             /** @description The version sent is no longer that of the cost type: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10139,6 +11246,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty, with `VALUE_REQUIRED`, or too long, with `VALUE_TOO_LONG`; nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10152,7 +11260,10 @@ export interface operations {
     setCostTypeActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_type_id: components["parameters"]["CostTypeId"];
             };
@@ -10170,6 +11281,7 @@ export interface operations {
             /** @description Activation changed. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10183,6 +11295,7 @@ export interface operations {
             /** @description The deactivation of a cost type one of whose categories active resource roles carry, refused, no category being deactivated and nothing written (WF-REF-0010; US-4100): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `cost_type_without_active_role`, `params.resource_roles` naming each active role that carries one of its categories, by its identifier, its code and its label, in the order of their code — the cost settings screen does not read the roles. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10192,6 +11305,7 @@ export interface operations {
             /** @description The version sent is no longer that of the cost type: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10223,7 +11337,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10232,6 +11349,7 @@ export interface operations {
             /** @description Categories attached to their cost type (WF-REF-0040). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10245,6 +11363,7 @@ export interface operations {
             /** @description The deactivated categories requested (`include_inactive`, `is_active` false) without the permission to modify the cost settings: `PERMISSION_MISSING`, `params.missing_permission` at `cost_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10254,6 +11373,7 @@ export interface operations {
             /** @description A session that does not hold the permission to consult the cost settings (`cost_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10268,7 +11388,10 @@ export interface operations {
     createCostCategory: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10281,6 +11404,7 @@ export interface operations {
             /** @description Category created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10293,6 +11417,7 @@ export interface operations {
             /** @description A code or an accounting code already held by another category, active or deactivated (WF-REF-0040): `ALREADY_EXISTS`, `fields` designating each field whose value is taken, `/code` or `/accounting_code`, with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the category that holds it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10302,6 +11427,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code, label or accounting code, `/code`, `/label` or `/accounting_code` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`, or made only of blanks, with the reason `VALIDATION_FAILED` at the same pointer; an absent or null cost type — a category without a cost type (WF-REF-0040) —, `/cost_type_id` with `VALUE_REQUIRED`; a cost type that the reference data does not have, `/cost_type_id` with `UNKNOWN_COST_TYPE`; a deactivated cost type, which is no longer offered for entry, `/cost_type_id` with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0010). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10315,7 +11441,10 @@ export interface operations {
     updateCostCategory: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
             };
@@ -10330,6 +11459,7 @@ export interface operations {
             /** @description Category modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10343,6 +11473,7 @@ export interface operations {
             /** @description A code or an accounting code already held by another category, active or deactivated (WF-REF-0040), as on creation: `ALREADY_EXISTS`, `fields` designating each field whose value is taken, `/code` or `/accounting_code`, `fields[].params.conflicting_object_id` the category that holds it. A cost type of another type for a category that is used, carries rates, or to which a role is attached (WF-REF-0040, #577): `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first of the conditions that the `change_cost_type` command states as missing, `cost_category_unused`, then `cost_category_unrated`, then `cost_category_without_role`; when naming the latter, `params.resource_roles` the roles attached to the category, active or deactivated, each by its identifier, its code and its label, which must first be attached to another labour category (WF-IHM-0090). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10352,6 +11483,7 @@ export interface operations {
             /** @description The version sent is no longer that of the category: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10361,6 +11493,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code`, `/label` or `/accounting_code` empty, with `VALUE_REQUIRED`, too long, with `VALUE_TOO_LONG`, or made only of blanks, with the reason `VALIDATION_FAILED`; `/cost_type_id` absent or null, with `VALUE_REQUIRED` — a category does not remain without a cost type (WF-REF-0040) —, unknown, with `UNKNOWN_COST_TYPE`, or with `INACTIVE_REFERENCE_OBJECT` when the modification moves the category to a deactivated cost type (WF-REF-0010). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10374,7 +11507,10 @@ export interface operations {
     setCostCategoryActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
             };
@@ -10392,6 +11528,7 @@ export interface operations {
             /** @description Activation changed. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10405,6 +11542,7 @@ export interface operations {
             /** @description The reactivation of a category whose cost type is deactivated, refused, nothing being written (WF-REF-0010; EP-14/L42s, C-291): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `cost_type_active`, `params.conflicting_object_id` the deactivated cost type, to be reactivated first, just as the refusal of a node's reactivation names its parent (`org_node_parent_active`, WF-IHM-0090). Or the deactivation of a category that active resource roles carry, refused, nothing being written (WF-REF-0010; US-4100): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `cost_category_without_active_role`, `params.resource_roles` naming each active role that carries it, by its identifier, its code and its label, in the order of their code — the cost settings screen does not read the roles. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10414,6 +11552,7 @@ export interface operations {
             /** @description The version sent is no longer that of the category: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10451,7 +11590,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10460,6 +11602,7 @@ export interface operations {
             /** @description The grid, categories in rows and years in columns. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10470,6 +11613,7 @@ export interface operations {
             /** @description The deactivated categories requested (`include_inactive`, `is_active` false) without the permission to modify the cost settings: `PERMISSION_MISSING`, `params.missing_permission` at `cost_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10479,6 +11623,7 @@ export interface operations {
             /** @description A session that does not hold the permission to read the cost settings (`cost_settings.read`): `NOT_FOUND`, as for a grid that did not exist (WF-ADM-0110, #1745). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10488,6 +11633,7 @@ export interface operations {
             /** @description A malformed bound, which is not a number of its type: `VALIDATION_FAILED`, `fields[]` designating it, `/query/<bound>`, with `NUMBER_INVALID`. An upper bound lower than its lower bound (`rate`): `fields[]` designating the upper bound, `/query/<column>_max`, with `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower bound; a bound without its year, `/query/rate_year` with `VALUE_REQUIRED`. An activity the reference data does not have, `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10504,7 +11650,10 @@ export interface operations {
                 /** @description The activity whose rates are read or written (WF-REF-0210); absent, the default rate (WF-REF-0050), and the response is that of an installation without activities. An activity the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay readable and correctable. */
                 activity_id?: components["parameters"]["RateActivity"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
             };
@@ -10515,6 +11664,7 @@ export interface operations {
             /** @description Rates by year. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10525,6 +11675,7 @@ export interface operations {
             /** @description A category that does not exist, or a session that does not hold the permission to read the cost settings (`cost_settings.read`): `NOT_FOUND`, without distinguishing anything, as for the grid (`getHourlyRateGrid`, WF-ADM-0110, #1745). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10534,6 +11685,7 @@ export interface operations {
             /** @description An activity the reference data does not have: `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10550,7 +11702,10 @@ export interface operations {
                 /** @description The activity whose rates are read or written (WF-REF-0210); absent, the default rate (WF-REF-0050), and the response is that of an installation without activities. An activity the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay readable and correctable. */
                 activity_id?: components["parameters"]["RateActivity"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
                 year: components["parameters"]["RateYear"];
@@ -10566,6 +11721,7 @@ export interface operations {
             /** @description Rate saved. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10578,6 +11734,7 @@ export interface operations {
             /** @description A category that does not exist: `NOT_FOUND`, naming nothing. Likewise a correction — a `lock_version` sent — for a year that carries no rate: there is no rate to correct, and nothing is written; the first rate of a year is entered without a version. Under an activity, a correction of an own rate that the activity does not carry for the category and the year, a default rate of the year not counting (WF-REF-0050, WF-REF-0210; CTA-09, #4466). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10587,6 +11744,7 @@ export interface operations {
             /** @description A first entry, without `lock_version`, for a year that already carries a rate: a second rate for the same category and the same year (WF-REF-0050). `ALREADY_EXISTS`, nothing being written; the rate of the year is re-read, and corrected with its version. Under an activity, a first entry for a year whose own rate the activity already carries: a second own rate for the same activity, category and year, refused alike (WF-REF-0210); a default rate of the year does not count. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10596,6 +11754,7 @@ export interface operations {
             /** @description The version sent is no longer that of the year's rate: it has been corrected since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version; the rate, without an identifier of its own, is the one that the category and the year of the path name, and the activity of `activity_id` for an own rate. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10605,6 +11764,7 @@ export interface operations {
             /** @description A zero or negative amount, or one beyond what the rate column holds: `VALIDATION_FAILED`, `fields` designating `/amount` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0.01`, the smallest rate allowed, or `fields[].params.maximum` at `9999999999.99`, the largest. A category whose cost type does not come under labour, which carries no rate (WF-REF-0050): `LABOUR_CATEGORY_REQUIRED`, without `fields` — the category is the one in the path —, an own rate included (WF-REF-0210). A year of the path outside 2000 to 2100: `/path/year` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the bound crossed (`Year`); a year that is not a number: `/path/year` with `NUMBER_INVALID`. An activity the reference data does not have, `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10623,7 +11783,10 @@ export interface operations {
                 /** @description The lock version of the own rate removed, as the screen read it (`HourlyRate.lock_version`): stale, the removal is refused with 412 and nothing is removed (WF-IHM-0110). */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
                 year: components["parameters"]["RateYear"];
@@ -10635,6 +11798,7 @@ export interface operations {
             /** @description Own rate removed: the activity reads the default rate of the year again, or none. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -10644,6 +11808,7 @@ export interface operations {
             /** @description A category that does not exist, or a year for which the activity carries no own rate — a cell that shows the default rate taken over, or an empty one —: `NOT_FOUND`, nothing being removed. */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10653,6 +11818,7 @@ export interface operations {
             /** @description The version sent is no longer that of the own rate: it has been corrected since it was read, and nothing is removed (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10662,6 +11828,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields[]` locating the refusal, nothing being removed: no `activity_id`, the default rate, which is not removed (WF-REF-0210), `/query/activity_id` with `VALUE_REQUIRED`; an activity the reference data does not have, with `UNKNOWN_ACTIVITY`; a counter missing, not a non-negative integer or beyond 2147483647, `/query/lock_version`, as for any deletion without a body (`LockVersionInvalid`); a year of the path outside 2000 to 2100, `/path/year` with `VALUE_OUT_OF_RANGE`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10690,7 +11857,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10699,6 +11869,7 @@ export interface operations {
             /** @description Activities (WF-REF-0200). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10712,6 +11883,7 @@ export interface operations {
             /** @description The deactivated activities requested (`include_inactive`, `is_active` false) without the permission to modify the cost settings: `PERMISSION_MISSING`, `params.missing_permission` at `cost_settings.write` (WF-REF-0150, WF-ADM-0100). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10721,6 +11893,7 @@ export interface operations {
             /** @description A session that holds none of `cost_settings.read`, `project_create` and `project_settings.write`: `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10735,7 +11908,10 @@ export interface operations {
     createActivity: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10748,6 +11924,7 @@ export interface operations {
             /** @description Activity created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10760,6 +11937,7 @@ export interface operations {
             /** @description A code already held by another activity, active or deactivated (WF-REF-0200, WF-DAT-0090), compared character by character, case, accents and blanks included: `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the activity that holds it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10769,6 +11947,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED` (WF-REF-0200), longer than the schema allows — twenty characters for the code, two hundred for the label —, with `VALUE_TOO_LONG`, or made only of blanks, with the reason `VALIDATION_FAILED` at the same pointer; nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10782,7 +11961,10 @@ export interface operations {
     updateActivity: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 activity_id: components["parameters"]["ActivityId"];
             };
@@ -10797,6 +11979,7 @@ export interface operations {
             /** @description Activity modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10810,6 +11993,7 @@ export interface operations {
             /** @description A code already held by another activity, active or deactivated, as on creation (WF-REF-0200): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the activity that holds it; nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10819,6 +12003,7 @@ export interface operations {
             /** @description The version sent is no longer that of the activity: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10828,6 +12013,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty, with `VALUE_REQUIRED`, too long, with `VALUE_TOO_LONG`, or made only of blanks, with the reason `VALIDATION_FAILED`; nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10841,7 +12027,10 @@ export interface operations {
     setActivityActivation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 activity_id: components["parameters"]["ActivityId"];
             };
@@ -10859,6 +12048,7 @@ export interface operations {
             /** @description Activation changed. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10872,6 +12062,7 @@ export interface operations {
             /** @description The version sent is no longer that of the activity: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10886,7 +12077,10 @@ export interface operations {
     getActualCostMapping: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10895,6 +12089,7 @@ export interface operations {
             /** @description The mapping, its columns read in their fixed order. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10910,7 +12105,10 @@ export interface operations {
     setActualCostMapping: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10923,6 +12121,7 @@ export interface operations {
             /** @description Mapping saved, in full, at its next version. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10934,6 +12133,7 @@ export interface operations {
             /** @description A session that does not hold the permission to modify the cost settings: `PERMISSION_MISSING`, `params.missing_permission` at `cost_settings.write` (WF-ADM-0100, WF-ADM-0110); nothing is written. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10943,6 +12143,7 @@ export interface operations {
             /** @description The mapping has been modified since it was read: `STALE_LOCK_VERSION`, `params.expected_lock_version` its current version; nothing is written, the screen offers to re-read (WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10952,6 +12153,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each faulty field. A label that duplicates another, compared regardless of case, accents and leading or trailing spaces (WF-REF-0190): `DUPLICATE_COLUMN_LABEL` at the pointer of the duplicate label — `/columns/<rank>/labels/<rank>` or `/kept_columns/<rank>` —, `fields[].params.duplicate_of` the pointer of the label it duplicates: of two labels that duplicate each other, the one that comes second in the body — the columns read in their order, each with its labels in theirs, then the kept columns —, and of several, each one after the first, which all of them name. An empty label, with `VALUE_REQUIRED`; one longer than 200 characters, with `VALUE_TOO_LONG`; one made only of blanks, like any label, with `VALIDATION_FAILED`, at the pointer of the label. More than 20 labels for a column read, or more than 50 kept columns, with `VALUE_TOO_LONG` at the pointer of the list. Columns read that are not the five, each one once, in the order of `ActualCostSourceColumn`, with `VALIDATION_FAILED` at the pointer `/columns`. Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10984,7 +12186,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10993,6 +12198,7 @@ export interface operations {
             /** @description Projects, and the states retained. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11006,6 +12212,7 @@ export interface operations {
             /** @description A session that holds none of the nine permissions to consult a function of a project (FBS-4.1 to FBS-4.9): `NOT_FOUND`, naming nothing, even for a contributor (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11015,6 +12222,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a period whose end precedes its start, `fields[]` designating `/query/to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period of the contract; a malformed instant, `/query/from` or `/query/to` with `DATE_INVALID`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11028,7 +12236,10 @@ export interface operations {
     createProject: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -11041,6 +12252,7 @@ export interface operations {
             /** @description Project created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11053,6 +12265,7 @@ export interface operations {
             /** @description Minimal reference data incomplete (WF-CYC-0120): `REFERENCE_INCOMPLETE`, `params.missing_prerequisites` naming each missing prerequisite, one value of `ReferenceReadiness.missing` each, in its order. Or a project code already in use (WF-PRJ-0010): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the project that holds it and `fields[].params.conflicting_object_label` its label, which the form shows at the field. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11062,6 +12275,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED` (WF-PRJ-0080), or longer than the schema allows, `VALUE_TOO_LONG`; `/client` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` empty, `VALUE_REQUIRED`, made only of whitespace, `VALIDATION_FAILED`, or longer than the schema allows, `VALUE_TOO_LONG` (`ProjectCode`, WF-PRJ-0010, WF-CRE-0020). A code may bear a slash and dots (`A.ABC.26001`; #3966). `/activity_id` an activity the reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one, no longer offered for entry, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11075,7 +12289,10 @@ export interface operations {
     getProject: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11086,6 +12303,7 @@ export interface operations {
             /** @description Project, including in a terminal state where it remains viewable (WF-CYC-0110). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11101,7 +12319,10 @@ export interface operations {
     updateProject: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11116,6 +12337,7 @@ export interface operations {
             /** @description Project modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11127,6 +12349,7 @@ export interface operations {
             /** @description A missing capacity, the `update` command stating it in advance: `NOT_PROJECT_MANAGER`, `params.missing_condition` at `is_project_manager`, to whoever is only a contributor of the project — the settings are reserved to project managers (WF-PRJ-0060, WF-ADM-0110) —; `NOT_CONTRIBUTOR`, `is_contributor`, to whoever is not one; or a missing permission, as the common `Forbidden` response states. Nothing is written. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11137,6 +12360,7 @@ export interface operations {
             /** @description A code already used by another project (WF-PRJ-0010): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the project that holds it and `fields[].params.conflicting_object_label` its label, which the form shows at the field; or an unavailable command, `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming it: `project_before_in_progress` for `/win_probability` sent to a project that has reached In progress, frozen as its `update_win_probability` command stated in advance (WF-PRJ-0090, WF-IHM-0090), and for `code` null sent to such a project, whose code is corrected but no longer cleared — no command states it in advance (WF-PRJ-0010; US-4110, #3989); `no_background_task_running` for an `/inflation_rate` that differs from the project's while a background task targets it, a passing refusal (WF-PRJ-0040, WF-ARC-0100; US-4110), and likewise for an `/activity_id` that differs from the project's (WF-PRJ-0100); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11147,6 +12371,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: `/win_probability` or `/inflation_rate` outside `0` to `1`, `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `fields[].params.maximum` the bound crossed (WF-PRJ-0040, WF-PRJ-0090), or within its bounds with a fifth significant decimal, beyond the four the ratio keeps, `VALIDATION_FAILED`, without a parameter (`ProjectRatio`, `rate_precision`; WF-DAT-0100, #2305); `/label` or `/client` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` refused as at creation (`ProjectCode`, WF-PRJ-0010, WF-CRE-0020), or equal to the code of one of the subprojects of the project, compared whole, `SUBPROJECT_CODE_INVALID`, without a parameter — a subproject never bears the code of its project (WF-PRJ-0050; #3966); `/activity_id` an activity the reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one other than the one the project carries, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11160,7 +12385,10 @@ export interface operations {
     listProjectStateTransitions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11171,6 +12399,7 @@ export interface operations {
             /** @description Transitions, from creation to the current state. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11186,7 +12415,10 @@ export interface operations {
     getProjectNextState: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11197,6 +12429,7 @@ export interface operations {
             /** @description Next state and what is missing to reach it; null, without conditions, for a project in progress or closed. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11212,7 +12445,10 @@ export interface operations {
     exitProject: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11227,6 +12463,7 @@ export interface operations {
             /** @description Exit applied, the current revision abandoned if it held one; the project becomes read-only (WF-CYC-0100), without a current revision (WF-CYC-0090). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11236,6 +12473,7 @@ export interface operations {
             /** @description Exit that marks the current revision: the marking queued, the transition applied when it succeeds (WF-CYC-0090, WF-ARC-0090). */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11245,6 +12483,7 @@ export interface operations {
             /** @description An unreadable body, `MALFORMED_REQUEST`; or an exit without its confirmation, `confirmed` absent or false: `CONFIRMATION_REQUIRED`, without parameters, like every irreversible operation that its confirmation guards (WF-CYC-0090, WF-CYC-0080; `startRestore`). Nothing is written. */
             400: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11255,6 +12494,7 @@ export interface operations {
             /** @description As the common `Forbidden` response states: a missing permission, `PERMISSION_MISSING`, or a capacity on the project, `NOT_PROJECT_MANAGER` or `NOT_CONTRIBUTOR`. An exit whose fate is `abandon` additionally requires `revision_abandon`, and `mark`, `revision_mark`, whether a revision is in progress or not (WF-CYC-0090, WF-ADM-0100). Nothing is written. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11265,6 +12505,7 @@ export interface operations {
             /** @description The requested exit is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which the command of the exit (`complete`, `lose`, `abandon`) names them — `project_not_terminal` for any exit of a terminal project, from which no transition leaves (WF-CYC-0080), and where the command is never listed: only this 409 names it; then `project_in_progress` for `completed` before In progress, `project_in_pricing` for `lost` outside Pricing, Created as well as In progress (WF-CYC-0060); then `no_background_task_running` during a background task that writes to the current revision or freezes it. Or a version name already used by a marked revision of the project, as for `markRevision`: `ALREADY_EXISTS`, `fields` designating `/current_revision/version_name` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the revision that holds it (WF-REV-0020). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11274,6 +12515,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the project has been written since it was read, and it does not exit; `params.expected_lock_version` is its current lock version (WF-IHM-0110, US-0702/L2). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11283,6 +12525,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: a project that holds a current revision, without its fate, `/current_revision` with `VALUE_REQUIRED` — the exit is applied only with this choice (WF-CYC-0090) —; a marking without a version name, `/current_revision/version_name` with `VALUE_REQUIRED` (WF-REV-0020). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11301,7 +12544,10 @@ export interface operations {
                 /** @description Restricts to the elements of these kinds, the kind column filtered (WF-IHM-0130): `kinds=deliverable`, the deliverables, under their order items and their work packages. */
                 kinds?: components["schemas"]["WorkBreakdownKind"][];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11312,6 +12558,7 @@ export interface operations {
             /** @description Work breakdown of the project, or what the filters retain from it. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11328,7 +12575,10 @@ export interface operations {
     setWorkBreakdown: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11343,6 +12593,7 @@ export interface operations {
             /** @description Work breakdown saved, returned as read in full in the order entered, each element retained, the new elements with the identifier the server gave them, and its next lock version, never null; it creates no lasting link with the planning (WF-PRJ-0030). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11356,6 +12607,7 @@ export interface operations {
             /** @description A condition that the `update_work_breakdown` command states is missing: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first one missing, in the order in which the command lists them — `project_not_terminal` on a terminal project, whose settings can no longer be modified and which no longer lists it (WF-CYC-0100), as `updateProject` refuses it, then `no_background_task_running` as long as a background task writes to the current revision or freezes it — marking, merge, occurrence, application of an import —, the entry, which would remove attachments from it, waiting for it to finish (WF-IHM-0080, WF-IHM-0090; EP-14/L42s). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11365,6 +12617,7 @@ export interface operations {
             /** @description The lock version sent is no longer that of the work breakdown: another entry has advanced it since the reading. `STALE_LOCK_VERSION`, `params.expected_lock_version` the current lock version; nothing is written (WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11374,6 +12627,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each refused field: a null lock version, that of a filtered reading (`WorkBreakdownReading`), `/lock_version` with `VALUE_REQUIRED`; no work package, `/work_packages` with `VALUE_REQUIRED` (WF-PRJ-0020); an empty or too long label, `VALUE_REQUIRED` or `VALUE_TOO_LONG` on `/work_packages/<i>/label`, `/work_packages/<i>/order_items/<j>/label` or `/work_packages/<i>/order_items/<j>/deliverables/<k>/label` (WF-PRJ-0020); an identifier that the work breakdown as read does not have under the kind of its element, `UNKNOWN_WORK_BREAKDOWN_ITEM` on this identifier — `/work_packages/<i>/work_package_id`, `/work_packages/<i>/order_items/<j>/order_item_id` or `/work_packages/<i>/order_items/<j>/deliverables/<k>/deliverable_id`; an identifier that the entry already carries, each occurrence after the first, `DUPLICATE_WORK_BREAKDOWN_ITEM` on the same field. An order item placed under another work package is not a refusal: it removes the attachment of its task (WF-PLA-0170). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11396,7 +12650,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11407,6 +12664,7 @@ export interface operations {
             /** @description Subprojects, identified by their ERP code (WF-PRJ-0050). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11423,7 +12681,10 @@ export interface operations {
     createSubproject: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11438,6 +12699,7 @@ export interface operations {
             /** @description Subproject created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11451,6 +12713,7 @@ export interface operations {
             /** @description Code already used in this project (WF-PRJ-0050): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the subproject that holds it and `fields[].params.conflicting_object_label` its label, which the form shows at the field; or a terminal project (WF-CYC-0100), `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11460,6 +12723,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: `/code` or `/label` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` — `fields[].params.max_length` at `100` for `/code`, at `300` for `/label`, the bound of the field —; `/code` equal to the code of the project, compared whole, `SUBPROJECT_CODE_INVALID`, without a parameter (`DeclaredSubprojectCode`, WF-PRJ-0050; #3966). A code may bear a slash, a character a tab refuses or the name of a tab that Waterfall writes. Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11476,7 +12740,10 @@ export interface operations {
                 /** @description The lock version of the deleted subproject, as the screen read it (`Subproject.lock_version`): stale, the deletion is refused with 412 and nothing is deleted (WF-IHM-0110; the author's decision of 2026-10-28, US-0702/L2). */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 subproject_id: components["parameters"]["SubprojectId"];
@@ -11488,6 +12755,7 @@ export interface operations {
             /** @description Subproject deleted, removed from the database (WF-DAT-0080). */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -11498,6 +12766,7 @@ export interface operations {
             /** @description The `delete` command is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the condition it lacks — `subproject_not_cited` for a subproject that a marked revision cites (§4.4.1, WF-DAT-0080), `subproject_without_actual_costs` for a subproject to which actual costs are charged (WF-PRJ-0050), `subproject_without_estimate_lines` for a subproject carried by estimate lines of the current revision (WF-DAT-0080, WF-PRJ-0050), `project_not_terminal` on a closed project (WF-CYC-0100). Only one is named, the first one missing in the order in which the `delete` command lists them: `subproject_not_cited`, then `subproject_without_actual_costs` — the citation is never lifted, a marked revision being immutable (WF-DAT-0020) —, then `subproject_without_estimate_lines`, which moving these lines outside any subproject or to another one lifts, then `project_not_terminal`. Naming `subproject_without_estimate_lines`, the refusal also names these lines (Vérif of WF-DAT-0080): `params.estimate_lines`, all of them, each by its structure, the label of that structure, its node, its line number in its entire structure and its label (`structure_id`, `structure_label`, `node_id`, `row_number`, `label`) — two lines of two structures can carry the same number, and the label of the structure tells them apart without the screen reading `listCostStructures` (#764) —, the main structure first, then the others in the order of `listCostStructures`, each in the order of the plan. The list has no bound: a subproject carries at most the lines of one revision, a few thousand at §4.6.2, and the user must be able to move them all. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11507,6 +12776,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the subproject has been written since it was read, and nothing is deleted; `params.expected_lock_version` is its current lock version (WF-IHM-0110, US-0702/L2). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11521,7 +12791,10 @@ export interface operations {
     updateSubproject: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 subproject_id: components["parameters"]["SubprojectId"];
@@ -11537,6 +12810,7 @@ export interface operations {
             /** @description Subproject modified. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11550,6 +12824,7 @@ export interface operations {
             /** @description Code already used by another subproject of the project (WF-PRJ-0050): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the subproject that holds it and `fields[].params.conflicting_object_label` its label, which the form shows at the field; or a terminal project (WF-CYC-0100), `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11560,6 +12835,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: `/code` or `/label` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` — `fields[].params.max_length` at `100` for `/code`, at `300` for `/label`, the bound of the field —; `/code` equal to the code of the project, compared whole, `SUBPROJECT_CODE_INVALID`, without a parameter (`DeclaredSubprojectCode`, WF-PRJ-0050; #3966). A code may bear a slash, a character a tab refuses or the name of a tab that Waterfall writes. Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11584,7 +12860,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11595,6 +12874,7 @@ export interface operations {
             /** @description Contributors, and the lock version of the list. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11611,7 +12891,10 @@ export interface operations {
     setContributors: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11626,6 +12909,7 @@ export interface operations {
             /** @description List saved. A write always returns the entire list with its next lock version, never null: `ContributorList` allows a null lock version only for a filtered reading (WF-IHM-0110). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11639,6 +12923,7 @@ export interface operations {
             /** @description The list would keep no project manager (`LAST_PROJECT_MANAGER`, without parameters, WF-PRJ-0060), or, written by a non-contributor, no project manager with an active account; or, on a terminal project (WF-CYC-0100), a list that does anything but add participants to the list read — removes a line, changes a capacity, registers a project manager —, `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal` (#3990). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11649,6 +12934,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each refusal: an account that the installation does not have, `/contributors/<n>/user_id` with `UNKNOWN_USER`; a deactivated account registered or changed in capacity, `/contributors/<n>/user_id` with `USER_INACTIVE` (WF-ADM-0060); an account registered twice, its repeated line, `/contributors/<n>/user_id` with `VALIDATION_FAILED` (#2163); a list of more than five hundred lines, `/contributors` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `500` (#2162); a null lock version, that of a filtered reading, `/lock_version` with `VALUE_REQUIRED` (WF-IHM-0110). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11662,7 +12948,10 @@ export interface operations {
     listContributorSuggestions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11673,6 +12962,7 @@ export interface operations {
             /** @description Suggestions. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11691,7 +12981,10 @@ export interface operations {
                 /** @description The text searched for in the displayed name of the account, from 2 to 100 characters: absent, `VALUE_REQUIRED`; of one character, `VALIDATION_FAILED`; longer, `VALUE_TOO_LONG`, `params.max_length` at `100` — each with 422, at `/query/search`. */
                 search: string;
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11702,6 +12995,7 @@ export interface operations {
             /** @description The accounts found, twenty at most, and whether others match. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11712,6 +13006,7 @@ export interface operations {
             /** @description As `setContributors` refuses the caller: the permission for the project settings missing, `PERMISSION_MISSING`, `params.missing_permission` at `project_settings.write`; `NOT_CONTRIBUTOR`, `params.missing_condition` at `is_contributor`, for a non-contributor outside the rescue; `NOT_PROJECT_MANAGER`, `params.missing_condition` at `is_project_manager`, for a participant (WF-ADM-0110, WF-PRJ-0060). Nothing of the accounts is returned. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11721,6 +13016,7 @@ export interface operations {
             /** @description A project that does not exist, or that the caller cannot open — the permission to consult the project settings (`project_settings.read`) missing, or neither a contributor of it nor holding "view every project" —: `NOT_FOUND`, as for `setContributors` (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11730,6 +13026,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating `/query/search`: absent, `VALUE_REQUIRED`; of one character, `VALIDATION_FAILED`; of more than one hundred, `VALUE_TOO_LONG`, `fields[].params.max_length` at `100`. Nothing is searched. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11743,7 +13040,10 @@ export interface operations {
     listTimelines: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11754,6 +13054,7 @@ export interface operations {
             /** @description Timelines. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11769,7 +13070,10 @@ export interface operations {
     createTimeline: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11784,6 +13088,7 @@ export interface operations {
             /** @description Timeline created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11797,6 +13102,7 @@ export interface operations {
             /** @description A terminal project: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`, the project no longer listing `manage_timelines` (WF-CYC-0100); nothing is created. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11806,6 +13112,7 @@ export interface operations {
             /** @description A name that is empty, too long or made only of whitespace: `VALIDATION_FAILED`, `fields` designating `/label` with `VALUE_REQUIRED`, `VALUE_TOO_LONG` or, like every label, `VALIDATION_FAILED` (WF-PLA-0140). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11819,7 +13126,10 @@ export interface operations {
     deleteTimeline: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 timeline_id: components["parameters"]["TimelineId"];
@@ -11831,6 +13141,7 @@ export interface operations {
             /** @description Timeline deleted; the registrations are deleted with it. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -11841,6 +13152,7 @@ export interface operations {
             /** @description A terminal project: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`, the project no longer listing `manage_timelines` (WF-CYC-0100); nothing is deleted. No marked revision retains a timeline (WF-DAT-0080). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11863,7 +13175,10 @@ export interface operations {
                 /** @description Search on the version name and the description, compared like any search of the contract (README, "A search…"). */
                 search?: string;
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11874,6 +13189,7 @@ export interface operations {
             /** @description Revisions by creation date, the most recent first: the current revision, the most recently created, comes first (WF-REV-0090). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11893,7 +13209,10 @@ export interface operations {
     createRevision: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -11908,6 +13227,7 @@ export interface operations {
             /** @description Opening queued, `revision_open`. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11921,6 +13241,7 @@ export interface operations {
             /** @description The state of the project forbids the opening, as its `create_revision` command says, or its absence for a terminal project: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `project_not_terminal` on a terminal project (WF-CYC-0100); to `no_current_revision` when a current revision already exists (WF-REV-0010; J-01, #1795) — an opening requested from a screen read before another one opened it, the first of the two writes of the planning skeleton on a project that had none, receives this refusal, and the screen reads the project again (EP-15/US-0490/L4) —; then to `no_background_task_running` while an import is being applied or a differential of the last marked revision merged, which themselves create the current revision (WF-REV-0010, WF-INTF-0090; E-13, US-0702/L2), and while another opening of the project is queued or running (`revision_open`, EP-45). Nothing is written, and no task queued. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11930,6 +13251,7 @@ export interface operations {
             /** @description A value outside the rules, `fields` locating it, as the common response `UnprocessableEntity` says. The dating of the copy is not judged here: it is judged by the task, which fails with its code (`BackgroundTaskRef.problem`, `kind: revision_open`, `task_open_horizon_exceeded`). `PROJECT_HORIZON_EXCEEDED` and `TASK_WITHOUT_WORKING_HOURS` are the codes of that `problem`, never those of a 422 of this operation. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11943,7 +13265,10 @@ export interface operations {
     getRevision: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -11955,6 +13280,7 @@ export interface operations {
             /** @description Revision, with the reference data values and the parameters kept (WF-REV-0030). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -11973,7 +13299,10 @@ export interface operations {
                 /** @description The counter of the abandoned revision, as the screen read it (`Revision.lock_version`): when stale, the abandonment is refused with 412 and nothing is deleted (WF-IHM-0110; the author's decision of 2026-10-28, E-13, US-0702/L2). */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -11985,6 +13314,7 @@ export interface operations {
             /** @description Revision abandoned. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -11995,6 +13325,7 @@ export interface operations {
             /** @description The `abandon` command of the revision is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — `revision_draft` on a marked revision, which can no longer be modified (WF-DAT-0020), then `no_background_task_running` during a marking, a merge, the processing of an occurrence or the application of an import, which write to the revision or freeze it (E-13, US-0702/L2). Nothing is deleted. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12004,6 +13335,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the revision has been written since it was read, and nothing is abandoned; `params.expected_lock_version` is its current counter (WF-IHM-0110, US-0702/L2). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12018,7 +13350,10 @@ export interface operations {
     updateRevision: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12034,6 +13369,7 @@ export interface operations {
             /** @description Description written; the revision, its counter advanced. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12045,6 +13381,7 @@ export interface operations {
             /** @description A session without the permission of the management of the revisions: `PERMISSION_MISSING`, `params.missing_permission` at `revisions.write` (WF-ADM-0100); or the capacity of the caller on the project, `NOT_CONTRIBUTOR`, as for every write of the revision (WF-PRJ-0060). Nothing is written. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12055,6 +13392,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition lacking, in this order: `project_not_terminal` on a terminal project, whatever the revision (WF-CYC-0100), then `revision_draft` on a marked revision, whose description is the one of its marking and no longer changes (WF-REV-0020, WF-DAT-0020). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12064,6 +13402,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the revision has been written since it was read, and nothing is written; `params.expected_lock_version` is its current counter (WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12078,7 +13417,10 @@ export interface operations {
     markRevision: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12094,6 +13436,7 @@ export interface operations {
             /** @description Marking queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12107,6 +13450,7 @@ export interface operations {
             /** @description Version name already used by a marked revision of the project: `ALREADY_EXISTS`, `fields` designating `/version_name` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the revision that carries it. Or the `mark` command of the revision is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — `revision_draft` on an already marked revision (WF-REV-0020, WF-DAT-0020), then `no_background_task_running` during a running marking, a merge, the processing of an occurrence or the application of an import (E-12, US-0702/L2), then `no_restore_running` while a restore is queued or running, which replaces the database where the marking would be written (WF-ADM-0160). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12122,7 +13466,10 @@ export interface operations {
     designateReferenceRevision: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -12137,6 +13484,7 @@ export interface operations {
             /** @description Reference designated: the project, its new reference and its state — In progress if it carries its project code (WF-CYC-0030). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12146,6 +13494,7 @@ export interface operations {
             /** @description An unreadable body, `MALFORMED_REQUEST`; or a designation without its confirmation, `confirmed` absent or false: `CONFIRMATION_REQUIRED`, without a parameter, like the exit (`exitProject`, `project_exit_unconfirmed`) and the restore (US-0702/L3). Nothing is written. */
             400: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12158,6 +13507,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, nothing being written. On a terminal project, where the command is not listed, `params.missing_condition` set to `project_not_terminal`, before any other (WF-CYC-0100; `project_terminal`, #1674). Otherwise, a condition that the `designate_reference` command of the revision says is missing, the first in the order in which it lists them: a current revision, `revision_marked`; a revision whose main structure carries no task or no estimate line, likewise set to `revision_has_tasks_and_lines` — "The designation as reference of a revision that carries no task or no estimate line is refused, naming the missing condition" (WF-CYC-0030), the project remaining without a reference (`reference_without_tasks`); a designation that can no longer be corrected, the project having received an actual cost or a revision having been marked since the last designation, likewise set to `reference_correctable` (WF-REV-0040; J-01, #1795; `reference_not_correctable`); or, during the marking of the revision, the only background task after which it would be designable, `no_background_task_running` (EP-15/US-0490). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12167,6 +13517,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the project has been written since it was read, and the reference does not change; `params.expected_lock_version` is its current counter (WF-IHM-0110, US-0702/L2). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12181,7 +13532,10 @@ export interface operations {
     getRateUpdateProposal: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12193,6 +13547,7 @@ export interface operations {
             /** @description Update proposal. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12208,7 +13563,10 @@ export interface operations {
     applyRateUpdate: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12224,6 +13582,7 @@ export interface operations {
             /** @description Rates updated on the categories retained; the revision, one version higher. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12237,6 +13596,7 @@ export interface operations {
             /** @description The `apply_rate_update` command of the revision does not say it is available: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition, in the order in which the command lists them, nothing being written — `revision_draft` for a marked revision, which can no longer be updated (WF-REV-0060, WF-DAT-0020); `rate_update_available` when the proposal presents no category (`getRateUpdateProposal`); `no_background_task_running` while a background task runs on the revision (EP-15/US-0490; #1351). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12247,6 +13607,7 @@ export interface operations {
             /** @description A category that the proposal does not present (`getRateUpdateProposal`): `VALIDATION_FAILED`, `fields` on `/cost_category_ids/<n>`, its rank in the list sent, with `UNKNOWN_COST_CATEGORY` (`category_not_proposed`); or an empty list, on `/cost_category_ids`. Nothing is written (`RateUpdateApply`, WF-REV-0060; #1755). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12393,7 +13754,10 @@ export interface operations {
                 /** @description The properties to return for each node (`Node`), in addition to those always returned; an unknown property is refused like any query parameter: 422 `VALIDATION_FAILED`, `fields` designating `/query/fields` with `FIELD_NOT_ACCEPTED` (WF-ARC-0110; J-10, US-0702/L1). `listNodes` and `compareRevisions` read it likewise. */
                 fields?: components["parameters"]["NodeFields"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -12404,6 +13768,7 @@ export interface operations {
             /** @description Comparison. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12414,6 +13779,7 @@ export interface operations {
             /** @description The project, or either revision, is nonexistent or invisible, as the common `NotFound` response states; a revision that is not one of the project's is refused likewise (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12423,6 +13789,7 @@ export interface operations {
             /** @description The base revision (`from_revision_id`) is the current revision, not marked: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `revision_marked`. A base is a marked revision, which no longer changes (WF-REV-0080, WF-DAT-0020); nothing is read. The current revision read (`to_revision_id`) is not refused. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12432,6 +13799,7 @@ export interface operations {
             /** @description A column filter refused, as `listNodes` refuses it (README): a malformed bound with `NUMBER_INVALID`, a date with `DATE_INVALID`, an upper bound lower than the lower one with `VALUE_OUT_OF_RANGE` on `/query/<column>_max`, `params.minimum` the lower bound given, a period end before its start with `VALUE_OUT_OF_RANGE` on `/query/<column>_to`, `params.minimum` the start given (WF-IHM-0130); `fields` on the parameter. An unknown property of `fields`, and a risk of `origin_risk_ids` that is not an occurred risk of the project, as `listNodes` refuses them (`NodeFields`, `fields_unknown`, `NodeOriginRiskFilter`). A subproject that the project does not have, or an identifier written otherwise than in its hyphenated form, in `subproject_id`, as `listNodes` refuses it: `/query/subproject_id` with `UNKNOWN_SUBPROJECT` (`SubprojectFilter`, `subproject_unknown`, WF-IND-0020, #3597). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12445,7 +13813,10 @@ export interface operations {
     listCostStructures: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12457,6 +13828,7 @@ export interface operations {
             /** @description Structures. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12472,7 +13844,10 @@ export interface operations {
     createCostStructure: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12488,6 +13863,7 @@ export interface operations {
             /** @description Structure created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12501,6 +13877,7 @@ export interface operations {
             /** @description The `create_structure` command of the revision is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks — `revision_draft` on a marked revision, which can no longer be modified (WF-DAT-0020), then `no_background_task_running` during a marking, a merge, the processing of an occurrence or the application of an import (WF-REV-0100; E-14, US-0702/L2). The label is not unique: several differentials coexist, each one designated by its identifier. Nothing is created. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12518,7 +13895,10 @@ export interface operations {
                 /** @description The counter of the abandoned differential, as the screen read it (`CostStructure.lock_version`): when stale, the abandonment is refused with 412 and nothing is deleted (WF-IHM-0110). */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12531,6 +13911,7 @@ export interface operations {
             /** @description Differential abandoned. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -12541,6 +13922,7 @@ export interface operations {
             /** @description The `delete` command of the structure is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — `project_not_terminal` on a terminal project (WF-CYC-0100), then `revision_draft` on a marked revision, which can no longer be modified (WF-DAT-0020), then `no_background_task_running` during a marking, a merge, the processing of an occurrence or the application of an import, which write to the revision or freeze it, then `unmerged_amendment_exists` for a structure that is not a differential that is not merged — the main structure, the own estimate of a risk, a merged differential (WF-REV-0100, WF-REV-0050). On this operation the condition says that the structure aimed at is not an unmerged differential, not that the revision holds none: others may exist. Nothing is deleted. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12550,6 +13932,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the differential has been written since it was read, and nothing is abandoned; `params.expected_lock_version` is its current counter (WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12564,7 +13947,10 @@ export interface operations {
     updateCostStructure: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12581,6 +13967,7 @@ export interface operations {
             /** @description Structure modified: the tasks it re-dates, their amounts, inflation included, when they change year, the summary tasks recomputed, the totals and the counter of the structure (`NodesWritten`, WF-PLA-0020, WF-DEV-0040). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12594,6 +13981,7 @@ export interface operations {
             /** @description The `edit_planning` command of the structure is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — `revision_draft` on a marked revision (WF-DAT-0020), then `no_background_task_running` during a background task that writes into the current revision or freezes it (`StructureCommand`), then, on the own estimate of a risk, `own_estimate_whole` on a pruned one, not consumed, and `own_estimate_up_to_date` on an out of date one (WF-RIS-0030, WF-RIS-0070); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12603,6 +13991,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the structure has been written since it was read — a grid entry, or a change of its planning start date or label —, and nothing is written; `params.expected_lock_version` is its current counter (`StructureUpdate.lock_version`, WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12612,6 +14001,7 @@ export interface operations {
             /** @description A planning start date on a day without any worked hour in the default calendar: `fields` on `/planning_start_on` with `NON_WORKING_DAY`, `fields[].params.date` the date sent and `next_working_day` the next working day; nothing is written (WF-PLA-0020, WF-PLA-0010). Or, without `fields`, a date that would take the duration of the project beyond fifteen years: `PROJECT_HORIZON_EXCEEDED`, `params.task` naming the task by its node and its label (WF-PLA-0150), or, a task of a base that its differential no longer holds, by the label of the base, its node null (#4669). Or an empty label (`VALIDATION_FAILED`). Or a planning start date that would date a task so as to carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, `fields` on `/planning_start_on` with `VALIDATION_FAILED`, without a parameter, `params.tasks` naming the task by its project, its node and its label; a structure without an estimate line is not refused (WF-DAT-0100; US-4050, #4439). Nothing is written. Or a planning start date sent on the own estimate of a risk, whose date is the main structure's: `fields` on `/planning_start_on` with `FIELD_READ_ONLY`; nothing is written (WF-RIS-0030). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12625,7 +14015,10 @@ export interface operations {
     getStructureMergeReport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12638,6 +14031,7 @@ export interface operations {
             /** @description What the merge would do, and what refuses it. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12649,6 +14043,7 @@ export interface operations {
             /** @description This structure has no merge report: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition, as in the 409 of its merge (`mergeCostStructure`) — `structure_up_to_date` for a differential out of date, which is first updated (`rebaseCostStructure`); on the last marked revision of a project without a current revision, which no update reaches, it waits for the current revision that takes it over (#4174). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12662,7 +14057,10 @@ export interface operations {
     mergeCostStructure: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12679,6 +14077,7 @@ export interface operations {
             /** @description Merge queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12692,6 +14091,7 @@ export interface operations {
             /** @description The state forbids the merge of this structure: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition, in the order in which the `merge_structure` command of the revision names them — `unmerged_amendment_exists` for a structure that is not an unmerged differential, `revision_draft` for a differential of a marked revision that is not the last one, or of a project that has a current revision: thus when, since the report was read, an entry or an import has opened the current revision, or another merge has marked a more recent revision (WF-REV-0050; #790). On the last marked revision of a project without a current revision, the merge would create the current revision: for whoever lacks `revisions.write`, the command then names `may_create_revision`, after `unmerged_amendment_exists`, and the merge is refused likewise, `params.missing_condition` set to `may_create_revision` — a 409 and not a 403, as for imports and `declare_risk`, the permission being refused only where it would create the revision (WF-REV-0050, WF-REV-0010). After the conditions of the command, last of the conditions, `structure_up_to_date` for a differential out of date, which the main structure has passed since its base (`CostStructure.is_up_to_date`), `params.missing_condition` set to `structure_up_to_date`: the merge applies only what the differential designates, and requires it up to date; it does not update it itself (`rebaseCostStructure`, #4034) — on the last marked revision of a project without a current revision, the differential waits for that revision to be created, where it is updated. No command states it in advance: the structure says it, and its `rebase` command. These conditions are all judged before the name of version, as `markRevision` judges the state of its revision before its name: a differential out of date whose version name is already taken is refused with `structure_up_to_date`, not with `ALREADY_EXISTS`. Or a version name already used by a marked revision of the project, as for `markRevision`: `ALREADY_EXISTS`, `fields` designating `/version_name` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the revision that carries it (WF-REV-0020); judged at submission, nothing is queued, and no current revision is created only to fail at the marking (E-05, US-0702/L2). The check of the state and the submission of the task are done under the lock of the project, which holds its current revision. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12701,6 +14101,7 @@ export interface operations {
             /** @description The main structure or the differential has changed since the confirmed report — a task started, a line re-estimated, the differential modified —: the report is stale, and nothing is merged (WF-REV-0050, WF-IHM-0110; EP-14/L42s). The check of the two counters and the submission of the merge task are done in a single transaction, under the lock of the two structures: no write slips in between them. `STALE_LOCK_VERSION`, `params.expected_lock_version` the current counter of the differential, the object that the path names, even when only the main structure has changed, and nothing else, like any 412 (#296); the client reads the report again, which returns both. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12715,7 +14116,10 @@ export interface operations {
     getStructureRebaseReport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12728,6 +14132,7 @@ export interface operations {
             /** @description What the update would write into the differential, what it keeps, and what refuses it. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12739,6 +14144,7 @@ export interface operations {
             /** @description This structure has no update report: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition, as in the 409 of its update (`rebaseCostStructure`) — `own_estimate_whole` for a pruned own estimate. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12752,7 +14158,10 @@ export interface operations {
     rebaseCostStructure: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12769,6 +14178,7 @@ export interface operations {
             /** @description Differential updated: the structure, up to date, its counter advanced (`CostStructure`); the grid reads its nodes again (`listNodes`). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12782,6 +14192,7 @@ export interface operations {
             /** @description The `rebase` command of the structure is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — those of the abandonment (`deleteCostStructure`), in its order: `project_not_terminal` on a terminal project (WF-CYC-0100), then `revision_draft` on a marked revision (WF-DAT-0020), then `no_background_task_running` during a marking, a merge, the processing of an occurrence or the application of an import, then `unmerged_amendment_exists` for a structure that is neither an unmerged differential nor the own estimate of a risk — the main structure, a merged differential —, then `risk_not_occurred` for the own estimate of an occurred risk, consumed by its occurrence, then `own_estimate_whole` for a pruned own estimate, which is first recomposed (`recomposeCostStructure`); then `structure_out_of_date` for a differential or an own estimate already up to date, whose base is the main structure as it is: there is nothing to carry over (#4034, WF-RIS-0070). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12791,6 +14202,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the main structure or the differential has changed since the confirmed report, and nothing is written; `params.expected_lock_version` is the current counter of the differential, the object that the path names, even when only the main structure has changed, like the 412 of a merge (WF-IHM-0110). The client reads the report again, which returns both. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12800,6 +14212,7 @@ export interface operations {
             /** @description A reason of the report refuses the update (`StructureRebaseReport.refusals`), judged on the differential that the update would leave, as a merge judges the main structure: a loop of links, `LINK_CYCLE`, `params.cycle`; a link between a summary task and its subordinate, `LINK_FORBIDDEN`, `params.link` (WF-PLA-0030); a date beyond the horizon, `PROJECT_HORIZON_EXCEEDED`, `params.task` (WF-PLA-0150); a task without any worked hour, `TASK_WITHOUT_WORKING_HOURS` (WF-PLA-0010) — the first reason of the report, `problem.code` its code and `params` its parameters, each task named by its node in the differential and its label, except that `TASK_WITHOUT_WORKING_HOURS` names a task that the main structure adds, having no node in the differential, by its lineage and its label (`ProblemImportedTask`; #4245). Nothing is written. Or a body that is not a confirmation (`VALIDATION_FAILED`). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12813,7 +14226,10 @@ export interface operations {
     recomposeCostStructure: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12826,6 +14242,7 @@ export interface operations {
             /** @description Own estimate recomposed: the structure, whole, its counter advanced, up to date or out of date (`CostStructure`); the grid reads its nodes again (`listNodes`). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12838,6 +14255,7 @@ export interface operations {
             /** @description The `recompose` command of the structure is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — `project_not_terminal` on a terminal project (WF-CYC-0100), then `revision_draft` on a marked revision, which keeps the own estimate pruned (WF-DAT-0020), then `no_background_task_running` during a marking, a merge, the processing of an occurrence or the application of an import, then `risk_not_occurred` for the own estimate of an occurred risk, consumed by its occurrence (WF-RIS-0060), then `own_estimate_pruned` for a structure that is not a pruned own estimate — the main structure, a differential, a whole own estimate, which has nothing to recompose. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -12978,7 +14396,10 @@ export interface operations {
                 /** @description The properties to return for each node (`Node`), in addition to those always returned; an unknown property is refused like any query parameter: 422 `VALIDATION_FAILED`, `fields` designating `/query/fields` with `FIELD_NOT_ACCEPTED` (WF-ARC-0110; J-10, US-0702/L1). `listNodes` and `compareRevisions` read it likewise. */
                 fields?: components["parameters"]["NodeFields"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -12991,6 +14412,7 @@ export interface operations {
             /** @description Nodes, in depth-first traversal, their totals, and what the read says about the structure itself. Without `fields`, each node is whole, as `Node` describes it; with `fields`, it is projected: the four properties always returned and those that `fields` names (`NodeProjection`, #2485). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13006,6 +14428,7 @@ export interface operations {
             /** @description A column filter refused, according to the convention of the README, `fields` on the parameter: a malformed bound with `NUMBER_INVALID`, a date with `DATE_INVALID`, an upper bound lower than the lower one with `VALUE_OUT_OF_RANGE` on `/query/<column>_max`, `params.minimum` the lower bound given (`bounds_inverted`), a period end before its start with `VALUE_OUT_OF_RANGE` on `/query/<column>_to`, `params.minimum` the start given (`period_inverted`, WF-IHM-0130). An unknown property of `fields`, `VALIDATION_FAILED`, `fields` designating `/query/fields` with `FIELD_NOT_ACCEPTED`, like any refused query parameter (`NodeFields`, `fields_unknown`, WF-ARC-0110). A risk of `origin_risk_ids` that is not an occurred risk of the project, `/query/origin_risk_ids/<n>` with `UNKNOWN_RISK` (`NodeOriginRiskFilter`, #1761). A subproject that the project does not have, or an identifier written otherwise than in its hyphenated form, in `subproject_id`, `/query/subproject_id` with `UNKNOWN_SUBPROJECT` (`SubprojectFilter`, `subproject_unknown`, WF-IND-0020, #3597): no empty list stands in for a refusal. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13019,7 +14442,10 @@ export interface operations {
     createNode: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13036,6 +14462,7 @@ export interface operations {
             /** @description Node created, with the siblings it pushed down a rank, its ancestors recomputed and the totals of the structure (`NodesWritten`). */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13049,6 +14476,7 @@ export interface operations {
             /** @description The state forbids the creation, nothing being created: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order — `project_not_terminal` on a terminal project (WF-CYC-0100); then the state conditions of the revision, `revision_draft` on a marked revision, as the revision states in advance for its entries (`Revision.available_commands`, `marked_refused`, WF-DAT-0020), and `no_background_task_running` while a background task runs on the revision, as the command of the structure says; then, on the main structure only, a line created under a completed task, which is first reopened from the Kanban, `task_not_completed` (`completed_refused`; WF-DEV-0050, WF-RAE-0040, WF-RAE-0030; #1184, #1766). In a differential, a line is created under a completed task as under any other, the amendment rebudgeting it (WF-REV-0050, #1765). The phase of the project refuses nothing (C-358). On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13058,6 +14486,7 @@ export interface operations {
             /** @description Entity refused by a business rule, `fields` locating each refusal: a line of the risk provision kind created by hand (`PROVISION_CATEGORY_RESERVED`, WF-DEV-0020), an attachment to the work breakdown refused (`TaskFacetWrite`, WF-PLA-0170), a negative payment delay (`/estimate_line/payment_delay_days`, `VALUE_OUT_OF_RANGE`, `params.minimum` set to `0`), a node to be placed after that is not a sibling under the target parent (`/after_node_id`, `NODE_NOT_SIBLING`, `NodeCreate`; #1183), a task created under a milestone, which carries no subtasks (`/parent_id`, `MILESTONE_HAS_NO_SUBTASK`, `fields[].params` naming the milestone, `node_id` and `label`; WF-PLA-0050, #1771), a field that the line does not accept (`FIELD_NOT_ACCEPTED`, `EstimateLineWrite`; EP-14/L42s), a category that is not that of the role of a labour line (`/estimate_line/cost_category_id`, `COMPUTED_VALUE`, `line_category_mismatch`, WF-DEV-0020), a category missing from a line without a role (`VALUE_REQUIRED`), a labour category without a role (`/estimate_line/resource_role_id`, `RESOURCE_ROLE_REQUIRED`, WF-DEV-0020); or, without `fields`, a line whose category has no hourly rate for the reference year (`HOURLY_RATE_MISSING`, `params.missing_rates`, WF-DEV-0010); or a line that would leave its task without a worked hour (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010); or, without `fields`, a task that would take the duration of the project beyond fifteen years (`PROJECT_HORIZON_EXCEEDED`, `params.task`, WF-PLA-0150). Or a date of a task in manual mode sent on a day without any worked hour in the calendar of the task: `fields` on `/task/start/date` or `/task/finish/date` with `NON_WORKING_DAY`, `fields[].params.date` the date sent and `next_working_day` the next working day, like `updateTaskFacet` (WF-PLA-0020, WF-PLA-0010; #1345); or, with a working day, hours sent outside the day, `/task/start/hours` or `/task/finish/hours` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` set to `0` or `maximum` to the hours of the day, as on modification (`WorkInstantWrite`; #1769). Or a parent that is not a task of the structure — unknown, or an estimate line —: `fields` on `/parent_id`, `UNKNOWN_TASK`, without a parameter (`parent_unknown`; #2490, #2500). Or a task in manual mode created without its start or its finish, which it carries as entered: `/task/start` or `/task/finish`, `VALUE_REQUIRED` (`dates_required`); or with its finish before its start: `/task/finish/date`, `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` the date of the start (`finish_before_start`; WF-PLA-0020, #2490). Or a task sent without its facet, `/task`, `VALUE_REQUIRED`, or with the facet of a line, `/estimate_line`, `FIELD_NOT_ACCEPTED` (`facet_missing`). Or, on a service that does not create the estimate lines yet — before EP-07 serves them —, a node of `kind` `estimate_line`: `/kind`, `FIELD_NOT_ACCEPTED`, without a parameter (`kind_not_accepted`; #2490). Or an estimate line created under a task whose dates would carry its consumption year out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, `fields` on `/parent_id` with `VALIDATION_FAILED`, without a parameter, `params.tasks` naming the task by its project, its node and its label (WF-DAT-0100; US-4050, #4439). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13071,7 +14500,10 @@ export interface operations {
     resolveRowNumber: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13086,6 +14518,7 @@ export interface operations {
             /** @description The node that carries the number. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13096,6 +14529,7 @@ export interface operations {
             /** @description No node of the structure carries this number, or the structure is nonexistent or invisible: `NOT_FOUND`, without a parameter (WF-ADM-0110). */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13113,7 +14547,10 @@ export interface operations {
                 /** @description The counter of the deleted node, as the grid read it (`Node.lock_version`): when stale, the deletion is refused with 412 and nothing is deleted (WF-IHM-0110, #1210). Only the counter of the designated node is judged, not those of the subordinates it takes with it. */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13127,6 +14564,7 @@ export interface operations {
             /** @description Node deleted; `nodes` returns only the provision lines it moves, written under their new task (`provision_moved`), empty when it carried none (`deleted`); the ancestors and the totals are recomputed without it. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13139,6 +14577,7 @@ export interface operations {
             /** @description The deletion is refused, nothing being deleted: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition — `project_not_terminal` on a terminal project (WF-CYC-0100); then those of the planning entry command of the structure (`StructureCommand.edit_planning`: `revision_draft`, `no_background_task_running`); then, for a task, `task_not_started` for a started or completed task, or a summary task one of whose subordinates is (WF-PLA-0070), and `at_least_one_task` for the deletion that would leave without a task a main structure that carries a provision line, the line no longer having a task to be placed under, `params.risks` naming each of the risks whose provision it would carry (WF-RIS-0010; F-04, H-05, US-0702/L2); for a line of the main structure, `task_not_completed` when its task is completed, which is first reopened from the Kanban (`line_completed_refused`; WF-RAE-0040, WF-DEV-0050; F-01, #1766), then `line_not_provision` for a provision line, which its risk alone writes and removes — its dismissal, its occurrence, its deletion —, `params.risks` naming that risk (`provision_line_refused`; WF-RIS-0010; #4007). In a differential, the line of a completed task can be deleted (WF-REV-0050). On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). `own_estimate_up_to_date` is not missing to this deletion: on an own estimate out of date it goes through, the way out when its update is refused (#4595). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13148,6 +14587,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the node has been written since it was read, and nothing is deleted; `params.expected_lock_version` is its current counter (WF-IHM-0110, #1210). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13165,7 +14605,10 @@ export interface operations {
                 /** @description The computed field whose entry was attempted. */
                 field: components["schemas"]["ComputedValueField"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13179,6 +14622,7 @@ export interface operations {
             /** @description What the value depends on. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13190,6 +14634,7 @@ export interface operations {
             /** @description The server does not compute this field for this node: it is entered. `VALIDATION_FAILED`, and `params.field` names the field requested. A value of `field` outside `ComputedValueField`, or absent, is refused likewise, with `VALIDATION_FAILED`, `fields` on `/query/field`, as an invalid row number is on `/path/row_number` (`resolveRowNumber`): these two reads have no body, and no 400. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13203,7 +14648,10 @@ export interface operations {
     updateTaskFacet: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13221,6 +14669,7 @@ export interface operations {
             /** @description Task modified, with the dates and the criticality recomputed, its ancestors recomputed, the tasks that an entered duration re-dates — its successors, and what the critical path shifts —, the amounts, inflation included, of the lines and tasks it moves from one year to another and the totals of the structure (`NodesWritten`, WF-PLA-0020, WF-DEV-0040). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13234,6 +14683,7 @@ export interface operations {
             /** @description The planning entry command of the structure is unavailable (`StructureCommand.edit_planning`), nothing being written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order — `project_not_terminal` on a terminal project (WF-CYC-0100); then the state conditions of the revision, `revision_draft` on a marked revision (`marked_refused`, WF-DAT-0020), and `no_background_task_running` while a background task writes to the revision or freezes it, as the command of the structure says (WF-IHM-0090). On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13244,6 +14694,7 @@ export interface operations {
             /** @description Entity refused by a business rule, `fields` locating each refusal: a computed value — a date of a task in automatic mode, without a parameter, the grid reading what it depends on (`getComputedValueDependencies`); a date of a summary task, which derives it from its subordinates, with `SUMMARY_TASK_DERIVED`, `fields[].params.subordinate_node_ids` naming them (`summary_date_refused`, Vérif of WF-IHM-0030) —, or the mode of a summary task, always automatic (`/scheduling_mode`, WF-PLA-0040) (`COMPUTED_VALUE`, WF-PLA-0020, WF-IHM-0030), or an attachment to the work breakdown refused — task outside the main structure, unknown work package or item, work package and item together, work package or item already carried by another task, named by its node and its label, task of an item moved out of the subtree of the task of its work package, the tasks of the work package and of the items named by their node and their label (WF-PLA-0170, `TaskFacetUpdate`). Or, without `fields`, an entry that would take the duration of the project beyond fifteen years: `PROJECT_HORIZON_EXCEEDED`, `params.task` naming the task by its node and its label (WF-PLA-0150). Or a date sent on a day without any worked hour in the calendar of the task: `fields` on `/start/date` or `/finish/date` with `NON_WORKING_DAY`, `fields[].params.date` the date sent and `next_working_day` the next working day — "the refusal names the next working day; nothing is written" (WF-PLA-0020, WF-PLA-0010; #1271). Or hours sent with a working day outside `0` to the hours that the calendar of the task grants that day: `fields` on `/start/hours` or `/finish/hours` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` set to `0` or `maximum` to the hours of the day, the only bound crossed, never null — a non-working day is refused by its date, its hours not being judged (`WorkInstantWrite`, WF-PLA-0010, WF-DAT-0100, #1244). Or a date of a task in manual mode sent null — a manual task keeps the dates entered for it, which are changed, never cleared —: `/start` or `/finish`, `VALUE_REQUIRED` (`dates_required`); or a finish before the start, the one sent or the one the task keeps: `/finish/date`, `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` the date of the start (`finish_before_start`; WF-PLA-0020, #2490). Or a start and a finish that differ, sent together for a milestone in manual mode, which has a single date: `/finish/date`, `MILESTONE_SINGLE_DATE`, `fields[].params` naming the milestone, `node_id` and `label` (`milestone_dates_refused`; WF-PLA-0020, #7095). Or `label`, `scheduling_mode` or `duration` sent null: `VALIDATION_FAILED` at its field. Or a body that sends the counter alone, which `minProperties` refuses: `VALIDATION_FAILED` without `fields`, there being no field to designate (`update_empty`; #2490). Or dates that would carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, `fields` on each field sent that dates the task, in the order `/scheduling_mode`, `/duration`, `/start`, `/finish`, with `VALIDATION_FAILED`, without a parameter, `params.tasks` naming the task by its project, its node and its label, as a derived amount that overflows its column is refused (WF-DAT-0100; US-4050, #4439). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13257,7 +14708,10 @@ export interface operations {
     updateEstimateLine: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13275,6 +14729,7 @@ export interface operations {
             /** @description Line modified, with its amount recomputed, the amounts of its ancestors and the totals of the structure (`NodesWritten`). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13288,6 +14743,7 @@ export interface operations {
             /** @description The line does not accept the modification, nothing being written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order — `project_not_terminal` on a terminal project (WF-CYC-0100); then the state conditions of the revision, `revision_draft` on a marked revision (WF-DAT-0020) and `no_background_task_running` while a background task runs on the revision; then, on the main structure only, `task_not_completed` for a line of a completed task, which is first reopened from the Kanban, the line naming no field in `editable_fields` (`completed_refused`; WF-RAE-0040, WF-DEV-0050; F-01, #1766). In a differential, the line of a completed task can be modified (WF-REV-0050). The phase of the project refuses nothing (C-358). On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13298,6 +14754,7 @@ export interface operations {
             /** @description A computation that the line would require without an hourly rate: a labour category used by its role without a rate for the reference year of the revision, `HOURLY_RATE_MISSING`, without `fields`, `params.missing_rates` naming the categories one by one (`rate_missing`, WF-DEV-0010); or the role removed from a labour line, `VALIDATION_FAILED`, `fields` on `/resource_role_id`, reason `RESOURCE_ROLE_REQUIRED` (`role_required`, WF-DEV-0020); or a changed role that would leave the task without a worked hour in the week — its calendar never overlaps that of another role of the task, or, on a task of which this role is the only one, it has no hour in the week (EP-14/L42s) —: `TASK_WITHOUT_WORKING_HOURS`, `params.resource_roles` and `params.tasks` naming the roles and the task, unchanged (WF-PLA-0010); or a category of the risk provision kind given to an entered line: `VALIDATION_FAILED`, `fields` on `/cost_category_id`, reason `PROVISION_CATEGORY_RESERVED` (WF-DEV-0020); or a category sent on a labour line that is not that of its role, computed: `fields` on `/cost_category_id`, reason `COMPUTED_VALUE`, the grid reading what it depends on (`resource_role`, WF-DEV-0020, WF-IHM-0030); or a negative payment delay: `fields` on `/payment_delay_days`, `VALUE_OUT_OF_RANGE`, `params.minimum` set to `0` (WF-IND-0100); or a field that the line does not accept — the payment delay of a provision line, which carries none —, reason `FIELD_NOT_ACCEPTED` on its field (`EstimateLineUpdate`; EP-14/L42s); or a line of a started or completed task moved out of a subproject that has received actual costs: `fields` on `/subproject_id`, reason `SUBPROJECT_HAS_ACTUAL_COSTS`, `params.subproject` naming that subproject (WF-PRJ-0050). Or a role whose calendar would carry the consumption year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, `fields` on `/resource_role_id` with `VALIDATION_FAILED`, without a parameter — without `fields` when the request does not send the role —, `params.tasks` naming the task of the line by its project, its node and its label (WF-DAT-0100; US-4050, #4439). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13311,7 +14768,10 @@ export interface operations {
     setPredecessors: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13329,6 +14789,7 @@ export interface operations {
             /** @description Links saved, dates recomputed; the ancestors, the tasks that the link re-dates — the successors, and what the critical path shifts — and the totals as well (`NodesWritten`, WF-PLA-0020, WF-PLA-0100). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13342,6 +14803,7 @@ export interface operations {
             /** @description The planning entry command of the structure is unavailable (`StructureCommand.edit_planning`), nothing being written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order — `project_not_terminal` on a terminal project (WF-CYC-0100); then the state conditions of the revision, `revision_draft` on a marked revision (`marked_refused`, WF-DAT-0020), and `no_background_task_running` while a background task writes to the revision or freezes it, as the command of the structure says (WF-IHM-0090). On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). `own_estimate_up_to_date` is not missing to a replacement that only takes links away, on an own estimate out of date: it goes through, the way out when its update is refused; a replacement that adds or changes a link is refused by it (#4595). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13352,6 +14814,7 @@ export interface operations {
             /** @description Links refused, nothing is written: a loop of links, `LINK_CYCLE`, `params.cycle` naming its tasks by their node and their label, in the order of the links, from the task entered to the predecessor sent that already follows it (WF-PLA-0030); a link between a summary task and one of its subordinates, `LINK_FORBIDDEN`, without a parameter (WF-PLA-0040); or links that would take the duration of the project beyond fifteen years, `PROJECT_HORIZON_EXCEEDED`, `params.task` naming the task entered (WF-PLA-0150); or a predecessor sent twice, a second link between the same tasks, `VALIDATION_FAILED`, `fields` designating each occurrence after the first, `/predecessors/<n>/predecessor_node_id`, with `DUPLICATE_PREDECESSOR` (WF-PLA-0030; F-03, US-0702/L2); or a predecessor that is not a task of the structure — unknown, or an estimate line —, `VALIDATION_FAILED`, `fields` at its rank, `/predecessors/<n>/predecessor_node_id`, with `UNKNOWN_TASK` (`unknown_task`; #2506); or a value outside the rules, `fields` locating it, as the common response `UnprocessableEntity` says. The code names the reason, which the predecessors column states at its cell. Or links that would carry the consumption year of an estimate line out of 2000 to 2100, the years it is kept in, by redating its task: `VALIDATION_FAILED`, `fields` on `/predecessors`, its reason `VALIDATION_FAILED` bearing no parameter, `params.tasks` naming the task by its project, its node and its label, as a derived amount that overflows its column is refused (WF-DAT-0100; US-4050, #5762). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13365,7 +14828,10 @@ export interface operations {
     setTaskProgress: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13383,6 +14849,7 @@ export interface operations {
             /** @description State saved; the task, one version higher, and the progress of the summary tasks above recomputed (`NodesWritten`). The lines of the task are not returned: they are not written, but what they accept follows the state of their task — a line of a started or completed task whose subproject has received actual costs no longer names `estimate_line.subproject_id` (WF-PRJ-0050), a line of a completed task no longer accepts re-estimation (`remaining_entry`, WF-RAE-0040) —, and a grid that holds them reads the lines of the task again (`listNodes`, `subtree_of`) before offering an entry on them (#1154). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13396,6 +14863,7 @@ export interface operations {
             /** @description The state or the kind of the task forbids the action, nothing being written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, as the Kanban card states it (`KanbanCommand`) — `task_is_milestone`, a task not started that is not a milestone sent to `completed`; `task_without_lines`, a task that carries a non-provision line sent to `completed`, which the entry of its remaining to commit completes (WF-RAE-0040); `task_not_milestone`, a milestone sent to `started`, which does not go through the started state (WF-PLA-0050); `completed_milestone`, `not_started` sent for a task that is not a completed milestone (`reopen_not_started_refused`, WF-RAE-0030) —, then the conditions of the remaining to commit entry (`StructureCommand.edit_remaining`): `project_in_progress` on the main structure alone, which alone has a remaining to commit and whose command alone names that phase (WF-RAE-0040; #2494) — the action on a task of another structure lacks no condition of the phase —, then `revision_draft` and `no_background_task_running`. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13406,6 +14874,7 @@ export interface operations {
             /** @description A summary task, whose state cannot be entered: `SUMMARY_TASK_DERIVED`, `params.subordinate_node_ids` naming its direct subordinates, in plan order, from which it derives its state (WF-PLA-0040, WF-IHM-0030); nothing is written. Or a completion dated before the start of a started task — "a completion is not dated before the start" (WF-PLA-0130; #2495) —, the date sent or the current day by default (so a task started on a future date, completed without a date, is refused on `/occurred_on`, a field not sent): `VALIDATION_FAILED`, `fields` on `/occurred_on`, `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` the date of the start (`completed_before_start`); nothing is written. Or a value outside the rules, `fields` locating it, as the common response `UnprocessableEntity` says. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13419,7 +14888,10 @@ export interface operations {
     setLineRemaining: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13437,6 +14909,7 @@ export interface operations {
             /** @description Re-estimate saved; the re-estimated amounts of the ancestors and the totals recomputed (`NodesWritten`). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13450,6 +14923,7 @@ export interface operations {
             /** @description The line does not accept re-estimation, nothing being written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first of the conditions that its `remaining_entry` says are missing — `task_not_completed`, a line of a completed task (`completed_refused`, WF-RAE-0040); `line_not_provision`, a provision line, whose amount is the one its risk computes (`remaining_provision_refused`, WF-RIS-0010, WF-RAE-0010) —, or a background task running on the revision, `no_background_task_running`. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13460,6 +14934,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, nothing being written: an entry that completes the task without a completion date — reason `COMPLETION_DATE_REQUIRED` on `/completed_on`, `fields[].params.task_node_id` naming the task (WF-RAE-0040, WF-PLA-0130); a figure the line does not accept — the unit disbursement of a labour line, the hours of another line —, reason `FIELD_NOT_ACCEPTED` on its field (`RemainingUpdate.reestimated_amount_basis`, WF-DEV-0020); or a value outside the rules, `VALUE_OUT_OF_RANGE`, `fields` locating it. A computation that the line would require without an hourly rate — its labour category without a rate for the reference year of the revision — is refused with `HOURLY_RATE_MISSING`, without `fields`, `params.missing_rates` naming the categories one by one (WF-DEV-0010). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13473,7 +14948,10 @@ export interface operations {
     setNodeTracking: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13495,6 +14973,7 @@ export interface operations {
             /** @description Registrations saved (`NodesWritten`). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13508,6 +14987,7 @@ export interface operations {
             /** @description The planning entry command of the structure is unavailable (`StructureCommand.edit_planning`, to which `task.tracking` belongs): `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks — `revision_draft` on a marked revision (WF-DAT-0020), then `no_background_task_running` while a background task writes to the revision or freezes it (F-11, US-0702/L2) —, then `main_structure` for a task of a structure other than the main one — a differential, the own estimate of a risk —, whose `editable_fields` do not name `task.tracking`: a registration is carried by the lineage of a task of the main structure, the one executed and tracked (WF-PLA-0060, WF-REV-0100; #2497). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13518,6 +14998,7 @@ export interface operations {
             /** @description Refused, nothing being written: the time/time tracking of a task that is not a milestone, `VALIDATION_FAILED`, `fields` on `/entries/<n>/kind`, reason `MILESTONE_REQUIRED` (WF-PLA-0060, #1159); a `timeline` entry without a timeline, `/entries/<n>/timeline_id` with `VALUE_REQUIRED`, or whose timeline is not of the project, with `UNKNOWN_TIMELINE` (WF-PLA-0140; F-11, US-0702/L2); or a value outside the rules, `fields` locating it, as the common response `UnprocessableEntity` says (`TrackingEntry`). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13531,7 +15012,10 @@ export interface operations {
     moveNodes: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13548,6 +15032,7 @@ export interface operations {
             /** @description Nodes moved, with the siblings whose rank the move changed (`nodes_reordered`); their former and new ancestors recomputed, and the totals (`NodesWritten`). An indent is a move under the task above, at its level (`nodes_indented`). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13561,6 +15046,7 @@ export interface operations {
             /** @description The state forbids the move, nothing moving: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order — `project_not_terminal` on a terminal project (WF-CYC-0100); then the state conditions of the revision, `revision_draft` on a marked revision (WF-DAT-0020) and `no_background_task_running` while a background task runs on the revision, as the command of the structure says; then, on the main structure only, a line moved to a completed task, or from it, which is first reopened from the Kanban — "The creation of a line under a completed task, or the move of a line to it, is refused" (Vérif of WF-DEV-0050, WF-RAE-0030, WF-RAE-0040) —, `task_not_completed` (`completed_refused`; #1214, #1766). In a differential, a line is moved to a completed task or from it as elsewhere, the amendment rebudgeting it (WF-REV-0050, #1765). The phase of the project refuses nothing (C-358). A selection names the condition of the first node concerned in plan order, like its other refusals. On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13571,6 +15057,7 @@ export interface operations {
             /** @description The move would take the task of an item out of the subtree of the task of its work package (WF-PLA-0170): `VALIDATION_FAILED`, `fields` on the moved node concerned, reason `ORDER_ITEM_OUTSIDE_WORK_PACKAGE`, `fields[].params.work_package_task` and `order_item_tasks` naming the task of the work package and those of the items by their node and their label, like the failure of a merge (`NodeMove`, WF-IHM-0080). Or a moved labour line changes carrying task, and its role would leave the task that receives it without any worked hour in the week: `TASK_WITHOUT_WORKING_HOURS`, `params.resource_roles` and `params.tasks` naming the roles and the task, each one by its label (WF-PLA-0010; #1684). Or a node to be placed after that is not a sibling under the target parent: `fields` on `/after_node_id`, `NODE_NOT_SIBLING`, without a parameter (`NodeMove`; #1183). Or a task moved under a milestone, which carries no subtasks: `fields` on `/parent_id`, `MILESTONE_HAS_NO_SUBTASK`, `fields[].params` naming the milestone (`node_id`, `label`; WF-PLA-0050, #1771). Or, without `fields`, a move that, by changing the calendar of a task, would take the duration of the project beyond fifteen years: `PROJECT_HORIZON_EXCEEDED`, `params.task` naming the moved task or the one that receives the moved line (WF-PLA-0150). Or a provision line among the moved nodes: its task is the one its risk designates, and it is moved through the risk form (`updateRiskProvision`, `provision_task_id`) — `fields` on the line, `/node_ids/<n>`, reason `PROVISION_LINE_MOVED_BY_RISK`, `fields[].params.risk` naming the risk by its identifier and its label (`risk_id`, `label`), which the grid does not read (WF-RIS-0010; #1227); a task that carries a provision line, for its part, moves with its line. Or, without `fields`, a move or an indent that would link the summary task that receives the node, or one of its ancestors, to the node or to one of its subordinates: `LINK_FORBIDDEN`, without a parameter (WF-PLA-0030, WF-PLA-0040); or that would close a loop of links through it: `LINK_CYCLE`, `params.cycle` naming the tasks of the loop by their node and their label, in the order of the links (WF-PLA-0030) — the grid, filtered, may not read them. Or a parent that is not a task of the structure — unknown, an estimate line, or null for a selection that holds a line, which goes under a task —: `fields` on `/parent_id`, `UNKNOWN_TASK`, without a parameter (`parent_unknown`); or a parent that is one of the moved nodes or one of their subordinates, the hierarchy then looping: `fields` on `/parent_id`, `NODE_CYCLE`, without a parameter (`node_cycle`; WF-PLA-0040, `NodeMove`; #2500). Or a move that would date a task so as to carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in — a line moved under a task so dated, or a task moved with its lines —: `VALIDATION_FAILED`, `fields` on `/parent_id` with `VALIDATION_FAILED`, without a parameter, `params.tasks` naming the task by its project, its node and its label (WF-DAT-0100; US-4050, #4439). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13584,7 +15071,10 @@ export interface operations {
     previewPaste: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13601,6 +15091,7 @@ export interface operations {
             /** @description Paste plan. The `unknown_category` example shows a refused category cell, `without_hours` a role cell that would leave the task of its line without any worked hour (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010; #779), `creating` a block of tasks whose lines beyond the last node create tasks, the one without a label refused (#2559), `creating_lines` a block of estimate lines whose lines beyond the last node create estimate lines, siblings of the last line: the one without a label and the one whose category is unknown are refused, each by its column (#2559, #2624; a counterfactual variant, the structure of the witness ending on a milestone), `partial_reading` a block under a filter whose last line falls past the rows shown (`PASTE_ROW_NOT_SHOWN`), `kind_not_shown` estimate lines copied alone and pasted in the planning (`PASTE_KIND_NOT_SHOWN`; #5587), `inserting_headers` a block copied from a tab of lines of the export, with its headers, pasted in inserting in the estimate: the columns matched by their headers, the computed one and the one no paste carries named and set aside (US-3970), `inserting_reordered` a block with its headers in another order than the grid's, pasted in inserting in the estimate, the header the grid does not know named and set aside (US-3970), `inserting_dates_ignored` two tasks with their dates pasted in inserting in the planning, the dates of the automatic one ignored and counted (`ignored_dates`, #5754), `refused_motive` cells of figures that are not read, each refused with its motive (`params.motive`, #5658). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13615,6 +15106,7 @@ export interface operations {
             /** @description Block without headers wider than the columns shown starting from the target column (`PastePreview.shown_columns`): `PASTE_TOO_WIDE`, `params.max_columns` saying how many remain; a block read with headers is never too wide, its unknown columns set aside and named (`PastePlan.columns`). Or a copy whose revision or structure is not, or no longer, of the project: `PASTE_SOURCE_UNKNOWN` (`source_unknown`; #5587). Or another rule refused, as the common response `UnprocessableEntity` says. Nothing is written (WF-IHM-0050). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13628,7 +15120,10 @@ export interface operations {
     applyPaste: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13645,6 +15140,7 @@ export interface operations {
             /** @description Paste applied, wholly or in part; the counter of the structure has moved forward as soon as a line is written. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13658,6 +15154,7 @@ export interface operations {
             /** @description The structure no longer accepts entry in its grid, nothing being written: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order — `project_not_terminal` on a terminal project (WF-CYC-0100); then the conditions that its command says are missing (`StructureCommand`), `revision_draft` on a marked revision (`marked_refused`, WF-DAT-0020), `no_background_task_running` while a background task runs on the revision (WF-IHM-0050, WF-IHM-0090). The refusal of a line of the block is not a 409: it is returned in `rejected`, with its reason (`PasteRejection`). On the own estimate of a risk, right after the state conditions of the revision: `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then `own_estimate_up_to_date` on an out of date one, which is first updated, as the command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13667,6 +15164,7 @@ export interface operations {
             /** @description The counter sent is stale, or the structure has changed since the preview, whatever the counter sent (`PasteApply`): `STALE_LOCK_VERSION`, `params.expected_lock_version` the current counter of the structure; nothing is written (WF-IHM-0050, WF-IHM-0110). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13676,6 +15174,7 @@ export interface operations {
             /** @description The plan would take the duration of the project beyond fifteen years: `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.task` naming the task the engine finds beyond the horizon, by its node and its label, the node null for a task the block creates, and, for a task a row of the block writes or creates, or that bears a line it writes, that row, counted from zero like `PasteRejection.row` (`row`): two tasks created with one label are told apart by it (`Problem.params`; WF-PLA-0150-A, #2606, #3624); nothing is written, the counter of the structure as it was. Or another rule refused, as the common response `UnprocessableEntity` says. Or a block that would date a task so as to carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields` — the body carries the plan, not the cells —, `params.tasks` naming the task by its project, its node and its label (WF-DAT-0100; US-4050, #4439); nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13689,7 +15188,10 @@ export interface operations {
     undoLastChange: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13701,6 +15203,7 @@ export interface operations {
             /** @description Change undone. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13711,6 +15214,7 @@ export interface operations {
             /** @description As the common `Forbidden` response states; besides, an undo is a change like any other (WF-IHM-0110): it is refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, to whoever no longer holds the permission of the entry it undoes, the one its write asked for (#2774) — one at least of `planning.write`, `estimate.write` and `remaining.write` for a write of the tree the three grids make alike, a node created, deleted, moved or pasted that writes no column of a task (#2601), `params.missing_permission` naming `planning.write` when none is held; `planning.write` for a write of the columns of a task — a task changed, created with more than its label, a line of a paste on a task (#2775) —, a predecessor, a tracking, the planning start date or the label of a structure; `estimate.write` for a change of an estimate line (`updateEstimateLine`); `remaining.write` for the state of a task or the remaining of a line; `risks.write` for a risk entry (WF-ADM-0100). Nothing is undone. Or the token of the caller carries no session of sign-in (`sid`), by which the server keeps the history: `SESSION_ID_MISSING`, without a parameter — the token is valid and the caller known, so it is not a 401, which would send the front back to a sign-in that gives the same token; a write made with such a token is made all the same and enters no history, so nothing is there to undo (WF-IHM-0110; #2472). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13721,6 +15225,7 @@ export interface operations {
             /** @description A background task that writes into the revision or freezes it — a marking, a merge, the processing of an occurrence, the application of an import —: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `no_background_task_running`, judged before any other refusal, as for any entry into the revision (`CommandCondition`); nothing is undone. Or a later change applies to the same object — `UNDO_CONFLICT`, `params.conflicting_object_id` and `params.conflicting_object_label` naming the object changed since, a task, an estimate line or a risk, nothing being undone: "It is refused, naming the conflicting object" (`later_change`, WF-IHM-0110; #1531, E-07) —, or the caller's history on the revision is empty, `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `undo_history_not_empty` (`history_empty`). Or the undo would restore a subproject deleted since — to the provision of a risk whose creation, change of provision or deletion it undoes, or to an estimate line of which it undoes a write of the grid, including the deletion of a line or of a task and its lines —: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `restored_subproject_exists`, and nothing is undone (decision of the author, #732). Or the undo would recreate the provision line of a risk — it undoes the deletion of an identified risk, the review that dismissed it or the change of the category of its provision — on a main structure that no longer has any task, `at_least_one_task`, or with a category that is no longer active and of the risk provision kind, deactivated or attached to a cost type of another kind since, `active_provision_category`: an undo is subject to the rules of entry (WF-IHM-0110), which refuse the return of a risk to the identified state on such a structure or without such a category (WF-RIS-0010); sending nothing, it cannot designate another category as the review can. These conditions are judged in the order of the enumeration (`CommandCondition`) — `at_least_one_task`, `restored_subproject_exists`, `active_provision_category` —, the refusal naming the first one missing, and nothing is undone (#795). Or the entry is on the own estimate of a risk that waits for its update: `own_estimate_whole` on a pruned one, `own_estimate_up_to_date` on one out of date — an undo is an entry, not a deletion, so the way out of `deleteNode` does not cover it (WF-RIS-0070, #4595); nothing is undone. It is judged after the permission of the entry: whoever no longer holds it is refused by 403 `PERMISSION_MISSING` first, the 403 coming before the 409 (#5624). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13730,6 +15235,7 @@ export interface operations {
             /** @description The undo would recreate the provision line of a risk — it undoes the deletion of an identified risk — under a task that has been dated since so as to carry the consumption year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`, `params.tasks` naming the task by its project, its node and its label (WF-DAT-0100; US-4050, #5849); nothing is undone. Or the undo, which replays the engine on the structure as any write of the tree does, would take the project beyond fifteen years from its start — the entry it gives back, a duration, a date or a link, meets what other changes have made of the structure since: `PROJECT_HORIZON_EXCEEDED`, `params.task` naming, by its node and its label, the task that finishes last, an undo blaming no task of its own (WF-PLA-0150; CTC-02, #4466); nothing is undone. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13743,7 +15249,10 @@ export interface operations {
     redoLastUndo: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13755,6 +15264,7 @@ export interface operations {
             /** @description Change redone (WF-IHM-0110). */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13765,6 +15275,7 @@ export interface operations {
             /** @description As the common `Forbidden` response states; besides, a redo is a change like any other (WF-IHM-0110): it is refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, to whoever no longer holds the permission of the entry it redoes, the one its write asked for, as for the undo (`undoLastChange`, #2774). Nothing is redone. Or the token of the caller carries no session of sign-in (`sid`): `SESSION_ID_MISSING`, as for the undo (`undoLastChange`; #2472). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13775,6 +15286,7 @@ export interface operations {
             /** @description A background task that writes into the revision or freezes it — a marking, a merge, the processing of an occurrence, the application of an import —: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `no_background_task_running`, judged before any other refusal, like the undo (`undoLastChange`); nothing is redone. Or a later change applies to the same object — `UNDO_CONFLICT`, `params.conflicting_object_id` and `params.conflicting_object_label` naming the object changed since, nothing being redone (`later_change`, WF-IHM-0110; #1531, E-07) —, or there is no undo to redo, `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `redo_history_not_empty` (`history_empty`). Or the redo would restore a subproject deleted since — to the provision of a risk whose creation, change of provision or deletion it redoes, or to an estimate line of which it redoes a write of the grid, including the deletion of a line or of a task and its lines —: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `restored_subproject_exists`, and nothing is redone (decision of the author, #732). Or the redo would recreate the provision line of a risk — it redoes its creation, the review that made it identified or the change of the category of its provision — on a main structure that no longer has any task, `at_least_one_task`, or with a category that is no longer active and of the risk provision kind, deactivated or attached to a cost type of another kind since, `active_provision_category`, like the undo (`undoLastChange`, WF-RIS-0010, WF-IHM-0110). These conditions are judged in the order of the enumeration (`CommandCondition`) — `at_least_one_task`, `restored_subproject_exists`, `active_provision_category` —, the refusal naming the first one missing, and nothing is redone (#795). Or the entry is on the own estimate of a risk that waits for its update: `own_estimate_whole` on a pruned one, `own_estimate_up_to_date` on one out of date, like the undo (`undoLastChange`, WF-RIS-0070, #4595); nothing is redone. It is judged after the permission of the entry, the 403 `PERMISSION_MISSING` coming first, like the undo (#5624). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13784,6 +15296,7 @@ export interface operations {
             /** @description The redo would recreate the provision line of a risk — it redoes its creation or the review that made it identified — under a task that has been dated since so as to carry the consumption year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`, `params.tasks` naming the task by its project, its node and its label, like the undo (`undoLastChange`; WF-DAT-0100; US-4050, #5888); nothing is redone, and the entry stays in the history, to be redone once the task is dated again. A change of the category of the provision keeps its line, which is not judged again. Or the redo would take the project beyond fifteen years from its start, like the undo (`undoLastChange`): `PROJECT_HORIZON_EXCEEDED`, `params.task` naming, by its node and its label, the task that finishes last (WF-PLA-0150; CTC-02, #4466); nothing is redone. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13797,7 +15310,10 @@ export interface operations {
     generatePlanningSkeleton: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 revision_id: components["parameters"]["RevisionId"];
@@ -13809,6 +15325,7 @@ export interface operations {
             /** @description Skeleton generated: its tasks in `nodes`, in plan order — the summary task of a work package, then that of each of its items followed by its deliverables and its end milestone, then the end milestone of the work package —, without an ancestor to recompute or a task re-dated. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13821,6 +15338,7 @@ export interface operations {
             /** @description The generation is not offered: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in the order in which the command lists them (`generate_skeleton`) — `main_structure_without_tasks` as soon as the main structure has a task (Vérif of WF-PRJ-0030), then `no_background_task_running` during a marking, an import, the processing of a risk occurrence or a merge (WF-IHM-0080). On a marked revision, the command lacks only `revision_draft` (`marked_refused`, WF-DAT-0020). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13839,7 +15357,10 @@ export interface operations {
                 /** @description Calculation scope: the whole project, or a subproject, the "out of any subproject" set included (WF-IND-0020). A subproject that the project does not have, or a malformed identifier, is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/scope` with `UNKNOWN_SUBPROJECT`, like the subproject of the actual costs: no empty reading stands in for a refusal. */
                 scope?: components["parameters"]["Scope"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -13850,6 +15371,7 @@ export interface operations {
             /** @description Estimate indicators. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13861,6 +15383,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a subproject the project does not have, or a malformed identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13877,7 +15400,10 @@ export interface operations {
                 /** @description The revision whose estimate is read, chosen as `IndicatorsRevision` chooses it: absent, the current revision, or, when the project has none, its last marked revision; present, the revision named, current or marked. A revision unknown, or of another project, is refused with 404 `NOT_FOUND`, naming nothing, as is a project that has neither a current nor a marked revision — a created project: there is no estimate to read (WF-ADM-0110; CTB-08, #4466). */
                 revision_id?: components["parameters"]["EstimateRevision"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -13888,6 +15414,7 @@ export interface operations {
             /** @description Categories and years without a rate. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13911,7 +15438,10 @@ export interface operations {
                 /** @description Restricts to the roles that come under the node: attached to it or to one of its descendants (WF-DEV-0070, WF-REF-0070). */
                 org_node_id?: components["schemas"]["Uuid"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -13922,6 +15452,7 @@ export interface operations {
             /** @description Workload. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13933,6 +15464,7 @@ export interface operations {
             /** @description `reference_budget` on a project without a reference revision, or `current_remaining` on a project without a current revision: the basis is absent (WF-DEV-0070). `STATE_FORBIDS_OPERATION`, `params.state` the state of the project, `params.state_enum` set to `ProjectState`. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13942,6 +15474,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: `marked_remaining` without a marked revision — `revision_id` absent, unknown or not marked —, or an unknown organisation node; `fields` designates the refused parameter, `/query/revision_id` or `/query/org_node_id`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13964,7 +15497,10 @@ export interface operations {
                 /** @description `unassigned` for what falls under no subproject (WF-IND-0020, WF-CRE-0020). A subproject that the project does not have, or an identifier written otherwise than in its hyphenated form — between braces, as `urn:uuid:`, without hyphens —, is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/subproject_id` with `UNKNOWN_SUBPROJECT`, as `scope` is (`Scope`): no empty list stands in for a refusal (#3567, #3597). */
                 subproject_id?: components["parameters"]["SubprojectFilter"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -13975,6 +15511,7 @@ export interface operations {
             /** @description Spending projection. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13986,6 +15523,7 @@ export interface operations {
             /** @description `reference_budget` on a project without a reference revision, or `current_remaining` on a project without a current revision: the basis is absent (WF-DEV-0100, as WF-DEV-0070). `STATE_FORBIDS_OPERATION`, `params.state` the state of the project, `params.state_enum` set to `ProjectState`. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -13995,6 +15533,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: `marked_remaining` without a marked revision — `revision_id` absent, unknown or not marked —, `fields` designating `/query/revision_id`; or a subproject that the project does not have, or a malformed identifier, in `subproject_id`, `fields` designating `/query/subproject_id` by `UNKNOWN_SUBPROJECT` (WF-IND-0020). No empty projection stands in for a refusal. Or, on any basis, `HOURLY_RATE_MISSING`, without `fields`, `params.missing_rates` naming the labour categories that the revision read employs without an hourly rate for its reference year, one by one (WF-DEV-0010): the projection has meaning only complete, and neither leaves out the line without a rate nor draws it at nought (#3565); every line of the revision is looked at, even outside the subproject filter or with nothing left to commit. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14011,7 +15550,10 @@ export interface operations {
                 /** @description The revision whose estimate is read, chosen as `IndicatorsRevision` chooses it: absent, the current revision, or, when the project has none, its last marked revision; present, the revision named, current or marked. A revision unknown, or of another project, is refused with 404 `NOT_FOUND`, naming nothing, as is a project that has neither a current nor a marked revision — a created project: there is no estimate to read (WF-ADM-0110; CTB-08, #4466). */
                 revision_id?: components["parameters"]["EstimateRevision"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14022,6 +15564,7 @@ export interface operations {
             /** @description Remaining-to-commit indicators. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14038,7 +15581,10 @@ export interface operations {
     listStartableTasks: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14049,6 +15595,7 @@ export interface operations {
             /** @description Tasks by state. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14075,7 +15622,10 @@ export interface operations {
                 /** @description Calculation scope: the whole project, or a subproject, the "out of any subproject" set included (WF-IND-0020). A subproject that the project does not have, or a malformed identifier, is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/scope` with `UNKNOWN_SUBPROJECT`, like the subproject of the actual costs: no empty reading stands in for a refusal. */
                 scope?: components["parameters"]["Scope"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14086,6 +15636,7 @@ export interface operations {
             /** @description Indicators. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14097,6 +15648,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` being the state of the project and `params.state_enum` `ProjectState`; or a revision named by `revision_id` marked before it, without `params` at all: `params.state` would name the state of the project, and the project is in progress — the front tells this refusal from the first by the absence of `params.state` (#247). In both cases, only the estimate indicators exist (WF-IND-0010, WF-DAT-0040). The same refusal, without `params`, for an `as_of` that designates no revision marked In progress: none is marked on or before the date, or none of them kept the indicators of the project (#2449). The same again, without `params`, for a kept reading — a marked revision named by `revision_id` or designated by `as_of` — of a `scope` that revision did not keep: a subproject created after its marking, which the project has today and which is therefore not refused with 422; the revision kept the indicators of the project, not those of that subproject, and nothing is computed in their place (#3604). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14106,6 +15658,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: `revision_id` and `as_of` together, each of them choosing the revision of the computation, `fields` designating `/query/revision_id`; or a subproject the project does not have, or a malformed identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14119,7 +15672,10 @@ export interface operations {
     getMilestoneTracking: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14130,6 +15686,7 @@ export interface operations {
             /** @description Series by milestone. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14141,6 +15698,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` being the state of the project and `params.state_enum` `ProjectState`; only the estimate indicators exist (WF-IND-0010; #1778). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14163,7 +15721,10 @@ export interface operations {
                 /** @description True, the series are shifted by the payment delays and carry the provisions of the identified risks: that is the cash-out (WF-IND-0100). */
                 payment_delays?: boolean;
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14174,6 +15735,7 @@ export interface operations {
             /** @description Cumulative series, cash-out by month included when `payment_delays` is true. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14185,6 +15747,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` and `params.state_enum` as for `getProjectIndicators`, or a revision named by `revision_id` marked before it, without `params` (#247) — only the estimate indicators exist (WF-IND-0010, WF-DAT-0040). The same refusal, without `params`, for an `as_of` that designates no revision marked In progress: none is marked on or before the date, or none of them kept the indicators of the project (#2449). The same again, without `params`, as for `getProjectIndicators`, for a kept reading of a `scope` the revision did not keep: a subproject created after its marking, which the project has today; the curves of that subproject were never kept, and none is computed in their place (#3604). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14194,6 +15757,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: `revision_id` and `as_of` together, each of them choosing the revision of the computation, `fields` designating `/query/revision_id`; or a subproject the project does not have, or a malformed identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14214,7 +15778,10 @@ export interface operations {
                 /** @description Calculation scope: the whole project, or a subproject, the "out of any subproject" set included (WF-IND-0020). A subproject that the project does not have, or a malformed identifier, is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/scope` with `UNKNOWN_SUBPROJECT`, like the subproject of the actual costs: no empty reading stands in for a refusal. */
                 scope?: components["parameters"]["Scope"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14225,6 +15792,7 @@ export interface operations {
             /** @description Cumulative series. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14236,6 +15804,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` and `params.state_enum` as for `getProjectIndicators`, or a revision named by `revision_id` marked before it, without `params` (#247) — only the estimate indicators exist (WF-IND-0010, WF-DAT-0040). The same refusal, without `params`, for an `as_of` that designates no revision marked In progress: none is marked on or before the date, or none of them kept the indicators of the project (#2449). The same again, without `params`, as for `getProjectIndicators`, for a kept reading of a `scope` the revision did not keep: a subproject created after its marking, which the project has today; the curves of that subproject were never kept, and none is computed in their place (#3604). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14245,6 +15814,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: `revision_id` and `as_of` together, each of them choosing the revision of the computation, `fields` designating `/query/revision_id`; or a subproject the project does not have, or a malformed identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14261,7 +15831,10 @@ export interface operations {
                 /** @description Calculation scope: the whole project, or a subproject, the "out of any subproject" set included (WF-IND-0020). A subproject that the project does not have, or a malformed identifier, is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/scope` with `UNKNOWN_SUBPROJECT`, like the subproject of the actual costs: no empty reading stands in for a refusal. */
                 scope?: components["parameters"]["Scope"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14272,6 +15845,7 @@ export interface operations {
             /** @description Curves of the indices by scope, and the thresholds. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14283,6 +15857,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` being the state of the project and `params.state_enum` `ProjectState`; only the estimate indicators exist (WF-IND-0010; #1778). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14292,6 +15867,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a subproject the project does not have, or a malformed identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14348,7 +15924,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14359,6 +15938,7 @@ export interface operations {
             /** @description Risks and totals. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14373,6 +15953,7 @@ export interface operations {
             /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14383,6 +15964,7 @@ export interface operations {
             /** @description A column filter refused, following the convention of the README, `fields` on the parameter: a malformed bound with `NUMBER_INVALID`, a date with `DATE_INVALID`, an upper bound lower than the lower one with `VALUE_OUT_OF_RANGE` on `/query/<column>_max`, `params.minimum` the lower bound given, an end of period earlier than its start with `VALUE_OUT_OF_RANGE` on `/query/last_review_on_to`, `params.minimum` the start given (WF-IHM-0130; H-01, #1785). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14396,7 +15978,10 @@ export interface operations {
     createRisk: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14411,6 +15996,7 @@ export interface operations {
             /** @description Risk created. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14424,6 +16010,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the missing condition. The project is terminal, `project_not_terminal` (WF-CYC-0100) — it then lists no command, and this 409 is the only place where the condition is named —, or a background task is running on the current revision, `no_background_task_running`: the state conditions of risk entry. Or the project has no current revision, `current_revision_exists`: the declaration does not open one, whatever the permissions of the caller, and is asked again once the revision is opened (`createRevision`; WF-RIS-0010, WF-ARC-0090; #7054, #7609). Or the main structure of the current revision has no task: "The declaration of a risk on a main structure without a task is refused, naming the missing condition" (WF-RIS-0010) — the provision line would have no task to sit under; `at_least_one_task` (EP-14/L42s). Or no active cost category is of the provision-for-risks type: the provision has no category to sit in (WF-RIS-0010); `active_provision_category`, which the creation of a project also requires (WF-CYC-0120). The conditions are judged in the order in which the `declare_risk` command lists them on a non-terminal state, and the refusal names the first one missing: `no_background_task_running`, then `current_revision_exists`, then `at_least_one_task`, then `active_provision_category`; on a terminal project, where the command is not listed, it names `project_not_terminal`. This 409 comes before the 422 of the designations of the provision alone — `/provision_cost_category_id`, `/provision_subproject_id`, `/provision_task_id`: without a task or an active category, no designation would be valid, and these fields are not judged. The fields the schema of the request judges, `/label` empty or too long and `/probability` that is not a number, are validated before any 409, as on every operation: such a request answers 422 whatever the state of the project. The bounds of `/probability`, judged by the service, come with the designations, after the 409. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14433,6 +16020,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: `/severity` or `/provision_amount` sent, `FIELD_NOT_ACCEPTED`, `params.depends_on` naming what the value depends on — the severity `own_estimate`, the provision of the risk being declared `severity_and_probability` (WF-IHM-0030, WF-RIS-0010) —, refused whatever the state of the project, as the other fields of the schema are, before any 409; `/label` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG`; `/provision_cost_category_id` omitted when several active categories are of the provision-for-risks type, `VALUE_REQUIRED`, unknown, `UNKNOWN_COST_CATEGORY`, deactivated, `INACTIVE_REFERENCE_OBJECT` — a deactivated category, which every category of a deactivated cost type is (WF-REF-0010, C-291) —, or of a cost type of another type, `PROVISION_CATEGORY_REQUIRED`; `/provision_subproject_id` that the project does not have, `UNKNOWN_SUBPROJECT`; `/provision_task_id` that is not a task of the main structure of the current revision, `UNKNOWN_TASK` (WF-RIS-0010, #786); `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`. Or, without `fields`, the task that bears the provision is dated so that the line falls in a year out of 2000 to 2100: `params.tasks` names it (project, node and label), as for a line created under it (WF-DAT-0100; US-4050, #5849). A cost line declared with the risk (`first_line`) is refused by the rules of the creation of a line, under `/first_line/…`: `/first_line/task_node_id` that is not a task of the main structure, `UNKNOWN_TASK`; `/first_line/estimate_line/…` as `createNode` designates `/estimate_line/…` — an inactive category, a category of the provision-for-risks type, `PROVISION_CATEGORY_RESERVED`, a figure out of its bounds, `/first_line/estimate_line/payment_delay_days` below 0, `VALUE_OUT_OF_RANGE`, the bound crossed in `params` (WF-RIS-0010; #6461). Or, without `fields`, a line of hours of a role without a rate, `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour categories, as `createNode` refuses it (#6910). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14449,7 +16037,10 @@ export interface operations {
                 /** @description Revision whose risks are read, each one freezing the version of their own estimate, of their probability and of their state (WF-RIS-0030); absent, the current revision, or the last marked revision when none is current. The provision of an occurred or dismissed risk is the one it held in the reference revision (`Risk.provision_amount`, WF-RIS-0040, WF-RIS-0050). */
                 revision_id?: components["parameters"]["RiskRevision"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14461,6 +16052,7 @@ export interface operations {
             /** @description Risk. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14471,6 +16063,7 @@ export interface operations {
             /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the 404 of a project that does not exist, not the 404 of an unknown risk or revision. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14489,7 +16082,10 @@ export interface operations {
                 /** @description The lock version of the deleted risk, as the screen read it (`Risk.lock_version`): when stale, the deletion is refused with 412 and nothing is deleted (WF-IHM-0110; author's decision of 2026-10-28, US-0702/L2). */
                 lock_version: components["schemas"]["LockVersion"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14501,6 +16097,7 @@ export interface operations {
             /** @description Risk deleted, its own estimate and its provision line with it. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -14511,6 +16108,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the state conditions of risk entry: `project_not_terminal` on a terminal project, which does not list the command, then `no_background_task_running`, then `current_revision_exists` on a project without a current revision, which is opened first (`createRevision`; WF-RIS-0010, #7609), judged before those of the risk, as at the declaration (`createRisk`); then set to `risk_not_occurred` for an occurred risk, which no transition leaves, and otherwise to `risk_not_cited`: the risk is cited by a marked revision, it can no longer be deleted, it is dismissed (WF-RIS-0020). When both are missing, `risk_not_occurred` is named. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14520,6 +16118,7 @@ export interface operations {
             /** @description `STALE_LOCK_VERSION`: the risk has been written since it was read, and nothing is deleted; `params.expected_lock_version` is its current lock version (WF-IHM-0110, US-0702/L2). */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14534,7 +16133,10 @@ export interface operations {
     updateRisk: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14550,6 +16152,7 @@ export interface operations {
             /** @description Risk edited. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14563,6 +16166,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the missing condition: `project_not_terminal` on a terminal project, which does not list the command (WF-CYC-0100); then `current_revision_exists` on a project without a current revision, which is opened first (`createRevision`; #7609); then `risk_not_occurred` for an occurred risk. The `update` command names the last two in advance. Not `no_background_task_running`: the change, project data, does not wait for the end of a background task. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14573,6 +16177,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field: `/severity` or `/provision_amount` sent, `FIELD_NOT_ACCEPTED`, `params.depends_on` naming what the value depends on, as `Risk.computed_fields` says it for the state of the risk — the severity `own_estimate` (`occurrence_estimate` for an occurred risk), the provision `severity_and_probability` for an identified risk, `reference_provision` for another (WF-IHM-0030, WF-RIS-0010) —, judged before any 409; `/label` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG`, as at the declaration (`createRisk`). The probability is not a field of the change (`RiskUpdate`), nor is the provision (`updateRiskProvision`). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14586,7 +16191,10 @@ export interface operations {
     updateRiskProvision: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14602,6 +16210,7 @@ export interface operations {
             /** @description Provision of the risk changed. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14615,6 +16224,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition: the state conditions of risk entry, `project_not_terminal` on a terminal project, which does not list the command, then `no_background_task_running`, then `current_revision_exists` on a project without a current revision, which is opened first (`createRevision`; WF-RIS-0010, #7609), judged before those of the risk, as at the declaration (`createRisk`); then `risk_identified` for an occurred or dismissed risk, for which the `update_provision` command says it is unavailable (WF-RIS-0010). This 409 comes before the 422: a category sent for a risk that is not identified is refused with `risk_identified`, whether it is deactivated, unknown or of a cost type of another type, none being valid as long as the provision cannot be changed (#747). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14625,6 +16235,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field, on the grounds of the declaration (`createRisk`) — `/severity` and `/provision_amount` sent included, `FIELD_NOT_ACCEPTED` with `params.depends_on`, as at `updateRisk`, judged before any 409 —, except that `INACTIVE_REFERENCE_OBJECT` applies to `/provision_cost_category_id` only if the value changes the risk's category: its unchanged category, deactivated since, is accepted. Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14641,7 +16252,10 @@ export interface operations {
                 /** @description Revision whose risks are read, each one freezing the version of their own estimate, of their probability and of their state (WF-RIS-0030); absent, the current revision, or the last marked revision when none is current. The provision of an occurred or dismissed risk is the one it held in the reference revision (`Risk.provision_amount`, WF-RIS-0040, WF-RIS-0050). */
                 revision_id?: components["parameters"]["RiskRevision"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14653,6 +16267,7 @@ export interface operations {
             /** @description Reviews, from the most recent to the oldest. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14663,6 +16278,7 @@ export interface operations {
             /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the 404 of a project that does not exist, not the 404 of an unknown risk or revision. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14678,7 +16294,10 @@ export interface operations {
     reviewRisk: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14694,6 +16313,7 @@ export interface operations {
             /** @description Review recorded. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14707,6 +16327,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the state conditions of risk entry: `project_not_terminal` on a terminal project, which does not list the command, then `no_background_task_running`, then `current_revision_exists` on a project without a current revision, which is opened first (`createRevision`; WF-RIS-0010, #7609), judged before those of the risk, as at the declaration (`createRisk`). Then the risk has occurred: no transition leaves it (WF-RIS-0020), `params.missing_condition` set to `risk_not_occurred`. Or a dismissed risk that would become identified again on a main structure that has no task: "The declaration of a risk on a main structure without a task, like the return of a dismissed risk to the identified state on such a structure, is refused, naming the missing condition" (WF-RIS-0010; author's decision, #787) — its provision line would have no task to sit under; `params.missing_condition` set to `at_least_one_task`. Or while no active cost category is of the provision-for-risks type (WF-RIS-0010): `params.missing_condition` set to `active_provision_category`. Last, for a review that leaves or makes the risk identified in the current revision, the state of its own estimate: `own_estimate_whole` on a pruned own estimate not consumed, then `own_estimate_up_to_date` on an out of date one — the screen recomposes and updates it first (`recomposeCostStructure`, `rebaseCostStructure`), the review not updating it itself, so that its undo gives back the provision of before; the review that dismisses the risk requires neither (WF-RIS-0070). The conditions are judged in this order, as at the declaration, the refusal naming the first one missing, and this 409 comes before the 422. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14717,6 +16338,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating `/provision_cost_category_id` when a dismissed risk becomes identified again and the category it designated is no longer active, or no longer of the provision-for-risks type, on the grounds of the declaration (`createRisk`); `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`, as at the declaration (`RiskReviewWrite.probability`, WF-RIS-0010). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14730,7 +16352,10 @@ export interface operations {
     getRiskOccurrenceReport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14742,6 +16367,7 @@ export interface operations {
             /** @description What the occurrence would do, and what refuses it. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14753,6 +16379,7 @@ export interface operations {
             /** @description The state forbids the occurrence: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition, as in the 409 of the occurrence (`declareRiskOccurrence`) and in the same order — those of the project, `project_not_terminal`, `reference_revision_designated`, `no_background_task_running` (WF-CYC-0100, WF-RIS-0060), then those the risk names, `current_revision_exists` on a project without a current revision (WF-RIS-0010, #7609), `risk_identified` for an occurred or dismissed risk, only an identified risk occurring (WF-RIS-0020), then, last, those of its own estimate, `own_estimate_whole` on a pruned own estimate not consumed and `own_estimate_up_to_date` on an out of date one: the occurrence merges what the own estimate designates, and requires it whole and up to date, as the merge of a differential does (WF-RIS-0070). Each is the condition that the project's `declare_risk_occurrence` command or the risk's `declare_occurrence` command says is missing. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14766,7 +16393,10 @@ export interface operations {
     declareRiskOccurrence: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 risk_id: components["parameters"]["RiskId"];
@@ -14782,6 +16412,7 @@ export interface operations {
             /** @description Occurrence queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14793,6 +16424,7 @@ export interface operations {
             /** @description The permission missing (`PERMISSION_MISSING`, `params.missing_permission` at `risk_occurrence`); or the capacity of the caller on the project: `NOT_CONTRIBUTOR`, `params.missing_condition` at `is_contributor`, for whoever is not a contributor of it; `NOT_PROJECT_MANAGER`, `params.missing_condition` at `is_project_manager`, for a participant, even one who holds `risk_occurrence`: declaring a risk occurred is a structuring action of the project, reserved to its project managers, as the marking and the merge are (WF-ADM-0100, WF-PRJ-0060; author's decision of 2026-11-21, #5404). Judged before the state of the project; nothing is written, and nothing is handed to the worker. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14803,6 +16435,7 @@ export interface operations {
             /** @description The state forbids the occurrence: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first missing condition, those of the project first, in the order in which its `declare_risk_occurrence` command names them — `project_not_terminal` on a terminal project, which no longer lists it (WF-CYC-0100), `reference_revision_designated` as long as it has no reference revision (WF-RIS-0060), `no_background_task_running` during a background task that writes to the current revision or creates it —, then those of the risk, in the order in which its `declare_occurrence` command names them — `current_revision_exists` on a project without a current revision, which is opened first (`createRevision`; WF-RIS-0010, WF-ARC-0090; #7609), `risk_identified` for an occurred or dismissed risk, only an identified risk occurring (WF-RIS-0020), as at the report, then, last, `own_estimate_whole` on a pruned own estimate not consumed and `own_estimate_up_to_date` on an out of date one, as at the report (WF-RIS-0070). Nothing is written (H-08, US-0702/L2). */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14812,6 +16445,7 @@ export interface operations {
             /** @description The main structure or the risk has changed since the confirmed report — the risk also changes on any entry in its own estimate, and on the abandonment of the revision the report read —: the report is stale, and nothing is merged (WF-RIS-0060, WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current lock version of the risk, the object the path names, even when only the main structure has changed, and nothing else, like any 412 (#296), so that it does not say which of the two has advanced; the client does not replay with this lock version, it reads the report again, which returns both. */
             412: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14829,7 +16463,10 @@ export interface operations {
                 /** @description Revision whose risks are read, each one freezing the version of their own estimate, of their probability and of their state (WF-RIS-0030); absent, the current revision, or the last marked revision when none is current. The provision of an occurred or dismissed risk is the one it held in the reference revision (`Risk.provision_amount`, WF-RIS-0040, WF-RIS-0050). */
                 revision_id?: components["parameters"]["RiskRevision"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14840,6 +16477,7 @@ export interface operations {
             /** @description Filled matrix and totals. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14850,6 +16488,7 @@ export interface operations {
             /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14868,7 +16507,10 @@ export interface operations {
                 /** @description Revision whose risks are read, each one freezing the version of their own estimate, of their probability and of their state (WF-RIS-0030); absent, the current revision, or the last marked revision when none is current. The provision of an occurred or dismissed risk is the one it held in the reference revision (`Risk.provision_amount`, WF-RIS-0040, WF-RIS-0050). */
                 revision_id?: components["parameters"]["RiskRevision"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14879,6 +16521,7 @@ export interface operations {
             /** @description Risk coverage of the project. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14889,6 +16532,7 @@ export interface operations {
             /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14935,7 +16579,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -14946,6 +16593,7 @@ export interface operations {
             /** @description Cost lines and the three totals. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14962,6 +16610,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period of the contract), a malformed date (`/query/from` or `/query/to`, `DATE_INVALID`), a subproject that the project does not have or a malformed identifier (`/query/subproject_id`, `UNKNOWN_SUBPROJECT`), an upper bound of the amount lower than the lower one (`/query/amount_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given) or a malformed bound (`/query/amount_min` or `/query/amount_max`, `NUMBER_INVALID`), too many filters on the kept columns, or too long (`/query/passthrough`, `VALUE_TOO_LONG`; #4468). No empty list stands in for a refusal. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -14975,7 +16624,10 @@ export interface operations {
     setActualCostTrackedScope: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 cost_line_id: components["parameters"]["CostLineId"];
@@ -14991,6 +16643,7 @@ export interface operations {
             /** @description Line excluded or reinstated; the totals follow immediately. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15002,6 +16655,7 @@ export interface operations {
             /** @description The permission missing (`PERMISSION_MISSING`, `params.missing_permission` at `cost_line_exclude`); or the capacity of the caller on the project: `NOT_CONTRIBUTOR`, `params.missing_condition` at `is_contributor`, for whoever is not a contributor of it; `NOT_PROJECT_MANAGER`, `params.missing_condition` at `is_project_manager`, for a participant, even one who holds `cost_line_exclude`: excluding a line from the tracked scope, or reinstating it, is a structuring action of the project, reserved to its project managers, as the marking and the merge are (WF-ADM-0100, WF-PRJ-0060; author's decision of 2026-11-21, #5404). Judged before the state of the project; nothing is written, and the line keeps its scope. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15012,6 +16666,7 @@ export interface operations {
             /** @description The project's `exclude_cost_lines` command is unavailable: `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition it lacks, in the order in which it names them — `project_not_terminal` on a terminal project, whose actual costs are read-only and which no longer lists it (WF-CYC-0100), `project_in_progress` before In progress (WF-CRE-0030); I-06, US-0702/L2. Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15057,7 +16712,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -15068,6 +16726,7 @@ export interface operations {
             /** @description Log entries, from the most recent to the oldest unless another sort is asked. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15082,6 +16741,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given), a malformed instant (`/query/from` or `/query/to`, `DATE_INVALID`), an upper bound of a count lower than the lower one (`/query/<count>_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given) or a malformed one (`NUMBER_INVALID`), a malformed account (`/query/actor_id`), a sort outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15095,7 +16755,10 @@ export interface operations {
     uploadFile: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15112,6 +16775,7 @@ export interface operations {
             /** @description File uploaded. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15123,6 +16787,7 @@ export interface operations {
             /** @description The account holds none of the four import permissions: `PERMISSION_MISSING`, `params.missing_permission` naming `planning.write`, the first of them, as the writes of the grids that any of three permissions opens name the first (WF-ADM-0020; #4423). Nothing is written. */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15132,6 +16797,7 @@ export interface operations {
             /** @description The account already keeps twenty uploads for an import that no import has used and that have not expired: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `pending_uploads_below_limit` and `params.maximum` to `20` (WF-DAT-0120; #4423). Judged after the permission, a 409 and not a 429, like every refusal of a state (J-01). Nothing is written. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15142,6 +16808,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a backup, `/purpose` with `UPLOAD_PURPOSE_MISMATCH`; an empty file, or one without a name, `/file` with `VALUE_REQUIRED`; a name longer than 255 characters, `/file` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `255`, like every `VALUE_TOO_LONG`; a name that holds the NUL character, `/file` with `VALIDATION_FAILED`, as every text that holds it is refused (BEX-08, #4426, #4423). Nothing is written. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15155,7 +16822,10 @@ export interface operations {
     openChunkedUpload: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15168,6 +16838,7 @@ export interface operations {
             /** @description Upload opened, with no chunk received. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15181,6 +16852,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating each field at fault: an empty name, `/filename` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`; a size outside its bounds, `/size_bytes` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the only bound crossed, like any bound of a write. Nothing is opened. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15194,7 +16866,10 @@ export interface operations {
     uploadChunk: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 chunked_upload_id: components["parameters"]["ChunkedUploadId"];
                 /** @description The number of the part, starting at 1 (`ChunkedUpload.part_count`). */
@@ -15211,6 +16886,7 @@ export interface operations {
             /** @description Chunk received. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15224,6 +16900,7 @@ export interface operations {
             /** @description A chunk that does not have the expected size: `VALIDATION_FAILED`, `fields` designating `/body` with `VALUE_OUT_OF_RANGE`. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15237,7 +16914,10 @@ export interface operations {
     completeChunkedUpload: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 chunked_upload_id: components["parameters"]["ChunkedUploadId"];
             };
@@ -15248,6 +16928,7 @@ export interface operations {
             /** @description File assembled and uploaded. */
             201: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15260,6 +16941,7 @@ export interface operations {
             /** @description A chunk is missing: `STATE_FORBIDS_OPERATION`, `params.missing_parts` the numbers of the chunks the upload has not received, as an array of integers. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15269,6 +16951,7 @@ export interface operations {
             /** @description The assembled file is not a backup archive whose manifest, its first member, states the date, with its time zone: `FILE_FORMAT_UNREADABLE`, without parameters. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15301,7 +16984,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -15312,6 +16998,7 @@ export interface operations {
             /** @description Imports, analysed, applied or abandoned, from the most recent to the oldest; an import expired or abandoned until the pass of the purge deletes it. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15326,6 +17013,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a nature or a state outside its enumeration (`/query/kind`, `/query/status`), a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given), a malformed instant (`/query/from` or `/query/to`, `DATE_INVALID`), a sort outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15339,7 +17027,10 @@ export interface operations {
     openImport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -15354,6 +17045,7 @@ export interface operations {
             /** @description Analysis queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15367,6 +17059,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, and nothing is analysed. A terminal project, `project_not_terminal` (WF-CYC-0100) — it then lists no other command than `manage_contributors`, and this 409 is the only place where the condition is named (I-03, #1789). For a schedule, an estimate or a remaining to commit, in the order in which `ProjectCommand.import_*` names them: for a remaining to commit, `project_in_progress` first, when the project is not In progress (WF-RAE-0040; US-1630, #2796); then `no_background_task_running` while a background task writes to the current revision or freezes it, then `may_create_revision` for whoever lacks `revisions.write` when the import would create the current revision — a 409 and not a 403, as for the merge (`mergeCostStructure`) (WF-INTF-0090; I-04, #1792). Or an estimate imported on the main structure of a project that has reached In progress, `project_before_in_progress`, the condition that the main structure names when its estimate is entered (`StructureCommand.edit_estimate`, WF-INTF-0100; C-358). A differential structure and the own estimate of a risk accept it whatever the state of the project. Or an actual cost import as long as the mapping of the installation is incomplete, `actual_cost_mapping_complete`, the condition that the project's `import_actual_costs` command names in advance, and `params.columns` the required columns without a label (`ActualCostSourceColumn`, in the order of the mapping; WF-REF-0190). It is judged after the state of the project, in the order in which the command names its conditions. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15376,6 +17069,7 @@ export interface operations {
             /** @description Format or version not recognised when reading the header, before any analysis; the expected format is named (WF-INTF-0070): `FILE_FORMAT_UNREADABLE`, `params.expected_format` the format of the import's kind (an `ExchangeKind`) and `params.expected_version` its version. An actual cost extraction has no version: it is recognised by the labels the mapping declares (WF-INTF-0070, WF-REF-0190); when a required column is missing from it, it is refused with `FILE_FORMAT_UNREADABLE`, `params.expected_format` set to `actual_costs`, without `expected_version`, and `params.missing_columns` each required column that the file carries under none of its labels, with the declared labels, in the order of the mapping. An estimate or a remaining to commit one of whose sheets of lines lacks a column the import reads, and whose absence would change data — « ID ligne », « Quantité », « Heures » or « Débours unitaire » for an estimate, « ID ligne », « Jours restants » or « Débours restant » for a remaining to commit —, is refused likewise, with `params.expected_format` and `params.expected_version`, and `params.missing_columns` each missing column by its header as the format writes it and its sheet (`header`, `sheet`), sheet by sheet in the order of the file, then in the order of the format: a renamed header is a missing column, and a column the import does not read may be missing (WF-INTF-0070, WF-INTF-0120; #4421). Or an upload that was not made for an import — a backup uploaded for a restore (`FileUploadPurpose`) —: `VALIDATION_FAILED`, `fields` designating `/upload_id` with `UPLOAD_PURPOSE_MISMATCH`. Or an extracted period whose end precedes its start: `VALIDATION_FAILED`, `/period_to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start. Or an estimate exported filtered to what a differential designates, whose presentation carries the mention of scope (`ExportRequest.filtered`), opened on a structure that is not a differential — the main structure, the own estimate of a risk —, where its absent lines would be removed: `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`, without a parameter, recognised with the header, before any analysis; on a differential it is analysed, and imports without removing anything (`ImportReport.filtered`, WF-INTF-0100; #6460, #6766). Nothing is queued. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15389,7 +17083,10 @@ export interface operations {
     getImport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 import_id: components["parameters"]["ImportId"];
@@ -15401,6 +17098,7 @@ export interface operations {
             /** @description Import and its report. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15416,7 +17114,10 @@ export interface operations {
     abandonImport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 import_id: components["parameters"]["ImportId"];
@@ -15428,6 +17129,7 @@ export interface operations {
             /** @description Import abandoned, or already abandoned, expired, failed or refused (without effect); an import abandoned or expired that the purge has deleted since is a 404. */
             204: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -15438,6 +17140,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `import_not_applied`: the import is applied or being applied (`applying`, `applied`), and what it has written is not undone by abandoning it (WF-INTF-0080; I-02, #1789). Nothing is changed. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15451,7 +17154,10 @@ export interface operations {
     applyImport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 import_id: components["parameters"]["ImportId"];
@@ -15467,6 +17173,7 @@ export interface operations {
             /** @description Application queued. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15480,6 +17187,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order (I-01, #1789). First `import_awaiting_decision`, the import being no longer `analysed` — applied or being applied, abandoned, expired, failed or refused: there is nothing left to apply (WF-ARC-0100), and the import does not change (`import_apply_expired`). Then `import_file_accepted`, a report that rejects the whole file (`ImportReport.refusals`, WF-INTF-0040, WF-PLA-0150; EP-14/L42s). Then `import_structure_unchanged`, a schedule, an estimate or a remaining to commit whose structure has been written since its analysis — the report no longer says what the application would do (WF-ARC-0100; #4420): a structure analysed in the last marked revision, the project having no current revision, remains unchanged when a revision opened since copies it without writing in it, and the revision the application creates itself is not compared (`import_apply_structure_changed`). Then the state conditions checked again when the task is submitted, those the opening judged (`openImport`): `project_not_terminal`, then, for a remaining to commit, `project_in_progress` first, when the project is not In progress (WF-RAE-0040; US-1630, #2796), ahead of the two that follow; `no_background_task_running` (I-04, #1792), `may_create_revision` — the import would create the current revision, and the caller may not —, `project_before_in_progress`. A condition that passes refuses the application and leaves the import `analysed`, its report applicable and its file in place, the application asked again once the condition holds, without a new deposit: `no_background_task_running`, a background task of the project that ends, and `may_create_revision`, a permission that can be granted (`background_running`, `may_create_revision`; WF-ARC-0100, #2475). Refused for good — the report, the structure written since the analysis (`import_structure_unchanged`), `project_not_terminal`, `project_in_progress` of a remaining to commit, a condition of the kind, the structure analysed that the current revision no longer holds (404 `NOT_FOUND`), or a permission or a contributor status withdrawn since the analysis (403) —, the import becomes `refused` and its file is deleted (WF-ARC-0100): it no longer applies, and abandoning returns 204 without effect (`import_apply_refused_permission`). Refusals are judged again at execution: a file that the analysis accepted and that an entry made since would cause to be rejected is not applied, the background task failing on the reason for the refusal, with the parameters the report would give it; likewise a structure written between the request and the execution, judged under its lock, the task failing with `STATE_FORBIDS_OPERATION`, `missing_condition` set to `import_structure_unchanged`, and the import `refused`. An estimate analysed on the main structure before the project moved to In progress is no longer applied after it: `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `project_before_in_progress`, as at the opening (`openImport`, WF-INTF-0100; C-358). On the own estimate of a risk, last of the state conditions, `own_estimate_whole` on a pruned own estimate not consumed, then `own_estimate_up_to_date` on an out of date one, as its entry commands say (`StructureCommand`): the import applies there as on a differential, once the own estimate is recomposed and updated (WF-INTF-0090, WF-RIS-0070); like `no_background_task_running`, these conditions refuse the application without refusing the import, which stays `analysed`. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15494,7 +17202,10 @@ export interface operations {
     setImportDurationRule: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
                 import_id: components["parameters"]["ImportId"];
@@ -15510,6 +17221,7 @@ export interface operations {
             /** @description The rule sent is the one the report was computed under: nothing is analysed again, and the import is returned as it is. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15519,6 +17231,7 @@ export interface operations {
             /** @description Analysis queued under the rule sent: the import `analysing`, without a report until the analysis ends, its task the new one. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15532,6 +17245,7 @@ export interface operations {
             /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing condition, in this order: `import_awaiting_decision`, the import being no longer `analysed` — being analysed, applied or being applied, abandoned, expired, failed or refused: there is no report to give again (WF-ARC-0100); then `import_calendar_gap`, a report without a calendar gap (`ImportReport.calendar_gap` null), which offers no choice (WF-INTF-0040, WF-INTF-0080). A replay of the rule while the import is `analysing` (after a lost 202) is refused here: the client reads the import again (`getImport`). The import does not change. */
             409: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15546,7 +17260,10 @@ export interface operations {
     requestExport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path: {
                 project_id: components["parameters"]["ProjectId"];
             };
@@ -15561,6 +17278,7 @@ export interface operations {
             /** @description Export queued; the result is downloaded through the task. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15572,6 +17290,7 @@ export interface operations {
             /** @description The `export_*` command of the kind asked is absent from the revision named: the caller lacks the permission to consult the function of that kind, which guards it — an export is a matter of consultation (`RevisionCommand`, WF-ADM-0100, WF-CYC-0110). Refused with `PERMISSION_MISSING`, `params.missing_permission` naming that permission — `planning.read` for the planning and the image of the task tree, `estimate.read` for the estimate and the two monthly breakdown tables of the project (`spending_detail`, `workload_detail`, under `export_estimate`), `remaining.read` for the remaining to commit —, nothing being queued (`permission_missing`; #2483). */
             403: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15581,6 +17300,7 @@ export interface operations {
             /** @description Project not visible, or revision unknown or of another project (WF-ADM-0110): `NOT_FOUND`. */
             404: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15590,6 +17310,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a body without a revision, `/revision_id`; a tree level below the first, `/depth`, `VALUE_OUT_OF_RANGE`, `params.minimum` set to `1` (WF-PLA-0120); a monthly breakdown table of the project without its reading, `/reading`, or a reading without its basis, `/reading/basis`; the detail of the aggregated workload of the portfolio, which has no revision and is requested by `requestPortfolioExport`, `/kind` (US-4270; #5977); the filter of the estimate (`filtered` true) asked for another kind, or for the estimate of a structure that is not a differential, `/filtered` (WF-INTF-0110; #6460). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15660,7 +17381,10 @@ export interface operations {
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15669,6 +17393,7 @@ export interface operations {
             /** @description Projects of the scope. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15684,6 +17409,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`. The period (`from`, `to`) refused by the rule of every period of the portfolio (`PortfolioPeriodRefused`): an end that precedes the start, `/query/to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given; a malformed start or end, `/query/from` or `/query/to` with `DATE_INVALID`. A single bound is completed with that of the default period — the end, the calculation date; the start, the calculation date minus twelve months (28 February for a 29 February), then the next day — and the completed period follows the same rule: the refusal designates the bound sent, `params` naming the completed bound — a start later than the calculation date, `/query/from` with `VALUE_OUT_OF_RANGE`, `params.maximum` the completed end; an end earlier than the default start, `/query/to`, `params.minimum` the completed start. Or a column filter refused, following the convention of the README, `fields` on the parameter: a malformed bound with `NUMBER_INVALID`, a malformed instant with `DATE_INVALID`; an upper bound lower than the lower one with `VALUE_OUT_OF_RANGE` on `/query/<column>_max`, `params.minimum` the lower bound given; an end of the period of the last marked revision earlier than its start with `VALUE_OUT_OF_RANGE` on `/query/last_marked_at_to`, `params.minimum` the start given (WF-IHM-0130). No empty list stands in for a refusal. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15708,7 +17434,10 @@ export interface operations {
                 /** @description Restricts only the labour lines whose role falls under the node — attached to it or to one of its descendants; a project belongs to no department (WF-PTF-0010). The node therefore restricts only the aggregated workload (`getPortfolioWorkload`) and the labour of the cost structure (`getPortfolioCostStructure`): it changes no amount of the project list, of the value nor of the performance (`getPortfolioProjects`, `getPortfolioValue`, `getPortfolioPerformance`), which retain the same projects and the same figures with or without it, and only return it in their scope (`scope.org_node_id`, `scope.org_node_label`). A row of the list, an index or a value is never restricted to the labour of the node: that would set an earned value restricted to labour against a whole actual cost (the author's decision of 2026-11-17, design of EP-11). */
                 org_node_id?: components["parameters"]["PortfolioOrgNode"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15717,6 +17446,7 @@ export interface operations {
             /** @description Values of the portfolio. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15744,7 +17474,10 @@ export interface operations {
                 /** @description Under-load threshold, chosen by the user (WF-PTF-0060): a ratio of the load to the capacity, from `0` to `1` — `0.5` for half the capacity (`Percent`) —, below which a month of a role is in under-load; when absent, `0.5`, which the answer returns (`PortfolioWorkload.under_load_threshold`). */
                 under_load_threshold?: components["schemas"]["Percent"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15753,6 +17486,7 @@ export interface operations {
             /** @description Loads and capacities by role and by month, the capacity of the scope and the total of each month. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15764,6 +17498,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`: an unknown organisation node, `fields` designating `/query/org_node_id`; an under-load threshold or a horizon outside its bounds, `/query/under_load_threshold` or `/query/horizon_months` by `VALUE_OUT_OF_RANGE` (WF-PTF-0060). */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15777,7 +17512,10 @@ export interface operations {
     requestPortfolioExport: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15790,6 +17528,7 @@ export interface operations {
             /** @description Export queued; the result is downloaded through the task. */
             202: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15802,6 +17541,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a kind other than `portfolio_workload_detail`, `/kind`; a horizon or an under-load threshold outside its bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, as `getPortfolioWorkload` refuses them (WF-PTF-0060): in `params`, the bound crossed for the horizon; for the threshold, both its bounds, as the read does. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15826,7 +17566,10 @@ export interface operations {
                 /** @description Restricts only the labour lines whose role falls under the node — attached to it or to one of its descendants; a project belongs to no department (WF-PTF-0010). The node therefore restricts only the aggregated workload (`getPortfolioWorkload`) and the labour of the cost structure (`getPortfolioCostStructure`): it changes no amount of the project list, of the value nor of the performance (`getPortfolioProjects`, `getPortfolioValue`, `getPortfolioPerformance`), which retain the same projects and the same figures with or without it, and only return it in their scope (`scope.org_node_id`, `scope.org_node_label`). A row of the list, an index or a value is never restricted to the labour of the node: that would set an earned value restricted to labour against a whole actual cost (the author's decision of 2026-11-17, design of EP-11). */
                 org_node_id?: components["parameters"]["PortfolioOrgNode"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15835,6 +17578,7 @@ export interface operations {
             /** @description Performance of the portfolio. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15846,6 +17590,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED`. The period (`from`, `to`) refused by the rule of every period of the portfolio (`PortfolioPeriodRefused`): an end that precedes the start, a start later than the end completed, a malformed bound. Or a period longer than five years: an end more than five years after the start, one document being read for each quarter that the period touches. It is refused on `/query/to` with `VALUE_OUT_OF_RANGE`, `params.maximum` the last end admitted, the start given plus five years (the 28 February for a 29 February the year lacks); on `/query/from`, when only the start is sent, `params.minimum` the first start admitted, the end — the calculation date — less five years. No empty view stands in for a refusal. */
             422: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15870,7 +17615,10 @@ export interface operations {
                 /** @description Restricts only the labour lines whose role falls under the node — attached to it or to one of its descendants; a project belongs to no department (WF-PTF-0010). The node therefore restricts only the aggregated workload (`getPortfolioWorkload`) and the labour of the cost structure (`getPortfolioCostStructure`): it changes no amount of the project list, of the value nor of the performance (`getPortfolioProjects`, `getPortfolioValue`, `getPortfolioPerformance`), which retain the same projects and the same figures with or without it, and only return it in their scope (`scope.org_node_id`, `scope.org_node_label`). A row of the list, an index or a value is never restricted to the labour of the node: that would set an earned value restricted to labour against a whole actual cost (the author's decision of 2026-11-17, design of EP-11). */
                 org_node_id?: components["parameters"]["PortfolioOrgNode"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15879,6 +17627,7 @@ export interface operations {
             /** @description Breakdowns. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15904,7 +17653,10 @@ export interface operations {
                 /** @description Calculation date. Absent, the indicators of the current day: those of the current revision, or, when the project has none, those of its last marked revision calculated with the actual cost of the day, `is_stored` false (WF-IND-0010); present, those of the last marked revision on or before it, as they were kept at its marking (WF-IND-0010, WF-DAT-0040, WF-PTF-0010). A date that designates no revision marked In progress — none marked on or before it, or none of them kept the indicators of the project — is refused by 409 `STATE_FORBIDS_OPERATION` without `params`, as an offer is (#2449). */
                 as_of?: components["parameters"]["AsOf"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15913,6 +17665,7 @@ export interface operations {
             /** @description Aggregated risks. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15942,7 +17695,10 @@ export interface operations {
                 /** @description When true, the series are those of the projects' cash-out, shifted by the payment delays and bearing the provisions of the identified risks (WF-IND-0100, WF-PTF-0100). */
                 payment_delays?: boolean;
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15951,6 +17707,7 @@ export interface operations {
             /** @description Cumulative series by month, cash-out by month included when `payment_delays` is true. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -15972,7 +17729,10 @@ export interface operations {
                 /** @description Calculation date. Absent, the indicators of the current day: those of the current revision, or, when the project has none, those of its last marked revision calculated with the actual cost of the day, `is_stored` false (WF-IND-0010); present, those of the last marked revision on or before it, as they were kept at its marking (WF-IND-0010, WF-DAT-0040, WF-PTF-0010). A date that designates no revision marked In progress — none marked on or before it, or none of them kept the indicators of the project — is refused by 409 `STATE_FORBIDS_OPERATION` without `params`, as an offer is (#2449). */
                 as_of?: components["parameters"]["AsOf"];
             };
-            header?: never;
+            header?: {
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                "X-Client-Reference"?: components["parameters"]["ClientReference"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15981,6 +17741,7 @@ export interface operations {
             /** @description Signals by project. */
             200: {
                 headers: {
+                    "X-Correlation-ID": components["headers"]["CorrelationId"];
                     [name: string]: unknown;
                 };
                 content: {

@@ -1,4 +1,5 @@
 /backups:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listBackups
     tags: [platform]
@@ -86,6 +87,7 @@
     responses:
       '200':
         description: List of the backups.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -118,6 +120,7 @@
           `/query/<bound>` by `NUMBER_INVALID`; `size_bytes_max` lower than `size_bytes_min`,
           `/query/size_bytes_max` by `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower
           bound.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -144,6 +147,7 @@
     responses:
       '202':
         description: Backup queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -157,6 +161,7 @@
           `params.missing_condition` naming `no_backup_running` or `no_restore_running`; nothing
           is queued. Two backups at once would read the same database for nothing, and a backup
           taken during a restore would be of no consistent state (WF-ADM-0150, WF-ADM-0160).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -167,6 +172,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /backups/{backup_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getBackup
     summary: A backup
@@ -180,6 +186,7 @@
     responses:
       '200':
         description: Backup.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/Backup }
@@ -212,6 +219,7 @@
     responses:
       '200':
         description: Mark recorded.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/Backup }
@@ -227,6 +235,7 @@
           A restore is running, which replaces the database where the mark would be written:
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming `no_restore_running`;
           nothing is written (WF-ADM-0160).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -237,6 +246,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /backups/{backup_id}/content:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: downloadBackup
     tags: [platform]
@@ -258,6 +268,7 @@
           carries the instant of its backup (`Backup.taken_at`), which the upload of a restore
           reads back (`uploadFile`, WF-ADM-0160).
         headers:
+          X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId }
           Content-Disposition:
             required: true
             description: >-
@@ -293,6 +304,7 @@
           A backup whose verification has not succeeded, pending or failed:
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming `backup_verified`; nothing
           is transmitted (WF-ADM-0150).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -302,6 +314,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /backup-schedule:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getBackupSchedule
     tags: [platform]
@@ -316,6 +329,7 @@
     responses:
       '200':
         description: Current schedule (WF-ADM-0170).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/BackupSchedule }
@@ -352,6 +366,7 @@
     responses:
       '200':
         description: Schedule recorded.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/BackupSchedule }
@@ -365,6 +380,7 @@
           A restore is running, which reads the schedule back before replacing the databases
           and rewrites it after: `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming
           `no_restore_running`; nothing is written (WF-ADM-0160, WF-EXP-0040).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -387,6 +403,7 @@
           relative or that leaves the folder (`/external_copy/path`, `PATH_INVALID`), a
           retention lower than the platform's (`/external_copy/retained_count`,
           `VALUE_OUT_OF_RANGE`, `params.minimum`, WF-EXP-0050).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -402,6 +419,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /external-backup-locations:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listExternalBackupLocations
     tags: [platform]
@@ -416,6 +434,7 @@
     responses:
       '200':
         description: Declared locations; an empty list when the installation declares none.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -430,6 +449,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /external-backup-locations/{location_name}/test:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: testExternalBackupLocation
     tags: [platform]
@@ -452,6 +472,7 @@
     responses:
       '200':
         description: Outcome of the test, succeeded or not.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/ExternalBackupLocationTest }
@@ -465,6 +486,7 @@
         description: >-
           A location the installation does not declare, or reading the backups refused,
           without distinction (WF-ADM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -472,6 +494,7 @@
         description: >-
           A folder that is not relative or that leaves the location: `VALIDATION_FAILED`,
           `fields` designating `/path` by `PATH_INVALID`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -481,6 +504,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /restores:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: startRestore
     tags: [platform]
@@ -542,6 +566,7 @@
     responses:
       '202':
         description: Restore queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -554,6 +579,7 @@
           that does not name the date of the designated backup, from the list
           (`Backup.taken_at`) or uploaded (`FileUpload.backup_taken_at`) — the confirmation is
           a single thing. Nothing is queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -570,6 +596,7 @@
           `NOT_FOUND`, without parameters or `fields`, as for opening an import (`openImport`);
           the refusal does not distinguish the unknown object from the vanished object nor from
           the object the caller does not see (WF-ADM-0110). Nothing is queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -586,6 +613,7 @@
           (`startBackup`); `no_restore_running`, a restore already queued or in progress
           (WF-ADM-0160). The last two refuse any restore, from the list as from an upload
           (#4365). Nothing is queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -602,6 +630,7 @@
           null). A request that designates two backups, from the list and uploaded,
           `/external_backup_upload_id` with the reason `VALIDATION_FAILED`; one that designates
           none, `/backup_id` by `VALUE_REQUIRED` (`RestoreRequest`). Nothing is queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

@@ -1,4 +1,5 @@
 /users:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listUsers
     tags: [users]
@@ -12,6 +13,9 @@
       administration permissions — is unavailable (WF-ADM-0120), which the list, being
       paginated, would not let one infer; the setup link and the resending of the invitation of
       an account that holds a permission the caller does not hold are not listed (WF-ADM-0090).
+
+      A technical account, which has no name, is read by its label (`UserAccount.label`,
+      WF-ADM-0210), which stands for its last name in the sort and in the search.
 
       The filters combine (WF-IHM-0130): the search (`search`) covers the last name, the
       first name and the address, and the first name followed by the last name, as the table
@@ -38,7 +42,8 @@
           followed by the last name, as the table shows them: an account is retained as soon as
           one of them contains the text, compared like any search of the contract, ignoring case
           and accents (README, "A search…"; WF-IHM-0130): "ines roux" finds Inès Roux by the
-          first name followed by the last name, which no column carries whole.
+          first name followed by the last name, which no column carries whole. A technical account
+          is searched by its label (WF-ADM-0210).
         schema: { type: string, minLength: 1, maxLength: 200 }
       - name: include_inactive
         in: query
@@ -141,6 +146,7 @@
     responses:
       '200':
         description: Accounts, deactivated ones remaining readable (WF-ADM-0060).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -161,6 +167,7 @@
               anonymized: { $ref: ../../../fixtures/api/users_anonymized.json }
               created_by_platform: { $ref: ../../../fixtures/api/users_created_by_platform.json }
               by_created_at: { $ref: ../../../fixtures/api/users_by_created_at.json }
+              technical: { $ref: ../../../fixtures/api/users_technical.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422':
@@ -172,6 +179,7 @@
           (`/query/created_at_to`, `/query/updated_at_to`) with `VALUE_OUT_OF_RANGE`,
           `params.minimum` the start given, the rule of every period in the contract. No empty
           list stands in for a refusal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -206,6 +214,7 @@
           Account created, and whether the invitation went out (`invitation_sent`): when false,
           the holder expects no email, and their setup link is handed over manually
           (`createPasswordSetupLink`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/UserCreated }
@@ -221,6 +230,7 @@
           `fields` designating `/email` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id`
           the account that holds it, absent when only the identity provider holds it — an account
           of the realm that Waterfall does not know (#814); nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -236,6 +246,7 @@
           consecutive dots, a local part of more than 64 characters, a character it forbids in a
           name (`/email`, `/last_name`, `/first_name`, `VALIDATION_FAILED`,
           #815). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -245,6 +256,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /users/{user_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getUser
     summary: A user account
@@ -256,6 +268,7 @@
     responses:
       '200':
         description: Account.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/User }
@@ -264,6 +277,7 @@
               deactivated: { $ref: ../../../fixtures/api/user_deactivated.json }
               anonymized: { $ref: ../../../fixtures/api/user_anonymized.json }
               outranking: { $ref: ../../../fixtures/api/user_outranking.json }
+              technical: { $ref: ../../../fixtures/api/user_technical.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }
@@ -280,7 +294,8 @@
       is refused with 403 `PERMISSION_MISSING`, the caller's own account excepted: the new
       address would receive the provider's reset email, and the account with it (WF-ADM-0090;
       author's decision of 2026-11-21, #3342). Its last name and first name, which do not give
-      the account, stay modifiable.
+      the account, stay modifiable. A technical account has neither name, address nor
+      organisation node: its label alone is modified here (WF-ADM-0210).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
     requestBody:
@@ -291,12 +306,14 @@
     responses:
       '200':
         description: Account modified.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/User }
             examples:
               renamed: { $ref: ../../../fixtures/api/user_renamed.json }
               renamed_after_deactivation: { $ref: ../../../fixtures/api/user_renamed_deactivated.json }
+              technical_relabelled: { $ref: ../../../fixtures/api/user_technical_relabelled.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
@@ -309,6 +326,7 @@
           permissions with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after
           the permissions of the caller and before the state of the account; nothing is written, and
           the identity provider is not called upon.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -319,16 +337,20 @@
         description: >-
           Email address already held by another account (WF-ADM-0050): `ALREADY_EXISTS`,
           `fields` designating `/email` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id`
-          the account that holds it. A last name, first name or address sent for an
+          the account that holds it. The label of another technical account, regardless of case
+          (WF-ADM-0210): `ALREADY_EXISTS` likewise, on `/label`. A last name, first name or
+          address sent for an
           anonymised account, anonymisation being irreversible (WF-ADM-0060):
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`. Nothing is
           written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               anonymized: { $ref: ../../../fixtures/api/user_anonymized_update_refused.json }
               email_taken: { $ref: ../../../fixtures/api/user_email_taken.json }
+              label_taken: { $ref: ../../../fixtures/api/technical_account_label_taken.json }
       '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
       '422':
         description: >-
@@ -336,18 +358,24 @@
           field (WF-ADM-0050): a value of the last name, first name or address, different from
           the account's, when it does not come from Waterfall and the identity provider
           holds them (`/last_name`, `/first_name`, `/email`, `FIELD_READ_ONLY`) — sending the
-          field unchanged is not refused —; an organisation
+          field unchanged is not refused —; a last name, a first name, an address or an
+          organisation node given to a technical account, which has none, or a label given to an
+          account that is not technical (`/last_name`, `/first_name`, `/email`, `/org_node_id`,
+          `/label`, `FIELD_READ_ONLY`, WF-ADM-0210); an organisation
           node the installation does not have (`/org_node_id`, `UNKNOWN_ORG_NODE`), or that the
           reference data has deactivated (`INACTIVE_REFERENCE_OBJECT`). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               external_account: { $ref: ../../../fixtures/api/user_external_update_refused.json }
+              technical_account: { $ref: ../../../fixtures/api/user_technical_update_refused.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /users/{user_id}/activation:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setUserActivation
     tags: [users]
@@ -371,6 +399,7 @@
     responses:
       '200':
         description: Account activated or deactivated.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/User }
@@ -392,6 +421,7 @@
           an anonymised account, refused, nothing being written (WF-ADM-0060):
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `is_not_anonymized`, which the
           account's `reactivate` command says in advance.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -404,6 +434,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /users/{user_id}/anonymization:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: anonymizeUser
     tags: [users]
@@ -424,7 +455,8 @@
       screen requests it. The anonymisation is recorded in the audit log (`user_anonymize`, the
       object being the account, with no label or parameter). Under the permission to modify
       accounts (`users.write`, WF-ADM-0100); an anonymised account can no longer be reactivated,
-      nor anonymised again.
+      nor anonymised again. A technical account designates no one: anonymisation does not apply
+      to it, and is refused (WF-ADM-0210).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
     requestBody:
@@ -435,6 +467,7 @@
     responses:
       '200':
         description: Account anonymised.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/User }
@@ -446,17 +479,21 @@
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
-          An active account, refused: only a deactivated account can be anonymised (WF-ADM-0060),
+          A technical account, active or deactivated, refused before any other condition, its
+          `anonymize` command never being listed (WF-ADM-0210): `STATE_FORBIDS_OPERATION`,
+          `params.missing_condition` at `is_person_account`. An active account, refused: only a deactivated account can be anonymised (WF-ADM-0060),
           and the `anonymize` command is listed only for it: `STATE_FORBIDS_OPERATION`,
           `params.missing_condition` at `is_deactivated_account`. An already anonymised account,
           refused, which its `anonymize` command says in advance: `STATE_FORBIDS_OPERATION`,
           `params.missing_condition` at `is_not_anonymized`. Nothing is written, and the identity
           provider is not called upon.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               active: { $ref: ../../../fixtures/api/user_anonymization_refused.json }
+              technical: { $ref: ../../../fixtures/api/user_technical_anonymization_refused.json }
               anonymized: { $ref: ../../../fixtures/api/user_anonymization_repeated.json }
       '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
@@ -465,6 +502,7 @@
         description: >-
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
           `params.component` naming it (WF-EXP-0040): the identity provider, which does not remove a local account, nothing being written; or any other, as for every operation (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -472,6 +510,7 @@
               identity_provider: { $ref: ../../../fixtures/api/invitation_provider_unavailable.json }
 
 /users/{user_id}/access-roles:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setUserAccessRoles
     tags: [users]
@@ -501,6 +540,7 @@
     responses:
       '200':
         description: Roles assigned.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/User }
@@ -519,6 +559,7 @@
           the last active account that has already signed in and holds them, refused, nothing
           being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, like `LAST_PROJECT_MANAGER` —
           the refusal depends on the roles sent, which no command says in advance.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -531,6 +572,7 @@
           field (WF-ADM-0050): an access
           role the installation does not have, or a deleted one (`/access_role_ids/<rank>`,
           `UNKNOWN_ACCESS_ROLE`). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -540,6 +582,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /users/{user_id}/password-link:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: createPasswordSetupLink
     tags: [users]
@@ -563,6 +606,7 @@
     responses:
       '201':
         description: Link generated, to be handed over to the holder.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/PasswordSetupLink }
@@ -580,6 +624,7 @@
           unavailable, `holds_account_permissions` missing (US-4390, #5980). Judged after the
           permissions of the caller and before the state of the account; nothing is written,
           nothing is recorded in the audit log, and the identity provider is not called upon.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -592,7 +637,8 @@
           (`CommandCondition`), the one the account states in advance for its command
           (`create_password_link`), judged in this order: `is_local_account` when the account
           is not local — an account from the directory or from an external provider authenticates
-          with the identity provider and has no password to set here —,
+          with the identity provider and has no password to set here, and a technical account has
+          none at all (WF-ADM-0210) —,
           `is_not_anonymized` when it is anonymised — removed from the identity provider,
           irreversibly, which its reactivation would not undo —, `is_active_account` when it is
           deactivated (WF-ADM-0140, WF-ADM-0060). The refusal names the first one missing. Then,
@@ -601,6 +647,7 @@
           in advance: the service learns it by asking the provider for the link, and answers this
           refusal instead of an internal error; nothing is written, and the refusal is logged
           without an error, with its correlation identifier (US-4380; #5979).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -613,6 +660,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /users/{user_id}/invitation:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: resendInvitation
     tags: [users]
@@ -637,6 +685,7 @@
     responses:
       '204':
         description: Email sent by the identity provider.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
         description: >-
@@ -650,6 +699,7 @@
           permissions of the caller and before the state of the account; nothing is written,
           nothing is recorded in the audit log, no email goes out, and the identity provider is not
           called upon.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -666,6 +716,7 @@
           names the first one missing. Then, last, `known_to_identity_provider` when the identity
           provider does not know the account, which no command states in advance, as for the link
           (US-4380; #5979). No email goes out.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -679,6 +730,7 @@
         description: >-
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
           `params.component` naming it (WF-EXP-0040): the identity provider, which does not send the email, never presented as sent; or any other, as for every operation (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -686,6 +738,7 @@
               identity_provider: { $ref: ../../../fixtures/api/invitation_provider_unavailable.json }
 
 /users/{user_id}/avatar:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getUserAvatar
     tags: [users]
@@ -716,6 +769,7 @@
       '200':
         description: Avatar image.
         headers:
+          X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId }
           Cache-Control:
             description: >-
               `private`: the image is kept by the cache of the reader's browser alone, never by a
@@ -738,6 +792,7 @@
           The avatar has not changed since the version the reader holds (`If-None-Match`): no
           body, the reader shows the image it keeps (RFC 9110, §15.4.5; #4322).
         headers:
+          X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId }
           Cache-Control:
             description: >-
               `private`, as for the image (#4491).
@@ -749,6 +804,7 @@
         description: >-
           `MALFORMED_REQUEST`: the `If-None-Match` header is longer than 1 000 characters, the
           bound of its schema (#6568).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -757,7 +813,124 @@
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
+/technical-accounts:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
+  post:
+    operationId: attachTechnicalAccount
+    tags: [users]
+    summary: Attach a technical account
+    description: >-
+      Attaches to Waterfall a technical account that the administrator of the installation has
+      declared at the identity provider, chosen among those `listDeclaredTechnicalAccounts` gives,
+      and gives it its label (WF-ADM-0210): until then, its requests are refused with 401
+      `ACCOUNT_NOT_ADMITTED`. The account is born active and without a role: its roles are then
+      assigned to it by `setUserAccessRoles`, like those of any account, and it is registered
+      among the contributors of a project like any other (WF-ADM-0090, WF-PRJ-0060). It has no
+      last name, first name, address, organisation node, language or avatar. Waterfall neither
+      receives nor keeps its secret, which is declared and renewed at the identity provider. The
+      attachment is recorded in the audit log (`user_create`, `params.origin` at `technical`,
+      WF-SEC-0030). Under the permission to modify accounts (`users.write`, WF-ADM-0100).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/schemas/access.yaml#/TechnicalAccountAttach }
+    responses:
+      '201':
+        description: Technical account attached.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/json:
+            schema: { $ref: ../components/schemas/access.yaml#/User }
+            examples:
+              attached: { $ref: ../../../fixtures/api/technical_account_attached.json }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '409':
+        description: >-
+          `ALREADY_EXISTS`, `fields` designating each value already borne,
+          `fields[].params.conflicting_object_id` the account that bears it (WF-ADM-0210): the
+          technical account already attached (`/client_id`), deactivated included; the label of
+          another technical account, regardless of case (`/label`). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              already_attached: { $ref: ../../../fixtures/api/technical_account_already_attached.json }
+              label_taken: { $ref: ../../../fixtures/api/technical_account_label_taken.json }
+      '422':
+        description: >-
+          A write refused per field, `VALIDATION_FAILED`, `fields` designating each faulty
+          field: a technical account that the identity provider does not declare, or that of a
+          client delivered with the platform (`/client_id`, `UNKNOWN_TECHNICAL_ACCOUNT`); a label
+          missing, blank or too long (`/label`). Nothing is written (WF-ADM-0210).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_declared: { $ref: ../../../fixtures/api/technical_account_not_declared.json }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503':
+        description: >-
+          An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
+          `params.component` naming it (WF-EXP-0040): the identity provider, which does not say whether the account is declared, nothing being written; or any other, as
+          for every operation (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              identity_provider: { $ref: ../../../fixtures/api/technical_accounts_unavailable.json }
+
+/technical-accounts/declared:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
+  get:
+    operationId: listDeclaredTechnicalAccounts
+    tags: [users]
+    summary: Technical accounts declared and not attached
+    description: >-
+      The technical accounts that the identity provider declares and that Waterfall has not
+      attached, to choose one to attach (`attachTechnicalAccount`, WF-ADM-0210): each by the
+      identifier of its client and the name the provider gives it, in the order of the
+      identifiers. The clients delivered with the platform are not in it, nor is an account
+      already attached, deactivated included; the attached ones are read among the accounts
+      (`listUsers`, `origins=technical`). The list also gives the account of a client that is not
+      declared for the API: attached, it stays refused, its token not being issued for the API
+      (WF-ARC-0030). Under the permission to modify accounts (`users.write`, WF-ADM-0100), the
+      only use of the list being the attachment: without it, 403. Without pagination: an
+      installation declares a few technical accounts.
+    responses:
+      '200':
+        description: The technical accounts to attach, possibly none.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: ../components/schemas/access.yaml#/DeclaredTechnicalAccount }
+            examples:
+              declared: { $ref: ../../../fixtures/api/technical_accounts_declared.json }
+              empty: { $ref: ../../../fixtures/api/technical_accounts_declared_empty.json }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503':
+        description: >-
+          An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
+          `params.component` naming it (WF-EXP-0040): the identity provider, without which no declaration is read, never an empty list; or any other, as
+          for every operation (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              identity_provider: { $ref: ../../../fixtures/api/technical_accounts_unavailable.json }
+
 /identity-syncs:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: startIdentitySync
     tags: [users]
@@ -784,6 +957,7 @@
     responses:
       '202':
         description: Synchronisation queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -795,6 +969,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /identity-syncs/latest:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getLatestIdentitySync
     tags: [users]
@@ -811,6 +986,7 @@
     responses:
       '200':
         description: Report of the latest read (WF-ADM-0070, WF-ADM-0130).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/IdentitySyncReport }
@@ -824,6 +1000,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /identity-sync-schedule:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getIdentitySyncSchedule
     tags: [users]
@@ -837,6 +1014,7 @@
     responses:
       '200':
         description: Current periodicity (WF-ADM-0070).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/IdentitySyncSchedule }
@@ -865,6 +1043,7 @@
     responses:
       '200':
         description: Periodicity saved, with its next lock version.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/IdentitySyncSchedule }
@@ -883,6 +1062,7 @@
           `params.minimum` or `maximum` the only bound crossed; a null day for a weekly
           read, `/weekday` with `VALUE_REQUIRED`, or one given to a daily read, `/weekday`
           with the pattern's `VALIDATION_FAILED` (WF-ADM-0070). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -894,6 +1074,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /permissions:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listPermissions
     tags: [access]
@@ -906,6 +1087,7 @@
     responses:
       '200':
         description: Complete catalogue.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -918,6 +1100,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /access-roles:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listAccessRoles
     tags: [access]
@@ -999,6 +1182,7 @@
     responses:
       '200':
         description: Roles, including the three predefined ones (WF-ADM-0010).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -1026,6 +1210,7 @@
           `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period in the
           contract. `fields[]` designates each parameter refused by its schema, and an inconsistency
           between parameters once the schemas are satisfied.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1052,6 +1237,7 @@
     responses:
       '201':
         description: Role created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/AccessRole }
@@ -1065,6 +1251,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /access-roles/{access_role_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getAccessRole
     summary: An access role
@@ -1078,6 +1265,7 @@
     responses:
       '200':
         description: Role.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/AccessRole }
@@ -1105,6 +1293,7 @@
     responses:
       '200':
         description: Role modified.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/AccessRole }
@@ -1123,6 +1312,7 @@
           consult included — from the last administrator, the last active account that has already
           signed in and holds them, refused, nothing being written (WF-ADM-0120):
           `LAST_ADMINISTRATOR`, the refusal depending on the permissions sent.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1156,6 +1346,7 @@
     responses:
       '204':
         description: Role deleted.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -1166,6 +1357,7 @@
           last active account that has already signed in and holds the four administration
           permissions — its permissions is held, and is refused so, before any judgement of
           the last administrator (WF-ADM-0120).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1175,6 +1367,7 @@
         description: >-
           `STALE_LOCK_VERSION`: the role has been written since it was read, and nothing is
           deleted; `params.expected_lock_version` is its current lock version (WF-IHM-0110, #1733).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

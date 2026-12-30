@@ -1,4 +1,5 @@
 /audit-events:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listAuditEvents
     tags: [audit]
@@ -16,13 +17,14 @@
       filters combine (WF-IHM-0130), the search (`search`) bearing on the label of the object
       that the entry keeps, and the five filters of WF-ADM-0190 are the period (`from`,
       `to`), the author (`user_id`, `actor_kind`), the action (`actions`), the project
-      (`project_id`) and the object (`object_kind`, `object_id`); a flat table, sortable on
+      (`project_id`) and the object (`object_kind`, `object_id`), to which is added the client of
+      the contract through which the author acted (`client`, WF-SEC-0030); a flat table, sortable on
       each of its columns — the date, the author, the action, the kind of the object, its
       label, the project and the correlation (WF-IHM-0060): without a sort, by date, the most
       recent first, two entries of the same instant in the order they were written, reversed
       in descending order; two entries that another column ties, in this unsorted order, then
-      by their identifier. The server paginates. The authors and projects that the log names
-      are read through `listAuditFacets`. Readable under the sole permission to view the log
+      by their identifier. The server paginates. The authors, clients and projects that the log
+      names are read through `listAuditFacets`. Readable under the sole permission to view the log
       (`audit_log.read`, WF-ADM-0100, WF-ADM-0190), without a contributor condition and
       without any project being open — the path names none —, which opens the whole log: a
       project is named in it by its code and its label, whether or not the caller is a
@@ -53,6 +55,19 @@
           Retains the entries of an account (`user`) or of the platform (`platform`); when
           absent, both.
         schema: { $ref: ../components/schemas/audit.yaml#/AuditActorKind }
+      - name: client
+        in: query
+        description: >-
+          Retains the entries made through one of these clients of the contract, each by its
+          identifier (`AuditEvent.client`), compared as it is written, case included; when
+          absent, all, those without a client included. A client that no entry names retains
+          nothing, whether it is still declared or not. The values being separated by commas, an
+          identifier that itself contains one cannot be named here (WF-SEC-0030, WF-IHM-0130).
+        schema:
+          type: array
+          minItems: 1
+          items: { $ref: ../components/schemas/access.yaml#/ClientIdentifier }
+        explode: false
       - name: actions
         in: query
         description: Retains the entries of these actions; when absent, all.
@@ -115,6 +130,7 @@
     responses:
       '200':
         description: Entries retained, one page, and their count.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -136,6 +152,7 @@
               by_actor: { $ref: ../../../fixtures/api/audit_events_by_actor.json }
               by_object_label: { $ref: ../../../fixtures/api/audit_events_by_object_label.json }
               correlation: { $ref: ../../../fixtures/api/audit_events_correlation.json }
+              by_client: { $ref: ../../../fixtures/api/audit_events_by_client.json }
               search: { $ref: ../../../fixtures/api/audit_events_search.json }
               anonymized_object: { $ref: ../../../fixtures/api/audit_events_anonymized_object.json }
               anonymized_actor: { $ref: ../../../fixtures/api/audit_events_anonymized_actor.json }
@@ -153,6 +170,7 @@
           (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the given start, the rule of every
           period of the contract); a malformed instant, `/query/from` or `/query/to` by
           `DATE_INVALID`. No empty list stands in for a refusal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -162,15 +180,17 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /audit-events/facets:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listAuditFacets
     tags: [audit]
-    summary: Authors and projects of the audit log
+    summary: Authors, clients and projects of the audit log
     description: >-
-      The accounts and projects that the whole audit log names, each once, to choose the
-      author and the project in the filters of the log (WF-SEC-0030, WF-ADM-0190,
+      The accounts, clients of the contract and projects that the whole audit log names, each
+      once, to choose the author, the client and the project in the filters of the log (WF-SEC-0030, WF-ADM-0190,
       WF-IHM-0130): the accounts that authored at least one entry, deactivated included
-      (WF-ADM-0060), and the projects of at least one entry, whether or not the caller can
+      (WF-ADM-0060), the clients through which they acted, still declared or not, and the
+      projects of at least one entry, whether or not the caller can
       view them. The whole log, whatever the filters of `listAuditEvents`, which the operation
       does not take: a list of choices does not empty itself as the other filters change.
       Readable under the sole permission to view the log (`audit_log.read`), without a
@@ -183,13 +203,15 @@
       entries weighs about twenty.
     responses:
       '200':
-        description: Authors and projects of the log.
+        description: Authors, clients and projects of the log.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/audit.yaml#/AuditFacets }
             examples:
               witness: { $ref: ../../../fixtures/api/audit_facets.json }
               anonymized: { $ref: ../../../fixtures/api/audit_facets_anonymized.json }
+              clients: { $ref: ../../../fixtures/api/audit_facets_clients.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }

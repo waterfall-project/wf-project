@@ -1,4 +1,5 @@
 /projects:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listProjects
     tags: [projects]
@@ -63,6 +64,7 @@
     responses:
       '200':
         description: Projects, and the states retained.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -87,6 +89,7 @@
           A session that holds none of the nine permissions to consult a function of a project
           (FBS-4.1 to FBS-4.9): `NOT_FOUND`, naming nothing, even for a contributor
           (WF-ADM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -98,6 +101,7 @@
           `/query/to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of
           every period of the contract; a malformed instant, `/query/from` or `/query/to` with
           `DATE_INVALID`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -125,6 +129,7 @@
     responses:
       '201':
         description: Project created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
@@ -143,6 +148,7 @@
           `fields[].params.conflicting_object_id` the project that holds it and
           `fields[].params.conflicting_object_label` its label, which the form shows at the
           field. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -160,6 +166,7 @@
           WF-CRE-0020). A code may bear a slash and dots (`A.ABC.26001`; #3966). `/activity_id`
           an activity the reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one,
           no longer offered for entry, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -173,6 +180,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProject
     summary: A project
@@ -193,6 +201,7 @@
     responses:
       '200':
         description: Project, including in a terminal state where it remains viewable (WF-CYC-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
@@ -258,6 +267,7 @@
     responses:
       '200':
         description: Project modified.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
@@ -273,6 +283,7 @@
           of the project — the settings are reserved to project managers (WF-PRJ-0060,
           WF-ADM-0110) —; `NOT_CONTRIBUTOR`, `is_contributor`, to whoever is not one; or a
           missing permission, as the common `Forbidden` response states. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -296,6 +307,7 @@
           US-4110), and likewise for an `/activity_id` that differs from the project's
           (WF-PRJ-0100); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is
           written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -325,6 +337,7 @@
           reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one other than the
           one the project carries, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200). Nothing
           is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -337,6 +350,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/state-transitions:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listProjectStateTransitions
     tags: [projects]
@@ -351,6 +365,7 @@
     responses:
       '200':
         description: Transitions, from creation to the current state.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -365,6 +380,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/next-state:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProjectNextState
     tags: [projects]
@@ -386,6 +402,7 @@
         description: >-
           Next state and what is missing to reach it; null, without conditions, for a project in
           progress or closed.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/NextState }
@@ -401,6 +418,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/exit:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: exitProject
     tags: [projects]
@@ -448,6 +466,7 @@
         description: >-
           Exit applied, the current revision abandoned if it held one; the project becomes
           read-only (WF-CYC-0100), without a current revision (WF-CYC-0090).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
@@ -457,6 +476,7 @@
         description: >-
           Exit that marks the current revision: the marking queued, the transition applied
           when it succeeds (WF-CYC-0090, WF-ARC-0090).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -469,6 +489,7 @@
           `confirmed` absent or false: `CONFIRMATION_REQUIRED`, without parameters, like every
           irreversible operation that its confirmation guards (WF-CYC-0090, WF-CYC-0080;
           `startRestore`). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -482,6 +503,7 @@
           `NOT_CONTRIBUTOR`. An exit whose fate is `abandon` additionally requires
           `revision_abandon`, and `mark`, `revision_mark`, whether a revision is in progress or not
           (WF-CYC-0090, WF-ADM-0100). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -500,6 +522,7 @@
           `ALREADY_EXISTS`, `fields` designating `/current_revision/version_name` with
           `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the revision that holds it
           (WF-REV-0020). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -512,6 +535,7 @@
           `STALE_LOCK_VERSION`: the project has been written since it was read, and it does not
           exit; `params.expected_lock_version` is its current lock version (WF-IHM-0110,
           US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -523,6 +547,7 @@
           revision, without its fate, `/current_revision` with `VALUE_REQUIRED` — the exit is
           applied only with this choice (WF-CYC-0090) —; a marking without a version name,
           `/current_revision/version_name` with `VALUE_REQUIRED` (WF-REV-0020). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -533,6 +558,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/work-breakdown:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getWorkBreakdown
     tags: [projects]
@@ -574,6 +600,7 @@
     responses:
       '200':
         description: Work breakdown of the project, or what the filters retain from it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/WorkBreakdownReading }
@@ -630,6 +657,7 @@
           Work breakdown saved, returned as read in full in the order entered, each element
           retained, the new elements with the identifier the server gave them, and its next lock
           version, never null; it creates no lasting link with the planning (WF-PRJ-0030).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/WorkBreakdownReading }
@@ -650,6 +678,7 @@
           occurrence, application of an import —, the entry, which would remove attachments from
           it, waiting for it to finish (WF-IHM-0080, WF-IHM-0090; EP-14/L42s). Nothing is
           written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -661,6 +690,7 @@
           The lock version sent is no longer that of the work breakdown: another entry has
           advanced it since the reading. `STALE_LOCK_VERSION`, `params.expected_lock_version`
           the current lock version; nothing is written (WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -682,6 +712,7 @@
           that the entry already carries, each occurrence after the first,
           `DUPLICATE_WORK_BREAKDOWN_ITEM` on the same field. An order item placed under another
           work package is not a refusal: it removes the attachment of its task (WF-PLA-0170).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -693,6 +724,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/subprojects:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listSubprojects
     tags: [projects]
@@ -732,6 +764,7 @@
     responses:
       '200':
         description: Subprojects, identified by their ERP code (WF-PRJ-0050).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -769,6 +802,7 @@
     responses:
       '201':
         description: Subproject created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Subproject }
@@ -786,6 +820,7 @@
           which the form shows at the field; or a terminal project (WF-CYC-0100),
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`.
           Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -801,6 +836,7 @@
           `SUBPROJECT_CODE_INVALID`, without a parameter (`DeclaredSubprojectCode`, WF-PRJ-0050;
           #3966). A code may bear a slash, a character a tab refuses or the name of a tab that
           Waterfall writes. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -811,6 +847,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/subprojects/{subproject_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   patch:
     operationId: updateSubproject
     summary: Edit a subproject
@@ -833,6 +870,7 @@
     responses:
       '200':
         description: Subproject modified.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/Subproject }
@@ -850,6 +888,7 @@
           `fields[].params.conflicting_object_label` its label, which the form shows at the
           field; or a terminal project (WF-CYC-0100), `STATE_FORBIDS_OPERATION`,
           `params.missing_condition` at `project_not_terminal`. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -866,6 +905,7 @@
           `SUBPROJECT_CODE_INVALID`, without a parameter (`DeclaredSubprojectCode`, WF-PRJ-0050;
           #3966). A code may bear a slash, a character a tab refuses or the name of a tab that
           Waterfall writes. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -911,6 +951,7 @@
     responses:
       '204':
         description: Subproject deleted, removed from the database (WF-DAT-0080).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -938,6 +979,7 @@
           plan. The list has no bound: a
           subproject carries at most the lines of one revision, a few thousand at §4.6.2, and
           the user must be able to move them all. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -951,6 +993,7 @@
           `STALE_LOCK_VERSION`: the subproject has been written since it was read, and nothing is
           deleted; `params.expected_lock_version` is its current lock version (WF-IHM-0110,
           US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -961,6 +1004,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/contributors:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listContributors
     tags: [projects]
@@ -1018,6 +1062,7 @@
     responses:
       '200':
         description: Contributors, and the lock version of the list.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/ContributorList }
@@ -1088,6 +1133,7 @@
           List saved. A write always returns the entire list with its next lock version,
           never null: `ContributorList` allows a null lock version only for a filtered
           reading (WF-IHM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/ContributorList }
@@ -1106,6 +1152,7 @@
           participants to the list read — removes a line, changes a capacity, registers a project
           manager —, `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
           `project_not_terminal` (#3990). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1123,6 +1170,7 @@
           hundred lines, `/contributors` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
           `500` (#2162); a null lock version, that of a filtered reading, `/lock_version` with
           `VALUE_REQUIRED` (WF-IHM-0110). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1134,6 +1182,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/contributors/suggestions:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listContributorSuggestions
     tags: [projects]
@@ -1150,6 +1199,7 @@
     responses:
       '200':
         description: Suggestions.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -1164,6 +1214,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/contributor-candidates:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: searchContributorCandidates
     tags: [projects]
@@ -1199,6 +1250,7 @@
     responses:
       '200':
         description: The accounts found, twenty at most, and whether others match.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/projects.yaml#/ContributorCandidates }
@@ -1215,6 +1267,7 @@
           non-contributor outside the rescue; `NOT_PROJECT_MANAGER`, `params.missing_condition`
           at `is_project_manager`, for a participant (WF-ADM-0110, WF-PRJ-0060). Nothing of the
           accounts is returned.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1226,6 +1279,7 @@
           consult the project settings (`project_settings.read`) missing, or neither a
           contributor of it nor holding "view every project" —: `NOT_FOUND`, as for
           `setContributors` (WF-ADM-0110).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1234,6 +1288,7 @@
           `VALIDATION_FAILED`, `fields` designating `/query/search`: absent, `VALUE_REQUIRED`;
           of one character, `VALIDATION_FAILED`; of more than one hundred,
           `VALUE_TOO_LONG`, `fields[].params.max_length` at `100`. Nothing is searched.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1243,6 +1298,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/timelines:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listTimelines
     tags: [planning]
@@ -1257,6 +1313,7 @@
     responses:
       '200':
         description: Timelines.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -1290,6 +1347,7 @@
     responses:
       '201':
         description: Timeline created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/Timeline }
@@ -1304,6 +1362,7 @@
           A terminal project: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
           `project_not_terminal`, the project no longer listing `manage_timelines`
           (WF-CYC-0100); nothing is created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1314,6 +1373,7 @@
           A name that is empty, too long or made only of whitespace: `VALIDATION_FAILED`, `fields`
           designating `/label` with `VALUE_REQUIRED`, `VALUE_TOO_LONG` or, like every label,
           `VALIDATION_FAILED` (WF-PLA-0140).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1323,6 +1383,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/timelines/{timeline_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   delete:
     operationId: deleteTimeline
     summary: Delete a timeline
@@ -1343,6 +1404,7 @@
     responses:
       '204':
         description: Timeline deleted; the registrations are deleted with it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -1352,6 +1414,7 @@
           `project_not_terminal`, the project no longer listing `manage_timelines`
           (WF-CYC-0100); nothing is deleted. No marked revision retains a timeline
           (WF-DAT-0080).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

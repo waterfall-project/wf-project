@@ -1,0 +1,8 @@
+{
+  "summary": "Les clients que Camille Martin a laissés agir en son nom, dans l'ordre de leur identifiant : l'assistant de planning, et un tableur dont le fournisseur d'identité ne donne pas le nom. Le front n'y est pas (WF-ARC-0120).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": [
+    {"client_id":"assistant-planning","name":"Assistant de planning"},
+    {"client_id":"tableur-devis","name":null}
+  ]
+}

@@ -5,6 +5,7 @@
     "last_name": "Martin",
     "first_name": "Camille",
     "email": "camille.martin@example.com",
+    "label": null,
     "anonymized_at": null,
     "is_active": true,
     "origin": "local",
@@ -33,6 +34,7 @@
       }
     },
     "lock_version": 3,
+    "contract_version": "1.13.0",
     "permissions": [
       "users.read",
       "users.write",

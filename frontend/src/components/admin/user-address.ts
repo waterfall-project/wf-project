@@ -66,6 +66,7 @@ const EVERY_ORIGIN: Readonly<Record<UserOrigin, number>> = {
   local: 0,
   directory: 1,
   identity_provider: 2,
+  technical: 3,
 };
 
 /** The origins an account may have, in the order of the contract. */

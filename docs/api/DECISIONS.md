@@ -25,7 +25,8 @@ la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux 
 1.9.0 : la reprise d'EP-45 dans EP-39 »). `1.10.0` depuis le contrat d'EP-48 (US-5340, « La version
 1.10.0 : le contrat d'EP-48 »). `1.11.0` depuis le contrat d'EP-49 (US-5490, « La version 1.11.0 : le
 contrat d'EP-49 »). `1.12.0` depuis le contrat d'EP-40 (US-5440/L1, « La version 1.12.0 : le contrat
-d'EP-40 »).
+d'EP-40 »). `1.13.0` depuis le contrat d'EP-47 (US-5320/L1, « La version 1.13.0 : le contrat
+d'EP-47 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -16255,6 +16256,68 @@ autres — faite pendant que sa survenance confirmée attend dans la file avance
 nomme pas `no_background_task_running` : l'identité est une donnée du projet, qui n'attend pas la
 fin d'un traitement. Écarté : refuser le renommage tant qu'une tâche de fond court sur le projet,
 le 409 nommant alors la condition. Ni le contrat ni le code ne changent.
+
+### La version 1.13.0 : le contrat d'EP-47 (US-5320, US-5270 à US-5310, #7759, #6815)
+
+**`info.version` passe de `1.12.0` à `1.13.0`** : décision de l'auteur du 2026-12-30 sur l'issue
+« contrat » #7759, qui réunit les changements d'EP-47 en une seule montée, et proposition de #6815.
+Tout est ajouté, rien n'est retiré ni renommé : un client de la `1.12.0` lit la `1.13.0`. Écartées :
+la `1.12.0` inchangée, une version ne nommant qu'un contrat, et la `2.0.0`, rien n'étant rompu.
+Le service suit après, lot par lot : ce que ce contrat déclare et qu'il ne sert pas encore est dit
+ci-dessous.
+
+**Les deux façons d'obtenir un jeton (WF-ARC-0120, WF-ADM-0210).** Au nom d'une personne, le code
+d'autorisation avec PKCE et son consentement ; pour un compte technique, les identifiants du client.
+Les deux donnent le même jeton porteur : un seul schéma de sécurité, `bearer`, dont la description
+les dit, demandé une fois à la racine. Aucune opération ne déclare de sécurité propre, sauf la liste
+vide des opérations publiques : `rule/operation-declares-no-security-of-its-own` refuse le reste.
+Écarté : deux schémas `oauth2`, dont les adresses, propres à chaque installation, seraient fausses
+dans le contrat, et entre lesquels une opération pourrait choisir.
+
+**Le compte technique (WF-ADM-0210).**
+
+- `UserOrigin` gagne `technical`. `UserAccount.label`, exigé, porte le libellé du compte technique et
+  vaut nul pour tout autre compte ; nom, prénom et adresse sont nuls pour lui, comme pour un compte
+  anonymisé. Le libellé tient lieu de nom partout où un compte se nomme : tri et recherche de
+  `listUsers`, `display_name`, journal d'audit. Écarté : le ranger dans `last_name`.
+- `listDeclaredTechnicalAccounts` (`GET /technical-accounts/declared`) et `attachTechnicalAccount`
+  (`POST /technical-accounts`), sous `users.write` seul. La liste ne se pagine pas : une
+  installation en déclare quelques-uns. Déjà rattaché ou libellé pris, 409 `ALREADY_EXISTS`, le
+  compte nommé ; non déclaré, ou client livré avec la plateforme, 422 et un code nouveau,
+  `UNKNOWN_TECHNICAL_ACCOUNT`, sur `/client_id`. Fournisseur injoignable : 503, jamais une liste vide.
+- `updateUser` reçoit `label`, que seul un compte technique modifie ; nom, prénom, adresse et nœud
+  lui sont refusés, et `label` à tout autre compte, par `FIELD_READ_ONLY`. `AuditUserField` gagne
+  donc `label`.
+- Ses commandes sont la désactivation ou la réactivation et l'attribution des rôles. Le lien de
+  fixation et l'invitation sont refusés par `is_local_account`, l'anonymisation par une condition
+  nouvelle, `is_person_account` : aucune des conditions existantes ne disait vrai d'un compte
+  technique désactivé. Il ne compte jamais comme dernier administrateur.
+
+**Les accords d'une personne (WF-ARC-0120, WF-SEC-0020).** `listMyClientGrants`
+(`GET /me/client-grants`) et `revokeMyClientGrant` (`DELETE /me/client-grants/{client_id}`), sans
+permission : chacun lit et retire les siens. Le front n'y figure pas. `ClientGrant.name` peut être
+nul, le fournisseur d'identité ne donnant pas toujours le nom d'un client. Le retrait passe d'abord
+par le fournisseur : injoignable, 503, rien n'est écrit. Le jeton du client reçoit ensuite 401
+`SESSION_REVOKED`. L'identifiant du client est un texte, encodé dans le chemin, et non un UUID.
+
+**Le client au journal d'audit (WF-SEC-0030, #6815).** `AuditEvent.client` et
+`AuditEvent.client_reference`, exigés et nuls quand il n'y en a pas ; filtre `client`, répétable
+comme `actions`, en une liste séparée par des virgules ; facette `AuditFacets.clients`. Le service les
+rend nuls, et la facette vide, jusqu'à US-5310 et US-5320/L2, et n'applique pas encore le filtre.
+Le tri du journal par client (`sort_by`) n'est pas déclaré : #7759 ne le nomme pas.
+
+**La version servie (#6815).** `getMe` déclare `contract_version`, la version du contrat que
+l'installation sert ; `getInstallation`, publique, ne la porte pas. Exigée en deux temps : déclarée
+ici sans l'être, elle devient exigée quand le service la rend (US-5320/L2).
+
+**La référence du client et la corrélation (WF-OBS-0020, #6815).** `X-Client-Reference`, en requête,
+facultatif, est déclaré sur chaque chemin ; mal formé, il est ignoré sans refus. `X-Correlation-ID`
+est déclaré sur chaque réponse, et jamais en requête : le service le tire toujours lui-même, et la
+description de `Problem.correlation_id` ne dit plus qu'un identifiant entrant est repris. Le service
+reprend encore celui qu'il reçoit et ne lit pas la référence, jusqu'à US-5320/L2.
+
+Les exemples sont engendrés par `wftools.mocktechnical` et tenus par
+`tools/tests/test_contractep47.py`.
 
 ## Organisation des fichiers
 

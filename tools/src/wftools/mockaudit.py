@@ -433,18 +433,25 @@ def exit_abandon_today() -> Inscription:
     return replace(abandon_today(), at=exited.at, actor=exited.actor)
 
 
+FRONT = "waterfall-front"
+"""The client of the contract the front is, as the identity provider declares it (WF-ARC-0120)."""
+
+
 def numbered(number: int, request: int, inscription: Inscription) -> JsonObject:
     """Return an inscription as the journal reads it (`AuditEvent`), numbered in its order.
 
     Its correlation is that of the request that produced it, numbered in the order of the
     requests: the inscriptions of one request share it. The journal is read by the account of the
-    witness, who consults every project: an inscription leads to the witness (`can_open`).
+    witness, who consults every project: an inscription leads to the witness (`can_open`). An
+    account acts through the front, without a reference; the platform through no client (#6815).
     """
     project = fixture("project")
     return {
         "audit_event_id": identifier(AUDIT_EVENTS, number),
         "occurred_at": stamp(inscription.at),
         "actor": inscription.actor,
+        "client": FRONT if inscription.actor["kind"] == "user" else None,
+        "client_reference": None,
         "action": inscription.action,
         "object": {
             "kind": inscription.kind,
@@ -621,17 +628,21 @@ def sorted_by(
 
 
 def facets(events: list[JsonObject]) -> JsonObject:
-    """Return the authors and the projects the journal names (`listAuditFacets`, #550).
+    """Return the authors, the clients and the projects the journal names (`listAuditFacets`, #550).
 
     Each account that wrote an inscription once, under the name its latest inscription displays —
     the one it displays today, which no account of the universe has changed since —, by that name
-    compared by code point, then by its identifier; each project of an inscription once, under the
-    code and the label of its latest inscription, by its code, then by its identifier. The
-    journal reads the latest first. The platform is no author here: `actor_kind` keeps it.
+    compared by code point, then by its identifier; each client once, by its identifier; each
+    project of an inscription once, under the code and the label of its latest inscription, by its
+    code, then by its identifier. The journal reads the latest first. The platform is no author
+    here: `actor_kind` keeps it.
     """
     actors: dict[str, JsonObject] = {}
+    clients: set[str] = set()
     projects: dict[str, JsonObject] = {}
     for event in events:
+        if event["client"] is not None:
+            clients.add(cast("str", event["client"]))
         actor = cast("JsonObject", event["actor"])
         if actor["kind"] == "user":
             author = cast("str", actor["user_id"])
@@ -644,6 +655,7 @@ def facets(events: list[JsonObject]) -> JsonObject:
             "list[JsonValue]",
             sorted(actors.values(), key=lambda each: (each["display_name"], each["user_id"])),
         ),
+        "clients": cast("list[JsonValue]", sorted(clients)),
         "projects": cast(
             "list[JsonValue]",
             sorted(projects.values(), key=lambda each: (each["code"], each["project_id"])),
@@ -821,9 +833,10 @@ def _readings(events: list[JsonObject], day: str) -> dict[str, JsonObject]:
             page(searched(events, SEARCHED)),
         ),
         "audit_facets.json": mocktext.example(
-            f"Les auteurs et les projets du journal d'audit du {day} (listAuditFacets) : les "
-            f"comptes auteurs d'au moins une inscription, par nom affiché, désactivés compris ; "
-            f"ici la seule autrice, {authors}. Et le projet témoin, seul projet du journal. "
+            f"Les auteurs, les clients et les projets du journal d'audit du {day} "
+            f"(listAuditFacets) : les comptes auteurs d'au moins une inscription, "
+            f"par nom affiché, désactivés compris ; ici la seule autrice, {authors}. "
+            f"Le front, seul client du contrat. Et le projet témoin, seul projet du journal. "
             f"Lisibles sous la seule permission de consulter le journal (WF-SEC-0030, "
             f"WF-ADM-0100, WF-IHM-0130).",
             found,

@@ -15,10 +15,10 @@ export interface Examples {
     200: "access_role";
   };
   "GET /audit-events": {
-    200: "audit_events" | "audit_events_administration" | "audit_events_anonymized_actor" | "audit_events_anonymized_object" | "audit_events_auditor" | "audit_events_by_actor" | "audit_events_by_object_label" | "audit_events_correlation" | "audit_events_empty" | "audit_events_exited" | "audit_events_import_applied" | "audit_events_manager_added" | "audit_events_manager_changed" | "audit_events_manager_removed" | "audit_events_page" | "audit_events_project" | "audit_events_restored" | "audit_events_revision_abandoned" | "audit_events_search";
+    200: "audit_events" | "audit_events_administration" | "audit_events_anonymized_actor" | "audit_events_anonymized_object" | "audit_events_auditor" | "audit_events_by_actor" | "audit_events_by_client" | "audit_events_by_object_label" | "audit_events_correlation" | "audit_events_empty" | "audit_events_exited" | "audit_events_import_applied" | "audit_events_manager_added" | "audit_events_manager_changed" | "audit_events_manager_removed" | "audit_events_page" | "audit_events_project" | "audit_events_restored" | "audit_events_revision_abandoned" | "audit_events_search";
   };
   "GET /audit-events/facets": {
-    200: "audit_facets" | "audit_facets_anonymized";
+    200: "audit_facets" | "audit_facets_anonymized" | "audit_facets_clients";
   };
   "GET /backup-schedule": {
     200: "backup_schedule" | "backup_schedule_disabled" | "backup_schedule_weekly";
@@ -48,7 +48,10 @@ export interface Examples {
     200: "installation" | "installation_english";
   };
   "GET /me": {
-    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_task_tree_colors" | "me_timeline_colors" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
+    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_task_tree_colors" | "me_technical" | "me_timeline_colors" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
+  };
+  "GET /me/client-grants": {
+    200: "client_grants" | "client_grants_empty";
   };
   "GET /permissions": {
     200: "permissions";
@@ -245,11 +248,14 @@ export interface Examples {
   "GET /tasks/{task_id}": {
     200: "identity_sync_succeeded" | "task_exit_mark_failed" | "task_exit_mark_relaunched" | "task_exit_mark_relaunched_succeeded" | "task_exit_mark_running" | "task_exit_mark_succeeded" | "task_export_succeeded" | "task_export_tree_image_too_large" | "task_failed" | "task_import_analysis_failed" | "task_import_apply_failed" | "task_import_provision_without_task" | "task_import_succeeded" | "task_interrupted_by_restore" | "task_mark_own_estimates_failed" | "task_mark_relaunched" | "task_merge_horizon_exceeded" | "task_merge_link_cycle" | "task_merge_link_forbidden" | "task_merge_outside_work_package" | "task_merge_own_estimates_failed" | "task_merge_running" | "task_merge_succeeded" | "task_open_horizon_exceeded" | "task_open_running" | "task_open_succeeded" | "task_restore_backup_newer_version" | "task_restore_verification_failed" | "task_running" | "task_succeeded";
   };
+  "GET /technical-accounts/declared": {
+    200: "technical_accounts_declared" | "technical_accounts_declared_empty";
+  };
   "GET /users": {
-    200: "users" | "users_anonymized" | "users_by_access_role" | "users_by_created_at" | "users_created_by_platform" | "users_inactive" | "users_page" | "users_search" | "users_without_access_role";
+    200: "users" | "users_anonymized" | "users_by_access_role" | "users_by_created_at" | "users_created_by_platform" | "users_inactive" | "users_page" | "users_search" | "users_technical" | "users_without_access_role";
   };
   "GET /users/{user_id}": {
-    200: "user" | "user_anonymized" | "user_deactivated" | "user_outranking";
+    200: "user" | "user_anonymized" | "user_deactivated" | "user_outranking" | "user_technical";
   };
   "PATCH /access-roles/{access_role_id}": {
     200: "access_role_marking_granted" | "access_role_renamed" | "access_role_updated";
@@ -303,7 +309,7 @@ export interface Examples {
     200: "reference_settings_company_updated" | "reference_settings_matrix_updated" | "reference_settings_thresholds_updated";
   };
   "PATCH /users/{user_id}": {
-    200: "user_renamed" | "user_renamed_deactivated";
+    200: "user_renamed" | "user_renamed_deactivated" | "user_technical_relabelled";
   };
   "POST /access-roles": {
     201: "access_role_created";
@@ -422,6 +428,9 @@ export interface Examples {
   };
   "POST /restores": {
     202: "task_restore_queued";
+  };
+  "POST /technical-accounts": {
+    201: "technical_account_attached";
   };
   "POST /users": {
     201: "user_created" | "user_created_invited";

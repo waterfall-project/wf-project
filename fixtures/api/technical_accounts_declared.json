@@ -1,0 +1,8 @@
+{
+  "summary": "Les comptes techniques déclarés au fournisseur d'identité et rattachés à aucun compte de Waterfall, dans l'ordre de leur client : celui du suivi des engagements, et celui d'un entrepôt de données. Les clients livrés avec la plateforme n'y sont pas (WF-ADM-0210).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": [
+    {"client_id":"entrepot-donnees","name":"service-account-entrepot-donnees"},
+    {"client_id":"suivi-engagements","name":"service-account-suivi-engagements"}
+  ]
+}

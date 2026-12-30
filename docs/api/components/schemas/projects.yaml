@@ -365,7 +365,9 @@ CommandCondition:
     directory or from an external provider authenticates with the identity provider and has no
     password to set in Waterfall, and does not list these commands —, and `is_active_account`
     for a deactivated account, which the account names (`create_password_link`,
-    `resend_invitation`) (WF-ADM-0140, WF-ADM-0060). Two depend on the anonymisation of an
+    `resend_invitation`) (WF-ADM-0140, WF-ADM-0060). `is_person_account` is missing for the
+    anonymisation of a technical account, which designates no one (WF-ADM-0210): `anonymizeUser`
+    names it in its 409 before any other, and the account does not list the command. Two depend on the anonymisation of an
     account, which is irreversible (WF-ADM-0060): `is_deactivated_account`, mirror of
     `is_active_account`, is missing for the anonymisation of an active account, which
     `anonymizeUser` names in its 409 — the `anonymize` command is listed only for a deactivated
@@ -603,6 +605,7 @@ CommandCondition:
     - import_structure_unchanged
     - pending_uploads_below_limit
     - is_local_account
+    - is_person_account
     - is_active_account
     - is_deactivated_account
     - is_not_anonymized
@@ -1304,8 +1307,8 @@ Contributor:
     display_name:
       anyOf: [{ type: string }, { type: 'null' }]
       description: >-
-        The displayed name of the account, kept after its deactivation (WF-ADM-0060); null for
-        an anonymised account, which the front presents under the neutral label of its
+        The displayed name of the account, kept after its deactivation (WF-ADM-0060) — for a
+        technical account, its label (WF-ADM-0210) —; null for an anonymised account, which the front presents under the neutral label of its
         catalogue, the API returning neither its name (WF-ADM-0060) nor a sentence
         (WF-ARC-0110), like `ActorRef.display_name` (#870). The sort places it after the names
         in ascending order (`listContributors`), and the search on the name never retains it.
@@ -1437,8 +1440,8 @@ ContributorCandidate:
       type: string
       minLength: 1
       description: >-
-        The displayed name of the account, the first name followed by the last name, as
-        `Contributor.display_name` gives it; never null, an anonymised account being never found
+        The displayed name of the account, the first name followed by the last name, or the label
+        of a technical account, as `Contributor.display_name` gives it; never null, an anonymised account being never found
         (WF-ADM-0060).
 
 ContributorCandidates:
