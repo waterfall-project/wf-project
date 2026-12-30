@@ -354,6 +354,22 @@ def read_calendar(session: Session, calendar_id: UUID, *, with_roles: bool = Fal
     return _views(session, [calendar], with_roles=with_roles)[0]
 
 
+def read_default_calendar(session: Session) -> CalendarView:
+    """Read the default calendar in one statement: the first of the active in ``list_calendars``.
+
+    For what reads its hours alone (US-5770): neither the count of
+    the calendars nor whether an active role works to it, which the list reads (``with_roles``).
+    """
+    calendar = session.scalars(
+        select(Calendar)
+        .where(Calendar.is_active)
+        .order_by(~Calendar.is_default, Calendar.label, Calendar.id)
+        .limit(1)
+        .execution_options(populate_existing=True)
+    ).one()
+    return _views(session, [calendar], with_roles=False)[0]
+
+
 def _lock_calendar(session: Session, calendar_id: UUID) -> Calendar:
     """Lock a calendar, then read it under the lock; or refuse (404)."""
     calendar = session.scalars(

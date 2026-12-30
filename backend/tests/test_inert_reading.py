@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import pytest
+from inert_support import COLUMNS, INERT, Read, read_of
 from nodes_support import Tree, opened, work_breakdown
 from planning_support import insert_task
 from project_rows import AT, STAMP, amendment_rows, delete_structure
@@ -34,16 +35,7 @@ from sqlalchemy import event, func, insert, select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from test_estimate_lines import blocked_by
-from test_inert_writes import (
-    COLUMNS,
-    INERT,
-    Read,
-    Statement,
-    counting,
-    listened,
-    read_of,
-    unkept,
-)
+from test_inert_writes import Statement, counting, listened, unkept
 from test_witness_projects import PRJ_001, REVISION_102
 from test_work_breakdown_attachments import attachment, without_item
 
