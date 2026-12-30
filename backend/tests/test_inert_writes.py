@@ -20,7 +20,8 @@ of PRJ-001 (#3169):
   only those a statement wrote past their objects; the short path reads none as objects of the
   session, its structure read as rows but the nodes it writes (``read_inert``, US-2250/L2, #3540);
 - what ``reshaped`` rests on holds on every write: a statement that writes a node advances its
-  counter, and no statement writes a facet task, which only the objects of the session write
+  counter, and no statement writes a facet task, which only the objects of the session write, but
+  the one of the replay (US-5760), which gives them what it wrote (``test_redated_tasks.py``)
   (``unkept``; the withdrawal of an element of the work breakdown, ``test_inert_reading.py``).
 """
 
@@ -46,6 +47,7 @@ from inert_support import (
     view_of,
 )
 from sqlalchemy import Engine, event, select
+from sqlalchemy.dialects.postgresql.psycopg import dialect as psycopg_dialect
 from sqlalchemy.orm import Session
 
 from waterfall.core.estimate.interface import (
@@ -54,6 +56,7 @@ from waterfall.core.estimate.interface import (
 from waterfall.core.estimate.interface.facet import LINE_INERT
 from waterfall.core.planning import rescheduling, restoring, writing
 from waterfall.core.planning import tree as trees
+from waterfall.core.planning.dating import writing_of
 from waterfall.core.planning.interface import (
     ENTRIES,
     LinesWrite,
@@ -680,18 +683,34 @@ def _set_of(statement: str) -> str:
 _ADVANCED = re.compile(r"lock_version\s*=\s*\(?\s*node\.lock_version\s*\+")
 
 
+# The statement by which a replay writes the tasks it redates (US-5760), as the driver receives it:
+# one text whatever the project and the tasks.
+REPLAYING = str(writing_of(UUID(int=0), {}).compile(dialect=psycopg_dialect()))
+
+
+def replays(statement: str) -> bool:
+    """Tell whether a statement is, to the letter, the one by which a replay writes its tasks.
+
+    What follows it is the ``RETURNING`` by which the session knows the objects it wrote.
+    """
+    return statement.removeprefix(REPLAYING).startswith(" RETURNING ")
+
+
 def unkept(statements: Iterable[Statement]) -> list[str]:
     """Give the statements that break what ``reshaped`` rests on.
 
     A statement of an instruction that writes a node without advancing its counter, and one that
-    writes a facet task. The flush of the objects of the session is left out: a node it writes is
-    one whose object holds the counter, which ``reshaped`` compares with the row. The ``UPDATE``
-    alone: a node an ``INSERT`` creates or a ``DELETE`` takes is told by its row (``reshaped``).
+    writes a facet task, but the one of the replay, whose objects hold what it wrote (``replays``):
+    ``test_redated_tasks.py`` holds them to the rows. The flush of the objects of the session is
+    left out: a node it writes is one whose object holds the counter, which ``reshaped`` compares
+    with the row. The ``UPDATE`` alone: a node an ``INSERT`` creates or a ``DELETE`` takes is
+    told by its row (``reshaped``).
     """
     return [
         each.text
         for each in statements
         if not each.flushed
+        and not replays(each.text)
         and each.text.startswith(("UPDATE node ", "UPDATE task "))
         and not (each.text.startswith("UPDATE node ") and _ADVANCED.search(_set_of(each.text)))
     ]
@@ -726,3 +745,8 @@ def test_the_statements_that_break_what_reshaped_rests_on_are_told() -> None:
     assert unkept((Statement(by_objects, flushed=True),)) == []
     by_statement = "UPDATE task SET label=%(label)s WHERE task.node_id IN (1)"
     assert unkept((Statement(by_statement, flushed=False),)) == [by_statement]
+    # The statement of the replay, to the letter: written to other columns, it is told.
+    replaying = f"{REPLAYING} RETURNING task.project_id, task.node_id"
+    assert unkept((Statement(replaying, flushed=False),)) == []
+    more = replaying.replace(" SET ", " SET label='x', ", 1)
+    assert unkept((Statement(more, flushed=False),)) == [more]
