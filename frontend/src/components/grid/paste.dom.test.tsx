@@ -519,7 +519,7 @@ describe("a block pasted from a spreadsheet", () => {
     expect(bodies(client, APPLY)).toEqual([]);
   });
 
-  it("applies a paste once the cell written before it answered, with the version that write reached, and keeps what the later paste answered (#421, #1224)", async () => {
+  it("applies a paste once the cell written before it answered, with the version that write reached, and keeps what the later paste answered (#421, #1224) [US-5740]", async () => {
     const line = held();
     const apply = held();
     // The cell written answers the structure at the version its example gives, the paste after it
@@ -540,25 +540,19 @@ describe("a block pasted from a spreadsheet", () => {
     cell(FIRST, "label").focus();
     await userEvent.keyboard("X{Enter}");
     await pasteOn(cell(FIRST, "label"), copied(BLOCK));
-    const first = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    // Confirmed while the cell is under way, the paste would carry the version that write's answer
-    // moves on from, and be refused (412): it waits, inactive and saying why.
-    const applying = await within(first).findByRole("button", { name: "Appliquer le collage" });
-    expect(applying).toHaveAttribute("aria-disabled", "true");
-    expect(applying).toHaveAccessibleDescription(
-      "Enregistrement en cours dans la grille : le collage s’applique une fois l’écriture terminée.",
-    );
-    await userEvent.click(applying);
-    expect(bodies(client, APPLY)).toEqual([]);
+    // Judged while the cell is under way, the plan would be that of the version its answer moves on
+    // from, and be refused at its confirmation (412): the paste waits its turn.
+    expect(bodies(client, PREVIEW)).toEqual([]);
+    expect(screen.queryByRole("dialog")).toBeNull();
     // The write answers its version; the paste, confirmed then, answers after it with its own.
     await act(async () => {
       line.release();
       await line.until;
     });
-    await vi.waitFor(() => {
-      expect(applying).not.toHaveAttribute("aria-disabled");
-    });
-    await userEvent.click(applying);
+    const first = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await userEvent.click(
+      await within(first).findByRole("button", { name: "Appliquer le collage" }),
+    );
     await act(async () => {
       apply.release();
       await apply.until;

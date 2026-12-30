@@ -612,6 +612,12 @@ export interface GridConfig<Row, Sort extends string, Totals> {
    */
   readonly retotal?: (() => Promise<Outcome<Totals>>) | undefined;
   /**
+   * How the totals of the reading shown are read anew, narrowed or not: asked in place of those a
+   * write answered when that write left at another view than the one it was validated in
+   * (US-5740); none, and the answered ones are taken.
+   */
+  readonly totalsAnew?: (() => Promise<Outcome<Totals>>) | undefined;
+  /**
    * Whether a row the server answered is newer than the same row read — by the counter of the
    * object written, `lock_version` of a node —: `true` keeps the answer over the reading, `false`
    * lets the reading prevail, `undefined` says nothing, and the answer stays only while the reading

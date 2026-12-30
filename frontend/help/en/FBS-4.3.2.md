@@ -19,7 +19,7 @@ The gestures of structure, in the menu of a cell and at their keys:
 
 **The empty row**, under the last row of the grid, creates tasks one after the other with no dialog: type a label in its _Label_ cell, then `Enter`; the task is created as by `Insert` under the last row shown — after a folded summary, at its level; at the root in a grid with no task —, and a new empty row awaits the next, the active cell staying in it. `Escape`, or a label left blank, creates nothing; a creation refused is reported at the empty row, which keeps the label typed, and the labels typed after it wait until it is entered again (the row counts them). Each task so created is undone one at a time by **Undo**. A block pasted on the empty row opens the paste in inserting, under the last row shown; in a grid with no task, the screen says it waits for a first task. The empty row has no number, is neither selected, copied nor moved, and is not offered under a comparison, on a marked revision, under a filter or a search.
 
-The gestures and the entry are offered only where the structure read lists “Edit the planning” available. A write in progress holds the following gestures until the grid is read again, which says it is busy.
+The gestures and the entry are offered only where the structure read lists “Edit the planning” available. A gesture asked while a write is in progress waits its turn: it is done as soon as the grid, which says it is busy, is read again. If its row is gone meanwhile, the gesture is given up and a notice says so.
 
 ## Its columns and computed values
 
