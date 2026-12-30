@@ -193,8 +193,9 @@ OUT_OF_HARNESS: tuple[OutOfHarness, ...] = (
         "EP-13",
     ),
     OutOfHarness(
-        "WF-CMP-0010-A#22c11bd90d6d",
-        f"{_FRONT}: the four browsers at 1 366 points are a recette of the front",
+        "WF-CMP-0010-A#72f79f0e8350",
+        f"{_FRONT}: the four browsers on a display of 1 920 by 1 080 points are a recette of "
+        "the front",
         "EP-41",
     ),
     OutOfHarness(
@@ -231,12 +232,15 @@ class Pending:
 
 # The examples of a later EPIC, each naming its story, which takes it out of the list.
 _US_5240 = "attend EP-46 (US-5240)"
+_ISSUE_7512 = "attend EP-46 (#7512)"
 
 PENDING: tuple[Pending, ...] = (
     Pending("WF-DEV-0110-A#d1020d3e1e20", "attend EP-46 (US-5250)", "US-5250"),
     Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#2cc539057c1a", _US_5240, "US-5240"),
+    Pending("WF-RIS-0050-A#81b7a5fc626d", _ISSUE_7512, "#7512"),
+    Pending("WF-RIS-0050-A#2ba1d5f366d1", _ISSUE_7512, "#7512"),
 )
 """The examples of the core that wait for their test, each naming who gives it (US-4730).
 
@@ -245,7 +249,8 @@ may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine w
 or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence,
 US-4730/L4 the twelve of the rates, the activity, the capacity, the probability and the severity,
 US-4730c the seven EP-45 delivered, and US-5350 that of EP-48. Those left are not delivered yet:
-"attend EP-46", which takes out its own.
+"attend EP-46", which takes out its own, the two of the specification 1.0.17 (#7512) with the story
+its framing gives them.
 """
 
 FROZEN_PENDING: frozenset[str] = frozenset(
@@ -254,10 +259,13 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-INTF-0120-A#0acc6d0fed79",
         "WF-INTF-0120-A#0c67e94dfea3",
         "WF-INTF-0120-A#2cc539057c1a",
+        "WF-RIS-0050-A#81b7a5fc626d",
+        "WF-RIS-0050-A#2ba1d5f366d1",
     }
 )
 """The keys the pending list may hold: those US-4730/L1 froze, and those a decision of the author
-added since, with the specification or an EPIC that reached main (2026-12-19, 2026-12-22).
+added since, with the specification or an EPIC that reached main (2026-12-19, 2026-12-22,
+2026-12-30).
 
 Nothing else adds one: an example of the core without its test receives it, it does not wait here.
 """
