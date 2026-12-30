@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""[US-5760] A task and a line bear the revision of their node: 0081, 0082 and 0083 (#7581).
+"""[US-5760] A task and a line bear the revision of their node: 0081 to 0084 (#7581).
 
 The base gives its revision to a row inserted without one, in the table as in a partition, made
 before the migration as after it, and to a line moved to another node, or a task to another
 structure, by a statement that does not give it, which the guard judges by the revision it leaves
 and the one it enters. The rows written before are filled, those of a marked revision too, whose
 guard no other session ever sees off; the migration checks what it filled, and fails on a fault. Two
-keys refuse a revision that is not the node's. The descent takes it all back.
+keys refuse a revision that is not the node's. The column is then required, and the guard reads it
+alone: no write of a marked revision passes meanwhile. The descent takes it all back.
 """
 
 import time
@@ -50,7 +51,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.story("US-5760")
 
-BEFORE, COLUMN, FILLED, KEYED = "0080", "0081", "0082", "0083"
+BEFORE, COLUMN, FILLED, KEYED, REQUIRED = "0080", "0081", "0082", "0083", "0084"
 TABLES = ("task", "estimate_line")
 KEYS = {
     "task": "fk_task_project_id_cost_structure",
@@ -59,6 +60,8 @@ KEYS = {
 REFUSED = "a row of a marked revision is never written: {verb} refused"
 RESTRICT_VIOLATION = "23001"
 FOREIGN_KEY_VIOLATION = "23503"
+NOT_NULL_VIOLATION = "23502"
+LOCK_NOT_AVAILABLE = "55P03"
 # The rows of a batch of ``0082``, as its text says it: a structure of a test never fills one.
 BATCH = 5_000
 
@@ -189,7 +192,7 @@ def test_a_row_inserted_without_its_revision_receives_it_and_is_judged_and_admit
 
 FUNCTIONS = text(
     "SELECT proname, pg_get_functiondef(oid) FROM pg_proc "
-    "WHERE pronamespace = 'public'::regnamespace ORDER BY proname"
+    "WHERE pronamespace = 'public'::regnamespace ORDER BY proname, oid"
 )
 FILLING = text(
     "SELECT held.relname, pg_get_triggerdef(own.oid) FROM pg_trigger AS own "
@@ -409,13 +412,13 @@ def _refuses_a_write_of(engine: Engine, marked: Branch) -> None:
             _refused(engine, _change(table, through, marked))
 
 
-def _refused(engine: Engine, statement: Executable) -> None:
+def _refused(engine: Engine, statement: Executable, verb: str = "UPDATE") -> None:
     with pytest.raises(DBAPIError) as raised, engine.begin() as connection:
         connection.execute(statement)
     cause = _cause(raised)
     assert (cause.sqlstate, cause.diag.message_primary) == (
         RESTRICT_VIOLATION,
-        REFUSED.format(verb="UPDATE"),
+        REFUSED.format(verb=verb),
     )
 
 
@@ -623,6 +626,7 @@ STATES = {
     "0081, filled": (COLUMN, True),
     "0082": (FILLED, True),
     "0083": (KEYED, True),
+    "0084": (REQUIRED, True),
 }
 FILL_ROWS = (
     "UPDATE <table> SET revision_id = node.revision_id FROM node "
@@ -637,10 +641,10 @@ def test_a_row_moved_without_its_revision_takes_it_and_never_leaves_or_enters_a_
     empty_engine: Engine, three: dict[str, Branch], table: str, state: str, through: str
 ) -> None:
     # [US-5760] « elle refuse toujours l'écriture d'une révision marquée, par toute voie » : from
-    # the column to the keys, no moment lets a line leave or enter a marked revision by its node
-    # alone, nor a task by its node and its structure (« Décisions », 2026-12-30): the guard refuses
-    # it, not the key. Between two current ones, the row takes the revision it enters, and the keys
-    # are validated on it.
+    # the column to its requirement, no moment lets a line leave or enter a marked revision by its
+    # node alone, nor a task by its node and its structure (« Décisions », 2026-12-30): the guard
+    # refuses it, not the key. Between two current ones, the row takes the revision it enters, and
+    # the keys are validated on it.
     marked, current, other = three["marked"], three["current"], three["other"]
     schema, filled = STATES[state]
     upgrade(empty_engine, schema)
@@ -656,7 +660,7 @@ def test_a_row_moved_without_its_revision_takes_it_and_never_leaves_or_enters_a_
     _refused(empty_engine, _moved(table, through, current, marked))
     with empty_engine.begin() as connection:
         connection.execute(_moved(table, through, current, other))
-    upgrade(empty_engine, KEYED)
+    upgrade(empty_engine)
     with empty_engine.connect() as connection:
         moved = _revision_of(connection, table, other.bare[table])
         assert moved == other.revision
@@ -765,6 +769,226 @@ def test_a_row_of_another_revision_written_before_the_keys_stops_their_validatio
         assert connection.scalar(APPLIED) == FILLED
 
 
+# --- The revision required, and the guard that reads it alone -----------------------------------
+
+# The ``NOT NULL`` of the column, on the table and on each partition: its name, and whether it is
+# validated.
+NOT_NULL = text(
+    "SELECT held.relname, own.conname, own.convalidated FROM pg_constraint AS own "
+    "JOIN pg_class AS held ON held.oid = own.conrelid "
+    "JOIN pg_attribute AS bearer "
+    "ON bearer.attrelid = held.oid AND own.conkey = ARRAY[bearer.attnum] "
+    "WHERE own.contype = 'n' AND bearer.attname = 'revision_id' "
+    "AND (held.relname IN ('task', 'estimate_line') OR held.relname LIKE 'task\\_p\\_%' "
+    "OR held.relname LIKE 'estimate\\_line\\_p\\_%') ORDER BY held.relname"
+)
+GUARDS = text(
+    "SELECT held.relname, own.tgname FROM pg_trigger AS own "
+    "JOIN pg_class AS held ON held.oid = own.tgrelid "
+    "JOIN pg_proc AS judging ON judging.oid = own.tgfoid WHERE own.tgenabled = 'O' "
+    "AND judging.proname IN ('task_refuse_marked_change', 'estimate_line_refuse_marked_change')"
+)
+
+
+def test_a_project_created_after_the_migrations_requires_the_revision_and_bears_its_guards(
+    empty_engine: Engine,
+) -> None:
+    # [US-5760] « revision_id est NOT NULL sur task et sur estimate_line » ; « les projets à venir
+    # le portent, déclencheur compris, sans que create_project_partitions change » : the table, a
+    # partition made before, one of the reserve and one made after bear the constraint, validated,
+    # and the three guards, whose function does not name ``node``.
+    upgrade(empty_engine, KEYED)
+    before, reserved, after = uuid4(), uuid4(), uuid4()
+    with empty_engine.begin() as connection:
+        functions = {row[0]: row[1] for row in connection.execute(FUNCTIONS)}
+        connection.execute(insert_project(id=before))
+        connection.execute(select(func.create_project_partitions(before)))
+        assert connection.scalar(select(func.reserve_project_partitions(reserved, 1))) is True
+        assert connection.execute(NOT_NULL).all() == []
+    upgrade(empty_engine)
+    with empty_engine.begin() as connection:
+        connection.execute(insert_project(id=after))
+        connection.execute(select(func.create_project_partitions(after)))
+        required = [tuple(row) for row in connection.execute(NOT_NULL)]
+        guards = [tuple(row) for row in connection.execute(GUARDS)]
+        filling = [row[0] for row in connection.execute(FILLING)]
+        kept = {row[0]: row[1] for row in connection.execute(FUNCTIONS)}
+    suffixes = ("", *(f"_p_{each.hex}" for each in (before, reserved, after)))
+    held = [(table, f"{table}{suffix}") for table in TABLES for suffix in suffixes]
+    assert sorted(required) == sorted(
+        (relation, f"{table}_revision_id_not_null", True) for table, relation in held
+    )
+    assert sorted(guards) == sorted(
+        (relation, f"{table}_refuse_marked_{verb}")
+        for table, relation in held
+        for verb in ("insert", "update", "delete")
+    )
+    assert sorted(filling) == sorted(2 * [relation for _, relation in held])
+    changed = {name for name, definition in kept.items() if definition != functions[name]}
+    assert changed == {f"{table}_refuse_marked_change" for table in TABLES}
+    assert all("node" not in kept[name] for name in changed)
+
+
+@pytest.mark.parametrize("through", ["table", "partition"])
+@pytest.mark.parametrize("table", TABLES)
+def test_the_revision_of_a_row_is_never_taken_off(
+    owner: Engine, two: tuple[Branch, Branch], table: str, through: str
+) -> None:
+    # [US-5760] « revision_id est NOT NULL » and « elle refuse toujours l'écriture d'une révision
+    # marquée, par toute voie » : no row escapes the guard, which reads the column alone, by losing
+    # its revision, in a marked revision as in a current one.
+    for branch in two:
+        named = _named(table, through, branch.project)
+        taken = update(named).where(named.c.node_id == branch.nodes[table])
+        with pytest.raises(IntegrityError) as raised, owner.begin() as connection:
+            connection.execute(taken.values(revision_id=None))
+        assert _cause(raised).sqlstate == NOT_NULL_VIOLATION
+
+
+def _deletion(table: str, through: str, branch: Branch) -> Executable:
+    named = _named(table, through, branch.project)
+    return delete(named).where(named.c.node_id == branch.nodes[table])
+
+
+def _unfill(engine: Engine, table: str, branch: Branch) -> None:
+    """Take its revision off the row of a table, the guards off, as no code can."""
+    named = Base.metadata.tables[table]
+    with engine.begin() as connection:
+        unguarded(connection)
+        of_it = named.c.node_id == branch.nodes[table]
+        connection.execute(update(named).where(of_it).values(revision_id=None))
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_a_row_without_its_revision_stops_the_migration_which_leaves_it_guarded_by_its_node(
+    empty_engine: Engine, written: tuple[Branch, Branch], table: str
+) -> None:
+    # [US-5760] « la validation échoue s'il en restait une sans révision » (« Tables et
+    # migrations ») : the base stays at 0083, and the guard still finds by its node the revision,
+    # marked, of the row. Once filled, the migration run again ends.
+    marked, _ = written
+    upgrade(empty_engine, KEYED)
+    _unfill(empty_engine, table, marked)
+    with pytest.raises(IntegrityError, match="contains null values") as raised:
+        upgrade(empty_engine)
+    assert _cause(raised).sqlstate == NOT_NULL_VIOLATION
+    with empty_engine.connect() as connection:
+        assert connection.scalar(APPLIED) == KEYED
+    for through in ("table", "partition"):
+        _refused(empty_engine, _deletion(table, through, marked), "DELETE")
+    with empty_engine.begin() as connection:
+        unguarded(connection)
+        connection.execute(text(FILL_ROWS.replace("<table>", table)))
+    upgrade(empty_engine)
+    with empty_engine.connect() as connection:
+        assert connection.scalar(APPLIED) == REQUIRED
+        # The table and its two partitions, each table.
+        assert [row[2] for row in connection.execute(NOT_NULL)] == [True] * 6
+
+
+def test_the_descent_of_the_requirement_puts_back_the_guard_by_the_node_and_frees_the_column(
+    empty_engine: Engine, written: tuple[Branch, Branch]
+) -> None:
+    # [US-5760] « Sa descente remet la fonction à deux branches et retire la contrainte » : a row
+    # that could then lose its revision is judged by its node; the migration goes up again.
+    marked, _ = written
+    upgrade(empty_engine, KEYED)
+    with empty_engine.connect() as connection:
+        functions = connection.execute(FUNCTIONS).all()
+    upgrade(empty_engine)
+    downgrade(empty_engine, KEYED)
+    with empty_engine.connect() as connection:
+        assert connection.execute(FUNCTIONS).all() == functions
+        assert connection.execute(NOT_NULL).all() == []
+    _refuses_a_write_of(empty_engine, marked)
+    for table in TABLES:
+        _unfill(empty_engine, table, marked)
+        for through in ("table", "partition"):
+            _refused(empty_engine, _deletion(table, through, marked), "DELETE")
+    with empty_engine.begin() as connection:
+        unguarded(connection)
+        for table in TABLES:
+            connection.execute(text(FILL_ROWS.replace("<table>", table)))
+    upgrade(empty_engine)
+    _refuses_a_write_of(empty_engine, marked)
+
+
+@pytest.mark.parametrize("way", ["up", "down"])
+def test_after_each_step_of_the_requirement_a_write_of_a_marked_revision_is_refused_or_waits(
+    empty_engine: Engine, written: tuple[Branch, Branch], way: str
+) -> None:
+    # [US-5760] « elle refuse toujours l'écriture d'une révision marquée, par toute voie » : after
+    # each statement of the migration that changes a table or a guard, going up or down, another
+    # session changes and deletes the rows of a marked revision, by the table and by the partition:
+    # the guard refuses it, or the migration holds the table.
+    marked, _ = written
+    upgrade(empty_engine, KEYED if way == "up" else REQUIRED)
+    answers: list[str | None] = []
+
+    def tried(statement: Executable) -> str | None:
+        try:
+            with empty_engine.begin() as connection:
+                connection.execute(text("SET LOCAL lock_timeout = '20ms'"))
+                connection.execute(statement)
+        except DBAPIError as error:
+            return error.orig.sqlstate if isinstance(error.orig, psycopg.Error) else "unknown"
+        return None
+
+    steps: list[str] = []
+
+    @event.listens_for(empty_engine, "after_cursor_execute")
+    def meanwhile(_connection: object, _cursor: object, statement: str, *_: object) -> None:
+        if not statement.lstrip().startswith(("ALTER TABLE", "CREATE OR REPLACE FUNCTION")):
+            return
+        steps.append(statement)
+        for table in TABLES:
+            for through in ("table", "partition"):
+                answers.append(tried(_change(table, through, marked)))
+                answers.append(tried(_deletion(table, through, marked)))
+
+    if way == "up":
+        upgrade(empty_engine)
+    else:
+        downgrade(empty_engine, KEYED)
+    # Up: for each table, the pose, a validation by partition and that of the table; the functions.
+    assert len(steps) == (2 * (1 + 2 + 1) + 2 if way == "up" else 4)
+    assert set(answers) == {RESTRICT_VIOLATION, LOCK_NOT_AVAILABLE}
+
+
+# The rows of the partition of the nodes of a project the session has read of late, one after the
+# other or by an index.
+NODES_READ = text(
+    "SELECT seq_tup_read + coalesce(idx_tup_fetch, 0) FROM pg_stat_xact_user_tables "
+    "WHERE relname = 'node_p_' || :project"
+)
+
+
+def test_the_guard_a_session_planned_on_a_small_project_reads_no_node_once_it_grew(
+    owner: Engine, two: tuple[Branch, Branch]
+) -> None:
+    # [US-5760] « la garde … juge sans joindre node : elle lit la révision que chaque ligne porte »
+    # (#7631) : the session keeps the plan it made on a few nodes; the project grows; a line changed
+    # by the same session reads none of them, nor does a task.
+    _, branch = two
+    grown = [
+        node_row(branch.project, branch.revision, branch.structure, rank=10 + each)
+        for each in range(1_000)
+    ]
+    with owner.connect() as connection:
+        with connection.begin():
+            for table in TABLES:
+                connection.execute(_change(table, "table", branch))
+        with connection.begin():
+            connection.execute(insert(Node), grown)
+        # A transaction of its own: a row it had written before would have its keys checked again.
+        with connection.begin():
+            asked = {"project": branch.project.hex}
+            before = connection.scalar(NODES_READ, asked)
+            for table in TABLES:
+                connection.execute(_change(table, "table", branch))
+            assert connection.scalar(NODES_READ, asked) == before
+
+
 # --- The locks, awaited briefly -----------------------------------------------------------------
 
 
@@ -773,6 +997,7 @@ STEPS = {
     COLUMN: (BEFORE, "add the revision"),
     FILLED: (COLUMN, "fill the revision"),
     KEYED: (FILLED, "pose the key"),
+    REQUIRED: (KEYED, "require the revision"),
 }
 
 
@@ -824,9 +1049,15 @@ def _row_of(table: str, branch: Branch) -> Executable:
     return select(held.c.node_id).where(held.c.node_id == branch.nodes[table]).with_for_update()
 
 
+def _locked(table: str, branch: Branch) -> Executable:
+    """Give the lock of a partition alone: a write that names it takes its table too."""
+    named = _named(table, "partition", branch.project).name
+    return text(f"LOCK TABLE {named} IN ROW EXCLUSIVE MODE")
+
+
 # What the write holds before the migration comes, which the migration then waits for while it holds
 # the table the write asks next: the row for a batch of ``0082``, a table a key names for ``0083``,
-# for each key.
+# for each key, a partition of the table for ``0084``.
 HELD: dict[str, tuple[str, str, Callable[[Branch], Executable]]] = {
     "0082, a task": (FILLED, "task", lambda branch: _row_of("task", branch)),
     "0082, a line": (FILLED, "estimate_line", lambda branch: _row_of("estimate_line", branch)),
@@ -844,6 +1075,8 @@ HELD: dict[str, tuple[str, str, Callable[[Branch], Executable]]] = {
             update(Node).where(Node.id == branch.nodes["estimate_line"]).values(rank=Node.rank)
         ),
     ),
+    "0084, a task": (REQUIRED, "task", lambda branch: _locked("task", branch)),
+    "0084, a line": (REQUIRED, "estimate_line", lambda branch: _locked("estimate_line", branch)),
 }
 
 
