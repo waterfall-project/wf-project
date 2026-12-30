@@ -177,7 +177,7 @@ def insert_line(
 def give_a_line(connection: Connection, task_id: UUID) -> UUID:
     """Give a task a line of labour of the role ``ING`` of a scene, around the service; its node.
 
-    What the designation of the reference asks of the estimate (``revision_has_lines``), beside
+    What the designation of the reference asks of the estimate (``revisions_with_lines``), beside
     the task the planning asks for (``planning_support.give_a_task``).
     """
     task = connection.execute(

@@ -1213,6 +1213,65 @@ L'investigation du 2026-12-27 chiffre la liste des révisions : 110 instructions
 révisions, 170 à 290 ms dans le noyau, à chaque lecture de la page du planning — c'est la lecture
 la plus lourde de la page, et ce critère passe dans le deuxième temps avec US-5750.
 
+**La liste des révisions (US-5400/L1).** `revision_states` (`core/revisions/states.py`) lit les
+faits de toutes les révisions d'une page, et `state_of` les juge sans rien lire ; `revision_state`,
+pour une seule, passe par elle. Les registres `register_tasks_and_lines` et
+`register_main_task_question` posent leur question sur plusieurs révisions, ou structures, à la
+fois. La mise à jour des taux et la catégorie de provision active ne se demandent que d'une
+révision en cours, et un projet en a une au plus (WF-REV-0010) : une fois par liste, ou aucune. La
+première coûte encore une requête par catégorie de coût (`reference_rates`, hors périmètre), quel
+que soit le nombre des révisions. `test_revisions_list_statements.py` tient le critère sur 6 et 16
+révisions de mêmes contenus ; le code d'avant y envoyait 44 et 82 instructions.
+
+Quelles révisions portent un genre de nœud, et quelles structures principales une tâche, se
+demandent par un sondage d'un nœud par ligne demandée (`unnest`, `JOIN LATERAL … LIMIT 1`). La
+première forme du lot, un `SELECT DISTINCT`, lisait tous les nœuds du genre. Chaque sondage tient à
+son index par la façon dont il est écrit, sans réglage : la même requête sous `planned_with`
+ajoutait neuf instructions par sondage, et le Kanban passait de 40 à 67. Celui des structures
+demande l'ordre de l'index des structures. Celui des révisions borne la révision des deux côtés au
+lieu de l'égaler, ordonne par révision puis nœud, et compare le genre par une expression. Égalée, la
+révision est une constante, l'ordre se réduit au nœud, et une partition analysée à une seule
+révision, ou jamais, se lit par la clé `(project_id, id, kind)`, les nœuds de tout le projet. Le
+genre laissé nu, une partition jamais analysée se lit par cette même clé même avec la révision
+bornée. L'ordre ne change aucun des plans relevés : il garde qu'une lecture en séquence aurait à
+trier tout ce qu'elle retient.
+
+Plans lus par `EXPLAIN (ANALYZE, BUFFERS)` sur un projet fabriqué pour cela, 24 révisions et
+230 000 nœuds, dont une révision vide et deux sans ligne de devis, la partition dans trois états :
+jamais analysée, analysée quand elle ne portait qu'une révision, analysée avec les 24. Chaque case
+donne la durée pour les tâches puis pour les lignes :
+
+| « Quelles révisions portent… » | jamais | à une révision | à 24 |
+|---|---|---|---|
+| `SELECT DISTINCT` | 33 et 27 ms | 15 et 16 ms | 16 et 14 ms |
+| sondage sans ordre, révision égalée | 136 et 134 ms | 135 et 153 ms | 140 et 170 ms |
+| sondage ordonné par nœud, révision égalée | 146 et 148 ms | 137 et 136 ms | 0,2 et 1,5 ms |
+| sondage retenu (index des révisions) | 0,1 et 1,8 ms | 0,1 et 2,0 ms | 0,1 et 1,7 ms |
+
+Le sondage retenu lit 97 pages pour les tâches et 625 pour les lignes dans les trois états. Les
+structures qui ont une tâche se lisent sur le même projet en 0,1 ms et 95 pages, par l'index des
+structures, dans les trois états. L'ancien `EXISTS` d'une révision qui porte le genre lisait 4 à
+6 pages en moins de 0,03 ms. Le sondage lit en entier une révision qui ne porte pas le genre
+demandé, faute d'index qui le nomme : c'est le temps des lignes. `test_revision_facts_plans.py`
+tient, dans les trois états, l'index emprunté et les lignes lues ; il échoue quand la révision est
+égalée ou le genre laissé nu.
+
+Mesure avant et après, `make measure-core MEASURE_SET=standard ONLY=page`, le 2026-12-30, sur le
+jeu du profil standard restauré à chaque fois : la requête entière dans le processus, sur les 24
+révisions de DA.2511-c01 (20 040 nœuds). La médiane porte sur cinq lectures à chaud. Les durées
+sont indicatives : un passage de chaque côté, en mode exclusif, à des heures différentes, sur un
+poste où d'autres lots travaillaient (charge 5,4 à la fin du passage « après », non relevée pour
+« avant »). Les instructions, elles, ne dépendent pas du poste.
+
+| Lecture | Instructions, avant | après | Médiane, avant | après | Première lecture, avant | après |
+|---|---|---|---|---|---|---|
+| `listRevisions` | 115 | 24 | 77,0 ms | 37,5 ms | 135,3 ms | 36,4 ms |
+| `getRevision` | 22 | 23 | 17,6 ms | 16,1 ms | 37,6 ms | 30,0 ms |
+| `listCostStructures` | 20 | 21 | 25,2 ms | 23,0 ms | 30,0 ms | 21,4 ms |
+
+L'instruction de plus des deux dernières lit la structure principale, que la question de sa tâche
+prenait auparavant en sous-requête. Avant : `33753a6dc` ; après : `30e3d5426`.
+
 US-5400/L2 (2026-12-30). *Les réglages du planificateur.* Le projet nommé, `planned_with` ne garde
 d'objet pour aucune des deux requêtes, et `BY_THE_ELEMENTS` disparaît. `work_breakdown_item_cited` :
 un élément n'est porté que d'une tâche au plus par structure, la moyenne attendue est de l'ordre du
@@ -1949,7 +2008,7 @@ clés étrangères vers les tables partitionnées (US-5780).
 
 ## US-5770 — Une cellule saisie qui ne change ni date ni montant ne lit que ce que sa réponse rend
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
 - **issue** : #7585
@@ -1982,6 +2041,115 @@ verrou optimiste, l'entrée d'historique — fait 9 ms à l'essai, en quatre ins
 rend pas la réponse du contrat, qui demande la structure lue, et n'est donc pas la cible
 (recommandation retenue par délégation de l'auteur, 2026-12-27). Le reste des 0,26 à 0,62 s d'un
 libellé est le coût fixe d'une requête (US-5750) et l'action serveur du front (25 à 90 ms).
+
+*Réalisé le 2026-12-30.* **Le compte : 31 instructions au lieu de 47** pour un libellé ou une
+description de DA.2511-c01, dans le noyau et sans l'entrée de l'historique, comme la mesure les
+joue — les 47 du 2026-12-27, retrouvées sans écart. Avec l'historique et la mise en forme de la
+réponse, l'écriture entière passe de 52 à 35, et la requête `updateTaskFacet`, lectures
+d'habilitation comprises, de 57 à 40. Les cinq champs ne suivent pas tout à fait le même chemin :
+les quatre de `updateTaskFacet` passent par `update_task_facet`, les inscriptions par
+`setNodeTracking`, et tous par `read_inert` et `Write.count`. Écriture entière sur DA.2511-c01 :
+lot ou poste retiré, de 46 à 30 et de 46 à 32 ; inscriptions retirées, de 45 à 36.
+
+Un libellé, requête entière, avant puis après :
+
+| Ce que les instructions servent | Avant | Après |
+|---|---|---|
+| l'habilitation, avant la route : maintenance, compte (2), droits, qualité sur le projet (US-5750) | 5 | 5 |
+| les verrous et les refus : natures partagées, structure (404), révision `FOR SHARE`, tâche de fond, devis propre à jour, pile de l'historique, structure `FOR UPDATE` | 7 | 7 |
+| la structure lue sous le verrou : le nœud écrit en objets, le reste en lignes, les provisions (2), les liens, les conflits | 6 | 6 |
+| le jugement de la saisie : calendrier par défaut (3), unités de durée, calendrier de la tâche (4) | 8 | 0 |
+| l'historique : l'état avant (nœud, tâche, liens, inscriptions) | 4 | 2 |
+| l'écriture : nœud, tâche, compteur de la structure, date des structures qu'elle périme | 4 | 4 |
+| la réponse : calendriers de la tâche et de ses ancêtres | 7 | 5 |
+| la réponse : conflits relus, inscriptions, éléments de l'OTP (2), montants des lignes | 5 | 4 |
+| l'historique : l'état après (nœud, tâche, liens, inscriptions) | 4 | 4 |
+| la réponse : avancement physique des récapitulatives | 3 | 0 |
+| l'historique : l'entrée (annulées effacées, rang, insertion) | 3 | 3 |
+| la réponse : la structure relue pour savoir si elle est une branche | 1 | 0 |
+
+Ce qui est retiré, et ce qui tient la garantie sans lui :
+
+- *le jugement, 8.* Le calendrier et les unités jugent le mode, la durée et les dates envoyés ; une
+  saisie inerte n'en envoie aucun, et laisse le temps de la tâche tel quel (`judge_inert_cell`).
+  Le rattachement se juge toujours, sous ses verrous ; la durée et le collage gardent `judge_cell` ;
+- *l'état avant du nœud et de la tâche, 2.* Lus en objets sous le verrou de la structure, dans la
+  même transaction, et inchangés depuis : l'historique prend ces objets. L'état après reste relu
+  en entier : c'est la seule lecture de ce que la base a gardé. Les inscriptions restent lues avant
+  et après, car la suppression d'un axe en retire sans le verrou de la structure ;
+- *les conflits, 1.* Lus une fois sous ce même verrou, que prend tout ce qui en écrit ; le chemin
+  court n'écrit aucun lien et ne déplace aucune date ;
+- *l'avancement physique, 3.* Les montants qu'il pèse se somment des lignes déjà lues pour les
+  totaux, provisions retirées. Un test compare les deux sommes ;
+- *la branche, 1.* L'écriture sait par son verrou que la structure est la principale, qui n'est
+  jamais une branche (`NodesWritten.of_main`). Une branche se relit comme avant ;
+- *le calendrier par défaut, 2.* Une instruction au lieu de trois (`read_default_calendar`) : ni le
+  compte des calendriers ni leurs rôles actifs ne servaient. Le chemin court seul la prend : les
+  autres écritures et les lectures du planning gardent `default_calendar`, ses trois instructions
+  étant comptées par le test exact de la liste des risques (US-5750). Elles y gagneraient deux
+  instructions à valeur égale, ce qui reste à trancher.
+
+Les inscriptions ne se lisent plus que pour les tâches rendues, et les éléments de l'OTP que si l'une
+d'elles en porte un. Quand l'écriture a jugé un rattachement, la réponse prend leurs libellés à cette
+lecture, éléments marqués supprimés compris, au lieu de les relire (deux instructions) : tout
+élément qu'une tâche porte alors était validé avant le verrou de la structure, ou fait partie de ceux
+que le jugement partage (`FOR SHARE`). Un élément non partagé renommé entre le jugement et la réponse
+se rend sous le libellé lu au jugement ; la seconde lecture ne le verrouillait pas non plus.
+
+**Les autres champs inertes**, sur le témoin, de l'écriture entière au corps de la réponse, historique
+compris, les instructions relevées à leur émission. Les lectures communes avec le libellé sont celles
+du premier tableau ; ne figure ici que l'écart.
+
+| Écriture | Compte | L'écart au libellé (31), et ce qu'il sert |
+|---|---|---|
+| un poste posé sur une feuille | 37 | +2 : les éléments nommés partagés (`FOR SHARE` des lots, des postes), le refus d'un retrait concurrent ; +2 : les éléments de l'OTP lus (lots, postes), le jugement du rattachement puis les libellés de la réponse ; +2 : le rôle et son calendrier, que porte une ligne de cette feuille-là (le calendrier rendu de la tâche, sans lien avec le rattachement) |
+| un lot posé sur une récapitulative | 34 | +2 partage et +2 lecture, comme le poste ; −1 : aucune lecture des rôles de lignes pour cette tâche |
+| un lot retiré (`task.work_package_id` au test) | 30 | un retrait ne juge ni ne lit aucun élément ; −1 : la même lecture des rôles de lignes |
+| des inscriptions retirées | 34 | +5, le remplacement des inscriptions : point de sauvegarde ouvert et libéré (2), verrou du lignage, inscriptions tenues relues sous lui, suppression ; −1 : pas d'écriture de la tâche (`UPDATE task`) ; −1 : aucune lecture des rôles de lignes |
+
+Le poste était compté 41 au premier rendu du lot : deux de ces instructions étaient la lecture que le
+test fait pour choisir le poste à saisir, et deux la relecture retirée. Le test lit désormais la valeur
+saisie avant d'écouter, et compte l'écriture entière.
+
+`updateEstimateLine` sur un champ inerte d'une ligne (libellé, délai de paiement, sous-projet) suit
+le même chemin court modifié : sa réponse est comparée à celle du chemin entier et son entrée
+d'historique annulée par `test_inert_writes.py`
+(`test_the_short_path_gives_back_what_the_whole_path_does` et
+`test_a_write_on_the_short_path_is_undone_as_any`), et ses instructions sont tenues à 61, 61 et 57
+par `test_inert_statements.py`.
+
+Le compte est tenu par `test_inert_statements.py` : exact pour chacun des cinq champs d'une tâche et des trois d'une ligne sur le témoin
+(31 pour un libellé, historique et mise en forme compris, sa feuille ne portant ni rôle ni élément
+de l'OTP ; 34 pour un lot posé sur une récapitulative, l'unique lot
+du témoin d'abord retiré de la sienne), et le même de 2 à 38 tâches et d'une à quatre révisions. Il
+suit en revanche le nombre de calendriers distincts que nomment les lignes de la tâche et de ses ancêtres, lus un à un
+(`weeks_of`). La réponse d'un libellé saisi sur chacune des 352 tâches de DA.2511-c01 est identique
+avant et après.
+
+**Les mesures**, sur DA.2511-c01 du profil standard restauré (archive `standard-0.4.0`), le
+2026-12-30, poste de 32 cœurs. Rien n'est versionné : la mesure qui fait foi est la remesure
+d'US-5380/L2.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| le noyau, `make measure-core MEASURE_SET=standard ONLY=write RUNS=15`, `write a label`, poste pris seul : médiane (pire) | 31 ms (90), `33753a6dc` | 28 ms (87), `ef89e857c` |
+| le noyau, les deux codes alternés sur la même base, trois paires de quarante saisies, poste partagé : médianes | 42, 44 et 38 ms | 35, 29 et 28 ms |
+| l'utilisateur, `make measure MEASURE_SET=standard MEASURE_USERS=1`, `planning.label`, cinq saisies, poste pris seul : médiane (pire) | 117 ms (143), mesure de départ du 2026-12-29 | 107 ms (159) |
+
+- **La cible de 250 ms pour l'utilisateur est tenue à un utilisateur** : 107 ms. Elle l'était déjà
+  avant le lot (117 ms) ; les 0,26 à 0,62 s de l'investigation n'ont pas été retrouvées. La réponse
+  réduite d'une saisie inerte n'a donc pas à être cadrée sur ce chiffre ; US-5380 le confirme ou non.
+- L'écart est petit et reste sous la dispersion des passages, dans le noyau (62 et 64 ms) comme
+  pour l'utilisateur (32 et 65 ms) : seul le compte d'instructions est un gain établi. La
+  mesure de départ, prise un autre jour, donnait 45 ms dans le noyau.
+- La p95 à vingt-cinq utilisateurs n'a pas été remesurée (430 ms au départ, pour un double de 500).
+- Une durée, dont le chemin ne change pas, fait 206 puis 240 ms dans le noyau et 250 puis 296 ms
+  pour l'utilisateur, sous la dispersion (130 et 99 ms, 224 et 301 ms). Les deux codes alternés sur
+  un poste chargé, elle est tantôt plus lente, tantôt plus rapide (quatre paires : 292/336, 422/456,
+  461/432, 429/361 ms) : aucun ralentissement n'est établi.
+- Ces mesures portent sur `ef89e857c`. La suite du lot n'a rien changé aux instructions d'une saisie
+  inerte ; elle a rendu à la durée les quatre instructions que ce commit lui retirait par le
+  calendrier par défaut (70, comme avant le lot).
 
 **Hors périmètre.** Une saisie qui change une date ou un montant (US-5760). La saisie d'une
 cellule du devis, qui relit quatre à cinq lectures après son écriture : non mesurée par

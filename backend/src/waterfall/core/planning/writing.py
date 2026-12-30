@@ -43,6 +43,8 @@ from typing import TYPE_CHECKING
 
 from waterfall.core.history import interface as history
 from waterfall.core.history.interface import RecordedChange, Recording, UndoStack
+from waterfall.core.planning.calendars import lone_default_calendar
+from waterfall.core.planning.counted import CountedReading
 from waterfall.core.planning.interface.facets import (
     calendars_of,
     facets,
@@ -98,6 +100,7 @@ if TYPE_CHECKING:
         TaskColumns,
         Tree,
     )
+    from waterfall.core.projects.interface import WorkBreakdownItem
     from waterfall.core.revisions.interface import StructureFacts
     from waterfall.platform.audit import Act
 
@@ -155,6 +158,9 @@ class NodesWritten:
     —, which a branch gives back removed where its base holds them (US-4920, #6458). No other
     write answered by ``NodesWritten`` takes a node out of the tree — a cell, a creation, a move,
     a link, a paste, a progress —; the import of a file, which does, answers by a report.
+    ``of_main`` tells the structure written is the main one, as the write read it under its lock:
+    it is no branch, so its answer is numbered and marked against no base, and needs no other
+    reading to know it (``written_in``, US-5770); false for a write that does not say.
     """
 
     nodes: tuple[NodeView, ...]
@@ -165,6 +171,7 @@ class NodesWritten:
     reinflated: tuple[InflationView, ...] = ()
     totals: StructureTotals | None = None
     deleted_lineages: frozenset[UUID] = frozenset()
+    of_main: bool = False
 
 
 def facts_of(session: Session, place: Place, *, lock: bool, base: bool = False) -> StructureFacts:
@@ -293,9 +300,16 @@ class Write:
         self.frame.name(node_ids)
 
     def before(self, node_ids: Collection[UUID]) -> None:
-        """Hand the history the nodes the write touches, as they are before it."""
+        """Hand the history the nodes the write touches, as they are before it.
+
+        Those a write whose columns are all inert names were read as objects under the lock of the
+        structure (``read_inert``): their rows are taken from them, not read again (US-5770).
+        """
         self.touched.update(node_ids)
-        self.frame.keep_before(taken(self.session, self.place.project_id, node_ids))
+        inert = self.inert
+        held = None if inert is None or inert.nodes.keys() != set(node_ids) else inert
+        objects = None if held is None else (held.nodes, held.tasks)
+        self.frame.keep_before(taken(self.session, self.place.project_id, node_ids, objects))
 
     def redate(
         self,
@@ -339,7 +353,9 @@ class Write:
         self._tree = redated.reading.tree
         return redated
 
-    def count(self) -> Redated[NodeColumns, TaskColumns] | Redated:
+    def count(
+        self, items: Mapping[UUID, WorkBreakdownItem] | None = None
+    ) -> Redated[NodeColumns, TaskColumns] | Redated:
         """Count a write that can move no date nor change an amount; give the structure it leaves.
 
         The short path (US-2250): the engine is not replayed and the tree not read again; the
@@ -347,6 +363,7 @@ class Write:
         nodes it touched (``before``) and their ancestors are read from the tree it holds — as rows
         but the nodes it wrote, for a write that named them inert (``inert``) —, on the calendars of
         their tasks alone, as the whole path reads them: no task moved, no node priced again.
+        ``items`` the work breakdown the write read to judge an attachment, not read again.
         """
         session, place = self.session, self.place
         session.flush()
@@ -354,18 +371,24 @@ class Write:
             session, place.project_id, place.structure_id, self.writer.act.at
         )
         if self.inert is None:
-            return self._counted(self.tree, counter)
-        return self._counted(self.inert.tree, counter)
+            return self._counted(self.tree, counter, items)
+        return self._counted(self.inert.tree, counter, items)
 
     def _counted[N: NodeColumns, T: TaskColumns](
-        self, tree: Tree[N, T], counter: int
+        self,
+        tree: Tree[N, T],
+        counter: int,
+        items: Mapping[UUID, WorkBreakdownItem] | None,
     ) -> Redated[N, T]:
         """Give the structure a write counted leaves, read from the tree it holds."""
         session, place = self.session, self.place
         shown = {each for node_id in self.touched for each in (node_id, *tree.ancestors(node_id))}
-        calendars = calendars_of(session, place.project_id, shown & tree.tasks.keys())
+        given = shown & tree.tasks.keys()
+        default = lone_default_calendar(session)
+        calendars = calendars_of(session, place.project_id, given, default=default)
         structure = (place, self.facts.scheduled_at, self.facts.is_main)
-        reading = Reading(session, structure, tree, self.links, calendars)
+        read = (tree, self.links, self.conflicts)
+        reading = CountedReading(session, structure, read, calendars, items)
         return Redated(reading, frozenset(), counter)
 
     def after(self, node_ids: Collection[UUID]) -> None:
@@ -446,6 +469,7 @@ class Redated[N: NodeColumns = Node, T: TaskColumns = Task]:
             structure_lock_version=self.counter,
             reinflated=tuple(self._inflation(each) for each in tree.ordered(priced | bearing)),
             totals=StructureTotals(len(lines), reading.totals(lines)),
+            of_main=reading.is_main,
         )
 
     def _inflation(self, node_id: UUID) -> InflationView:

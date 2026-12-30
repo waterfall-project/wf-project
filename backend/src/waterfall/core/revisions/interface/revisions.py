@@ -70,7 +70,6 @@ from waterfall.core.revisions.interface.bases import keep_differential_states
 from waterfall.core.revisions.interface.closing import close_revision
 from waterfall.core.revisions.interface.courses import differential_courses
 from waterfall.core.revisions.interface.own_estimates import copy_abandonments
-from waterfall.core.revisions.interface.reference import reference_correctable
 from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
@@ -84,7 +83,7 @@ from waterfall.core.revisions.interface.structures import (
     delete_structures,
 )
 from waterfall.core.revisions.registry import Registry
-from waterfall.core.revisions.states import ProjectStanding, last_marked, opening_of, state_of
+from waterfall.core.revisions.states import last_marked, revision_states
 from waterfall.core.revisions.tables import DRAFT, Revision
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
@@ -388,16 +387,11 @@ def _views(
 ) -> list[RevisionView]:
     """Describe revisions of a project: their source's name, their commands, their differentials.
 
-    Whether a background task writes in the project is the project's: read once for them all.
+    Nothing is read revision by revision: the statements sent do not depend on how many there are
+    (US-5400).
     """
     project = project_facts(session, project_id)
-    # The revision whose merge would open the current one, if the project has none (#790), as the
-    # list of the structures reads it (``revision_state``).
-    standing = ProjectStanding(
-        no_background_task_running(session, project_id),
-        reference_correctable(session, project_id),
-        opening_of(session, project_id, project),
-    )
+    states = revision_states(session, project_id, {row.id: row.status for row in rows}, project)
     kind = contributor_kind(session, project_id, viewer.user_id)
     courses = differential_courses(session, project_id)
     sources = {row.source_revision_id for row in rows if row.source_revision_id is not None}
@@ -437,7 +431,7 @@ def _views(
                     viewer.permissions,
                     kind,
                     project.state,
-                    state_of(session, (project_id, row.id), row.status, standing),
+                    states[row.id],
                 )
             ),
             differentials=courses.get(row.id, ()),

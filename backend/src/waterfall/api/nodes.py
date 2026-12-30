@@ -719,7 +719,7 @@ def written_in(session: Session, place: Place, result: NodesWritten) -> dict[str
     A branch is numbered with the nodes it removes in their place, each node marked and given its
     base, the nodes of its base the write removes given back removed (``branch_writes``, US-4920).
     """
-    return branch_written(session, place, written_of(result), result.deleted_lineages, node_body)
+    return branch_written(session, place, written_of(result), result, node_body)
 
 
 def _sent_instant(sent: WorkInstantWrite | None) -> InstantSent | None:

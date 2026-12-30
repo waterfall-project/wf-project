@@ -9,28 +9,30 @@ and, for a current revision, whether the proposal of its rates presents a catego
 (``rate_update_available``, US-1500); whether it holds a differential not merged, and whether it is
 the last marked revision of a project without a current revision, which its merge would open
 (``merge_structure``, US-2560/L2): the facts ``commands`` judges, read once for a revision and all
-its structures.
+its structures, and once for all the revisions of a page of the history (``revision_states``,
+US-5400). ``state_of`` then judges each revision on what is read, and reads nothing.
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import exists, select
+from sqlalchemy import select
 
 from waterfall.core.cost_settings.interface import provision_category_active
 from waterfall.core.projects.interface import no_background_task_running, project_facts
 from waterfall.core.revisions.commands import RevisionState
 from waterfall.core.revisions.interface.rates import rate_update_available
 from waterfall.core.revisions.interface.reference import (
-    main_structure_has_task,
     reference_correctable,
-    revision_has_tasks_and_lines,
+    revisions_with_main_task,
+    revisions_with_tasks_and_lines,
 )
 from waterfall.core.revisions.interface.shared import AMENDMENT
 from waterfall.core.revisions.tables import DRAFT, CostStructure, Revision
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -45,12 +47,7 @@ def revision_state(session: Session, project_id: UUID, revision_id: UUID) -> Rev
     )
     if status is None:
         raise NotFoundError(NOT_FOUND)
-    standing = ProjectStanding(
-        no_background_task_running(session, project_id),
-        reference_correctable(session, project_id),
-        opening_of(session, project_id),
-    )
-    return state_of(session, (project_id, revision_id), status, standing)
+    return revision_states(session, project_id, {revision_id: status})[revision_id]
 
 
 def last_marked(session: Session, project_id: UUID) -> UUID | None:
@@ -93,33 +90,85 @@ class ProjectStanding:
     opening: UUID | None = None
 
 
-def state_of(
-    session: Session, revision: tuple[UUID, UUID], status: str, standing: ProjectStanding
-) -> RevisionState:
-    """Give the state of a revision whose status, and its project's facts, are read.
+@dataclass(frozen=True, slots=True)
+class RevisionFacts:
+    """What the commands of the revisions of a project read of them: those each fact holds for.
 
-    ``revision`` is its project and itself, ``standing`` what its project says of it.
+    ``provision_category_active`` is a fact of the reference, the same for all of them.
     """
-    project_id, revision_id = revision
-    unmerged = session.scalar(
-        select(
-            exists().where(
-                CostStructure.project_id == project_id,
-                CostStructure.revision_id == revision_id,
-                CostStructure.kind == AMENDMENT,
-                CostStructure.is_merged.is_(False),
-            )
+
+    unmerged_differential: frozenset[UUID]
+    tasks_and_lines: frozenset[UUID]
+    main_task: frozenset[UUID]
+    rate_update: frozenset[UUID]
+    provision_category_active: bool
+
+
+def _facts_of(session: Session, project_id: UUID, statuses: Mapping[UUID, str]) -> RevisionFacts:
+    """Read the facts of revisions of a project, in a number of statements theirs does not change.
+
+    The update of the rates and the active category of provision are asked of a current revision
+    alone, and a project has at most one (WF-REV-0010): they are asked once, or not at all.
+    """
+    unmerged = session.scalars(
+        select(CostStructure.revision_id)
+        .where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id.in_(statuses),
+            CostStructure.kind == AMENDMENT,
+            CostStructure.is_merged.is_(False),
         )
+        .distinct()
     )
+    drafts = [revision_id for revision_id, status in statuses.items() if status == DRAFT]
+    return RevisionFacts(
+        unmerged_differential=frozenset(unmerged),
+        tasks_and_lines=revisions_with_tasks_and_lines(session, project_id, statuses),
+        main_task=revisions_with_main_task(session, project_id, statuses),
+        rate_update=frozenset(
+            each for each in drafts if rate_update_available(session, project_id, each)
+        ),
+        provision_category_active=not drafts or provision_category_active(session),
+    )
+
+
+def revision_states(
+    session: Session,
+    project_id: UUID,
+    statuses: Mapping[UUID, str],
+    project: ProjectFacts | None = None,
+) -> dict[UUID, RevisionState]:
+    """Give the state of revisions of a project, whose status is read, by revision (US-5400).
+
+    The one reading of what the commands of a revision judge, for a page of the history as for a
+    revision alone: the statements it sends do not depend on how many revisions are named.
+    ``project`` its facts, when the caller has read them (``opening_of``).
+    """
+    standing = ProjectStanding(
+        no_background_task_running(session, project_id),
+        reference_correctable(session, project_id),
+        opening_of(session, project_id, project),
+    )
+    facts = _facts_of(session, project_id, statuses)
+    return {
+        revision_id: state_of(revision_id, status, standing, facts)
+        for revision_id, status in statuses.items()
+    }
+
+
+def state_of(
+    revision_id: UUID, status: str, standing: ProjectStanding, facts: RevisionFacts
+) -> RevisionState:
+    """Give the state of a revision from what is read of it and of its project. Pure."""
+    current = status == DRAFT
     return RevisionState(
         marked=status == "marked",
         no_task_running=standing.no_task_running,
-        has_tasks_and_lines=revision_has_tasks_and_lines(session, project_id, revision_id),
+        has_tasks_and_lines=revision_id in facts.tasks_and_lines,
         reference_correctable=standing.correctable,
-        has_main_task=main_structure_has_task(session, project_id, revision_id),
-        rate_update_available=status == DRAFT
-        and rate_update_available(session, project_id, revision_id),
-        provision_category_active=status != DRAFT or provision_category_active(session),
+        has_main_task=revision_id in facts.main_task,
+        rate_update_available=current and revision_id in facts.rate_update,
+        provision_category_active=not current or facts.provision_category_active,
         source=revision_id == standing.opening,
-        unmerged_differential=bool(unmerged),
+        unmerged_differential=revision_id in facts.unmerged_differential,
     )

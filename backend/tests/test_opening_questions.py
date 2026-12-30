@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from waterfall.core.projects.interface import opening_main_with_tasks
-from waterfall.core.revisions.interface import main_structure_has_task
+from waterfall.core.revisions.interface import main_structure_has_task, revisions_with_main_task
 from waterfall.platform.registry import Registry
 
 if TYPE_CHECKING:
@@ -37,13 +37,24 @@ def keeping(*kept: UUID) -> Any:
     return question
 
 
-def answering(*, value: bool) -> Any:
-    """Give a question on a main structure that always answers ``value``."""
+def retaining(*kept: UUID) -> Any:
+    """Give a question that retains the structures named among those it is given."""
 
-    def question(_session: object, _project: object, _selection: object) -> bool:
-        return value
+    def question(_session: object, _project: object, structures: Collection[UUID]) -> object:
+        return frozenset(structures) & frozenset(kept)
 
     return question
+
+
+class MainStructures:
+    """A session that reads one thing: the main structure of each revision, ``(id, revision)``."""
+
+    def __init__(self, *rows: tuple[UUID, UUID]) -> None:
+        self.rows = rows
+
+    def execute(self, _statement: object) -> tuple[tuple[UUID, UUID], ...]:
+        """Give the main structures, whatever is selected."""
+        return self.rows
 
 
 def test_no_project_is_retained_while_no_question_is_registered(
@@ -69,9 +80,14 @@ def test_a_main_structure_has_a_task_when_every_question_says_so_and_never_when_
 ) -> None:
     monkeypatch.setattr(MAIN_TASK, Registry[Any]())
     assert main_structure_has_task(NO_SESSION, FIRST, SECOND) is False
-    for answers in ([True, True], [True, False]):
-        questions = Registry[Any]()
-        for value in answers:
-            questions.register(answering(value=value))
-        monkeypatch.setattr(MAIN_TASK, questions)
-        assert main_structure_has_task(NO_SESSION, FIRST, SECOND) is all(answers)
+    assert revisions_with_main_task(NO_SESSION, FIRST, [SECOND]) == frozenset()
+    # The structures 11 to 13 are the main ones of the revisions 1 to 3.
+    mains = [UUID(int=each) for each in (11, 12, 13)]
+    session: Any = MainStructures(*zip(mains, (FIRST, SECOND, THIRD), strict=True))
+    questions = Registry[Any]()
+    questions.register(retaining(*mains[:2]))
+    questions.register(retaining(*mains[1:]))
+    monkeypatch.setattr(MAIN_TASK, questions)
+    assert revisions_with_main_task(session, FIRST, [FIRST, SECOND, THIRD]) == {SECOND}
+    assert main_structure_has_task(session, FIRST, SECOND) is True
+    assert main_structure_has_task(session, FIRST, THIRD) is False

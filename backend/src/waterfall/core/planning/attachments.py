@@ -12,7 +12,7 @@ The elements sent are read under a shared lock (``work_breakdown_items``): the w
 written meanwhile neither deletes nor marks deleted the one a task is being attached to.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from waterfall.core.projects.interface import work_breakdown_items
@@ -56,11 +56,16 @@ class Bearer:
 
 @dataclass(frozen=True, slots=True)
 class Attached:
-    """What a write leaves a task bearing, and the refusals of what it sends."""
+    """What a write leaves a task bearing, and the refusals of what it sends.
+
+    ``items`` the work breakdown the judgement read, none when it had none to read: the short path
+    of a write labels its answer with it rather than read it again (US-5770).
+    """
 
     work_package_id: UUID | None
     order_item_id: UUID | None
     faults: tuple[FieldError, ...] = ()
+    items: Mapping[UUID, WorkBreakdownItem] | None = field(default=None, compare=False)
 
 
 def _named[N: NodeColumns, T: TaskColumns](
@@ -173,7 +178,7 @@ def judged_attachment[N: NodeColumns, T: TaskColumns](
             faults.append(FieldError(pointer, ALREADY_ATTACHED, named))
     if not faults:
         faults += _outside(tree, items, bearer, (given, result), prefix)
-    return Attached(package, item, tuple(faults))
+    return Attached(package, item, tuple(faults), items)
 
 
 def _outside[N: NodeColumns, T: TaskColumns](

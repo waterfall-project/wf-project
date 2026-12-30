@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.estimate.interface import ComparedNode, Comparison, Written
-    from waterfall.core.planning.interface import Place
+    from waterfall.core.planning.interface import NodesWritten, Place
 
 MODIFIED = NodeDifference.modified.value
 REMOVED = NodeDifference.removed.value
@@ -46,20 +46,24 @@ def branch_written(
     session: Session,
     place: Place,
     body: dict[str, Any],
-    deleted: Collection[UUID],
+    result: NodesWritten,
     written: Written,
 ) -> dict[str, Any]:
     """Give what a write of a branch gives back (``NodesWritten``) numbered and marked.
 
-    ``body`` what the write gives back, as ``NodesWritten`` writes it; ``deleted`` the lineages of
-    the nodes it deleted; ``written`` how a node is written whole, which the union compares, and
-    which writes a node removed. A structure that is no branch gives the body as it is.
+    ``body`` what the write gives back, as ``NodesWritten`` writes it; ``result`` the write, which
+    tells the lineages of the nodes it deleted; ``written`` how a node is written whole, which the
+    union compares, and which writes a node removed. A structure that is no branch gives the body as
+    it is: the main one, which the write says it wrote (``of_main``), is not read again to know it
+    (US-5770).
     """
+    if result.of_main:
+        return body
     found = branch_read(session, place, written)
     if found is None:
         return body
     at = {str(each.view.node_id): each for each in found.items}
-    removed = _removed(found, deleted)
+    removed = _removed(found, result.deleted_lineages)
     if removed:
         rank = {each: turn for turn, each in enumerate(at)}
         given = [*body["nodes"], *(written(each.view) for each in removed)]

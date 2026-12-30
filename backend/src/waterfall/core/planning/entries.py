@@ -289,6 +289,13 @@ def _single_date(milestone: tuple[UUID, str], ends: dict[str, WorkInstant]) -> W
     return instant
 
 
+def kept_facet(task: TaskColumns) -> Facet:
+    """Give the time of a task as it stands: what a write that sends no field of it leaves it."""
+    start = WorkInstant(task.start_date, task.start_hours)
+    finish = WorkInstant(task.finish_date, task.finish_hours)
+    return Facet(task.scheduling_mode, duration_of(task), start, finish)
+
+
 def judged_change[N: NodeColumns, T: TaskColumns](
     tree: Tree[N, T], node_id: UUID, entry: TaskEntry, calendar: Calendar, constants: UnitConstants
 ) -> Facet:
@@ -298,9 +305,9 @@ def judged_change[N: NodeColumns, T: TaskColumns](
     milestone moves the whole of it, its duration left nought: no date makes a task of it.
     """
     task, sent = tree.tasks[node_id], entry.sent
+    current = kept_facet(task)
     start = WorkInstant(task.start_date, task.start_hours)
     finish = WorkInstant(task.finish_date, task.finish_hours)
-    current = Facet(task.scheduling_mode, duration_of(task), start, finish)
     if tree.is_summary(node_id):
         _refuse(_derived(tree, node_id, sent))
         return current
