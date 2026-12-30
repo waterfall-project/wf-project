@@ -391,9 +391,10 @@ describe("the indentation of a task", () => {
     const view = render(estimateGrid(), { wrapper: Reading });
     await choose(TRANSPORT, "Indenter");
     await screen.findByText(/indentée\.$/);
-    await activate(LEAF);
+    const leaf = await activate(LEAF);
     await act(async () => {
-      await userEvent.keyboard("{F2}");
+      fireEvent.keyDown(leaf, { key: "F2" });
+      await Promise.resolve();
     });
     const field = within(screen.getByRole("treegrid")).getByRole("textbox");
     expect(field).toHaveFocus();

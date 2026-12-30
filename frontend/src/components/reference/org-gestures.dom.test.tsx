@@ -12,7 +12,7 @@ import type { RowCommands } from "@/components/grid/undo-commands";
 import { forgetMessages } from "@/components/notices/message-history";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeClient, fakeClient, type Problem } from "@/test/fixtures";
+import { example, type FakeClient, fakeClient, held, type Problem } from "@/test/fixtures";
 import { menuItemIn } from "@/test/menu";
 
 import { useOrgGestures } from "./org-gestures";
@@ -214,6 +214,24 @@ describe("the gestures of the organisation", () => {
         `« ${CABLING.label} » et un autre nœud placés à la racine.`,
       );
     });
+  });
+
+  it("holds the gestures, inactive, while a write is under way, and does none asked meanwhile after it: it has no queue [US-5740]", async () => {
+    const hold = held();
+    const client = fakeClient({ [NODE]: "org_node_updated" }, hold.timing);
+    server.client = client;
+    show(CABLING);
+    await userEvent.click(await menuItemIn(await openMenu(CABLING), "Placer à la racine"));
+    const menu = await openMenu(CABLING);
+    const item = await menuItemIn(menu, "Placer à la racine");
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAccessibleDescription(/Attend la fin de l’écriture en cours\./u);
+    await userEvent.click(item);
+    hold.release();
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("à la racine.");
+    });
+    expect(client.calls).toHaveLength(1);
   });
 
   it("offers no move to the root to a root, and says why in its menu [US-3710]", async () => {

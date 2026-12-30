@@ -116,7 +116,14 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
   reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
-  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
+  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
+  « Annuler » défait alors la duplication — limite connue, « Rétablir » la rend —, et #7763, les
+  totaux d'une vue filtrée en retard quand le filtre change pendant l'écriture d'une cellule, non
+  reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7767, `listSubprojects` qui lit les nœuds de toutes les révisions sur une partition jamais
+  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à un EPIC que
+  l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -426,7 +433,9 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   refusé (`busy`) : il entre dans une file, dans l'ordre. À son tour, il se résout sur les
   lignes alors montrées, par l'identifiant du nœud où il a été demandé ; si ce nœud n'y est plus,
   il est abandonné avec le message d'un geste perdu, et la file continue. Un geste à dialogue
-  ouvre le sien à son tour. Chaque geste est relu avant le suivant.
+  ouvre le sien à son tour. Chaque geste est relu avant le suivant. Un annuler ou un rétablir en
+  attente est abandonné, avec un avis, quand l'écriture qu'il vise n'a rien écrit ou que son sort
+  est inconnu ; un geste frappé deux fois est fait deux fois (décision de l'auteur du 2026-12-30).
 - *Fichiers* : `components/grid/gesture-engine.tsx`, `structure-gestures.tsx`, `undo-run.ts`,
   `planning-grid.tsx`, `estimate-grid.tsx`, `grid-reading.tsx` (neuf),
   `frontend/src/api/actions/nodes.ts`, `app/projects/[projectId]/revisions/[revisionId]/`
@@ -818,7 +827,7 @@ modifie le contrat.
 | Trois migrations dans cet ordre : la colonne et la garde, le remplissage, les clés (US-5760) | les clés avant le remplissage : chaque ligne remplie paierait leur contrôle, 0,08 à 0,16 ms ; tout en une migration : contre `sql.md`, règles 3 et 6 |
 | Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation ; confirmée par l'auteur le 2026-12-27) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
 | L'écriture groupée est dans `kept` (`core/planning/dating.py`), que traverse toute écriture qui rejoue le moteur (US-5760) | une forme groupée par appelant — collage, import, reste à engager, chargeur — : cinq écritures de la même chose ; laisser l'ORM grouper : il envoie un `UPDATE` par tâche |
-| `revision_id` obligatoire dès la 0.4.1, remplie par un déclencheur à l'insertion quand elle est absente (auteur, 2026-12-27 ; US-5760, #7612). Un déclencheur `BEFORE INSERT` par ligne, sur `task` et sur `estimate_line`, lui donne la révision de la structure de la tâche (par `cost_structure`) ou du nœud de la ligne (par `node`) quand la ligne arrive sans elle ; quand le code la fournit, il ne lit rien. Le code de la 0.4.0 continue d'insérer : WF-DAT-0140 est tenue, et ce que protège la règle 1 des migrations de `docs/dev/sql.md`, qui renvoie le `NOT NULL` à une version suivante pour cela ; le défaut 7 du même guide (« Migration qui défait ce qu'une version voisine emploie ») ne s'applique pas — la colonne obligatoire reste compatible avec le code en place. Le déclencheur reste ; il peut être retiré quand plus aucun code antérieur à la 0.4.1 ne peut tourner. **Revient sur l'option que ce tableau écartait** — « un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) » : celui-ci ne lit que pour une ligne arrivée sans révision, et son coût entre dans le critère des 15 %. **Complétée par l'auteur le 2026-12-30** (#7582) : le remplissage se déclenche aussi `BEFORE UPDATE OF node_id` sur `estimate_line`, quand le nœud change et que l'instruction ne donne pas d'autre révision ; la garde refuse ainsi, avant la clé et dès `0081`, une ligne qu'une écriture ferait sortir d'une révision marquée ou y entrer par son seul nœud. **Complétée de nouveau par l'auteur le même jour** (#7582) : de même `BEFORE UPDATE OF structure_id` sur `task`, par la même condition et la fonction de remplissage de `task`, pour une tâche dont une écriture change le nœud et la structure ensemble sans donner sa révision | `NOT NULL` nu dans la 0.4.1 : le code de la 0.4.0 ne peut plus insérer, donc le retour arrière de WF-EXP-0030-A ne tient plus et `make check-migrations` ne passe qu'avec des écarts connus ; `NOT NULL` dans la version suivante : une branche par `node` qui reste dans la garde et une issue qui traîne |
+| `revision_id` obligatoire dès la 0.4.1, remplie par un déclencheur à l'insertion quand elle est absente (auteur, 2026-12-27 ; US-5760, #7612). Un déclencheur `BEFORE INSERT` par ligne, sur `task` et sur `estimate_line`, lui donne la révision de la structure de la tâche (par `cost_structure`) ou du nœud de la ligne (par `node`) quand la ligne arrive sans elle ; quand le code la fournit, il ne lit rien. Le code de la 0.4.0 continue d'insérer : WF-DAT-0140 est tenue, et ce que protège la règle 1 des migrations de `docs/dev/sql.md`, qui renvoie le `NOT NULL` à une version suivante pour cela ; le défaut 7 du même guide (« Migration qui défait ce qu'une version voisine emploie ») ne s'applique pas — la colonne obligatoire reste compatible avec le code en place. Le déclencheur reste ; il peut être retiré quand plus aucun code antérieur à la 0.4.1 ne peut tourner. **Revient sur l'option que ce tableau écartait** — « un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) » : celui-ci ne lit que pour une ligne arrivée sans révision, et son coût entre dans le critère des 15 %. **Complétée par l'auteur le 2026-12-30** (#7582) : le remplissage se déclenche aussi `BEFORE UPDATE OF node_id` sur `estimate_line`, quand le nœud change et que l'instruction ne donne pas d'autre révision ; la garde refuse ainsi, avant la clé et dès `0081`, une ligne qu'une écriture ferait sortir d'une révision marquée ou y entrer par son seul nœud. **Complétée de nouveau par l'auteur le même jour** (#7582) : de même `BEFORE UPDATE OF structure_id` sur `task`, par la même condition et la fonction de remplissage de `task`, pour une tâche dont une écriture change le nœud et la structure ensemble sans donner sa révision. **Complétée le 2026-12-30** (question d'US-5760/L4, #7614) : `0084` remplace aussi la fonction de remplissage, qui refuse elle-même, avec le code et le nom de la clé vers `node`, une ligne arrivée sans révision dont la structure ou le nœud n'existe pas — `NOT NULL` étant jugé avant les clés, le refus de la 0.4.0 changerait sinon de code ; sa descente remet la fonction de `0081`. Le remplacement final des gardes se fait dans une étape reprise, sous un verrou de table qui laisse lire et écrire (#7768) | `NOT NULL` nu dans la 0.4.1 : le code de la 0.4.0 ne peut plus insérer, donc le retour arrière de WF-EXP-0030-A ne tient plus et `make check-migrations` ne passe qu'avec des écarts connus ; `NOT NULL` dans la version suivante : une branche par `node` qui reste dans la garde et une issue qui traîne |
 | Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
 | `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
 
@@ -1805,6 +1814,12 @@ tableur.
 - propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
   version que la grille a atteinte après une saisie, un collage ou une description, et un test
   saisit une cellule puis abandonne sans 412.
+- propre à l'US (#7760 et #7761, décision de l'auteur du 2026-12-30) : un geste de la file
+  n'enregistre pas une valeur en cours de frappe — une duplication écrite ne déplace pas la
+  cellule active tant qu'une saisie est ouverte, et la file n'ouvre pas de dialogue tant que la
+  description du volet de détail a le focus ; un test DOM tient chacun des deux cas. Au reste à
+  engager, qui n'a pas de file, la copie d'une duplication ne prend pas non plus la cellule active
+  tant qu'une saisie est ouverte, et un test DOM le tient (#7769).
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
@@ -1890,6 +1905,22 @@ L'écran tient désormais la version que chaque écriture de la grille atteint (
 et l'abandon l'envoie ; le même parcours passe (`e2e/amendment-service.spec.ts`). Le décompte du
 sous-titre, le jalon, le Gantt, annuler et rétablir sont tenus juste après les gestes par
 `e2e/grid-reread-service.spec.ts`.
+
+**US-5740/L3, la file des gestes.** Un geste demandé pendant qu'une écriture ou une relecture court
+attend son tour, au planning et au devis, au lieu d'être refusé : gestes de structure, dépôt à la
+poignée, duplication, collage, annuler et rétablir, dans une seule file par grille
+(`gesture-queue.tsx`). À son tour il se résout sur les lignes alors montrées, par l'identifiant de
+son nœud, et part de la version alors atteinte ; le nœud disparu, il est abandonné, un avis le dit
+et la file continue. Un annuler ou un rétablir en attente dont l'écriture visée, la dernière
+demandée avant lui, n'écrit finalement rien, ou dont le sort est inconnu, est abandonné avec un avis
+qui le dit, et les autres gestes continuent ; le refus d'une écriture antérieure ne l'abandonne pas.
+Un libellé tapé dans la ligne vide prend sa place dans la même file ; une cellule validée part
+aussitôt quand rien n'attend, même pendant une écriture, et attend derrière tout ce qui attend
+sinon ; et la file attend tant qu'une saisie est ouverte. Restent hors de la file les sous-menus
+« Chronologies » et « Sous-projet ». Le reste à engager, la décomposition et l'organigramme gardent
+le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit gestes sans attendre et compare la grille à
+ce que le service porte. Les cinq relectures entières de #7727 sont des raisons de la liste
+(`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit que le geste qui ne déclare rien.
 
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
@@ -2106,7 +2137,9 @@ sans attendre chaque saisie.
   de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée.
 - propre à l'US : la copie et la suppression d'une structure sont mesurées avant et après les
   clés et le déclencheur ; si l'une s'allonge de plus de 15 %, le lot s'arrête et pose la
-  question.
+  question. La suppression s'allonge de 17,9 % à l'abandon d'un avenant et de 19,3 % à celui d'une
+  révision, sur le témoin : l'écart est accepté (#7583, décision de l'auteur du 2026-12-30), le
+  geste étant rare et la clé portant le critère qui précède.
 - propre à l'US : sur le projet des cibles, la saisie d'une durée qui redate le plan fait 350 ms
   au plus dans le noyau à la médiane, contre 500 à 600 ms, et 600 ms pour l'utilisateur, contre
   0,5 à 1,1 s.

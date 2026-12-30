@@ -46,6 +46,7 @@ import {
   applyPaste,
   generatePlanningSkeleton,
   previewPaste,
+  readNodeTotals,
   readPlanningNodes,
   resolveRowNumber,
   setPredecessors,
@@ -72,6 +73,7 @@ import { DenseGrid } from "./dense-grid";
 import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
+import { useQueuedAccount } from "./gesture-queue";
 import { useGridReading, wholeReading } from "./grid-reading";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
@@ -103,7 +105,6 @@ import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { useStructureGestures } from "./structure-gestures";
 import { TASKS_FIRST } from "./structure-rules";
-import { useStructureVersion } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 import type { RowCommands } from "./undo-commands";
 import type { UpdatedFirstReading } from "./whole-readings";
@@ -415,7 +416,8 @@ export function PlanningGrid({
   const ours = generated?.structure === structure.structure_id ? generated : undefined;
   // One account of the writes of the structure: the version they moved it on to, whichever write
   // moved it, and those under way, which the gestures wait for.
-  const account = useStructureVersion(structure.structure_id, structureVersion);
+  // A gesture asked while one is under way waits its turn (US-5740).
+  const account = useQueuedAccount(structure.structure_id, structureVersion, editable === true);
   const { version, reach, shows, writing } = account;
   const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   // The nodes last read: with the page, or alone once a gesture was written.
@@ -518,7 +520,7 @@ export function PlanningGrid({
           // before them. Only while the grid still shows the structure pasted in: the reading would
           // be another's.
           if (plan.created > 0 && shows(structure.structure_id)) {
-            writing(readNodes(outcome.data.structure_lock_version));
+            writing(readNodes(outcome.data.structure_lock_version), "reading");
           }
           return {
             kind: "done",
@@ -529,6 +531,7 @@ export function PlanningGrid({
           };
         },
       },
+      totalsAnew: () => readNodeTotals(structure, filters),
       // The field entered and the version of the node read, nothing else (#178).
       task: async (node, change) =>
         answered(
@@ -581,6 +584,7 @@ export function PlanningGrid({
     t,
     structure,
     version,
+    filters,
     whole,
     reach,
     shows,

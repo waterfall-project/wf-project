@@ -48,7 +48,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
@@ -71,7 +71,9 @@ import {
   type PasteShown,
   type PasteSource,
 } from "./columns";
+import { type GestureQueue, useHold, WROTE_NOTHING } from "./gesture-queue";
 import { type CellPosition, positionOf } from "./grid-keyboard";
+import type { PasteTurns } from "./undo-commands";
 
 /** A cell of a spreadsheet's copy: quoted, its quotes doubled within, or as it is. */
 const CELL = /"((?:[^"]|"")*)"(?=[\t\r\n]|$)|[^\t\r\n]*/y;
@@ -235,7 +237,7 @@ function modeOf(inserting: boolean, copied: CopiedSource | undefined, project: s
   return inserting ? "insert" : openingMode(fromProject(copied, project));
 }
 
-/** The cell a paste landed on, among the rows shown; none when it holds no row or no column. */
+/** The cell a paste landed on, among some rows; none when it holds no row or no column. */
 function landedAt<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   rows: readonly Row[],
@@ -251,6 +253,24 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
 }
 
 /**
+ * Where a block lands on a row, found by its key among the rows shown or, folded away since it was
+ * asked, among all the grid has (US-5740); none when the grid has it no more.
+ */
+function landedOn<Row extends RowData, Sort extends string, Totals>(
+  config: GridConfig<Row, Sort, Totals>,
+  shown: readonly Row[],
+  all: readonly Row[],
+  row: Row,
+  column: string,
+): (Landed<Row, Sort, Totals> & { readonly among: readonly Row[] }) | undefined {
+  const key = config.rowKey(row);
+  const indexIn = (rows: readonly Row[]) => rows.findIndex((each) => config.rowKey(each) === key);
+  const among = indexIn(shown) < 0 ? all : shown;
+  const landed = landedAt(config, among, { row: indexIn(among), column });
+  return landed === undefined ? undefined : { ...landed, among };
+}
+
+/**
  * A block that landed, before any question: where it landed and the block. What a paste asks the
  * plan of, in any mode.
  */
@@ -260,6 +280,8 @@ type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sor
   readonly copied?: CopiedSource | undefined;
   /** Whether the block was pasted from the empty row at the end of the grid (US-4450b). */
   readonly fromEntry?: boolean | undefined;
+  /** The rows it landed among: those shown when none, all the grid has on a row folded away. */
+  readonly among?: readonly Row[] | undefined;
 };
 
 /**
@@ -412,6 +434,13 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
    * structure that write's answer is about to move on, and would be refused (412, #1224).
    */
   readonly busy?: boolean | undefined;
+  /**
+   * How a paste takes its turn among the gestures of the grid (US-5740): asked while the grid is
+   * busy, its plan is judged once those before it are done, on the row it was pasted on as it is
+   * then — judged before, it would be refused at its confirmation (412) —, and those after it wait
+   * until it is over. None, and its plan is judged at once.
+   */
+  readonly turns?: PasteTurns<Row> | undefined;
   /** The language of the user, which the rows duplicated are told in (`copiedBlock`). */
   readonly locale: Locale;
   /** Make a cell the active one and focus it: the copy a duplication wrote, once shown. */
@@ -431,6 +460,17 @@ export interface CopyAt {
   shown?: string;
 }
 
+/**
+ * The paste whose preview shows: none for a duplication, confirmed with no preview; one refused in
+ * part, its preview waits for the entry opened meanwhile, whose focus it would take (US-5740).
+ */
+function previewed(
+  pasting: Pasting | undefined,
+  queue: GestureQueue | undefined,
+): Pasting | undefined {
+  return pasting?.duplicating === true || queue?.entering === true ? undefined : pasting;
+}
+
 /** Paste a block into a grid: read it, show its plan, apply it once confirmed, or abandon it. */
 export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   config,
@@ -444,6 +484,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   heading,
   writing,
   busy = false,
+  turns,
   locale,
   moveTo,
   entry = false,
@@ -452,6 +493,10 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // A paste lost once sent: the grid is read anew, and takes no other until it is back (US-2240).
   const reading = useReadAnew(outcome);
+  const queue = turns?.queue;
+  // The rows the grid has, those folded away among them.
+  const all = answered ?? rows;
+  useHold(queue, pasting !== undefined || reading);
   // What the last paste applied wrote and did not write, kept until the next one.
   const [applied, setApplied] = useState<PasteReport>();
   // The menu found the clipboard refused once: it says so from then on, and names the shortcut.
@@ -505,7 +550,14 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     }
     setPasting({ ...under, applying: true });
     const applying = paste.apply(plan);
-    writing?.(applying);
+    // A plan none of whose rows was written changed nothing: an undo asked after it is given up.
+    writing?.(
+      applying.then((answer) =>
+        answer.kind === "done" && rowsWritten(plan, answer.data.rejected) === 0
+          ? WROTE_NOTHING
+          : answer,
+      ),
+    );
     void held(applying).then((answer) => {
       if (answer.kind === "done") {
         const { written, rejected: refused } = answer.data;
@@ -543,7 +595,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     duplicating = false,
     focusCopy = duplicating,
   ) => {
-    const { row, at, column, named, block, copied, fromEntry } = from;
+    const { row, at, column, named, block, copied, fromEntry, among = rows } = from;
     // Rows copied from a grid of this project are copied by the service; those of another project
     // are a block of a spreadsheet, and the preview says so.
     const own = fromProject(copied, config.copied?.project_id);
@@ -553,11 +605,11 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
     forget();
-    const partial = narrowed === true || sorted === true || endHidden(answered, rows);
+    const partial = narrowed === true || sorted === true || endHidden(answered, among);
     const shown =
       "shown" in from
         ? from.shown
-        : pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+        : pasteShown({ config, columns, heading, rows: among, partial }, at.row, block.length);
     landing.current = { ...from, shown };
     setPasting({
       block,
@@ -610,10 +662,50 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
           // A refusal opens the preview of the paste, as any paste shows it.
           setPasting((before) => before && { ...before, plan: answer.data, duplicating: false });
         } else {
+          queue?.wroteNothing();
           setPasting(undefined);
           setOutcome(answer);
         }
       });
+  };
+  /**
+   * Ask the plan of a block on the row it landed on, among the rows the grid has now — on the last
+   * of those shown, pasted from the empty row —: whether that row is still there.
+   */
+  const askOn = (
+    from: Landing<Row, Sort, Totals>,
+    mode: PasteMode,
+    cell: HTMLElement | undefined,
+  ): boolean => {
+    const landed =
+      from.fromEntry === true
+        ? landedAt(config, rows, { ...from.at, row: rows.length - 1 })
+        : landedOn(config, rows, all, from.row, from.at.column);
+    if (paste === undefined || landed === undefined) {
+      return false;
+    }
+    origin.current = cell;
+    ask(paste, { ...from, ...landed }, mode);
+    return true;
+  };
+  // As last rendered: what a paste that waited its turn is asked by, and how it takes it, the
+  // clipboard having been read since the menu asked for it.
+  const latest = useRef({ askOn, turns });
+  useLayoutEffect(() => {
+    latest.current = { askOn, turns };
+  });
+  /** Ask the plan of a block, in its turn where the grid has a queue. */
+  const land = (
+    from: Landing<Row, Sort, Totals>,
+    mode: PasteMode,
+    cell: HTMLElement | undefined,
+  ) => {
+    const now = latest.current;
+    if (now.turns === undefined) {
+      now.askOn(from, mode, cell);
+    } else {
+      now.turns.land(from.row, () => latest.current.askOn(from, mode, cell));
+    }
   };
   // The cell pasted on is the one that holds the focus in this grid; an entry under way holds
   // it in its field, which has no position, and keeps what is pasted for itself. Pasted from the
@@ -634,18 +726,17 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     }
     const block = readBlock(text);
     const copied = readSource(event.clipboardData?.getData("text/html") ?? "");
-    origin.current = focused instanceof HTMLElement ? focused : undefined;
-    ask(
-      paste,
+    land(
       { ...landed, block, copied, fromEntry: pasted.inserting },
       modeOf(pasted.inserting, copied, config.copied?.project_id),
+      focused instanceof HTMLElement ? focused : undefined,
     );
   };
 
   /** « Coller en insérant » and « Coller en remplaçant »: the clipboard read, the mode named. */
   const fromMenu = (at: CellPosition, mode: PasteMode, cell: HTMLElement | undefined) => {
     const landed = landedAt(config, rows, at);
-    if (paste === undefined || landed === undefined || reading) {
+    if (paste === undefined || landed === undefined || (reading && turns === undefined)) {
       return;
     }
     // A paste started while the clipboard is read — another preview opened, applied or closed —
@@ -656,8 +747,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         // An empty clipboard has nothing to preview: nothing opens, nothing is written, and the
         // menu, closed by the choice, says nothing (the criterion asks for no message).
         if (text !== "" && current.current === asked) {
-          origin.current = cell;
-          ask(paste, { ...landed, block: readBlock(text), copied: readSource(html) }, mode);
+          land({ ...landed, block: readBlock(text), copied: readSource(html) }, mode, cell);
         }
       },
       () => {
@@ -673,8 +763,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   // caret was left in; the handler of the render is the one that runs, through a ref.
   const handler = useRef<(event: ClipboardEvent) => void>(undefined);
   useEffect(() => {
-    // A paste lost once sent: the grid takes no other until it is read anew (US-2240).
-    handler.current = reading ? undefined : onPaste;
+    // A paste lost once sent: the grid takes no other until it is read anew (US-2240), unless that
+    // one waits its turn.
+    handler.current = reading && turns === undefined ? undefined : onPaste;
   });
   useEffect(() => {
     if (paste === undefined) {
@@ -709,21 +800,18 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
    * quantity where the grid shows it.
    */
   const duplicate: Duplicate<Row> = (acted, cell) => {
-    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy.
-    if (reading || pasting !== undefined || busy) {
+    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy —
+    // unless the gestures take their turn, this one having taken its own.
+    if (reading || pasting !== undefined || (busy && turns === undefined)) {
       return "busy";
     }
     const last = acted.at(-1);
     const from = config.copied;
-    const index =
-      last === undefined
-        ? -1
-        : rows.findIndex((each) => config.rowKey(each) === config.rowKey(last));
     const label = labelColumn(config);
     const landed =
-      label === undefined || index < 0
+      label === undefined || last === undefined
         ? undefined
-        : landedAt(config, rows, { row: index, column: label.key });
+        : landedOn(config, rows, all, last, label.key);
     if (paste === undefined || landed === undefined || from === undefined) {
       return undefined;
     }
@@ -753,8 +841,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       paste === undefined
         ? undefined
         : ({ unavailable: refused || !clipboardReadable(), paste: fromMenu } satisfies MenuPaste),
-    // A duplication confirmed with no preview shows none.
-    pasting: pasting?.duplicating === true ? undefined : pasting,
+    pasting: previewed(pasting, queue),
     /** Whether the paste shown waits for another write of the grid before it may be applied. */
     waiting: (busy || reading) && pasting?.applying !== true,
     outcome,
@@ -778,6 +865,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       if (pasting?.applying !== true) {
         current.current += 1;
         setPasting(undefined);
+        queue?.wroteNothing();
       }
     },
     /** Give the focus back to the cell the block was pasted on, once the report closed. */
