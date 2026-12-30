@@ -252,7 +252,7 @@ class Task(Base):
 
     project_id: Mapped[UUID] = mapped_column(primary_key=True)
     node_id: Mapped[UUID] = mapped_column(primary_key=True)
-    revision_id: Mapped[UUID | None]
+    revision_id: Mapped[UUID]
     structure_id: Mapped[UUID]
     kind: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
