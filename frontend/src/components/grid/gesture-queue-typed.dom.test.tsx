@@ -514,6 +514,32 @@ describe("what is half typed keeps the focus [US-5740]", () => {
     expect(cellOf(FILE)).toHaveFocus();
   });
 
+  it("leaves the label typed in the empty row while a duplication applies, and creates nothing of it [US-5740]", async () => {
+    const copy = {
+      ...planning.items[REVIEW],
+      node_id: "01926f3a-7c00-7000-8000-000000009999",
+    } as NodeList["items"][number];
+    const { client, view, settle } = show(
+      {
+        ...ANSWERS,
+        [PREVIEW]: "paste_plan_inserting_reordered",
+        [APPLY]: "paste_applied",
+      },
+      false,
+    );
+    reshaped(client, APPLY, (answer) => ({ ...answer, nodes: [copy] }));
+    fireEvent.keyDown(cellOf(REVIEW), { key: "d", ctrlKey: true });
+    await sent(client, 1);
+    await typeNew("Nou");
+    await settle();
+    await sent(client, 2);
+    await pause();
+    view.rerender(grid({ ...planning, items: [...planning.items, copy] }));
+    await pause();
+    expect(routes(client)).toEqual([PREVIEW, APPLY]);
+    expect(screen.getByDisplayValue("Nou")).toHaveFocus();
+  });
+
   it("opens no dialog while the description is typed, and saves nothing of it before [US-5740]", async () => {
     const { client, settle } = show(ANSWERS, false);
     await press(REVIEW, UP);
