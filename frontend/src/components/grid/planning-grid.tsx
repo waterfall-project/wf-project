@@ -756,6 +756,7 @@ export function PlanningGrid({
                 node={view.row}
                 editable={editable === true}
                 ledger={descriptions}
+                queue={account.queue}
                 save={(nodeId, version, description) =>
                   describe(nodeId, version, description, view.applied)
                 }

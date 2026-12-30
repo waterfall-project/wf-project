@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type render, act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import type { NodeList } from "@/components/grid/nodes";
 import { example, type Problem, reshaped } from "@/test/fixtures";
 import {
   AMENDMENT,
@@ -475,5 +478,151 @@ describe("an undo behind a gesture that writes nothing [US-5740]", () => {
     await sent(client, 3);
     expect(routes(client)).toEqual([MOVE, MOVE, UNDO]);
     expect(screen.queryByText(GIVEN_UP)).toBeNull();
+  });
+});
+
+describe("what is half typed keeps the focus [US-5740]", () => {
+  it("leaves the field of an entry open while a duplication applies, and writes nothing of it [US-5740]", async () => {
+    const copy = {
+      ...planning.items[REVIEW],
+      node_id: "01926f3a-7c00-7000-8000-000000009999",
+    } as NodeList["items"][number];
+    const { client, view, settle } = show(
+      {
+        ...ANSWERS,
+        [PREVIEW]: "paste_plan_inserting_reordered",
+        [APPLY]: "paste_applied",
+      },
+      false,
+    );
+    reshaped(client, APPLY, (answer) => ({ ...answer, nodes: [copy] }));
+    fireEvent.keyDown(cellOf(REVIEW), { key: "d", ctrlKey: true });
+    await sent(client, 1);
+    await type(FILE, "Dos");
+    await settle();
+    await sent(client, 2);
+    await pause();
+    view.rerender(grid({ ...planning, items: [...planning.items, copy] }));
+    await pause();
+    expect(routes(client)).toEqual([PREVIEW, APPLY]);
+    expect(screen.getByDisplayValue("Dos")).toHaveFocus();
+    // Abandoned, not put off: the entry closed, the rows read anew do not take the focus there.
+    fireEvent.keyDown(screen.getByDisplayValue("Dos"), { key: "Escape" });
+    await pause();
+    view.rerender(grid({ ...planning, items: [...planning.items, copy] }));
+    await pause();
+    expect(cellOf(FILE)).toHaveFocus();
+  });
+
+  it("leaves the label typed in the empty row while a duplication applies, and creates nothing of it [US-5740]", async () => {
+    const copy = {
+      ...planning.items[REVIEW],
+      node_id: "01926f3a-7c00-7000-8000-000000009999",
+    } as NodeList["items"][number];
+    const { client, view, settle } = show(
+      {
+        ...ANSWERS,
+        [PREVIEW]: "paste_plan_inserting_reordered",
+        [APPLY]: "paste_applied",
+      },
+      false,
+    );
+    reshaped(client, APPLY, (answer) => ({ ...answer, nodes: [copy] }));
+    fireEvent.keyDown(cellOf(REVIEW), { key: "d", ctrlKey: true });
+    await sent(client, 1);
+    await typeNew("Nou");
+    await settle();
+    await sent(client, 2);
+    await pause();
+    view.rerender(grid({ ...planning, items: [...planning.items, copy] }));
+    await pause();
+    expect(routes(client)).toEqual([PREVIEW, APPLY]);
+    expect(screen.getByDisplayValue("Nou")).toHaveFocus();
+  });
+
+  it("opens no dialog while the description is typed, and saves nothing of it before [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    const text = await screen.findByRole("textbox", { name: "Description de la tâche" });
+    await userEvent.click(text);
+    const { editor } = text as unknown as { editor: Editor };
+    act(() => {
+      editor.view.dispatch(
+        editor.state.tr.insertText("Dos", Selection.atEnd(editor.state.doc).from),
+      );
+    });
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(routes(client)).toEqual([MOVE]);
+    expect(text).toHaveFocus();
+    // The link form is part of the editor: the address typed there is not interrupted either,
+    // though leaving the text has saved it.
+    await userEvent.click(screen.getByRole("button", { name: "Lien" }));
+    await sent(client, 2);
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Adresse du lien" })).toHaveFocus();
+    // Left for the grid: the dialog of the insertion opens.
+    await act(async () => {
+      cellOf(FILE).focus();
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([MOVE, TASK]);
+  });
+
+  it("keeps the queue held while the focus of the editor only seems to leave [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    const text = await screen.findByRole("textbox", { name: "Description de la tâche" });
+    await userEvent.click(text);
+    await settle();
+    await pause();
+    // The window left: no element is named next, and the focus of the document has not moved.
+    fireEvent.focusOut(text);
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The label of the address, pressed, then the form closed by its button of the toolbar.
+    await userEvent.click(screen.getByRole("button", { name: "Lien" }));
+    const address = screen.getByRole("textbox", { name: "Adresse du lien" });
+    await userEvent.click(screen.getByText("Adresse du lien"));
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(address).toHaveFocus();
+    // A button of the form takes no focus, as in Safari; a field is pressed as ever.
+    const form = screen.getByRole("group", { name: "Adresse du lien" });
+    expect(fireEvent.mouseDown(within(form).getByRole("button", { name: "Annuler" }))).toBe(false);
+    expect(fireEvent.mouseDown(address)).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Lien" }));
+    await waitFor(() => {
+      expect(text).toHaveFocus();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Left for the body: the dialog opens.
+    act(() => {
+      text.blur();
+    });
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([MOVE]);
+  });
+
+  it("holds nothing any more once the row described is gone, its field never left [US-5740]", async () => {
+    const { client, view, settle } = show(ANSWERS, false);
+    await press(FILE, REMOVE);
+    await choose(DESKS, "Insérer au-dessous");
+    await userEvent.click(cellOf(FILE));
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    await userEvent.click(await screen.findByRole("textbox", { name: "Description de la tâche" }));
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    view.rerender(grid(readAnew([DETAIL, DESKS, REVIEW, MILESTONE])));
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([DELETE]);
   });
 });

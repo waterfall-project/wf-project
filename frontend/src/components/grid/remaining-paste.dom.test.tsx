@@ -15,6 +15,7 @@ import {
   type FakeTiming,
   held,
   type Problem,
+  reshaped,
 } from "@/test/fixtures";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { menuItemIn, queryMenuItemIn } from "@/test/menu";
@@ -300,5 +301,63 @@ describe("the rows of the grid of the remaining to commit", () => {
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
     expect(within(menu).queryByRole("menuitem", { name: "Dupliquer la ligne" })).toBeNull();
     expect(fireEvent.keyDown(cell(LABOUR, "label"), { key: "d", ctrlKey: true })).toBe(true);
+  });
+});
+
+describe("what is half typed in the remaining to commit while a line is duplicated [US-5740]", () => {
+  const DISBURSEMENT = 3;
+  const copy = {
+    ...estimate.items[DISBURSEMENT],
+    node_id: "01926f3a-7c00-7000-8000-000000009999",
+  } as NodeList["items"][number];
+
+  /**
+   * Duplicate a line, its answer held on `route`, type hours in another line without validating,
+   * then let the answer come.
+   */
+  async function typedWhileDuplicating(route: string, answers: FakeAnswers = {}) {
+    const hold = held();
+    const client = serve(answers, {
+      hold: (called) => (called === route ? hold.until : undefined),
+    });
+    reshaped(client, APPLY, (answer) => ({ ...answer, nodes: [copy] }));
+    const view = renderRemaining();
+    fireEvent.keyDown(cell(DISBURSEMENT, "label"), { key: "d", ctrlKey: true });
+    await vi.waitFor(() => {
+      expect(bodies(client, route)).toHaveLength(1);
+    });
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("12");
+    await act(async () => {
+      hold.release();
+      await hold.until;
+    });
+    return { client, view };
+  }
+
+  it("keeps the field, what is typed and the focus when the copy shows, writes nothing of it, and does not go to the copy later [US-5740]", async () => {
+    const { client, view } = await typedWhileDuplicating(APPLY);
+    const read = { ...estimate, items: [...estimate.items, copy] };
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalled();
+    });
+    view.rerender(remaining(true, read));
+    expect(screen.getByDisplayValue("12")).toHaveFocus();
+    expect(client.calls.map((call) => call.route)).toEqual([PREVIEW, APPLY]);
+    // Abandoned, not put off: the entry closed, the rows read anew do not take the focus there.
+    fireEvent.keyDown(screen.getByDisplayValue("12"), { key: "Escape" });
+    view.rerender(remaining(true, { ...read }));
+    expect(cell(LABOUR, "hours")).toHaveFocus();
+  });
+
+  it("shows the preview of a duplication refused in part once the entry is closed, not over it [US-5740]", async () => {
+    const { client } = await typedWhileDuplicating(PREVIEW, {
+      [PREVIEW]: "paste_plan_unknown_category",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByDisplayValue("12")).toHaveFocus();
+    expect(client.calls.map((call) => call.route)).toEqual([PREVIEW]);
+    fireEvent.keyDown(screen.getByDisplayValue("12"), { key: "Escape" });
+    expect(await screen.findByRole("dialog", { name: "Coller depuis un tableur" })).toBeVisible();
   });
 });
