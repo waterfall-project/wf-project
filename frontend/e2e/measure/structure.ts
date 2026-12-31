@@ -112,7 +112,7 @@ export function writtenPattern(label: string): RegExp {
 }
 
 /** The planning read anew, outside the measure. */
-async function opened({ page, requests, place }: Player): Promise<Locator> {
+export async function opened({ page, requests, place }: Player): Promise<Locator> {
   await page.goto(address(PLANNING, place));
   await usableAt(page, PLANNING.grid, LOADED);
   await settle(requests, LOADED);
