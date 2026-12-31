@@ -5,7 +5,7 @@
 The marking runs for real in a transaction of its own, left open once it has written: it holds
 every lock it takes, its task committed as the request left it. The entries go through the service,
 whose sessions give a lock one millisecond: one that waited for the marking would be refused by the
-delay (503 ``LOCK_NOT_OBTAINED``), so that a 409 naming ``no_background_task_running`` proves it
+delay (503, ``lock_not_obtained``), so that a 409 naming ``no_background_task_running`` proves it
 asked for none of them, without a clock.
 
 What the refusal must not change is held beside: the order of the conditions the contract gives,
