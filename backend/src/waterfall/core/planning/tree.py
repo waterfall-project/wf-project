@@ -300,11 +300,12 @@ def reshaped(session: Session, project_id: UUID, structure_id: UUID, tree: Tree)
 
     It rests on two facts about what a write does, which ``test_inert_writes.py`` holds by
     listening to the statements of every write: a statement that writes a node (a rank moved down,
-    a node deleted) advances its counter in the same statement, and none writes a facet task — the
-    task is written through its object alone, which the tree holds. The structure is locked
-    (``structure_facts``) since the write read its tree, so the rows read here and the nodes read
-    again after them are one snapshot: no other write advances a counter between the two reads.
-    A statement that wrote a node without its counter, or a task, would leave it kept stale.
+    a node deleted) advances its counter in the same statement, and none writes a facet task but
+    that of the replay, which gives the objects of the tree what it writes (``dating``, US-5760):
+    a task is otherwise written through its object alone, which the tree holds. The structure is
+    locked (``structure_facts``) since the write read its tree, so the rows read here and the nodes
+    read again after them are one snapshot: no other write advances a counter between the two reads.
+    Any other statement that wrote a node without its counter, or a task, would leave it stale.
 
     The test holds the statements ``UPDATE`` alone, outside the flush of the objects — whose node
     is one whose object holds the counter it compares — and asks of one that writes a node that its
