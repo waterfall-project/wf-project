@@ -443,12 +443,14 @@ def test_a_technical_account_declared_by_the_page_of_0_4_0_keeps_a_token_the_api
 
 POLICY = "waterfall-contract-client"
 # The executor of the policy under a name no extension has: what an image older than the policy
-# finds in the base of Keycloak.
-UNKNOWN_EXECUTOR = text(
-    "UPDATE realm_attribute SET value ="
-    ' replace(value, \'"executor":"waterfall-contract-client"\', \'"executor":"unknown"\')'
+# finds in the base of Keycloak. Each name as the attribute of the realm writes it.
+KNOWN = '"executor":"waterfall-contract-client"'
+UNKNOWN = '"executor":"unknown"'
+RENAMED_EXECUTOR = text(
+    "UPDATE realm_attribute SET value = replace(value, :found, :put)"
     " FROM realm WHERE realm.id = realm_attribute.realm_id AND realm.name = 'waterfall'"
-    " AND realm_attribute.name = 'client-policies.profiles' AND value LIKE '%waterfall-contract%'"
+    " AND realm_attribute.name = 'client-policies.profiles'"
+    " AND position(:found in value) > 0"
 )
 
 
@@ -460,17 +462,18 @@ def client_policies(realm: httpx2.Client) -> dict[str, list[dict[str, object]]]:
     }
 
 
-def executor_unknown() -> None:
-    """Leave the policy of the realm without its executor, as an image without the extension."""
+def rename_executor(found: str, put: str) -> int:
+    """Rename the executor of the realm in the base of Keycloak; give how many profiles changed."""
     url = engine_url(required(TEST_DATABASE_VARIABLE)).set(database="keycloak")
     engine = create_database_engine(url.render_as_string(hide_password=False))
     try:
         with engine.begin() as connection:
-            assert connection.execute(UNKNOWN_EXECUTOR).rowcount == 1
+            renamed = connection.execute(RENAMED_EXECUTOR, {"found": found, "put": put}).rowcount
     finally:
         engine.dispose()
     with administering() as realm:
         assert realm.post("/clear-realm-cache").status_code == 204
+    return renamed
 
 
 @pytest.mark.heavy
@@ -500,7 +503,7 @@ def test_a_realm_whose_policy_has_no_executor_signs_in_again_by_the_command_of_t
                 assert put.status_code == 204, put.text
             before = client_policies(realm)
             assert httpx2.get(address, timeout=30).status_code == 200
-            executor_unknown()
+            assert rename_executor(KNOWN, UNKNOWN) == 1
             assert httpx2.get(address, timeout=30).status_code == 500
             for _ in range(2):  # Typed again, it takes nothing more.
                 done = in_realm_container("bash", "-c", script)
@@ -513,6 +516,10 @@ def test_a_realm_whose_policy_has_no_executor_signs_in_again_by_the_command_of_t
                 }
         assert in_realm_container("sh", "-c", LEFT).stdout == ""
     finally:
+        # A command that failed leaves the realm blocked, which no application gets past: the name
+        # first, or the tests that follow fail on their turn. After a success there is none to give
+        # back.
+        rename_executor(UNKNOWN, KNOWN)
         outcome = applied_again()
     assert outcome == "done"
     # « la remontée la repose en réappliquant le royaume »

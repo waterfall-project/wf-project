@@ -159,6 +159,8 @@ WITNESSED = "2m"
 """How far back the logs of the serving pods are read at the first failure of a passage."""
 WATCHED = 0.2
 """The seconds between two looks for a failed request, during a passage."""
+SAID_LINES = 20
+"""The last lines of a command that failed that its failure says."""
 
 RECORD = (
     "CREATE SCHEMA IF NOT EXISTS upgrade_trial; "
@@ -354,10 +356,15 @@ class Upgrade:
     """The gaps a version announces, that hold for an upgrade from N (``wftools.upgradeknown``)."""
 
     def output(self, command: list[str], what: str) -> str:
-        """Run a command that must succeed and return what it wrote; fail naming what it was for."""
+        """Run a command that must succeed and return what it wrote; fail naming what it was for.
+
+        The failure ends with what the command last said, on either stream: the cluster is deleted
+        after it, and the cause would go with it. No command run so writes a secret.
+        """
         code, output = self.trial.read(command)
         if code != 0:
-            message = f"{what} failed ({code})"
+            said = "\n".join(output.strip().splitlines()[-SAID_LINES:])
+            message = f"{what} failed ({code})" + (f":\n{said}" if said else "")
             raise UpgradeError(message)
         return output
 

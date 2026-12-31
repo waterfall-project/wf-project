@@ -101,6 +101,37 @@ def test_the_command_is_played_between_the_upgrade_and_the_rollback_then_the_pol
 
 @pytest.mark.usefixtures("loaded")
 @pytest.mark.parametrize(
+    ("failing", "named"),
+    [
+        ("reading", "read the client policies"),
+        ("command", "the command of mise-a-jour.md before the rollback"),
+    ],
+)
+def test_a_command_of_the_realm_that_fails_says_what_it_last_wrote(
+    tmp_path: Path, failing: str, named: str
+) -> None:
+    class Failing(Cluster):
+        def read(self, command: list[str]) -> tuple[int, str]:
+            is_reading = command[-1].endswith(chartpolicy.READ)
+            if "realm" in command and is_reading == (failing == "reading"):
+                written = "".join(f"line {number}\n" for number in range(30))
+                return 7, f"{written}Invalid user credentials [invalid_grant]\n"
+            return super().read(command)
+
+    cluster = Failing()
+    with pytest.raises(UpgradeError) as raised:
+        upgrade_on(cluster, tmp_path).hold({})
+    first, *said = str(raised.value).splitlines()
+    assert first == f"{named} failed (7):"
+    assert said == [
+        *(f"line {number}" for number in range(11, 30)),
+        "Invalid user credentials [invalid_grant]",
+    ]
+    assert "rollback" not in cluster.verbs
+
+
+@pytest.mark.usefixtures("loaded")
+@pytest.mark.parametrize(
     "taking", [frozenset[str](), frozenset({chartpolicy.NAME, "added-by-hand"})]
 )
 def test_a_command_that_leaves_the_policy_or_takes_another_fails(
