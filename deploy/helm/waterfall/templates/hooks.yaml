@@ -405,7 +405,7 @@ spec:
       restartPolicy: Never
       initContainers:
         {{- include "waterfall.transportInit" (list .) | nindent 8 }}
-        {{- include "waterfall.waitToBeAdmitted" (list . (include "waterfall.postgresAddress" .)) | nindent 8 }}
+        {{- include "waterfall.waitToBeAdmitted" (list . "postgres") | nindent 8 }}
       containers:
         - name: install
           image: {{ include "waterfall.image" (list . "waterfall") }}

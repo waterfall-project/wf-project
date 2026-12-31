@@ -78,8 +78,10 @@ spec:
   ingress: {{- if $ingress }}{{ toYaml $ingress | nindent 4 }}{{ else }} []{{ end }}
 {{- end -}}
 
-{{/* A container that waits, thirty seconds at most, until one of the addresses given takes a
-connection of its pod: (list $ "host:port" …). A network plugin learns the address of a new pod a
+{{/* A container that waits, thirty seconds at most, until one of the components given takes a
+connection of its pod: (list $ "component" …), of "api", "postgres" and "redis". Only the components
+whose policy the chart writes are tried: PostgreSQL or Redis provided by the operator answers a pod
+the network does not know yet, which would prove nothing; with none left, no container. A network plugin learns the address of a new pod a
 moment after it starts, twelve seconds at the worst seen (#6263), and until then the policies that
 name its component refuse it. A pod that would fail or refuse a request for it waits here: the front,
 which serves as soon as it is ready; the bootstrap and the schedule, whose Jobs run once. The others
@@ -88,6 +90,17 @@ the policies at once. Past the bound the pod starts all the same: the component 
 says itself. */}}
 {{- define "waterfall.waitToBeAdmitted" -}}
 {{- $ := index . 0 -}}
+{{- $addresses := list -}}
+{{- range $component := rest . -}}
+{{- if eq $component "api" -}}
+{{- $addresses = append $addresses (printf "%s:8443" (include "waterfall.name" (list $ "api"))) -}}
+{{- else if and (eq $component "postgres") $.Values.postgresql.enabled -}}
+{{- $addresses = append $addresses (include "waterfall.postgresAddress" $) -}}
+{{- else if and (eq $component "redis") $.Values.redis.enabled -}}
+{{- $addresses = append $addresses (include "waterfall.redisAddress" $) -}}
+{{- end -}}
+{{- end -}}
+{{- if $addresses -}}
 - name: wait-to-be-admitted
   image: {{ include "waterfall.image" (list $ "waterfall") }}
   imagePullPolicy: {{ $.Values.images.pullPolicy }}
@@ -109,7 +122,8 @@ says itself. */}}
                   sys.exit()
           time.sleep(0.5)
       print("no address took a connection in 30 s: the pod starts all the same")
-    {{- range rest . }}
+    {{- range $addresses }}
     - {{ . | quote }}
     {{- end }}
+{{- end -}}
 {{- end -}}

@@ -4570,7 +4570,7 @@ de vie de l'API, que la console de Keycloak et le royaume `master` ne sont pas s
 entrer le premier administrateur, et affirme qu'un pod étiqueté client du contrat joint l'API et ni
 la base, ni Redis, ni le stockage, ni les métriques, et qu'un pod sans étiquette ne joint rien de
 tout cela (`wftools.chartnetwork`, US-5330 ; déclaré non exécuté là où le cluster n'applique pas les
-NetworkPolicy, ce qui fait échouer l'essai de kind) (`make chart-trial`, `wftools.charttrial`) ; puis, sur un cluster à
+NetworkPolicy, ce qui fait échouer l'essai, sur kind comme sur k3s) (`make chart-trial`, `wftools.charttrial`) ; puis, sur un cluster à
 lui, met à jour sous charge la version N vers ces images, revient en arrière et remet à jour
 (`make chart-upgrade`, `wftools.chartupgrade`, US-2850), à partir de la base de la pull request ou
 de la file, que `chart.yml` lui passe (`BASE`). Helm, kind et kubectl

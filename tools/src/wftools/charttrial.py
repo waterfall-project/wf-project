@@ -26,7 +26,7 @@ data components of the operator, whose root the platform is given apart
 - where the cluster applies the NetworkPolicies, which is observed, a pod labelled as a client of
   the contract reaches the API, none of the data components and no metrics, and a pod without the
   label reaches none of them (``wftools.chartnetwork``, US-5330); not executed, and said so, where
-  it applies none, which fails the trial of kind: the chain would hold it nowhere;
+  it applies none, which fails the trial, of kind as of k3s, whose plugins both apply them;
 - inside the cluster, every server refuses a connection in the clear and serves in TLS, and nothing
   else answers but the metrics of the API, as ``wftools.production`` holds it of the Compose, by the
   probe of ``wftools.transport`` run in the container of the API (WF-SEC-0010-A, US-2840); on the
@@ -79,7 +79,7 @@ import subprocess
 import sys
 import tempfile
 from base64 import b64encode
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -100,7 +100,7 @@ from wftools import (
 )
 from wftools.chartauthority import issue, make_authority
 from wftools.chartconsole import SPELT, check_console_not_served, console_said
-from wftools.chartplan import PODS, chart_plan
+from wftools.chartplan import PODS, chart_plan, transport_opening
 from wftools.chartrun import Ask, Read, Run, TrialError, must, output
 from wftools.images import image_of, reference
 from wftools.production import (
@@ -126,7 +126,7 @@ from wftools.productiondoor import (
     check_grafana_metrics_hidden,
     check_metrics_hidden,
 )
-from wftools.restoration_trial import access_token
+from wftools.restoration_trial import Clock, access_token
 from wftools.transport import TransportError, check_clear_refused
 
 if TYPE_CHECKING:
@@ -248,6 +248,7 @@ class Trial:
     """``kind``, or ``k3s``: where the chart is installed (WF-CMP-0020-A, US-2810)."""
     api_port: int = 0
     """The port of the loopback the API of a cluster of k3s is published on."""
+    clock: Clock = field(default_factory=Clock)
 
     @property
     def kubeconfig(self) -> str:
@@ -557,7 +558,8 @@ class Trial:
         """Hold that every server refuses the clear and serves in TLS, inside the cluster.
 
         The probe runs in the container of the API, which trusts the root of the platform, on the
-        plan of the chart (``chart_plan``).
+        plan of the chart (``chart_plan``), while a policy of the trial opens to that pod what the
+        chart closes to it (``transport_opening``, US-5330).
         """
         pods: dict[str, str] = {}
         for component in PODS:
@@ -578,11 +580,14 @@ class Trial:
                 f"read the address of a pod of {component}",
             ).strip()
         plan = chart_plan(pods)
-        said = output(
-            self.read,
-            [*self.kubectl, "exec", f"deployment/{chart.RELEASE}-api", "--", *plan.command()],
-            "try every server in the clear",
-        )
+        network = chartnetwork.NetworkTrial(self.kubectl, self.read, self.folder, clock=self.clock)
+        witness = ("storage-metrics", plan.served["storage-metrics"])
+        with network.opened(transport_opening(), witness):
+            said = output(
+                self.read,
+                [*self.kubectl, "exec", f"deployment/{chart.RELEASE}-api", "--", *plan.command()],
+                "try every server in the clear",
+            )
         try:
             check_clear_refused(said, plan)
         except TransportError as error:
@@ -693,13 +698,17 @@ class Trial:
     def hold_network(self, tag: str) -> None:
         """Hold what a client of the contract reaches, by pods that run the image of the tag.
 
-        Not executed where the cluster applies no NetworkPolicy, but on kind, whose plugin does:
-        the trial would otherwise be green without the chain having held it anywhere.
+        Not executed where the cluster applies no NetworkPolicy, which fails the trial: the plugins
+        of kind and of k3s both apply them, and the trial would otherwise be green without the chain
+        having held it.
         """
         image = reference(image_of("waterfall"), tag)
-        network = chartnetwork.NetworkTrial(self.kubectl, self.read, image, self.folder)
-        if not network.hold() and self.distribution == KIND:
-            message = "the cluster of kind applies no NetworkPolicy, where its plugin must"
+        network = chartnetwork.NetworkTrial(self.kubectl, self.read, self.folder, image)
+        if not network.hold():
+            message = (
+                f"the cluster of {self.distribution} applies no NetworkPolicy, "
+                "where its plugin must"
+            )
             raise TrialError(message)
 
     def hold_confined_at_start(self, tag: str) -> None:

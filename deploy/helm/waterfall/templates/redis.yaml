@@ -26,9 +26,10 @@ spec:
       port: 6379
       targetPort: redis
 ---
-{{- /* The components of the platform that use it, the hook that reads its version included, and no
-client of the contract (US-5330). */}}
-{{- $users := list "front" "api" "worker" "scheduler" "restore" "redis-exporter" "components" }}
+{{- /* The components of the platform that use it, the hook that reads its version included, itself,
+which an upgrade asks to answer through its own Service (chartreplacement), and no client of the
+contract (US-5330). */}}
+{{- $users := list "redis" "front" "api" "worker" "scheduler" "restore" "redis-exporter" "components" }}
 {{ include "waterfall.networkPolicy" (list . "redis" (list (dict "port" 6379 "components" $users))) }}
 ---
 apiVersion: apps/v1

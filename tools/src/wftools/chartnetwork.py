@@ -18,12 +18,16 @@ listens, then a policy of the trial closes the witness. As long as it is still r
 ``POLICY_DELAY`` seconds after, the cluster applies none: the trial then says it is not executed,
 and holds nothing. That verdict owes nothing to the chart, whose own policies may be at fault.
 
+The trial of the transport, which runs after it, opens for itself what it tries from the pod of the
+API (``NetworkTrial.opened``).
+
 A listener that is down is reached by nobody, which would pass for closed: the container of the
 API, which the chart opens them to, first reaches PostgreSQL, Redis and the storage, and the
 Prometheus of the chart says it collects every point of metrics (``up``).
 """
 
 import json
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -32,7 +36,7 @@ from wftools.chartrun import Read, TrialError, output
 from wftools.restoration_trial import PAUSE, Clock
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Generator, Mapping
     from pathlib import Path
 
 LABEL = "waterfall/contract-client=true"
@@ -142,14 +146,14 @@ def witness_policy() -> dict[str, Any]:
 class NetworkTrial:
     """The pods of the trial on the chart installed: ``kubectl`` on its namespace.
 
-    ``image`` is the image they run, one the cluster holds; ``folder`` holds ``ca.crt``, the
-    authority of the platform.
+    ``folder`` holds ``ca.crt``, the authority of the platform, and takes the policies applied;
+    ``image`` is the image the pods run, one the cluster holds, empty where none is started.
     """
 
     kubectl: list[str]
     read: Read
-    image: str
     folder: Path
+    image: str = ""
     clock: Clock = field(default_factory=Clock)
 
     def hold(self) -> bool:
@@ -187,14 +191,37 @@ class NetworkTrial:
         if not self.until(reached, POLICY_DELAY):
             message = "the witness is not reached before a policy closes it: nothing is observed"
             raise TrialError(message)
-        policy = self.folder / "witness-policy.json"
-        policy.write_text(json.dumps(witness_policy()), encoding="utf-8")
-        output(
-            self.read,
-            [*self.kubectl, "apply", "--filename", str(policy)],
-            "close the witness by a policy",
-        )
+        self.apply("witness-policy.json", witness_policy(), "close the witness by a policy")
         return self.until(lambda: not reached(), POLICY_DELAY)
+
+    def apply(self, file: str, policy: Mapping[str, Any], what: str) -> None:
+        """Apply a policy of the trial, written to a file of its folder."""
+        path = self.folder / file
+        path.write_text(json.dumps(policy), encoding="utf-8")
+        output(self.read, [*self.kubectl, "apply", "--filename", str(path)], what)
+
+    @contextmanager
+    def opened(
+        self, policy: Mapping[str, Any], witness: tuple[str, tuple[str, int]]
+    ) -> Generator[None]:
+        """Hold a policy that opens listeners to the pod of the API, and remove it at the end.
+
+        A new policy takes a moment to apply: nothing is yielded until the pod of the API reaches
+        the ``witness``, the name and the address of a listener that the policy alone opens to it.
+        """
+        name, address = witness
+        api = f"deployment/{service(API)}"
+        try:
+            self.apply("opening-policy.json", policy, "open listeners to the API by a policy")
+            if not self.until(
+                lambda: self.probe(api, {name: address})[name] == "reached", POLICY_DELAY
+            ):
+                message = f"the API does not reach {name}, which the policy of the trial opens"
+                raise TrialError(message)
+            yield
+        finally:
+            removed = f"networkpolicy/{policy['metadata']['name']}"
+            self.read([*self.kubectl, "delete", removed, "--ignore-not-found"])
 
     def listening(self) -> None:
         """Hold that what must be closed listens, asked by those the chart opens it to."""

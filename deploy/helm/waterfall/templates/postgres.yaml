@@ -34,8 +34,9 @@ spec:
       targetPort: postgres
 ---
 {{- /* The components of the platform that sign in to it, the hooks and the test of a restoration
-included, and no client of the contract (US-5330). */}}
-{{- $users := list "api" "worker" "scheduler" "restore" "keycloak" "postgres-exporter" "migrate" "monitor-role" "realm" "install" "restore-test" }}
+included, itself, which an upgrade asks to answer through its own Service (chartreplacement), and no
+client of the contract (US-5330). */}}
+{{- $users := list "postgres" "api" "worker" "scheduler" "restore" "keycloak" "postgres-exporter" "migrate" "monitor-role" "realm" "install" "restore-test" }}
 {{ include "waterfall.networkPolicy" (list . "postgres" (list (dict "port" 5432 "components" $users))) }}
 ---
 apiVersion: apps/v1

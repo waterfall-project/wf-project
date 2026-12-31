@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from test_chart import Objects, containers, of_kind, pod, rendered
 
-from wftools import chart, chartnetwork, charttrial
+from wftools import chart, chartnetwork, chartreplacement, charttrial
 from wftools.chartrun import TrialError
 from wftools.charttrial import Tools, Trial
 from wftools.production import Platform
@@ -121,6 +121,9 @@ def test_the_data_components_take_the_components_that_use_them_and_no_client(
             if address.search(json.dumps([each.get("env"), each.get("args"), each.get("command")]))
         }
         using -= {name for name, unread in unused if unread == component}
+        # PostgreSQL and Redis take themselves too, which an upgrade asks through their Service.
+        if component in chartreplacement.REACHED:
+            using.add(component)
         peers = let_in(objects, component)[port]
         assert peers is not None
         assert CLIENT not in peers
@@ -128,6 +131,19 @@ def test_the_data_components_take_the_components_that_use_them_and_no_client(
         assert all(peer == selected(peer["app.kubernetes.io/component"]) for peer in peers)
         # A component let in is one the chart makes, under the labels of the rule.
         assert using <= set(pods)
+
+
+@pytest.mark.chart
+def test_a_component_an_upgrade_replaces_takes_the_connection_it_is_asked_through_its_service(
+    objects: Objects,
+) -> None:
+    # Its new pod runs REACHED against its own Service (wftools.chartreplacement).
+    assert set(chartreplacement.REACHED) == {"postgres", "redis"}
+    for component, command in chartreplacement.REACHED.items():
+        assert any(f"{chart.RELEASE}-{component}" in word for word in command), component
+        peers = let_in(objects, component)[PORTS[component]]
+        assert peers is not None
+        assert selected(component) in peers
 
 
 @pytest.mark.chart
@@ -172,19 +188,73 @@ def test_the_pods_that_would_fail_before_the_network_knows_them_wait_to_be_let_i
     # A Job played once, and the front, ready before its address is known, would be refused by the
     # policies of what they reach; the others wait for their database.
     pods = pods_of(objects)
-    waits = {
-        name: each["command"][3:]
-        for name, spec in pods.items()
-        for each in spec.get("initContainers", [])
-        if each["name"] == "wait-to-be-admitted"
-    }
-    assert waits == {
+    assert waits_of(objects) == {
         "front": ["waterfall-redis:6379", "waterfall-api:8443"],
         "scheduler": ["waterfall-postgres:5432", "waterfall-redis:6379"],
         "install": ["waterfall-postgres:5432"],
     }
     for name in ("api", "worker", "restore", "keycloak"):
         assert "wait-for-database" in {each["name"] for each in pods[name]["initContainers"]}
+
+
+def waits_of(objects: Objects) -> dict[str, list[str]]:
+    """Give the addresses each component waits to reach before it starts."""
+    return {
+        name: each["command"][3:]
+        for name, spec in pods_of(objects).items()
+        for each in spec.get("initContainers", [])
+        if each["name"] == "wait-to-be-admitted"
+    }
+
+
+PROVIDED = {
+    "postgresql": {"enabled": False, "host": "db"},
+    "redis": {"enabled": False, "host": "cache"},
+}
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize(
+    ("provided", "expected"),
+    [
+        (
+            ("redis",),
+            {
+                "front": ["waterfall-api:8443"],
+                "scheduler": ["waterfall-postgres:5432"],
+                "install": ["waterfall-postgres:5432"],
+            },
+        ),
+        (
+            ("postgresql",),
+            {
+                "front": ["waterfall-redis:6379", "waterfall-api:8443"],
+                "scheduler": ["waterfall-redis:6379"],
+            },
+        ),
+        (("postgresql", "redis"), {"front": ["waterfall-api:8443"]}),
+    ],
+)
+def test_a_pod_waits_only_for_the_components_whose_policy_the_chart_writes(
+    provided: tuple[str, ...], expected: dict[str, list[str]]
+) -> None:
+    # A component of the operator answers a pod the network does not know yet: reaching it would
+    # prove nothing, and the pod would start while the API or Redis of the chart still refuses it.
+    values = {
+        "secrets": {"existingSecret": "operator", "values": None},
+        "transport": {"providedAuthority": "roots"},
+        "restoreTest": {"enabled": False},
+        **{name: PROVIDED[name] for name in provided},
+    }
+    objects = rendered(values)
+    found = {
+        name: each["command"][3:]
+        for kind in WORKLOADS
+        for name, item in of_kind(objects, kind).items()
+        for each in pod(item).get("initContainers", [])
+        if each["name"] == "wait-to-be-admitted"
+    }
+    assert found == expected
 
 
 class Cluster:
@@ -248,7 +318,7 @@ def cluster(tmp_path: Path) -> Cluster:
 
 def trial_on(cluster: Cluster) -> chartnetwork.NetworkTrial:
     clock = Clock(now=lambda: cluster.time, pause=cluster.pause)
-    return chartnetwork.NetworkTrial(["kubectl"], cluster.read, "image", cluster.folder, clock)
+    return chartnetwork.NetworkTrial(["kubectl"], cluster.read, cluster.folder, "image", clock)
 
 
 def started(cluster: Cluster) -> dict[str, str]:
@@ -340,10 +410,10 @@ def test_the_programs_of_the_pods_compile() -> None:
 
 
 @pytest.mark.parametrize("distribution", charttrial.DISTRIBUTIONS)
-def test_the_trial_of_kind_fails_when_the_cluster_applies_no_policy(
+def test_the_trial_of_each_distribution_fails_when_the_cluster_applies_no_policy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, distribution: str
 ) -> None:
-    # Green on both distributions, the chain would hold the criterion nowhere.
+    # Green on kind and on k3s, which both apply them, the chain would hold the criterion nowhere.
     def not_executed(_: chartnetwork.NetworkTrial) -> bool:
         return False
 
@@ -356,8 +426,6 @@ def test_the_trial_of_kind_fails_when_the_cluster_applies_no_policy(
         Platform("waterfall.localhost", 41443, 0),
         distribution=distribution,
     )
-    if distribution == charttrial.KIND:
-        with pytest.raises(TrialError, match="applies no NetworkPolicy, where its plugin must"):
-            trial.hold_network("t")
-    else:
+    said = f"the cluster of {distribution} applies no NetworkPolicy, where its plugin must"
+    with pytest.raises(TrialError, match=said):
         trial.hold_network("t")

@@ -67,7 +67,7 @@ spec:
       {{- end }}
       initContainers:
         {{- include "waterfall.transportInit" (list . "front" 1000 1000) | nindent 8 }}
-        {{- include "waterfall.waitToBeAdmitted" (list . (include "waterfall.redisAddress" .) (printf "%s:8443" (include "waterfall.name" (list . "api")))) | nindent 8 }}
+        {{- include "waterfall.waitToBeAdmitted" (list . "redis" "api") | nindent 8 }}
       containers:
         - name: front
           image: {{ include "waterfall.image" (list . "front") }}
