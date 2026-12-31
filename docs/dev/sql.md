@@ -301,16 +301,52 @@ statistiques étendues) : `n_distinct` se poserait partition par partition, sur 
 à chaque projet, et un échantillon plus grand reste un tirage (décision de l'auteur du 2026-12-25,
 EP-49).
 
-**Le test.** Chaque requête tenue ainsi a son test de plan : une partition analysée *avant* que la
-valeur cherchée y soit écrite — son échantillon la manque —, et le plan de la requête que le service
-envoie, lu sur sa connexion et sous ses réglages. `EXPLAIN (GENERIC_PLAN)` montre celui qui ne
-connaît pas la valeur ; un `EXPLAIN` avec les paramètres ne le montrerait que pour une valeur venue
-d'un `unnest` ou d'une jointure. Le test échoue quand on retire le remède.
+**Sans réglage, par l'écriture de la requête.** `planned_with` ajoute trois instructions par réglage :
+le lire, le poser, le rendre. Une lecture envoyée à chaque requête, dont un test borne le nombre
+d'instructions, ne peut pas le payer : essayé sur les trois sondages de l'état d'une révision, il
+portait `getRevision` de 22 à 50 instructions et le Kanban de 40 à 67 (#7714). Une telle lecture
+tient alors son index par la façon dont elle est écrite ; ailleurs, `planned_with` reste le remède,
+plus simple à lire et à vérifier. Les valeurs demandées viennent d'un `unnest`, et chacune sonde sa
+partition pour une ligne (`JOIN LATERAL … LIMIT 1`). Deux précédents, dont les conditions diffèrent :
+
+- **`revisions_bearing`** (`core/planning/interface/lines.py`) : la révision est **bornée des deux
+  côtés** (`BETWEEN` la valeur et elle-même) **au lieu d'être égalée**, et le genre, que sert un index
+  concurrent, `(project_id, id, kind)`, est comparé **par une expression** (`kind || ''`), à laquelle
+  aucun index ne répond. Égalée, la révision est une constante, et une partition analysée à une seule
+  révision se lit par un autre index que le sien, les nœuds de tout le projet. Le genre laissé nu, une
+  partition jamais analysée se lit par l'index concurrent. L'ordre demandé, révision puis nœud, ne
+  change aucun des plans relevés.
+- **`_borne`** (`core/estimate/interface/employment.py`) : le sous-projet est **égalé et borné à la
+  fois**. Égalé seul, ce qu'elle lit croît avec le nombre des révisions dans chaque état, et une
+  partition analysée se lit entière pour un sous-projet qu'aucune ligne ne porte. Borné seul, une
+  partition jamais analysée fait lister en plus toute sa clé primaire.
+
+La borne remplace donc l'égalité dans la première et s'y ajoute dans la seconde : aucune des deux
+formes ne se recopie sans être vérifiée. Une condition qui ne sert que dans un état paraît de trop
+dans les autres ; la docstring dit l'état qui la demande.
+
+**Le test.** Chaque requête tenue par un réglage a son test de plan : une partition analysée *avant*
+que la valeur cherchée y soit écrite — son échantillon la manque —, et le plan de la requête que le
+service envoie, lu sur sa connexion et sous ses réglages. `EXPLAIN (GENERIC_PLAN)` montre celui qui
+ne connaît pas la valeur ; un `EXPLAIN` avec les paramètres ne le montrerait que pour une valeur
+venue d'un `unnest` ou d'une jointure. Le test échoue quand on retire le remède.
+
+Une requête tenue par son écriture se lit dans **trois états** de la partition, l'autovacuum coupé :
+jamais analysée, analysée quand elle ne porte qu'une valeur, analysée quand elle en porte plusieurs.
+Une condition peut ne servir que dans l'un d'eux : le genre comparé par une expression et l'égalité
+du sous-projet, jamais analysée ; la révision bornée, analysée à une seule. Le test rejoue
+l'instruction du service sous `EXPLAIN (ANALYZE)` et compte ce qu'elle lit de la partition : l'index
+emprunté et un nombre de lignes qui ne suit pas le contenu des révisions
+(`tests/test_revision_facts_plans.py`), ou autant de lignes quand les révisions doublent
+(`tests/test_subproject_guard_plans.py`, qui planifie aussi chaque instruction avec ses valeurs,
+puis par son plan générique). Il échoue quand on retire l'une ou l'autre condition. Un état que la
+requête ne tient pas se dit dans sa docstring et dans le test (`subproject_is_estimated`).
 
 *Pourquoi* : une requête dont la durée dépend du tirage d'`ANALYZE` passe en test et échoue en
-service. *Contrôle* : `tests/test_plans_by_the_index.py` et `tests/test_category_employment.py` pour
-les requêtes tenues ; pour une requête nouvelle, la revue. Le recensement de décembre 2026 est dans
-les notes d'US-5520 (`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
+service. *Contrôle* : `tests/test_plans_by_the_index.py`, `tests/test_category_employment.py`,
+`tests/test_revision_facts_plans.py` et `tests/test_subproject_guard_plans.py` pour les requêtes
+tenues ; pour une requête nouvelle, la revue. Le recensement de décembre 2026 est dans les notes
+d'US-5520 (`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
 
 ### Une copie vérifie ses clés étrangères sans leurs valeurs
 

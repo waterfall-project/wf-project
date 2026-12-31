@@ -206,7 +206,7 @@ def test_a_row_without_its_revision_stops_the_migration_which_leaves_it_guarded_
     upgrade(empty_engine, KEYED)
     _unfill(empty_engine, table, marked)
     with pytest.raises(IntegrityError, match="contains null values") as raised:
-        upgrade(empty_engine)
+        upgrade(empty_engine, REQUIRED)
     assert cause_of(raised).sqlstate == NOT_NULL_VIOLATION
     with empty_engine.connect() as connection:
         assert connection.scalar(APPLIED) == KEYED
@@ -215,7 +215,7 @@ def test_a_row_without_its_revision_stops_the_migration_which_leaves_it_guarded_
     with empty_engine.begin() as connection:
         unguarded(connection)
         connection.execute(text(FILL_ROWS.replace("<table>", table)))
-    upgrade(empty_engine)
+    upgrade(empty_engine, REQUIRED)
     with empty_engine.connect() as connection:
         assert connection.scalar(APPLIED) == REQUIRED
         # The table and its two partitions, each table.
