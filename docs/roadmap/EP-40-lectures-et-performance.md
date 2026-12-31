@@ -1344,6 +1344,70 @@ Sur un projet de peu de révisions, PostgreSQL préfère lire sa partition enti�
 révisions, un calendrier sans rôle passe de 238 622 lignes lues à 398 021 (18 à 43 ms), nœuds
 compris.
 
+US-5400/L3 (2026-12-31). *Les lectures de `node` par la lignée*, recensées dans le code du jour. Deux
+ne nomment que le projet : les inscriptions orphelines (`delete_orphan_inscriptions`, à chaque
+suppression de tâche ou de structure) et les lignées qu'un projet porte encore (`lineages_held`, à
+l'écriture des couleurs d'un arbre dans les préférences). Cinq nomment aussi la structure :
+`nodes_of_lineages` (`lines.py`, pour les chargeurs), `milestone_forecasts` (`milestone_dates.py`),
+`task_of_lineage`, `_visible` et `_inscriptions_of`.
+
+*La mesure.* L'archive du jeu de référence n'existe qu'en 0.3.0 : c'est elle qui a été restaurée par
+`make service-reference-restore`, sous le nom qu'attend la 0.4.0, puis migrée jusqu'à `0084`. Projet
+PRJ-001 : 181 révisions, 1 083 structures, 4 326 888 nœuds, 6 011 lignées. Chaque état est mesuré
+dans la même base, l'index créé puis retiré, l'ordre alternant, au tour exclusif du poste (charge 4,9
+avant, 4,5 après). Lectures : médiane de 45, en trois tours, par les fonctions du service.
+
+| Lecture | Sans index | Avec | Pages, sans | avec |
+|---|---|---|---|---|
+| orphelines, une lignée portée | 99,6 ms | 0,8 ms | 93 118 | 8 |
+| orphelines, une lignée disparue | 112,4 ms | 0,6 ms | 93 118 | 3 |
+| orphelines, 50 lignées portées | 166,5 ms | 21,5 ms | 93 118 | 337 |
+| `lineages_held`, 10 lignées | 130,4 ms | 0,7 ms | 93 204 | 74 |
+| `milestone_forecasts`, 2 jalons, 180 révisions | 300,2 ms | 305,6 ms | 198 par révision | 198 |
+| `nodes_of_lineages`, 50 lignées | 1,3 ms | 1,1 ms | 390 | 390 |
+| `task_of_lineage` | 0,9 ms | 0,6 ms | 243 | 542 |
+| `_visible` | 1,4 ms | 1,1 ms | 978 | 35 |
+| `_inscriptions_of` | 2,4 ms | 1,1 ms | 1 913 | 4 442 |
+| `deleteNode` d'une tâche, l'opération entière | 584 ms | 455 ms | | |
+
+Sans l'index, les orphelines et `lineages_held` lisent toute la partition en séquence, avec leurs
+valeurs comme par le plan générique. Les pages sont celles du plan établi avec les valeurs.
+
+| Écriture, six ouvertures de révision par état, annulées | Sans index | Avec | Écart |
+|---|---|---|---|
+| insertion des 24 005 nœuds, médiane (étendue) | 1 154 ms (1 145 à 1 181) | 1 200 ms (1 175 à 1 240) | + 4,0 % |
+| ouverture entière, médiane (étendue) | 9,01 s (8,60 à 9,51) | 9,16 s (8,91 à 9,62) | + 1,7 % |
+| journal écrit par l'ouverture, médiane | 56,8 Mo | 58,6 Mo | + 3,1 % |
+
+L'index de cette partition pèse 33 Mo construit d'un bloc, et 49 Mo s'il croît révision par révision
+(rejoué dans une table à part) ; les sept autres index de la partition en pèsent 1 664 et ses lignes
+763. Sur les 364 partitions, 39 Mo.
+
+**L'index est retenu.** Ce qui a décidé : une lecture qui croît avec tout l'historique du projet,
+payée par l'utilisateur à chaque suppression de tâche (100 ms sur 584), contre 46 ms ajoutées à une
+ouverture de neuf secondes, qui passe par une tâche de fond, et un écart de l'ouverture entière dans
+sa dispersion. L'index retiré par #3954 doublait le préfixe d'un autre ; aucun ne commençait par la
+lignée. Celles qui nomment la structure n'auraient pas justifié l'index à elles seules.
+
+*La migration `0085`.* PostgreSQL refuse `CONCURRENTLY` sur une table partitionnée : l'index est posé
+sur `node` seule (`ON ONLY`), créé `CONCURRENTLY` sur chaque partition, puis rattaché.
+`create_project_partitions` et `reserve_project_partitions` ne changent pas : une partition reçoit
+l'index à son rattachement. La création `CONCURRENTLY` attend elle aussi ses verrous 1,5 s au plus,
+puis reprend : tant qu'elle attend une transaction ancienne, elle refuse à la création d'un projet le
+verrou que ses clés demandent sur la partition, et cette création échouait à ses dix secondes. Sur le
+jeu de référence, la migration dure 5,6 puis 5,5 s, dont 1,7 s pour PRJ-001 ; un rattachement
+tient ses verrous 5 ms au plus ; la descente, 0,04 s.
+
+`test_migration_node_lineage_index.py` tient la migration, `test_lineage_index_plans.py` les plans,
+avec les valeurs et par le plan générique, la partition jamais analysée, analysée à une révision, puis
+à toutes. **Un état n'est pas tenu**, comme avant le lot : `milestone_forecasts`, sur une partition
+jamais analysée, lit les tâches de tout le projet par la clé des genres.
+
+*Le guide* (#7714) : `docs/dev/sql.md` décrit la forme de `revisions_bearing` et celle de la garde des
+sous-projets. Chaque condition a été retirée à l'essai : la révision égalée fait échouer l'état
+« analysée à une révision », le genre nu et le sous-projet borné seul l'état « jamais analysée », le
+sous-projet égalé seul les trois. Le critère de #7710 reste ouvert (question posée dans #7592).
+
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.
 
