@@ -14,9 +14,14 @@ Tout ce que tu écris dans le dépôt — les US, la conception, puis les numér
 les statuts — est une modification de la roadmap, qui ne sert aucun EPIC en cours : elle
 part de `main` à jour, sur une branche courte `roadmap/EP-nn-cadrage`, et va dans `main`
 par une pull request que fusionne une personne. Tu ne tires jamais la branche de l'EPIC, et
-tu n'écris aucun code. Le cadrage d'un EPIC de la version en préparation va lui aussi dans
-`main` ; ses « Préalables » disent que sa branche se tire de `develop` et s'y fusionne (README
-de la roadmap, « Branches ») : c'est là que le livreur lit sa base, et tu l'y écris.
+tu n'écris aucun code.
+
+Un EPIC de la version en préparation fait exception (README de la roadmap, « Branches »). Seule
+son amorce — le fichier « à planifier », sans US — va dans `main`. Son cadrage détaillé, les US
+et la conception, part de `develop` à jour et va dans `develop`, par la même branche courte et
+la même pull request : il y trouve la spécification révisée qu'il cite, que `make roadmap` lit
+dans la même branche. Ses « Préalables » disent que sa branche se tire de `develop` et s'y
+fusionne : c'est là que le livreur lit sa base, et tu l'y écris.
 
 ## Avant la première question
 
@@ -82,7 +87,8 @@ Une fois le plan validé :
   que le fichier de l'EPIC note dans « Constats reçus » ;
 - les numéros de l'EPIC et des US reportés dans le fichier, puis l'EPIC `en cours`, dans le
   fichier et dans le tableau du README ; aucun autre statut que ceux du README ;
-- tout cela sur la branche `roadmap/EP-nn-cadrage`, dans la pull request vers `main`.
+- tout cela sur la branche `roadmap/EP-nn-cadrage`, dans la pull request vers `main` — vers
+  `develop` pour un EPIC de la version en préparation.
 
 Tu ne tires pas la branche `epic/EP-nn` : c'est l'agent de livraison qui le fait, au premier
 lot, une fois livrés les EPIC dont celui-ci dépend.
