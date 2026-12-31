@@ -565,7 +565,7 @@ d'aller plus loin :
 
 ## US-5270 — Un client du contrat déclaré dans le fournisseur d'identité agit au nom de la personne qui s'y connecte et y consent
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ARC-0120-A`, `WF-ARC-0030-A`
 - **opérations** : `getMe`
 - **issue** : #7741
@@ -590,6 +590,8 @@ d'aller plus loin :
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 
 **Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client par `kcadm.sh`. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
+
+**Preuve du 2026-12-31 (US-5270/L1), Keycloak 26.8.3 et keycloak-config-cli 6.6.0 : l'option A tient.** La règle `waterfall-contract-client` de l'extension est un exécuteur de politique de client, que le royaume livré pose sur tout client (condition `any-client`) et qui juge elle-même si le client porte le périmètre, par défaut ou en option. À chaque demande d'autorisation et de jeton, elle écrit `consentRequired` sur le client avant que Keycloak ne le lise, dans la même requête : la page d'accord paraît dès la première demande d'un client déclaré sans y penser, ou à qui le périmètre est donné après coup, dont les jetons antérieurs ne se renouvellent plus avant l'accord. Elle refuse une durée de jeton d'accès supérieure à celle du royaume, au compte de service aussi, et les flux qui donnent un jeton au nom d'une personne sans lui montrer la page (mot de passe, CIBA, assertion d'un autre fournisseur). Le jeton hors ligne est refusé par une politique de Keycloak (`client-scopes`, `reject-request`), et par la règle là où cette politique ne voit pas les périmètres : l'appareil, et le renouvellement d'un jeton hors ligne antérieur au périmètre. Ce qu'elle ne tient pas : un client à qui l'audience est donnée hors du périmètre, et la politique de Waterfall retirée à la main, jusqu'à l'application suivante, qui remplace aussi les politiques et profils ajoutés à la main. La politique se remet à chaque application du royaume. Tests : `backend/tests/test_keycloak_contract_clients.py` et `test_keycloak_contract_access.py`.
 
 **Hors périmètre.** Le retrait de l'accord et les délais de session (US-5280). Le compte technique (US-5290). Le client au journal (US-5310).
 

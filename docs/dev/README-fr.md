@@ -3847,10 +3847,13 @@ et leurs mots de passe, des valeurs de développement, sont dans `deploy/keycloa
 ajoute aussi `waterfall-test`, un client public qui accepte un mot de passe hors de la page du
 royaume, pour les jetons dont les tests de la plateforme ont besoin : `admin-cli`, que Keycloak
 crée dans chaque royaume, n'en accepte plus (#644), et ses jetons ne sont pas pour l'API, faute de
-l'audience `waterfall-api`. Ces fichiers s'appliquent après le royaume, sous un état distant à eux
-(`--import.cache.key=development`, service `keycloak-realm`) : keycloak-config-cli supprime les
-clients que son état nomme et que les fichiers qu'il applique ne déclarent pas, et sans cela le
-client de test emporterait ceux du royaume.
+l'audience `waterfall-api`. Il ajoute enfin deux clients du contrat (US-5270), qui
+portent, eux, le périmètre `waterfall-api` : `contract-program`, public, qui agit au nom d'une
+personne par le code d'autorisation avec PKCE et lui demande son accord, et `contract-service`,
+confidentiel, qui agit par son compte de service. Ces fichiers s'appliquent après le royaume, sous
+un état distant à eux (`--import.cache.key=development`, service `keycloak-realm`) :
+keycloak-config-cli supprime ce que son état nomme et que les fichiers qu'il applique ne déclarent
+pas, sauf les genres de ressources que `apply-realm` garde, dont les clients.
 L'annuaire est une image que le dépôt construit, `deploy/openldap/Dockerfile`, sur le `slapd` de
 Debian (US-1150) : à son premier démarrage, son script d'entrée crée sa configuration et y charge
 `deploy/keycloak/development/directory.ldif`, puis ne recharge plus rien. Il garde ses données dans

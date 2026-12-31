@@ -99,6 +99,74 @@ roles:
         Asks the extension of Waterfall for the link of the installation, valid until it is used
         (password-setup-link, WF-EXP-0020). Held by the client of the bootstrap alone.
 
+# What a client of the contract is given to be declared for the API (US-5270, WF-ARC-0030): this
+# scope, by kcadm.sh, which puts the audience the API asks for in its tokens. It is neither a default
+# nor an optional scope of the realm: a client has it only once it is given. The front has its own
+# mapper, and not this scope. The page of the consent shows it by the message its text names, in the
+# login theme.
+clientScopes:
+  - name: waterfall-api
+    description: Declares a client of the contract for the API of Waterfall
+    protocol: openid-connect
+    attributes:
+      include.in.token.scope: "true"
+      display.on.consent.screen: "true"
+      consent.screen.text: ${waterfallApiScopeConsentText}
+    protocolMappers:
+      - name: waterfall-api-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.client.audience: waterfall-api
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"
+
+# What every client that has this scope is held to, whoever declared it and however (US-5270). A
+# client policy of Keycloak looks at the scopes of a client when it asks for a token, never when it is
+# declared, where Keycloak's own rule of the consent acts: that rule is the extension's,
+# waterfall-contract-client. It asks the person for her consent, and refuses an access token that
+# outlives the realm's; it looks at the client itself, hence a condition that takes them all. The
+# offline token, which would outlive the twelve hours of WF-SEC-0020, is refused by Keycloak's own
+# rules, a request that joins both scopes. The lists of the realm are these: applied again, they
+# replace the profiles and the policies added by hand.
+clientProfiles:
+  profiles:
+    - name: waterfall-contract-client
+      description: The consent of the person, and the token lifespan of the realm
+      executors:
+        - executor: waterfall-contract-client
+          configuration: {}
+    - name: waterfall-refused
+      description: The request is refused
+      executors:
+        - executor: reject-request
+          configuration: {}
+clientPolicies:
+  policies:
+    - name: waterfall-contract-client
+      description: A client of the scope waterfall-api asks for the consent of the person
+      enabled: true
+      conditions:
+        - condition: any-client
+          configuration: {}
+      profiles: [waterfall-contract-client]
+    - name: waterfall-no-offline-token
+      description: A client of the scope waterfall-api has no offline token
+      enabled: true
+      conditions:
+        - condition: client-scopes
+          configuration:
+            type: Any
+            scopes: [waterfall-api]
+        - condition: client-scopes
+          configuration:
+            type: Any
+            scopes: [offline_access]
+      profiles: [waterfall-refused]
+
+# None of the clients Waterfall delivers asks for the consent of the person: said for each, since what
+# this file does not say survives its application, changed by hand (US-5270).
 clients:
   # The front: the authorization code flow with PKCE, on the server of Next (#215); Keycloak
   # tells it of a closed session on the back channel (WF-SEC-0020).
@@ -106,6 +174,7 @@ clients:
     name: Waterfall
     enabled: true
     protocol: openid-connect
+    consentRequired: false
     publicClient: false
     clientAuthenticatorType: client-secret
     secret: $(env:WATERFALL_FRONT_CLIENT_SECRET)
@@ -149,6 +218,7 @@ clients:
     name: Waterfall API
     enabled: true
     protocol: openid-connect
+    consentRequired: false
     publicClient: false
     clientAuthenticatorType: client-secret
     standardFlowEnabled: false
@@ -163,6 +233,7 @@ clients:
     name: Waterfall service
     enabled: true
     protocol: openid-connect
+    consentRequired: false
     publicClient: false
     clientAuthenticatorType: client-secret
     secret: $(env:WATERFALL_SERVICE_CLIENT_SECRET)
@@ -182,6 +253,7 @@ clients:
     name: Waterfall installation
     enabled: true
     protocol: openid-connect
+    consentRequired: false
     publicClient: false
     clientAuthenticatorType: client-secret
     secret: $(env:WATERFALL_INSTALLATION_CLIENT_SECRET)
@@ -196,8 +268,9 @@ clients:
   # The client every realm has for its command line: no sign-in by password, which would be a way
   # around the page of the realm the conception does not plan (#644). The platform of the
   # workstation declares its own client of test for the tokens its tests need.
-  # Declared here, it is managed: removed from this file, keycloak-config-cli would delete it.
+  # Declared here, it is managed.
   - clientId: admin-cli
+    consentRequired: false
     directAccessGrantsEnabled: false
 
 users:

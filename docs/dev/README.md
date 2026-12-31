@@ -3815,10 +3815,13 @@ and their passwords, development values, are in `deploy/keycloak/development/`. 
 `waterfall-test`, a public client that accepts a password outside the page of the realm, for the
 tokens the tests of the platform need: `admin-cli`, which Keycloak creates in each realm, no longer
 accepts one (#644), and its tokens are not for the API, for lack of the `waterfall-api` audience.
+It last adds two clients of the contract (US-5270), which do carry the `waterfall-api` scope:
+`contract-program`, public, which acts in the name of a person by the authorization code with PKCE
+and asks for her consent, and `contract-service`, confidential, which acts by its service account.
 These files are applied after the realm, under a remote state of their own
-(`--import.cache.key=development`, service `keycloak-realm`): keycloak-config-cli deletes the
-clients its state names and that the files it applies do not declare, and without that the test
-client would take those of the realm with it. The directory is an image the repository builds,
+(`--import.cache.key=development`, service `keycloak-realm`): keycloak-config-cli deletes what its
+state names and that the files it applies do not declare, but for the kinds of resources
+`apply-realm` keeps, the clients among them. The directory is an image the repository builds,
 `deploy/openldap/Dockerfile`, on Debian's `slapd` (US-1150): at its first start, its entrypoint
 creates its configuration and loads `deploy/keycloak/development/directory.ldif` into it, then never
 loads anything again. It keeps its data in a volume, like the databases: bootstrapped again, it

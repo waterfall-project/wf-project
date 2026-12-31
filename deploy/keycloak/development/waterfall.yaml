@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# What the development platform adds to the realm of Waterfall, and nothing else: the directory
-# of test it federates, and the external provider it relays to — the realm `external` of this same
-# Keycloak. Its mail server, Mailpit, comes by the variables an operator sets
+# What the development platform adds to the realm of Waterfall, and nothing else: the clients of its
+# tests, the directory of test it federates, and the external provider it relays to — the realm
+# `external` of this same Keycloak. Its mail server, Mailpit, comes by the variables an operator sets
 # (WATERFALL_KEYCLOAK_SMTP_*, compose.service.yaml). This is what lets the Definition of done of
 # EP-03 be seen on a workstation (WF-ADM-0180, WF-ADM-0140). An installation connects its own by
 # kcadm.sh; this file never reaches the image (deploy/keycloak/.dockerignore).
@@ -31,6 +31,42 @@ clients:
     directAccessGrantsEnabled: true
     serviceAccountsEnabled: false
     fullScopeAllowed: false
+
+  # The two clients of the contract the tests act by (US-5270), as an administrator declares them:
+  # the scope waterfall-api, and nothing of the consent, which the rule of the realm asks for. This
+  # one acts in the name of the person who signs in, by the authorization code flow with PKCE; it
+  # returns to the loopback of the workstation, where nothing has to listen.
+  - clientId: contract-program
+    name: Contract program (development)
+    enabled: true
+    protocol: openid-connect
+    publicClient: true
+    standardFlowEnabled: true
+    implicitFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: false
+    fullScopeAllowed: false
+    redirectUris: ["http://127.0.0.1/callback"]
+    webOrigins: []
+    defaultClientScopes: [basic, waterfall-api]
+    optionalClientScopes: []
+    attributes:
+      pkce.code.challenge.method: S256
+  # This one acts in its own name, by its service account.
+  - clientId: contract-service
+    name: Contract service (development)
+    enabled: true
+    protocol: openid-connect
+    publicClient: false
+    clientAuthenticatorType: client-secret
+    secret: development-only-contract-service-secret
+    standardFlowEnabled: false
+    implicitFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+    fullScopeAllowed: false
+    defaultClientScopes: [basic, waterfall-api]
+    optionalClientScopes: []
 
 identityProviders:
   - alias: external
