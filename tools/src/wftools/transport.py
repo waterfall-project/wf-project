@@ -118,7 +118,7 @@ COMPOSE = Plan(
         "front-http": ("front", 3000),
         "front-next": ("front-next", 3000),
     },
-    metrics=("api", 8000),
+    metrics=("api-metrics", 8000),
 )
 """The production Compose, reached by the names of its services.
 
@@ -132,6 +132,12 @@ HTTP on the network keycloak-management alone, which Prometheus alone joins besi
 TFX-09): the API, on the network of the platform, does not reach it. Nor do the exporters of
 PostgreSQL and Redis, 9187 and 9121, listen on the network exporters alone, which Prometheus alone
 joins besides them: tried at their names on the network of the platform.
+
+The port of the metrics of the API is tried at api-metrics, the name it listens at, and not at api
+(US-5330): the API, where the probe runs, is on the network of the platform and on that of the
+clients of the contract, and Docker answers a name borne on both with the address of one alone —
+that of the clients when the network of the platform is internal, as under compose.isolated.yaml,
+where nothing listens on 8000.
 """
 
 SERVED = COMPOSE.servers()

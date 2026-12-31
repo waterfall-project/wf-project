@@ -307,11 +307,14 @@ def test_the_environment_of_a_stage_is_read_in_every_form_an_env_takes(
 
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_prometheus_reaches_the_metrics_of_the_api_where_its_processes_serve_them() -> None:
-    # The port of the metrics listens on WATERFALL_HOST, the image's unless the Compose says it:
-    # every interface of the container, where Prometheus, on the network of the platform, finds the
-    # API by its name, at the port and the path it collects, in HTTP (TFX-09).
+    # The API listens on WATERFALL_HOST, the image's unless the Compose says it, every interface of
+    # the container; its metrics at the name it bears on the network of the platform alone
+    # (US-5330), where Prometheus, on that network, finds the API by its name, at the port and the
+    # path it collects, in HTTP (TFX-09).
     served = {**image_environment("production"), **environment("api")}
     assert ipaddress.ip_address(served["WATERFALL_HOST"]).is_unspecified
+    named = {"aliases": [served["WATERFALL_METRICS_HOST"]]}
+    assert services()["api"]["networks"]["default"] == named
     collected = yaml.safe_load((COMPOSE / "prometheus.yml").read_text(encoding="utf-8"))
     (job,) = [job for job in collected["scrape_configs"] if job["job_name"] == "api"]
     (found,) = job["dns_sd_configs"]
@@ -319,9 +322,10 @@ def test_prometheus_reaches_the_metrics_of_the_api_where_its_processes_serve_the
     assert str(found["port"]) == served["WATERFALL_METRICS_PORT"] != served["WATERFALL_PORT"]
     assert (job["metrics_path"], job.get("scheme", "http")) == ("/api/v1/metrics", "http")
     # Both on the network of the platform — Prometheus on those of the management of Keycloak
-    # and of the exporters too (US-4410) —, and the port published nowhere.
+    # and of the exporters too (US-4410), the API on that of the clients of the contract
+    # (US-5330) —, and the port published nowhere.
     for name, besides in (
-        ("api", set[str]()),
+        ("api", {"contract-clients"}),
         ("prometheus", {"keycloak-management", "exporters"}),
     ):
         joined = set(services()[name].get("networks", ["default"]))

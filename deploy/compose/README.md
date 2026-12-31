@@ -171,7 +171,7 @@ qu'aucun service ne publie (TFX-09). Prometheus les collecte sur le réseau de l
 | Flux TFX-09, de Prometheus vers | Point de métriques | Protocole | Authentification |
 |---|---|---|---|
 | le front, le worker | `WATERFALL_METRICS_PORT` (9100), `/metrics` | HTTP | réseau de la plateforme |
-| l'API | `api:8000`, `/api/v1/metrics` | HTTP | réseau de la plateforme |
+| l'API | `api:8000`, `/api/v1/metrics` ; elle écoute à l'adresse d'`api-metrics`, nom qu'elle ne porte que sur ce réseau (US-5330) | HTTP | réseau de la plateforme, fermé aux clients du contrat |
 | le stockage objet, Garage (US-4410) | `storage:3903`, `/metrics`, par `storage-proxy` | HTTPS | jeton des métriques |
 | Keycloak (US-4410) | `keycloak-management:9000`, `/auth/metrics`, son interface de gestion | HTTP | réseau `keycloak-management`, que Prometheus seul rejoint |
 | PostgreSQL, par son exportateur (US-4410) | `postgres-exporter-metrics:9187`, `/metrics` ; l'exportateur joint PostgreSQL en TLS, `sslmode=verify-full` | HTTP | réseau `exporters`, que Prometheus seul rejoint |
@@ -210,6 +210,12 @@ et ses commandes, jamais une clé ni une valeur ; il ne sert pas `/scrape?target
 cible quelconque avec le mot de passe de Redis (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`). Rien
 n'attend les exportateurs : l'arrêt de l'un ne fait tomber ni l'écran d'état ni une alerte de
 composant, qui lisent ce que l'API sonde.
+
+**Un client du contrat** — un programme de l'exploitant qui emploie l'API — rejoint le réseau
+`contract-clients`, que l'API et Caddy sont seuls à rejoindre avec lui (US-5330) : il y joint
+`https://api:8443` et, pour son jeton, le domaine de la plateforme, et ni la base, ni Redis, ni le
+stockage objet, ni un point de métriques. `docs/exploitation/clients-du-contrat.md` dit comment le
+déployer. La porte ne route pas l'API : un programme hébergé ailleurs ne l'atteint pas.
 
 Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
 besoin de ceux qui mènent à la racine —, et sa clé, `ca.key`, non chiffrée, dans le répertoire
@@ -641,8 +647,9 @@ jour »).
    ```
 
    Depuis la 0.4.0 ou une version plus ancienne, `up` crée le réseau `waterfall_door` et recrée Caddy,
-   qui le rejoint : la porte ne répond pas pendant une à deux secondes. Aucun autre réseau ne change,
-   et ce changement ne redémarre aucun autre service. Un Docker antérieur à 27.0 ne sait pas créer ce
+   qui le rejoint : la porte ne répond pas pendant une à deux secondes. Il crée de même le réseau
+   `waterfall_contract-clients` (US-5330), que Caddy et l'API rejoignent. Aucun réseau en place ne
+   change, et ces deux réseaux ne redémarrent aucun autre service. Un Docker antérieur à 27.0 ne sait pas créer ce
    réseau : `up` échoue sans rien arrêter de lui-même. Depuis la 0.4.0, la plateforme en place sert
    alors toujours ; depuis la 0.3.0 ou une version plus ancienne, dont la montée demande un arrêt
    (`docs/exploitation/mise-a-jour.md`), la plateforme arrêtée le reste jusqu'à ce que `up` passe.
@@ -914,7 +921,9 @@ L'API sert ses requêtes sur `WATERFALL_API_PROCESSES` processus (US-2230) : un 
 production ; quatre par défaut sur la plateforme de service — celle de `make e2e-service`,
 de `make measure` et de la chaîne —, où `WATERFALL_API_PROCESSES=1` revient à un processus ; et
 `production.env.example` en conseille quatre ; un réglage de `.env`, qui prend effet au prochain
-`up`. Ce `up` recrée aussi PostgreSQL, dont `max_connections` ne change pas à chaud : il interrompt
+`up`. Sous Compose, on règle ce nombre, on ne multiplie pas le service (`--scale api=2`) :
+`api-metrics` désignerait les deux conteneurs, et l'un pourrait échouer à écouter ses métriques
+(US-5330). Ce `up` recrée aussi PostgreSQL, dont `max_connections` ne change pas à chaud : il interrompt
 brièvement tout le service. Keycloak, lui, reste en place et répond en erreur quelques secondes, sur
 ses connexions coupées : `components` le redemande (#7524) — aucune tentative ne commence après
 60 s, et la commande peut finir quelques secondes plus tard, une trentaine environ si chaque requête
@@ -1039,7 +1048,9 @@ registre (`WATERFALL_REGISTRY`) par ces empreintes, puis le retire. Sous le nom 
 un nom local que donne `WATERFALL_DOMAIN`, avec `compose.prod.local.yaml` —, il démarre la
 plateforme, l'amorce, vérifie la sonde de vie de l'API, que
 HTTP renvoie à la même page sur l'adresse publiée, port compris, que HTTPS répond avec HSTS et les
-autres en-têtes de Caddy, que la console de Keycloak et le royaume `master` répondent 404, et que le premier administrateur fixe son mot de passe par le lien, se
+autres en-têtes de Caddy, que la console de Keycloak et le royaume `master` répondent 404, que l'API ne répond pas par la
+porte, qu'un client du contrat, lancé sur le réseau `contract-clients`, joint l'API et la porte et rien
+d'autre (`compose.contract-client.yaml`, `wftools.productionclient`), et que le premier administrateur fixe son mot de passe par le lien, se
 connecte par le front et Keycloak et que le front le nomme ; avec `WATERFALL_TRIAL_RESTORATION=1`,
 il demande à l'API une sauvegarde puis sa restauration, qu'il suit par la sonde de vie jusqu'à
 `ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; avec

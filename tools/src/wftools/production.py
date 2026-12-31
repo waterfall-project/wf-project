@@ -34,6 +34,7 @@ gives them; no file holds them. Then it holds that:
   them a server behind could read as them (``wftools.productiondoor``, US-5060);
 - the metrics of Grafana are not served either: asked without a session, they send to its form
   (US-5650); its health answers 404 (US-5700);
+- the API does not answer through the door: its paths are the front's there (US-5330);
 - the login page offers no « Mot de passe oublié », whose mail could not leave: the Compose says
   false unless the operator says otherwise (``WATERFALL_KEYCLOAK_RESET_PASSWORD``, US-5060);
 - the first administrator sets their password by the link, signs in through the front, at the root
@@ -44,6 +45,8 @@ gives them; no file holds them. Then it holds that:
 - Keycloak counts the sign-ins, a refused one — a wrong password tried first — and the successful
   one, in the metrics of the events of the users, ``keycloak_user_events_total`` of the realm
   waterfall, which Prometheus reads on its interface of management (US-4410);
+- a client of the contract, a container on the network ``contract-clients``, reaches the API and the
+  door, and nothing else of the platform (``wftools.productionclient``, US-5330);
 - asked for by ``WATERFALL_TRIAL_RESTORATION=1``, as the chain does, a backup and its restoration by
   the API, which the service of the restoration runs, followed by the liveness probe to its end
   (``wftools.restoration_trial``, US-0440, #948), and the test of a restoration under Compose
@@ -95,6 +98,7 @@ from wftools import (
     REPOSITORY,
     bounded,
     egress,
+    productionclient,
     productionipv6,
     productionmetrics,
     productionport,
@@ -104,6 +108,7 @@ from wftools import (
 )
 from wftools.productioncommands import asker, reader, runner
 from wftools.productiondoor import (
+    API,
     DISGUISED,
     GRAFANA_HEALTH,
     GRAFANA_LOGIN,
@@ -111,6 +116,7 @@ from wftools.productiondoor import (
     HIDDEN,
     METRICS,
     NOT_FOUND,
+    check_api_hidden,
     check_console_answers_not_found,
     check_grafana_health_hidden,
     check_grafana_metrics_hidden,
@@ -540,26 +546,9 @@ def trial(
         raise ProductionError(str(error)) from error
     print(f"  {', '.join(SERVED)} refuse a connection in the clear, and serve in TLS")
     with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
-        sent = send(authority_of(compose, read, platform, Path(folder)))
-        check_https_alone(Browser(sent), platform)
-        print(f"  HTTP sends to {platform.address}")
-        check_security_headers(Browser(sent), platform)
-        print(f"  HTTPS answers with {', '.join(SECURITY_HEADERS)}")
-        if platform.door is not None:
-            # Made for this trial, the authority signed nothing else, and its key is no more.
-            print(f"  the door presents the certificate given in {DOOR}, of an authority of test")
-        check_console_answers_not_found(Browser(sent), platform)
-        print(
-            f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}, and {len(DISGUISED)} spellings of them"
-        )
-        check_metrics_hidden(Browser(sent), platform)
-        print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
-        check_grafana_metrics_hidden(Browser(sent), platform)
-        print(f"  {' and '.join(GRAFANA_METRICS)} send to {GRAFANA_LOGIN}: no metrics")
-        check_grafana_health_hidden(Browser(sent), platform)
-        print(f"  {' and '.join(GRAFANA_HEALTH)} answer {NOT_FOUND}: no health of Grafana")
-        check_no_forgotten_password(Browser(sent), platform)
-        print("  the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)")
+        root = authority_of(compose, read, platform, Path(folder))
+        sent = send(root)
+        hold_door(sent, platform)
         browser = Browser(sent)
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
@@ -571,6 +560,7 @@ def trial(
         print(f"  the first administrator signs in at {platform.address}, and the front names them")
         check_sign_in_events(_output(read, events_command(compose)))
         print(f"  Keycloak counts the sign-in and the refusal ({USER_EVENTS}) for Prometheus")
+        productionclient.hold(compose, read, platform.address, root)
 
     def signed_in() -> Browser:
         again = Browser(sent)
@@ -578,6 +568,29 @@ def trial(
         return again
 
     return signed_in, sent
+
+
+def hold_door(sent: Send, platform: Platform) -> None:
+    """Hold what the door answers a visitor without a session (``wftools.productiondoor``)."""
+    check_https_alone(Browser(sent), platform)
+    print(f"  HTTP sends to {platform.address}")
+    check_security_headers(Browser(sent), platform)
+    print(f"  HTTPS answers with {', '.join(SECURITY_HEADERS)}")
+    if platform.door is not None:
+        # Made for this trial, the authority signed nothing else, and its key is no more.
+        print(f"  the door presents the certificate given in {DOOR}, of an authority of test")
+    check_console_answers_not_found(Browser(sent), platform)
+    print(f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}, and {len(DISGUISED)} spellings of them")
+    check_metrics_hidden(Browser(sent), platform)
+    print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
+    check_grafana_metrics_hidden(Browser(sent), platform)
+    print(f"  {' and '.join(GRAFANA_METRICS)} send to {GRAFANA_LOGIN}: no metrics")
+    check_grafana_health_hidden(Browser(sent), platform)
+    print(f"  {' and '.join(GRAFANA_HEALTH)} answer {NOT_FOUND}: no health of Grafana")
+    check_api_hidden(Browser(sent), platform)
+    print(f"  {' and '.join(API)} are the front's through the door, not the API's")
+    check_no_forgotten_password(Browser(sent), platform)
+    print("  the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)")
 
 
 def authority_of(compose: list[str], read: Read, platform: Platform, folder: Path) -> Path:

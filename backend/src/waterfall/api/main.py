@@ -145,7 +145,8 @@ def application() -> FastAPI:
             with ExitStack() as served:
                 served.callback(opened.close)
                 if settings.metrics_port is not None:
-                    served.callback(serve_metrics(app, settings.host, settings.metrics_port))
+                    host = settings.metrics_host or settings.host
+                    served.callback(serve_metrics(app, host, settings.metrics_port))
                 yield
         finally:
             logger.info("service.stopped")

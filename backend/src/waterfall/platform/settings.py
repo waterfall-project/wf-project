@@ -549,8 +549,7 @@ class ApiSettings(ServiceSettings):
 
     ``public_account`` is the address of the public account, refused what it would change of itself.
     ``api_processes`` is the number of the processes of uvicorn that serve the requests, each with
-    its own services and its own reserve of connections to the database: one by default, so that
-    the tests and the workstation serve on the process that starts them.
+    its own services and connections to the database: one by default, the process that starts them.
     ``database_capacity_bytes`` and ``storage_capacity_bytes`` are the space the deployment gives
     PostgreSQL and the object storage, in bytes, of which the metrics say what is left
     (WF-OBS-0010): none by default, and then they say only what is used.
@@ -558,10 +557,10 @@ class ApiSettings(ServiceSettings):
     the root — and of its key, in PEM (US-2840, TFX-02): given together, the API serves in TLS
     alone; neither, in HTTP, as on the workstation. ``metrics_port`` is a port of its own where it
     serves its metrics over HTTP, and nothing else (``getMetrics``, TFX-09), and the port of the
-    API no longer does (US-5330): none by default, and the port of the API then serves them.
-    ``drain_file`` is the file whose presence says the instance is being stopped: from then on,
-    each answer closes its connection (``waterfall.api.drain``, US-2850); none by default, as on
-    the workstation, where nothing drains.
+    API no longer does (US-5330): none by default, and the port of the API then serves them. It
+    listens at ``metrics_host``, ``host`` by default: under Compose, off the clients' network.
+    ``drain_file`` is the file whose presence says the instance is being stopped: each answer then
+    closes its connection (``waterfall.api.drain``, US-2850); none by default: nothing drains.
     ``prometheus_address`` is where it reaches the query API of Prometheus, for the status screen
     (TFX-14): in ``https://``, the certificate checked against ``tls_authority``, when an authority
     is given (US-2840); none by default, and then the screen says the metrics unavailable. The
@@ -581,6 +580,7 @@ class ApiSettings(ServiceSettings):
     metrics_port: Annotated[
         Annotated[int, Field(ge=1, le=65535)] | None, BeforeValidator(_none_when_empty)
     ] = None
+    metrics_host: Annotated[str | None, BeforeValidator(_none_when_empty)] = None
     drain_file: Annotated[str | None, BeforeValidator(_none_when_empty)] = None
     prometheus_address: Annotated[
         Annotated[str, Field(pattern="^https?://")] | None, BeforeValidator(_none_when_empty)
