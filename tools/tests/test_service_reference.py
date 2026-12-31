@@ -15,8 +15,6 @@ from pathlib import Path
 
 import pytest
 
-from wftools import release
-
 REPOSITORY = Path(__file__).resolve().parents[2]
 LOADING = REPOSITORY / "backend" / "src" / "waterfall" / "witness" / "main.py"
 # Given, so that no worktree asks for a slot: nothing is started on any of these.
@@ -243,8 +241,20 @@ def test_a_measure_prepares_the_data_of_the_set_it_is_asked(
 
 
 def reference_archive() -> str:
-    """Name the archive of the reference set of this version, at its default volumes."""
-    return release.archive_key(current_version(), release.seed(), release.Volumes.of({}))
+    """Name the archive of the reference set of this version, at its default volumes.
+
+    Asked of the rule that names it (``make release-reference-key``, ``release.archive_key``),
+    by its target: importing ``wftools.release`` would reach the production trial.
+    """
+    run = subprocess.run(
+        ["make", "--no-print-directory", "release-reference-key"],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return run.stdout.strip().removeprefix("key=")
 
 
 # The sets of make measure-core, given to measure-set, which the test plays alone: its guard and the
