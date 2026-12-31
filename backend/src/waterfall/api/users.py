@@ -200,8 +200,7 @@ def account_fields(account: Account, roles: Sequence[HeldRole]) -> dict[str, obj
         "last_name": account.last_name,
         "first_name": account.first_name,
         "email": account.email,
-        # No account is technical yet: attaching one is US-5290's (#7759).
-        "label": None,
+        "label": account.label,
         "anonymized_at": account.anonymized_at,
         "is_active": account.is_active,
         "origin": account.origin,

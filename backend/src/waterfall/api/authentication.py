@@ -16,7 +16,8 @@ A subject Waterfall does not know yet is a person of the directory before the fi
 the accounts, or a person relayed by an external provider: her account is created without any
 role, after her origin is read from the administration API of Keycloak (WF-ADM-0180) — or, for a
 person of the directory whose address an account holds, that account is hers (#707). Any other
-one is refused as an account Waterfall does not admit (#664) — not as a deactivated account,
+one, the service account of a client nobody attached among them (WF-ADM-0210), is refused as an
+account Waterfall does not admit (#664) — not as a deactivated account,
 which it never was, nor as a missing session, to which the front would answer with a sign-in that
 brings back the same token, in a loop.
 
@@ -54,6 +55,7 @@ from waterfall.core.access_roles.interface import (
     standing_on,
 )
 from waterfall.core.users.interface import (
+    TECHNICAL,
     Account,
     Admission,
     NotAdmitted,
@@ -221,6 +223,9 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
 
     The first request an account makes once admitted notes the moment of its sign-in, in a short
     transaction of its own, once: an administrator is counted from then on (WF-ADM-0120, US-3550).
+    A technical account signs in never: nothing is noted of it, and no transaction is opened for it
+    (WF-ADM-0210). The service account of a client none attached is refused as any subject the
+    provider does not hold as a person: its attachment alone lets it in.
 
     What the guards of the route judge next is read in the transaction of the account, for an
     account that is not refused (``Standings``); one admitted here has it read by its guards.
@@ -238,7 +243,7 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
     refusal = refusal_of(account, bearer)
     if refusal is not None:
         raise UnauthenticatedError(refusal)
-    if account.first_signed_in_at is None:
+    if account.first_signed_in_at is None and account.origin != TECHNICAL:
         with services.database.transaction() as session:
             note_first_sign_in(session, account.user_id, bearer.signed_in_at)
     return calling(account, bearer)

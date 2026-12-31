@@ -8,14 +8,15 @@ account (WF-ADM-0070, WF-SEC-0020), and gives it the language its holder chose, 
 (WF-INTF-0160). The service of the restoration closes every session of the realm, and, as the client
 of the bootstrap, clears its caches once its database is replaced (WF-ADM-0160, #954). The worker
 has the directories the realm federates synchronised, then reads the accounts of the realm by pages
-(WF-ADM-0070). The link that sets the password of a local account is made by the extension of
-Waterfall, which also mails it as the invitation of the account: never by ``execute-actions-email``,
-whose links would escape its nonce (#651, WF-ADM-0140). The bootstrap finds the account of an
-address and, as the client of the bootstrap, gives the realm the language of the installation (#873)
-and asks the extension for the link of the installation, valid until it is used and only for an
-account without a password (WF-EXP-0020, #652, #884). The probe of the API reads the version of
-Keycloak from the extension, which gives it to the service account alone (WF-CMP-0020, #4641). The
-token of the client is kept until shortly before it expires.
+(WF-ADM-0070); apart, it reads the service accounts of the clients of the realm, among which a
+technical account is chosen to be attached (WF-ADM-0210). The link that sets the password of a local
+account is made by the extension of Waterfall, which also mails it as the invitation of the account:
+never by ``execute-actions-email``, whose links would escape its nonce (#651, WF-ADM-0140). The
+bootstrap finds the account of an address and, as the client of the bootstrap, gives the realm the
+language of the installation (#873) and asks the extension for the link of the installation, valid
+until it is used and only for an account without a password (WF-EXP-0020, #652, #884). The probe of
+the API reads the version of Keycloak from the extension, which gives it to the service account
+alone (WF-CMP-0020, #4641). The token of the client is kept until shortly before it expires.
 
 Only Keycloak itself answers this API: what is here is tried against the Keycloak of the service
 platform, whose tests measure it (``make test-keycloak``); the measure of the back, which runs no
@@ -43,6 +44,8 @@ from waterfall.platform.keycloak import IdentityProviderError, Keycloak, expect
 from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     import httpx2
     from pydantic import SecretStr
 
@@ -55,6 +58,13 @@ INSTALLATION_CLIENT = "waterfall-installation"
 TOKEN_MARGIN_SECONDS = 30.0
 # The attribute of an account of the realm that holds its language (WF-INTF-0160).
 LOCALE = "locale"
+# The clients the realm is delivered with (deploy/keycloak/realm/waterfall.yaml), which a test holds
+# to that file: none of them is a client of the contract, whose service account could be attached.
+DELIVERED_CLIENTS = frozenset(
+    {"waterfall-front", "waterfall-api", SERVICE_CLIENT, INSTALLATION_CLIENT, "admin-cli"}
+)
+# What Keycloak names the service account of a client: this, then the identifier of the client.
+SERVICE_ACCOUNT_PREFIX = "service-account-"
 # The accounts of the realm are read by pages of that many.
 PAGE_SIZE = 100
 # The kind of the components of the realm that federate a directory, and the one that does.
@@ -171,6 +181,19 @@ class RealmAccount:
     created_at: datetime
     # Not disabled in the realm: by its console, or by the directory that federates it (#3986).
     is_enabled: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class ServiceAccount:
+    """The service account of a client of the realm: a technical account declared (WF-ADM-0210).
+
+    ``client_id`` is the identifier of its client as the name of the account holds it, in lower
+    case; ``name``, the one the realm gives the account.
+    """
+
+    subject: str
+    client_id: str
+    name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -405,27 +428,51 @@ class KeycloakAdmin:
 
     def list_accounts(self) -> list[RealmAccount]:
         """Read every account of the realm, by pages; the service accounts of its clients aside."""
-        accounts: list[RealmAccount] = []
+        return [
+            RealmAccount(
+                subject=_text(user, "id"),
+                last_name=_text(user, "lastName"),
+                first_name=_text(user, "firstName"),
+                email=_text(user, "email"),
+                is_federated=bool(user.get("federationLink")),
+                created_at=datetime.fromtimestamp(user["createdTimestamp"] / 1000, UTC),
+                is_enabled=_enabled(user),
+            )
+            for user in self._pages({})
+            if not user.get("serviceAccountClientLink")
+        ]
+
+    def list_service_accounts(self) -> list[ServiceAccount]:
+        """Read the service accounts of the realm, but those of the clients delivered with it.
+
+        In the order of the identifiers of their clients (WF-ADM-0210). Keycloak keeps them out of
+        the accounts it lists, and gives them only by their name, searched, with ``manage-users``
+        alone: reading the clients themselves would take one more right, which the service account
+        of Waterfall has not. The name therefore says the client, in lower case, whatever case it
+        was declared in. A person whose address begins as such a name is none: she is of a
+        directory, or her address is her user name. That of a client which has not the scope of
+        the API is listed too: attached, its token stays refused.
+        """
+        accounts = [
+            ServiceAccount(_text(user, "id"), name.removeprefix(SERVICE_ACCOUNT_PREFIX), name)
+            for user in self._pages({"username": SERVICE_ACCOUNT_PREFIX})
+            if (name := _text(user, "username")).startswith(SERVICE_ACCOUNT_PREFIX)
+            and not user.get("federationLink")
+            and name != _text(user, "email").lower()
+        ]
+        declared = [each for each in accounts if each.client_id not in DELIVERED_CLIENTS]
+        return sorted(declared, key=lambda each: each.client_id)
+
+    def _pages(self, criteria: Mapping[str, str]) -> Iterator[Mapping[str, Any]]:
+        """Read the accounts of the realm that meet the criteria, by pages."""
         first = 0
         while True:
-            asked = {"first": first, "max": PAGE_SIZE}
+            asked = {**criteria, "first": first, "max": PAGE_SIZE}
             listed = self._as_service("GET", f"{self._admin}/users", params=asked)
             page = cast("list[Mapping[str, Any]]", expect(listed, HTTPStatus.OK).json())
-            accounts.extend(
-                RealmAccount(
-                    subject=_text(user, "id"),
-                    last_name=_text(user, "lastName"),
-                    first_name=_text(user, "firstName"),
-                    email=_text(user, "email"),
-                    is_federated=bool(user.get("federationLink")),
-                    created_at=datetime.fromtimestamp(user["createdTimestamp"] / 1000, UTC),
-                    is_enabled=_enabled(user),
-                )
-                for user in page
-                if not user.get("serviceAccountClientLink")
-            )
+            yield from page
             if len(page) < PAGE_SIZE:
-                return accounts
+                return
             first += PAGE_SIZE
 
     def has_password(self, subject: str) -> bool:

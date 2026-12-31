@@ -19,7 +19,6 @@ from waterfall.core.access_roles.administrators import guard_last_administrator
 from waterfall.core.access_roles.roles import HeldRole, roles_held
 from waterfall.core.access_roles.tables import AccessRole, UserAccessRole
 from waterfall.core.users.interface import (
-    display_name,
     inscribed_actor,
     lock_account_for_change,
     note_account_change,
@@ -159,6 +158,5 @@ def set_access_roles(
         note_account_change(session, user_id, lock_version, act)
     after = roles_held(session, user_id)
     granted = [held for held in after if held.access_role_id in given]
-    label = display_name(account.first_name, account.last_name)
-    _inscribe(session, (user_id, label), (granted, withdrawn), act)
+    _inscribe(session, (user_id, account.display_name), (granted, withdrawn), act)
     return Attribution(after, withdrawn)

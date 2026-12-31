@@ -419,7 +419,7 @@ DECLARED_BY_THE_PAGE_OF_0_4_0 = """{
 
 @pytest.mark.story("US-5270")
 def test_a_technical_account_declared_by_the_page_of_0_4_0_keeps_a_token_the_api_reads() -> None:
-    # What the binding to an account of Waterfall adds is US-5290's to hold.
+    # That it is admitted once attached is held by ``test_keycloak_technical_accounts.py``.
     lines = gestures(CONNECTING)
     declare, read, remove = lines[17], lines[18], lines[-1]
     account = "import-ancien"

@@ -270,15 +270,15 @@ def _rows(
         # An account is never deleted (``RESTRICT``): a line always has its account.
         if label is None:
             continue
-        shown = (
-            None
-            if label.first_name is None or label.last_name is None
-            else f"{label.first_name} {label.last_name}"
-        )
         view = ContributorView(
-            user_id, shown, kind, label.is_active, label.has_avatar, label.avatar_version
+            user_id,
+            label.display_name,
+            kind,
+            label.is_active,
+            label.has_avatar,
+            label.avatar_version,
         )
-        rows.append(_Row(view, label.last_name, label.first_name))
+        rows.append(_Row(view, label.sorting_name, label.first_name))
     return rows
 
 

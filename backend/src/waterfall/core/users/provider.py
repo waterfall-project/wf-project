@@ -13,7 +13,9 @@ its directory, is not held (#3986), and nothing reactivates it. A local account 
 Waterfall's, which the reading never changes: the identity the provider holds of it otherwise is the
 provider's to take back (WF-ADM-0050, #919). An anonymised one stays so: the reading finds it by the
 subject the anonymisation keeps, and neither renames it nor creates another (WF-ADM-0070). Each
-write is inscribed in the journal of audit, by the platform (WF-DAT-0070). The report names an
+write is inscribed in the journal of audit, by the platform (WF-DAT-0070). A technical account is
+none of this: the reading follows the persons, and neither creates, changes nor deactivates one
+(WF-ADM-0210); it is attached by hand (``technical``). The report names an
 account of Waterfall by its identifier alone, read as it is shown when consulted (#920).
 """
 
@@ -35,8 +37,9 @@ from waterfall.core.users.accounts import (
     lock_account,
     unique_address,
 )
-from waterfall.core.users.identity import IDENTITY_FIELDS, LOCAL, display_name, inscribe
-from waterfall.core.users.tables import IdentitySyncReport, UserAccount
+from waterfall.core.users.identity import IDENTITY_FIELDS, LOCAL, inscribe
+from waterfall.core.users.naming import display_name
+from waterfall.core.users.tables import TECHNICAL, IdentitySyncReport, UserAccount
 from waterfall.platform.audit import (
     Act,
     AuditObject,
@@ -57,6 +60,9 @@ if TYPE_CHECKING:
 NAME_MAX_LENGTH = 100
 DIRECTORY = "directory"
 DEACTIVATED = "deactivated"
+# The accounts the reading neither changes nor deactivates: a local account is Waterfall's, a
+# technical one is attached and deactivated by hand alone (WF-ADM-0210).
+NOT_FOLLOWED = frozenset({LOCAL, TECHNICAL})
 
 logger = get_logger(__name__)
 
@@ -89,7 +95,8 @@ def origin_of(provider: ProviderAccount) -> str | None:
 
     A person of the directory and a person relayed by an external provider are admitted
     (WF-ADM-0180, WF-ADM-0070); a local account of the provider is not: a local account is created
-    from Waterfall, which creates it in the provider (WF-ADM-0070).
+    from Waterfall, which creates it in the provider (WF-ADM-0070). Nor is the service account of a
+    client, which the realm holds as a local one: its attachment alone admits it (WF-ADM-0210).
     """
     if provider.is_federated:
         return DIRECTORY
@@ -179,7 +186,9 @@ def admit_all(session: Session, people: Sequence[ProviderAccount], at: datetime)
                 "user_create",
                 None,
                 AuditObject(
-                    "user", created[new.idp_subject], display_name(new.first_name, new.last_name)
+                    "user",
+                    created[new.idp_subject],
+                    display_name(new.first_name, new.last_name, None),
                 ),
                 at,
                 params={"origin": new.origin},
@@ -250,6 +259,8 @@ def follow(session: Session, provider: ProviderAccount, at: datetime) -> Followe
                 admitted, None, address_holder(session, provider.email) if taken else None
             )
         return admitted[1]
+    if found.origin == TECHNICAL:
+        return "unchanged"
     if found.origin != LOCAL:
         return _follow_account(session, found, provider, at)
     if provider.is_federated:
@@ -307,12 +318,12 @@ def _changes(
 ) -> dict[str, str] | Literal["unchanged"] | NotAdmitted:
     """Give what of the identity of an account would follow the provider's, if anything.
 
-    Waterfall's own (#919), anonymised for good (WF-ADM-0060), or attached meanwhile to another
-    subject: the reading changes none. One the provider holds disabled is not held: it is not
-    followed, and its deactivation is ``deactivate_unheld``'s (#3986).
+    Waterfall's own (#919), technical (WF-ADM-0210), anonymised for good (WF-ADM-0060), or attached
+    meanwhile to another subject: the reading changes none. One the provider holds disabled is not
+    held: it is not followed, and its deactivation is ``deactivate_unheld``'s (#3986).
     """
     if (
-        account.origin == LOCAL
+        account.origin in NOT_FOLLOWED
         or account.anonymized_at is not None
         or account.idp_subject != provider.subject
     ):
@@ -351,12 +362,15 @@ def holds_directory_accounts(session: Session) -> bool:
 def unheld_accounts(session: Session, held: Collection[str]) -> list[HeldAccount]:
     """Give the active accounts of the directory or of a provider whose subject is not held.
 
+    A technical account is none of them: the list of the persons the provider holds, which ``held``
+    comes of, never names it (WF-ADM-0210).
+
     ``held`` leaves out the subjects the provider holds disabled (#3986): their accounts are as the
     provider no longer held them, deactivated, and never reactivated by a reading.
     """
     rows = session.execute(
         select(UserAccount.id, UserAccount.idp_subject).where(
-            UserAccount.origin != LOCAL, UserAccount.state == "active"
+            UserAccount.origin.not_in(NOT_FOLLOWED), UserAccount.state == "active"
         )
     )
     kept = frozenset(held)
@@ -366,13 +380,13 @@ def unheld_accounts(session: Session, held: Collection[str]) -> list[HeldAccount
 def deactivate_unheld(session: Session, held: HeldAccount, at: datetime) -> bool:
     """Deactivate an account the provider no longer holds, by the platform; ``False`` if it is not.
 
-    Locked, then read under the lock: one local, deactivated or attached to another subject
-    meanwhile is left as it is. Whether the installation keeps an administrator is the guard's its
-    caller runs it under.
+    Locked, then read under the lock: one local, technical, deactivated or attached to another
+    subject meanwhile is left as it is. Whether the installation keeps an administrator is the
+    guard's its caller runs it under.
     """
     account = lock_account(session, held.user_id)
     if (
-        account.origin == LOCAL
+        account.origin in NOT_FOLLOWED
         or account.state == DEACTIVATED
         or account.idp_subject != held.subject
     ):
@@ -408,6 +422,7 @@ def deactivate_all_unheld(session: Session, held: Sequence[HeldAccount], at: dat
             UserAccount.state,
             UserAccount.first_name,
             UserAccount.last_name,
+            UserAccount.label,
         )
         .where(UserAccount.id.in_(wanted))
         .order_by(UserAccount.id)
@@ -416,7 +431,9 @@ def deactivate_all_unheld(session: Session, held: Sequence[HeldAccount], at: dat
     moving = {
         row.id: row
         for row in rows
-        if row.origin != LOCAL and row.state != DEACTIVATED and row.idp_subject == wanted[row.id]
+        if row.origin not in NOT_FOLLOWED
+        and row.state != DEACTIVATED
+        and row.idp_subject == wanted[row.id]
     }
     session.execute(
         update(UserAccount)
@@ -439,7 +456,9 @@ def deactivate_all_unheld(session: Session, held: Sequence[HeldAccount], at: dat
                     "user",
                     account.user_id,
                     display_name(
-                        moving[account.user_id].first_name, moving[account.user_id].last_name
+                        moving[account.user_id].first_name,
+                        moving[account.user_id].last_name,
+                        moving[account.user_id].label,
                     ),
                 ),
                 at,

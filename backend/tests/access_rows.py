@@ -45,6 +45,23 @@ def anonymized_account(database: Database, **columns: object) -> UUID:
     return UUID(str(row["id"]))
 
 
+def technical_account(database: Database, label: str, **columns: object) -> UUID:
+    """Write a technical account around the service, its attachment; give its identifier."""
+    row = raw_account(
+        **{
+            "origin": "technical",
+            "label": label,
+            "last_name": None,
+            "first_name": None,
+            "email": None,
+            **columns,
+        }
+    )
+    with database.transaction() as session:
+        session.execute(insert(UserAccount).values(**row))
+    return UUID(str(row["id"]))
+
+
 def holder(database: Database, *, active: bool = True) -> UUID:
     """Write an account that holds no role yet, and give its identifier."""
     state = "active" if active else "deactivated"

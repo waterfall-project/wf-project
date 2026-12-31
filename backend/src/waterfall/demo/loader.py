@@ -34,7 +34,6 @@ from waterfall.core.users.interface import (
     address_holder,
     address_taken,
     create_local_account,
-    display_name,
     identity_faults,
     read_account,
 )
@@ -203,5 +202,5 @@ def _write_accounts(
         written = create_local_account(
             session, identity, subjects[account.user_id], act, account_id=account.user_id
         )
-        named = (written.user_id, display_name(written.first_name, written.last_name))
+        named = (written.user_id, written.display_name)
         give_first_roles(session, named, [roles[key] for key in account.access_roles], act)

@@ -18,6 +18,9 @@ NOT_ANONYMIZED_CONDITION = "is_not_anonymized"
 # The condition the anonymisation of an active account lacks: only a deactivated one is anonymised
 # (WF-ADM-0060).
 DEACTIVATED_CONDITION = "is_deactivated_account"
+# The condition the anonymisation of a technical account lacks, before any other: it designates
+# nobody (WF-ADM-0210).
+IS_PERSON_ACCOUNT = "is_person_account"
 # The condition the link of a deactivated account lacks, and the resending of its invitation: it
 # may not sign in (WF-ADM-0060).
 IS_ACTIVE_ACCOUNT = "is_active_account"
