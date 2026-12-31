@@ -2958,6 +2958,37 @@ lot relit son remède d'abord.
 
 ---
 
+## US-5870 — Un téléchargement d'artefact trop lent n'emporte plus le délai d'un job de la file
+
+- **statut** : à faire
+- **exigences** : aucune — #7546
+- **opérations** : aucune
+- **issue** : #7818
+
+**En tant que** développeur, **je veux** qu'un téléchargement d'artefact trop lent n'emporte plus
+le délai du job, **afin que** la file ne rejette pas un lot sans défaut.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7546, décisions de l'auteur du 2026-12-27 et du 2026-12-31) : chaque étape
+  `actions/download-artifact` d'un job que la file joue a un délai propre, de l'ordre de
+  3 minutes, et est rejouée une fois quand ce délai est atteint ou qu'elle échoue ; un second
+  échec fait échouer le job en nommant l'artefact.
+- propre à l'US : les délais des jobs ne changent pas, et aucune action tierce n'est ajoutée.
+- propre à l'US : l'entrée de #7546 dans `tools/queue-known.toml` dit la correction.
+
+**Notes de réalisation.** Vu dans la file d'`epic/EP-49` le 2026-12-26 (passage 52021907136,
+`chart / check (kind)`, 728 s) puis dans celle d'`epic/EP-40` le 2026-12-31 (passage
+52977228898, `service / paths (3/5)`, 1 223 s), pour 3 à 26 s d'ordinaire. La seconde occurrence
+ouvre le lot (décision du 2026-12-27) ; la reprise du 2026-12-31, qui borne les causes de
+performance gardées dans l'EPIC, ne porte pas sur la file. Le lot ne prend pas le poste et
+n'attend rien.
+
+**Hors périmètre.** La cause de la lenteur, non établie. #7806, `make queue-report` et les
+passages annulés, reporté. Les dépôts d'artefacts (#7514).
+
+---
+
 ## US-5840 — Le défilement vers une tâche, dans la mesure, a la borne des autres attentes et dit pourquoi il échoue
 
 - **statut** : fini
