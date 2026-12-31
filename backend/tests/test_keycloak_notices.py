@@ -10,12 +10,15 @@ the service platform, whose realm federates an OpenLDAP. Run by ``make test-keyc
 
 import json
 import re
+from contextlib import closing
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
 from test_keycloak_authentication import service_admin, with_password
 from test_keycloak_contract_clients import (
+    LIFESPAN,
     RETURN,
     ConsentingBrowser,
     code_exchanged,
@@ -38,9 +41,12 @@ from test_keycloak_platform import (
     administering,
     claims,
     directory_unsynced,
+    lasts,
     required,
     served_settings,
 )
+
+from waterfall.platform.keycloak import Keycloak
 
 pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
 
@@ -302,6 +308,12 @@ def test_a_client_that_acts_for_a_person_declared_as_the_page_says_asks_for_her_
             credentials["client_secret"] = secret
         browser = ConsentingBrowser()
         browser.sign_in(person.email, PASSWORD)
+        # The request of the page: what the browser of this test sends, parameter by parameter.
+        request = parse_qs(urlsplit(browser.authorization()[0]).query)
+        step = (PAGES / CONNECTING).read_text(encoding="utf-8")
+        step = step.split("openid-connect/auth`, avec", 1)[1].split("Elle se connecte", 1)[0]
+        assert set(re.findall(r"`(\w+)(?:=\w+)?`", step)) == set(request)
+        assert f"`scope={request['scope'][0]}`" in step
         page, verifier = browser.asked(account)
         refused = received(browser.answer(page, "cancel"))
         assert refused["error"] == ["access_denied"]
@@ -322,6 +334,8 @@ def test_a_client_that_acts_for_a_person_declared_as_the_page_says_asks_for_her_
         held = lent(account, answer, verifier, **credentials)
         read_token = claims(held["access_token"])
         assert (read_token["azp"], read_token["aud"]) == (account, "waterfall-api")
+        # The two hours the page says a token of refresh serves.
+        assert 0 < held["refresh_expires_in"] <= 7200
         renewal = {"grant_type": "refresh_token", "refresh_token": held["refresh_token"]}
         assert token(account, **renewal, **credentials).status_code == 200
         assert token(account, **renewal, **credentials).status_code == 400
@@ -339,7 +353,8 @@ def test_a_client_that_acts_for_a_person_declared_as_the_page_says_asks_for_her_
 
 @pytest.mark.story("US-5270")
 def test_a_client_given_the_audience_by_a_mapper_of_its_own_escapes_the_consent() -> None:
-    # The limit the page states: the audience given otherwise than by the scope asks for nothing.
+    # The limit the page states: the audience given otherwise than by the scope asks for nothing,
+    # and no rule of the scope holds the client, here the lifespan of its token.
     declare, remove = gestures(CONNECTING)[16], gestures(CONNECTING)[-1]
     account = "assistant-mappeur"
     written = json.loads(documents(CONNECTING)[5])
@@ -350,6 +365,7 @@ def test_a_client_given_the_audience_by_a_mapper_of_its_own_escapes_the_consent(
         "config": {"included.client.audience": "waterfall-api", "access.token.claim": "true"},
     }
     written |= {"defaultClientScopes": ["basic"], "protocolMappers": [mapper]}
+    written["attributes"] |= {LIFESPAN: "3600"}
     said = json.dumps(written) + "\n"
     with service_admin(served_settings()) as admin:
         person = with_password(admin, "Claude", "Locale")
@@ -358,8 +374,63 @@ def test_a_client_given_the_audience_by_a_mapper_of_its_own_escapes_the_consent(
         browser = ConsentingBrowser()
         browser.sign_in(person.email, PASSWORD)
         held = lent(account, *browser.sent(account))
-        assert claims(held["access_token"])["aud"] == "waterfall-api"
+        read_token = claims(held["access_token"])
+        assert read_token["aud"] == "waterfall-api"
+        assert lasts(read_token, 3600)
     finally:
         typed(remove, client=client)
         with service_admin(served_settings()) as admin:
             admin.delete(f"/users/{person.id}")
+
+
+# The technical account as the page of the version 0.4.0 had it declared, with a mapper of its own
+# and without the scope of the API: an installation keeps it as it is.
+DECLARED_BY_THE_PAGE_OF_0_4_0 = """{
+  "clientId": "<compte>",
+  "name": "<nom>",
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "clientAuthenticatorType": "client-secret",
+  "serviceAccountsEnabled": true,
+  "standardFlowEnabled": false,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "fullScopeAllowed": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "defaultClientScopes": ["basic"],
+  "optionalClientScopes": [],
+  "protocolMappers": [
+    {
+      "name": "waterfall-api-audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {
+        "included.client.audience": "waterfall-api",
+        "access.token.claim": "true",
+        "id.token.claim": "false",
+        "introspection.token.claim": "true"
+      }
+    }
+  ]
+}
+"""
+
+
+@pytest.mark.story("US-5270")
+def test_a_technical_account_declared_by_the_page_of_0_4_0_keeps_a_token_the_api_reads() -> None:
+    # What the binding to an account of Waterfall adds is US-5290's to hold.
+    lines = gestures(CONNECTING)
+    declare, read, remove = lines[17], lines[18], lines[-1]
+    account = "import-ancien"
+    said = DECLARED_BY_THE_PAGE_OF_0_4_0
+    client = made(typed(declare, document=said, compte=account, nom="Import ancien"))
+    try:
+        (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
+        given = token_of("waterfall", account, secret)
+        assert given is not None
+        assert claims(given)["aud"] == "waterfall-api"
+        with closing(Keycloak(served_settings())) as keycloak:
+            assert keycloak.validate(given).client == account
+    finally:
+        typed(remove, client=client)
