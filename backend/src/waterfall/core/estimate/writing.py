@@ -249,6 +249,7 @@ def create_line(creation: FacetCreation) -> None:
         EstimateLine(
             project_id=project_id,
             node_id=creation.node_id,
+            revision_id=creation.revision_id,
             kind="estimate_line",
             label=draft.label,
             cost_category_id=draft.cost_category_id,

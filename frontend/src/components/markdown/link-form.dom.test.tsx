@@ -4,7 +4,7 @@
  * The form of a link, the editor set in the form of a revision (US-3750): it is a named group, not
  * a form within a form, and Enter in its field applies the link without sending the form around.
  */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -55,5 +55,29 @@ describe("the form of a link within the form of a revision", () => {
 
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole("group", { name: "Adresse du lien" })).toBeInTheDocument();
+  });
+
+  it("keeps the focus on the button of the toolbar that closes the form by the keyboard [US-5740]", async () => {
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <MarkdownEditor markdown="" label="Description" />
+      </NextIntlClientProvider>,
+    );
+    await user.click(await screen.findByRole("textbox", { name: "Description" }));
+    const link = screen.getByRole("button", { name: "Lien" });
+    await user.click(link);
+    act(() => {
+      link.focus();
+    });
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("group", { name: "Adresse du lien" })).toBeNull();
+    // The focus the editor takes is put off by a frame.
+    await act(async () => {
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+    });
+    expect(link).toHaveFocus();
   });
 });

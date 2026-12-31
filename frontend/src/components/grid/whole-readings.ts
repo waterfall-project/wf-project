@@ -27,17 +27,9 @@
  *   (`updatedFirstReading`): its commands and its note change with it.
  * - `otherScreen`: the screen does not carry the reading of its nodes: the remaining to commit, the
  *   work breakdown, the organisation, out of US-5740 as the pane « Détails » is.
- */
-export type ListedReading =
-  "compared" | "stale" | "lost" | "returned" | "emptied" | "updatedFirst" | "otherScreen";
-
-/**
- * The gestures known to have the page read whole out of the list, by what they are:
  *
- * - `undeclared`: the write says nothing of what it has read anew.
- * - `amendmentInArrears`: an amendment in arrears, updated before it is written
- *   (`updatedFirstReading`): its commands and its note change with it, but the conception names the
- *   own estimate alone.
+ * And five the list took since (#7727, decision of 2026-12-30):
+ *
  * - `submenu`: a choice of the submenus « Chronologies » and « Sous-projet » of a cell, the first
  *   of which may create a timeline, which the page lists.
  * - `undoneStructure`: the start date or the label of a structure undone or redone, which the page
@@ -46,17 +38,30 @@ export type ListedReading =
  *   its provision moved on, which the page reads.
  * - `undoneUnshown`: a change undone or redone on nodes the grid has not shown — a row a filter
  *   hides, the last row deleted before the grid was mounted anew —: the history is that of the
- *   revision, so the change may be of another structure too, whose version is another.
+ *   revision, so the change may be of another structure too, whose version is another, and the
+ *   answer does not name it.
+ * - `amendmentInArrears`: an amendment in arrears, updated before it is written
+ *   (`updatedFirstReading`): its commands and its note change with it.
  */
-export const UNLISTED_READINGS = [
-  "undeclared",
-  "amendmentInArrears",
-  "submenu",
-  "undoneStructure",
-  "undoneRisk",
-  "undoneUnshown",
-] as const;
-export type UnlistedReading = (typeof UNLISTED_READINGS)[number];
+export type ListedReading =
+  | "compared"
+  | "stale"
+  | "lost"
+  | "returned"
+  | "emptied"
+  | "updatedFirst"
+  | "otherScreen"
+  | "submenu"
+  | "undoneStructure"
+  | "undoneRisk"
+  | "undoneUnshown"
+  | "amendmentInArrears";
+
+/**
+ * A reading of the page whole out of the list — `undeclared`: the write says nothing of what it has
+ * read anew.
+ */
+export type UnlistedReading = "undeclared";
 
 /** Why a structure updated before it is written has its page read whole, by its nature. */
 export type UpdatedFirstReading = "updatedFirst" | "amendmentInArrears";
@@ -69,5 +74,5 @@ export type Rereads = "nodes" | WholeReading;
 
 /** Whether a value — one a request may have sent — names a reading out of the list. */
 export function isUnlisted(why: string): why is UnlistedReading {
-  return (UNLISTED_READINGS as readonly string[]).includes(why);
+  return why === "undeclared";
 }

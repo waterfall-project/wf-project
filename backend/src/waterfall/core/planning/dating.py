@@ -10,14 +10,29 @@ dates of each task — those of a task in manual mode are its own and stay —, 
 criticality, and, for a summary, its duration — the work between its dates on its calendar, in
 days (WF-PLA-0040) — and its mode, always automatic; the links in conflict are marked, and the
 tasks in manual mode each cannot satisfy kept (``task_link_conflict``, WF-PLA-0020, #3984). A
-recalculation advances no counter of a node (``LockVersion``).
+recalculation advances no counter of a node (``LockVersion``). The facets it changes are written by
+one statement, whatever their number, and their objects take what it wrote (``_write``, US-5760).
 """
 
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import TYPE_CHECKING, cast
 
-from sqlalchemy import delete, insert, select, tuple_
+from sqlalchemy import (
+    ARRAY,
+    CursorResult,
+    Uuid,
+    bindparam,
+    column,
+    delete,
+    func,
+    insert,
+    select,
+    tuple_,
+    update,
+)
+from sqlalchemy.orm.attributes import set_committed_value
+from sqlalchemy.orm.exc import StaleDataError
 
 from waterfall.core.planning.interface.facets import named_roles
 from waterfall.core.planning.scheduling import (
@@ -35,17 +50,18 @@ from waterfall.core.planning.scheduling import (
     schedule,
 )
 from waterfall.core.planning.scheduling import Task as Planned
-from waterfall.core.planning.tables import TaskLinkConflict
+from waterfall.core.planning.tables import Task, TaskLinkConflict
 from waterfall.core.planning.tree import Conflict, read_links
 from waterfall.core.resource_settings.interface import get_duration_units, read_roles
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Mapping
     from datetime import date
     from decimal import Decimal
     from uuid import UUID
 
+    from sqlalchemy import Update
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.calendars import Applicable
@@ -56,7 +72,7 @@ if TYPE_CHECKING:
         Origin,
         ScheduledTask,
     )
-    from waterfall.core.planning.tables import Task, TaskLink
+    from waterfall.core.planning.tables import TaskLink
     from waterfall.core.planning.tree import TaskColumns, Tree
 
 AUTOMATIC = "automatic"
@@ -66,6 +82,18 @@ PROJECT_HORIZON_EXCEEDED = "PROJECT_HORIZON_EXCEEDED"
 LINK_CYCLE = "LINK_CYCLE"
 LINK_FORBIDDEN = "LINK_FORBIDDEN"
 TASK_WITHOUT_WORKING_HOURS = "TASK_WITHOUT_WORKING_HOURS"
+
+# What a replay writes of a facet: its schedule, by which a task moves, then what it gives a summary
+# besides. The statement writes them all of each task it names.
+SCHEDULE = (
+    "start_date",
+    "start_hours",
+    "finish_date",
+    "finish_hours",
+    "total_float_days",
+    "is_critical",
+)
+REPLAYED = (*SCHEDULE, "scheduling_mode", "duration_value", "duration_unit")
 
 
 def constants_of(session: Session) -> UnitConstants:
@@ -284,8 +312,8 @@ def _conflicts_kept(session: Session, replay: Replay, computed: Schedule) -> fro
     )
 
 
-def _kept(task: Task, placed: ScheduledTask, summary: Duration | None) -> bool:
-    """Write on a facet what the engine computed for it; tell whether its schedule moved."""
+def _changed(task: Task, placed: ScheduledTask, summary: Duration | None) -> dict[str, object]:
+    """Give what the engine computed for a facet and that it does not hold, by column."""
     values: dict[str, object] = {
         "start_date": placed.start.day,
         "start_hours": placed.start.hours,
@@ -294,17 +322,75 @@ def _kept(task: Task, placed: ScheduledTask, summary: Duration | None) -> bool:
         "total_float_days": placed.total_float,
         "is_critical": placed.is_critical,
     }
-    moved = any(getattr(task, name) != value for name, value in values.items())
     if summary is not None:
         values |= {
             "scheduling_mode": AUTOMATIC,
             "duration_value": summary.value,
             "duration_unit": summary.unit,
         }
-    for name, value in values.items():
-        if getattr(task, name) != value:
-            setattr(task, name, value)
-    return moved
+    return {name: value for name, value in values.items() if getattr(task, name) != value}
+
+
+def writing_of(project_id: UUID, rows: Mapping[UUID, Mapping[str, object]]) -> Update:
+    """Give the statement that writes the tasks of a project, by node, each column of ``REPLAYED``.
+
+    One array by column, unnested side by side: one text whatever the number of tasks. It names the
+    project, so that it reaches its partition alone.
+    """
+    nodes = bindparam(None, list(rows), type_=ARRAY(Uuid()))
+    types = {name: Task.__table__.c[name].type for name in REPLAYED}
+    arrays = [
+        bindparam(None, [row[name] for row in rows.values()], type_=ARRAY(kind))
+        for name, kind in types.items()
+    ]
+    replayed = (
+        func.unnest(nodes, *arrays)
+        .table_valued(
+            column("node_id", Uuid()), *(column(name, kind) for name, kind in types.items())
+        )
+        .render_derived(name="replayed")
+    )
+    return (
+        update(Task)
+        .where(Task.project_id == project_id, Task.node_id == replayed.c.node_id)
+        .values({name: replayed.c[name] for name in REPLAYED})
+    )
+
+
+def _write(
+    session: Session,
+    project_id: UUID,
+    tasks: Mapping[UUID, Task],
+    changed: Mapping[UUID, Mapping[str, object]],
+) -> None:
+    """Write what changed of the facets by one statement, and give it to their objects.
+
+    The rows are those the flush of the objects would leave (US-5760): a column the engine leaves
+    equal keeps the value its object holds, to the digits of a decimal; the facet has neither a
+    counter nor an instant a flush would move on. What the session holds unwritten goes out first —
+    a task added, another field entered —, the statement reaching only what is stored; the objects
+    then take the values as those of the base, not dirty, and are not written again. The statement
+    is synchronised (``fetch``) so that the session counts them among those its transaction wrote: a
+    savepoint rolled back expires them, as it does what a flush wrote. A task whose row is gone
+    fails, as its flush would.
+    """
+    if not changed:
+        return
+    session.flush()
+    rows = {
+        task_id: {name: values.get(name, getattr(tasks[task_id], name)) for name in REPLAYED}
+        for task_id, values in changed.items()
+    }
+    written = session.execute(
+        writing_of(project_id, rows).execution_options(synchronize_session="fetch")
+    )
+    matched = cast("CursorResult[object]", written).rowcount
+    if matched != len(rows):
+        message = f"{len(rows)} tasks to redate, {matched} matched"
+        raise StaleDataError(message)
+    for task_id, row in rows.items():
+        for name, value in row.items():
+            set_committed_value(tasks[task_id], name, value)
 
 
 def kept(
@@ -331,11 +417,16 @@ def kept(
         ]
     )
     moved: set[UUID] = set()
+    changed: dict[UUID, dict[str, object]] = {}
     for task_id, placed in computed.tasks.items():
         summary = None
         if tree.is_summary(task_id):
             summary = Duration(in_days(placed.work_hours, replay.constants), DAYS)
-        changed = _kept(tree.tasks[task_id], placed, summary)
-        if changed or before.get(task_id, set()) != after.get(task_id, set()):
+        values = _changed(tree.tasks[task_id], placed, summary)
+        if values:
+            changed[task_id] = values
+        redated = not values.keys().isdisjoint(SCHEDULE)
+        if redated or before.get(task_id, set()) != after.get(task_id, set()):
             moved.add(task_id)
+    _write(session, replay.place[0], tree.tasks, changed)
     return moved

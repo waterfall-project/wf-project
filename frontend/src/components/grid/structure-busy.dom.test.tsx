@@ -1,14 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  act,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -236,9 +228,9 @@ afterEach(() => {
 });
 
 describe("a grid busy with any of its writes", () => {
-  it("holds the gestures while a cell written is under way, and moves with the version it reached once answered (#1224)", async () => {
+  it("has a gesture asked while a cell written is under way wait, and move with the version it reached (#1224) [US-5740]", async () => {
     // The attachment of the mounting under way: the indentation pressed meanwhile would leave with
-    // the version the answer is about to move on, and be refused.
+    // the version the answer is about to move on, and be refused. It waits, none being refused.
     const hold = held();
     const client = serve(
       { [TASK]: "task_attached", [MOVE]: "nodes_indented" },
@@ -255,25 +247,20 @@ describe("a grid busy with any of its writes", () => {
     expect(moves(client)).toEqual([]);
     fireEvent.contextMenu(cellAt(MOUNTING, "label"), { clientX: 300, clientY: 200 });
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(within(menu).getByRole("menuitem", { name: "Indenter" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: "Indenter" })).not.toHaveAttribute(
       "aria-disabled",
-      "true",
     );
     await userEvent.keyboard("{Escape}");
     await act(async () => {
       hold.release();
       await hold.until;
     });
-    await vi.waitFor(() => {
-      expect(table).toHaveAttribute("aria-busy", "false");
-    });
-    await indent(MOUNTING);
     await screen.findByText(/indentée\.$/);
     expect(reached("nodes_indented")).not.toBe(VERSION);
     expect(moves(client)).toMatchObject([{ lock_version: reached("nodes_indented") }]);
   });
 
-  it("holds the gestures while the predecessors entered are under way, and moves with the version they reached once answered (#1224)", async () => {
+  it("has a gesture asked while the predecessors entered are under way wait, and be judged on the rows they answered (#1224) [US-5740]", async () => {
     // The links of the mounting under way: the indentation pressed meanwhile would leave with the
     // version the answer is about to move on, and be refused.
     const hold = held();
@@ -301,13 +288,18 @@ describe("a grid busy with any of its writes", () => {
       expect(table).toHaveAttribute("aria-busy", "false");
     });
     // The answer is that of the witness at full size: the mounting in it is the first of its
-    // siblings, so that the gesture is made on the task after it, « Mise en service ».
+    // siblings, which its indentation says at its turn, nothing sent; the next gesture is made on
+    // the task after it, « Mise en service ».
+    await screen.findByText(
+      "« Indenter » n’est plus possible sur « Montage des armoires sur site » : rien n’a été fait.",
+    );
+    expect(moves(client)).toEqual([]);
     await indent(COMMISSIONING);
     await screen.findByText(/indentée\.$/);
     expect(moves(client)).toMatchObject([{ lock_version: reached("nodes_indented") }]);
   });
 
-  it("holds the gestures while the skeleton generated is under way (#1224)", async () => {
+  it("has the first task asked while the skeleton generated is under way open its dialog after it (#1224) [US-5740]", async () => {
     // The skeleton moves the structure on: a first task inserted meanwhile would leave with the
     // version its answer is about to move on, and be refused.
     const hold = held();
@@ -324,19 +316,19 @@ describe("a grid busy with any of its writes", () => {
       expect(table).toHaveAttribute("aria-busy", "true");
     });
     const first = screen.getByRole("button", { name: "Insérer une tâche" });
-    expect(first).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(first);
     expect(screen.queryByRole("dialog")).toBeNull();
     await act(async () => {
       hold.release();
       await hold.until;
     });
+    expect(await screen.findByRole("dialog", { name: "Insérer une tâche" })).toBeVisible();
     await vi.waitFor(() => {
       expect(table).toHaveAttribute("aria-busy", "false");
     });
   });
 
-  it("holds the gestures while a paste applied is under way (#1224)", async () => {
+  it("has a gesture asked while a paste applied is under way wait until it is over (#1224) [US-5740]", async () => {
     const hold = held();
     serve(
       { [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" },
@@ -350,18 +342,14 @@ describe("a grid busy with any of its writes", () => {
     );
     fireEvent.contextMenu(cell(FIRST - 1, "label"), { clientX: 300, clientY: 200 });
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(await menuItemIn(menu, "Insérer au-dessous")).toHaveAttribute("aria-disabled", "true");
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await menuItemIn(menu, "Insérer au-dessous"));
+    expect(screen.queryByRole("dialog", { name: "Insérer au-dessous" })).toBeNull();
     await act(async () => {
       hold.release();
       await hold.until;
     });
-    await vi.waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull();
-    });
-    fireEvent.contextMenu(cell(FIRST - 1, "label"), { clientX: 300, clientY: 200 });
-    const after = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(await menuItemIn(after, "Insérer au-dessous")).not.toHaveAttribute("aria-disabled");
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Coller depuis un tableur" })).toBeNull();
   });
 
   it("applies nothing of an answer once the grid shows another structure: no reading anew, nor its version (#1224)", async () => {
@@ -701,21 +689,17 @@ describe("a grid busy after an undo until the tree read anew (FGR-05, #4433)", (
     await screen.findByText(/^Modification annulée\./);
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(table).toHaveAttribute("aria-busy", "true");
-    // A gesture asked there leaves from no neighbour of before the undo: it is not sent. It is said
-    // refused, which renders while the reading suspends: it is awaited.
+    // A gesture asked there leaves from no neighbour of before the undo: it waits, which renders
+    // while the reading suspends: it is awaited.
     await act(async () => {
       await indent(MOUNTING);
     });
     expect(moves(client)).toEqual([]);
-    // The tree read anew arrives, without « Réception usine »: the grid is no longer busy, and the
-    // next move goes from it, with the version the undo moved the structure on to.
+    // The tree read anew arrives, without « Réception usine »: the move that waited goes from it,
+    // on its task one row up, with the version the undo moved the structure on to.
     act(() => {
       releaseReading(grid(STRUCTURE, { nodes: withoutReception }));
     });
-    await waitFor(() => {
-      expect(table).toHaveAttribute("aria-busy", "false");
-    });
-    await indent(MOUNTING - 1);
     await vi.waitFor(() => {
       expect(moves(client)).toHaveLength(1);
     });

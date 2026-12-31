@@ -219,7 +219,7 @@ describe("« Dupliquer la ligne »", () => {
     expect(cell(FIRST, "quantity")).not.toHaveFocus();
   });
 
-  it("is told busy, and sends one paste, where Ctrl+D is struck twice [US-4000]", async () => {
+  it("asks the second paste once the first is applied, where Ctrl+D is struck twice, and repeats none while the key is held [US-4000] [US-5740]", async () => {
     const preview = held();
     const client = fakeClient(
       { [PREVIEW]: "paste_plan_inserting_reordered", [APPLY]: "paste_applied" },
@@ -230,15 +230,24 @@ describe("« Dupliquer la ligne »", () => {
     await userEvent.click(cell(FIRST, "label"));
     fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true });
     fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true });
+    fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true, repeat: true });
     expect(await screen.findByText("Attend la fin de l’écriture en cours.")).toBeVisible();
+    expect(bodies(client, PREVIEW)).toHaveLength(1);
     await act(async () => {
       preview.release();
       await preview.until;
     });
     await vi.waitFor(() => {
-      expect(bodies(client, APPLY)).toHaveLength(1);
+      expect(bodies(client, APPLY)).toHaveLength(2);
     });
-    expect(bodies(client, PREVIEW)).toHaveLength(1);
+    // Each plan is judged once the paste before it is written: judged before, it would be refused.
+    const written = client.calls.map((call) => call.route);
+    expect(written.filter((route) => route === PREVIEW || route === APPLY)).toEqual([
+      PREVIEW,
+      APPLY,
+      PREVIEW,
+      APPLY,
+    ]);
   });
 
   it("holds the confirmation while a cell is written, and shows the preview that waits for it [US-4000]", async () => {

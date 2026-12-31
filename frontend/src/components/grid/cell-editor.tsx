@@ -28,6 +28,7 @@ import { typePadDecimal } from "@/i18n/format";
 
 import { type EntryProblem, firstChoice, takesPadDecimal } from "./cell-values";
 import { type Choice, type EntryKind, formatCell, notANumberExample } from "./columns";
+import { type GestureQueue, useHoldEntering } from "./gesture-queue";
 import type { CellDraft } from "./grid-keyboard";
 import { PickerEditor } from "./picker-editor";
 
@@ -78,6 +79,8 @@ export interface CellEditorProps {
    * only and busy until it answers.
    */
   readonly asking?: boolean;
+  /** The queue of the gestures of its grid, held as long as the entry is open (US-5740). */
+  readonly queue?: GestureQueue | undefined;
   /** Validate the text: whether the entry is done — a number misread keeps it open. */
   readonly onValidate: (text: string, move: EntryMove) => boolean;
   /** Abandon the entry: from the keyboard, the focus back on its cell; on a blur, where it went. */
@@ -136,11 +139,13 @@ export function CellEditor({
   typed,
   invalid,
   asking = false,
+  queue,
   onValidate,
   onAbandon,
 }: CellEditorProps) {
   const t = useTranslations("grid.entry");
   const locale = useLocale();
+  useHoldEntering(queue);
   const field = useRef<HTMLInputElement | HTMLSelectElement>(null);
   // What was typed in a list, which picks the first choice whose name starts with it; forgotten
   // after a pause, as a list of the browser forgets it.

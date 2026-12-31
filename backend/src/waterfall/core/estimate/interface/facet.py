@@ -193,9 +193,14 @@ def reestimated_line(before: JsonValue, after: JsonValue) -> bool:
 
 
 def restore_lines(
-    session: Session, project_id: UUID, rows: Mapping[UUID, JsonValue], act: Act
+    session: Session, revision: tuple[UUID, UUID], rows: Mapping[UUID, JsonValue], act: Act
 ) -> None:
-    """Write back the facets of lines a snapshot kept, at the counter that follows, by ``act``."""
+    """Write back the facets of lines a snapshot kept, at the counter that follows, by ``act``.
+
+    ``revision`` is their project and theirs: a snapshot does not keep the revision of a line, which
+    a version before US-5760 could not read back.
+    """
+    project_id, revision_id = revision
     held = {row.node_id: row for row in rows_of(session, project_id, rows)}
     for node_id, kept in rows.items():
         columns = {
@@ -209,6 +214,7 @@ def restore_lines(
                 EstimateLine(
                     **{
                         **columns,
+                        "revision_id": revision_id,
                         "lock_version": counter,
                         "updated_at": act.at,
                         "updated_by": act.author,

@@ -522,7 +522,7 @@ def revisions_bearing(
     must be answered by the index of the revisions, whatever the statistics of the partition know,
     with no setting, so no statement besides (planned_with adds three for each setting). Two things
     hold it there. The revision is bounded on both sides rather than equalled: equalled, it is a
-    constant, and a partition analysed with one revision, or never, is read by the key of
+    constant, and a partition analysed with one revision is read by the key of
     ``(project_id, id, kind)``, the nodes of the whole project. And the kind is compared through an
     expression: left bare, a partition never analysed is read by that key too, every node of the
     kind. The order by revision then node changes none of the plans read; it only keeps that a

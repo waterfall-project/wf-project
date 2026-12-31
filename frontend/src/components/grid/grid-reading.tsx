@@ -21,7 +21,7 @@
  * The page is still read whole, by `router.refresh()`, where the nodes would not say all that
  * changes, for the reasons of a closed list (`whole-readings.ts`): of them, this module holds a
  * grid compared to a base and an own estimate updated before it is written (`whole`, which also
- * carries the amendment in arrears, out of the list), a grid that empties or takes its first row,
+ * carries the amendment in arrears), a grid that empties or takes its first row,
  * and a reading of the nodes refused or lost, which would leave the rows of before the gesture.
  *
  * What is read is held in a store of the screen, whose identity never changes: a context whose

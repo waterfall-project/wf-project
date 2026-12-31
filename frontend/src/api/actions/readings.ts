@@ -6,8 +6,8 @@
  * `whole-readings.ts`): whoever runs the platform sees it, the user does not. The API has no part
  * in it.
  *
- * A server action is reachable by any request: what is written is a name of the list of the known
- * ones and an address of a screen in its form, never a text a request says.
+ * A server action is reachable by any request: what is written is a name the front knows and an
+ * address of a screen in its form, never a text a request says.
  */
 "use server";
 

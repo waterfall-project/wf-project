@@ -313,7 +313,8 @@ class FacetHooks:
     of the nodes of the kind under each task named, and ``roles`` the roles themselves, which the
     refusal of a task without an hour names (US-3330); ``create`` writes the facet of a node
     created;
-    ``snapshot`` gives the facets as the history keeps them, ``restore`` writes them back;
+    ``snapshot`` gives the facets as the history keeps them, ``restore`` writes them back into the
+    revision given with its project;
     ``reinflate`` prices again the nodes on the dates of their tasks and gives those whose amounts
     or year moved, refusing one carried past a column (``RepricedBeyondColumnError``); ``totals``
     gives the figures of each node named; ``filters`` keeps, of the nodes named, those a filter
@@ -359,7 +360,7 @@ class FacetHooks:
     roles: Callable[[Session, UUID, Collection[UUID]], Mapping[UUID, Collection[UUID]]]
     create: Callable[[FacetCreation], None]
     snapshot: Callable[[Session, UUID, Collection[UUID]], Mapping[UUID, FacetState]]
-    restore: Callable[[Session, UUID, Mapping[UUID, JsonValue], Act], None]
+    restore: Callable[[Session, tuple[UUID, UUID], Mapping[UUID, JsonValue], Act], None]
     reinflate: Callable[[Session, UUID, Mapping[UUID, BearingTask]], frozenset[UUID]]
     totals: Callable[[Session, UUID, Collection[UUID]], Mapping[UUID, Amounts]]
     filters: Callable[[Session, UUID, Collection[UUID], object], frozenset[UUID]]

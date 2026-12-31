@@ -56,7 +56,8 @@ def milestone_forecasts(
     """Give, by revision named, the finish of each lineage named that the revision holds.
 
     Read on the main structure of each revision; a revision without one, and a lineage a revision
-    does not hold, have no entry.
+    does not hold, have no entry. The nodes are read by the index of their structure or of their
+    lineage, but on a partition never analysed: by their kind, those of the whole project (US-5400).
     """
     forecasts: dict[UUID, dict[UUID, date]] = defaultdict(dict)
     if not lineage_ids:

@@ -430,7 +430,7 @@ def test_the_owner_may_not_truncate_the_tables_of_the_planning_nor_a_partition_o
 def test_a_task_written_during_the_marking_waits_for_it_and_is_refused(
     api: ContractClient, stage: Scene, owner: Engine
 ) -> None:
-    # The guard of the facet locks the revision through its node (#2104), as the others do.
+    # The guard of the facet locks the revision its row bears (#2104), as the others do.
     planned = planned_revision(api, stage, marked=False)
     before = rows_of(owner, planned)
 

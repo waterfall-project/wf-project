@@ -147,7 +147,12 @@ export function MarkdownEditor({ markdown, label, onChange, onBlur }: MarkdownEd
           linking={linking}
           linkForm={formId}
           onLink={() => {
-            setLinking((open) => !open);
+            // The toolbar leaves the focus where it is: closed from here, the form would take away
+            // the focus it holds; held elsewhere, by this button at the keyboard, it stays.
+            if (linking && document.getElementById(formId)?.contains(document.activeElement)) {
+              editor.commands.focus();
+            }
+            setLinking(!linking);
           }}
         />
       )}
