@@ -1258,7 +1258,43 @@ US-5390/L1 (2026-12-31). `make measure-core ONLY=portfolio MEASURE_SET=reference
 vues du jour sur les états `in_progress` et `pricing`, à froid puis à chaud, et à part les trois
 lectures projet par projet que la règle du seuil juge. La courbe en S du jour lit la révision que le
 périmètre a retenue, par `day_reading_of` et `day_cost_curve` de `core/indicators`, dans la même entrée du cache que
-`getCostCurve`. La mesure sur le jeu de référence reste à prendre, après US-5860 dans `epic/EP-40`.
+``getCostCurve`.
+
+La mesure sur le jeu de référence (2026-12-31, rapport brut
+[`portfolio-core.json`](../measures/diagnostics/portfolio-core.json)) est prise au commit `116705447`,
+US-5860 comprise, sur le poste en mode exclusif (32 processeurs, charge à une minute de 2,3 à la
+fin), l'archive de référence 0.4.0 restaurée, cinq passages. Elle mesure le noyau seul, sans les
+gardes, la requête, le rendu ni le transfert, à un utilisateur ; « froid » vide le cache des
+indicateurs, le cache de PostgreSQL restant chaud. Durées en secondes, médiane et pire passage :
+
+| Vue | Projets | À froid | Requêtes | À chaud | Requêtes |
+|---|---|---|---|---|---|
+| `getPortfolioProjects` | 300 | 15,76 (17,52) | 37 949 | 1,30 (1,67) | 3 006 |
+| `getPortfolioValue` | 300 | 15,53 (16,21) | 37 948 | 1,40 (1,73) | 3 005 |
+| `getPortfolioWorkload` | 300 | 15,00 (15,64) | 37 948 | 1,29 (1,55) | 3 006 |
+| `getPortfolioPerformance` | 185 | 6,51 (7,29) | 10 149 | 1,02 (1,20) | 2 790 |
+| `getPortfolioCostStructure` | 300 | 14,69 (15,27) | 37 949 | 1,30 (1,71) | 3 006 |
+| `getPortfolioRisks` | 300 | 16,00 (18,15) | 38 525 | 1,60 (1,91) | 3 582 |
+| `getPortfolioCostCurve` | 300 | 9,44 (9,68) | 22 924 | 1,59 (1,67) | 3 744 |
+| `getPortfolioPilotHealth` | 185 | 10,94 (11,12) | 24 983 | 1,08 (1,15) | 1 860 |
+
+La règle du seuil, à cache chaud sur les médianes, les deux secondes pour borne :
+
+- **#4165, l'empreinte** : les vues à trois cents projets qui lisent les contributions prennent de
+  1,29 à 1,60 s, sous les deux secondes : la règle désigne la fermeture. La lecture seule, sur les
+  trois cents, prend 1,19 s (3 002 requêtes, 10,01 par projet) ; sa durée comprend l'échange Redis
+  et l'analyse du JSON des documents, pas la seule empreinte.
+- **#4177, les indicateurs de la performance** : la vue ne compte que 185 projets, ceux en cours, et
+  prend 1,02 s ; la lecture seule 1,01 s (2 778 requêtes, 15,02 par projet). **Extrapolation**, à
+  durée proportionnelle au nombre de projets, non mesurée : 1,66 s à trois cents. Le chiffre mesuré
+  et l'extrapolé sont sous les deux secondes : la règle désigne la fermeture. Le pire passage
+  extrapolé vaudrait 1,95 s.
+- **#4313, la couverture des risques** : sa vue, `getPortfolioRisks`, compte trois cents projets et
+  prend 1,60 s : la règle désigne la fermeture. La lecture elle-même ne porte que sur les 185 projets
+  en cours : 0,22 s (573 requêtes, 3,10 par projet).
+
+À froid, les huit vues prennent de 6,51 à 16,00 s : c'est ce que le préchauffage (US-5390/L2) doit
+prendre à sa charge. Aucune issue n'est fermée par ce lot.
 
 **Hors périmètre.** Les vues à une date passée, lues des révisions marquées. L'export du
 portefeuille.
