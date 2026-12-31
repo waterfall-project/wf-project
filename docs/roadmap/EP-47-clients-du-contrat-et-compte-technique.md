@@ -186,6 +186,12 @@ Ouvert à l'ouverture des issues, le 2026-12-30 :
 - #7759 — contrat : la montée de version d'EP-47, que l'auteur accepte avant US-5320/L1, qu'elle
   bloque.
 
+Relevé par US-5320/L1, le 2026-12-30, et tranché par l'auteur le 2026-12-31 :
+
+- #7782 — contrat : le journal d'audit ne se trie pas par client, alors qu'US-5310 en ajoute la
+  colonne ; option 1, `client` s'ajoute à `sort_by` de `listAuditEvents`, déclaré et servi par
+  US-5310/L1 dans une montée mineure du contrat, la colonne triable étant à US-5310/L2.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -289,6 +295,19 @@ Dans `deploy/keycloak/realm/waterfall.yaml`, la configuration que toute installa
   concerné ;
 - les délais de session restent ceux du royaume, communs à tous les clients (`WF-SEC-0020-A`) ; un
   client ne peut pas les allonger pour lui-même, la politique le refuse.
+
+**Corrigé le 2026-12-31** (question d'US-5270/L1, #7742). Sur Keycloak 26.8.3, la politique de
+client ne tient pas ce qui précède : sa condition ne se juge qu'aux demandes d'autorisation et de
+jeton, son exécuteur n'agit qu'à la création et à la modification d'un client, et un client créé
+par `kcadm.sh` avec le périmètre obtient son jeton sans page d'accord ; un client peut aussi porter
+la durée de son jeton d'accès à dix heures. Décision de l'auteur : une règle de l'extension de
+Keycloak que Waterfall livre impose le consentement à un client porteur du périmètre, à la demande
+d'autorisation, et refuse une durée de jeton supérieure à celle du royaume ; US-5270/L1 prouve
+d'abord qu'elle pose le consentement elle-même. Si elle ne le peut pas, le consentement est imposé
+à tout client du royaume sauf ceux que Waterfall livre et marque d'un attribut, le service refuse
+un jeton dont la durée de vie dépasse celle du royaume, et la page d'exploitation dit ce qui
+échappe à cette voie. Dans les deux cas, les clients livrés déclarent `consentRequired: false`, et
+le jeton hors ligne est refusé par une politique livrée, essayée.
 
 `deploy/keycloak/apply-realm.sh` ne supprime plus un client que ses fichiers ne déclarent pas
 (`--import.managed.client=no-delete`), comme il le fait déjà pour les composants et les fournisseurs
@@ -419,6 +438,15 @@ d'autre d'ici là. Rien n'est retiré ni renommé :
 - le schéma de sécurité reste le jeton porteur, seul : sa description dit les deux façons de
   l'obtenir, et aucune opération ne déclare de sécurité propre, ce que le contrôle du contrat tient.
 
+US-5320/L1 a ajouté à cette liste, dans la 1.13.0, ce qu'elle ne nommait pas, sous les formes déjà
+en place, accepté par l'auteur le 2026-12-31 : le code `UNKNOWN_TECHNICAL_ACCOUNT`, la condition
+`is_person_account`, `label` dans `AuditUserField`, et les refus d'un compte technique qui écrit
+son avatar (403) ou sa langue (422 `FIELD_READ_ONLY`).
+
+Une seconde montée mineure, par US-5310/L1 (#7782, décision de l'auteur du 2026-12-31) :
+`listAuditEvents` reçoit la valeur `client` à `sort_by` — par identifiant, une inscription sans
+client après les autres en ordre croissant, comme `project` et `object_label`.
+
 ### Ordre de construction
 
 1. Le contrat : l'issue tranchée, sa version, les exemples témoins, le faux back et le client
@@ -527,7 +555,8 @@ encore ; chacun a son test contre Keycloak, et celui qui ne tient pas revient à
 d'aller plus loin :
 
 - la politique de client impose bien le consentement à un client créé par `kcadm.sh`, et l'outil
-  qui applique la configuration sait l'écrire ;
+  qui applique la configuration sait l'écrire — **ne tient pas** (US-5270/L1, 2026-12-31) : l'outil
+  l'écrit, Keycloak ne l'applique pas ; voir « Le royaume livré » ;
 - le retrait d'un accord par l'API d'administration empêche le renouvellement du jeton de ce client
   sans fermer la session du front ;
 - les comptes de service du royaume se lisent avec `manage-users` seul.
@@ -672,6 +701,7 @@ d'aller plus loin :
 - propre à l'US (#6018) : le client y est désigné par son identifiant tel qu'il était au moment de l'action, comme l'auteur ; ce n'est pas une clé étrangère, et l'inscription reste lisible quand le client n'est plus déclaré.
 - propre à l'US (#6018, commentaire du 2026-12-19, soumis à l'auteur) : une inscription antérieure à cet EPIC, et une inscription sans auteur, que la plateforme écrit elle-même, ne portent aucun client ; l'écran le montre par une cellule vide, non par un client supposé.
 - propre à l'US (décision du 2026-12-19) : l'écran du journal présente une colonne « Client » et un filtre par client, dont les valeurs sont celles que le journal porte, comme pour l'auteur et le projet ; le filtre se combine aux autres et se garde dans l'adresse.
+- propre à l'US (#7782, décision de l'auteur du 2026-12-31) : la colonne « Client » se trie dans les deux sens, comme les autres colonnes du journal ; le contrat déclare le tri par client, et un test du service le tient.
 - propre à l'US (#6018) : un acte servi après avoir été demandé — l'application d'un import, un marquage — porte le client de la requête qui l'a demandé.
 - propre à l'US (#6015) : le client n'ouvre aucun droit ; il n'est lu que pour être inscrit, et pour la fermeture des sessions d'US-5280.
 
