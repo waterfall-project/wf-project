@@ -2,15 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Who calls: the access token validated, the account read, its state checked, every request.
 
-The API takes nothing from the token but its subject, the moment of its sign-in and its session of
-sign-in, ``sid``, by which the history keeps its stacks (WF-ARC-0030; EP-06):
-the account is read in the base by ``idp_subject``, and its state with it, so that a deactivated
-account is refused at its next request even if the closing of its sessions was lost
-(WF-SEC-0020); a token of a sign-in before the account last closed its sessions — signed out
-(#668), deactivated (#835) or withdrawn all its roles (#855) — is refused as revoked, whichever
-client it was lent to, refreshed or not: not as expired, since a session of Keycloak the closing
-missed would give back a token of the same sign-in, and only a sign-in that asks for the
-identifiers again renews it (#855).
+The API takes nothing from the token but its subject, its client, the moments of its issue and of
+its sign-in, and its session of sign-in, ``sid``, by which the history keeps its stacks
+(WF-ARC-0030; EP-06); the client says by which program the caller acts, and no right depends on it
+(US-5270): the account is read in the base by ``idp_subject``, and its state with it, so that a
+deactivated account is refused at its next request even if the closing of its sessions was lost
+(WF-SEC-0020); a token of a sign-in before the account last closed its sessions — signed out (#668),
+deactivated (#835) or withdrawn all its roles (#855) — is refused as revoked, whichever client it
+was lent to, refreshed or not: not as expired, since a session of Keycloak the closing missed would
+give back a token of the same sign-in, and only a sign-in that asks for the identifiers again renews
+it (#855).
 A subject Waterfall does not know yet is a person of the directory before the first reading of
 the accounts, or a person relayed by an external provider: her account is created without any
 role, after her origin is read from the administration API of Keycloak (WF-ADM-0180) — or, for a
@@ -85,20 +86,22 @@ logger = get_logger(__name__)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CallingAccount(Account):
-    """The account of the caller, and the session of sign-in its token comes from.
+    """The account of the caller, the session of sign-in and the client its token comes from.
 
     ``session_id`` is the ``sid`` of the token, which its refreshes keep: the stacks of the history
     are kept by revision, by account and by it (EP-06, "L'historique annulable"); ``None`` for a
-    token without it.
+    token without it. ``client`` is the client of the realm the token was lent to, the front or
+    another program (US-5270): no guard reads it.
     """
 
     session_id: str | None
+    client: str
 
 
 def calling(account: Account, bearer: Bearer) -> CallingAccount:
-    """Give the account of the caller with the session of its token."""
+    """Give the account of the caller with the session and the client of its token."""
     held = {field.name: getattr(account, field.name) for field in fields(Account)}
-    return CallingAccount(**held, session_id=bearer.session_id)
+    return CallingAccount(**held, session_id=bearer.session_id, client=bearer.client)
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,7 +212,7 @@ def bearer_token(request: Request) -> str:
 def identify(request: Request, services: ServicesOf) -> CallingAccount:
     """Give the account of the caller, created if the provider admits it, or refuse it (401).
 
-    With the session of sign-in of its token (``CallingAccount``).
+    With the session of sign-in and the client of its token (``CallingAccount``).
 
     A token of a sign-in that precedes the last closing of the sessions of the account — its
     holder's sign-out (#668), its deactivation (#835), the withdrawal of all its roles — is refused

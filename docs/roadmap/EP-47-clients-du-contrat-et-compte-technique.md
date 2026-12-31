@@ -565,7 +565,7 @@ d'aller plus loin :
 
 ## US-5270 — Un client du contrat déclaré dans le fournisseur d'identité agit au nom de la personne qui s'y connecte et y consent
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ARC-0120-A`, `WF-ARC-0030-A`
 - **opérations** : `getMe`
 - **issue** : #7741
@@ -590,6 +590,8 @@ d'aller plus loin :
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
 
 **Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client par `kcadm.sh`. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
+
+**Preuve du 2026-12-31 (US-5270/L1), Keycloak 26.8.3 et keycloak-config-cli 6.6.0 : l'option A tient.** La règle `waterfall-contract-client` de l'extension est un exécuteur de politique de client, que le royaume livré pose sur tout client (condition `any-client`) et qui juge elle-même si le client porte le périmètre, par défaut ou en option. À chaque demande d'autorisation et de jeton, elle écrit `consentRequired` sur le client avant que Keycloak ne le lise, dans la même requête : la page d'accord paraît dès la première demande d'un client déclaré sans y penser, ou à qui le périmètre est donné après coup, dont les jetons antérieurs ne se renouvellent plus avant l'accord. Elle refuse une durée de jeton d'accès supérieure à celle du royaume, au compte de service aussi, et les flux qui donnent un jeton au nom d'une personne sans lui montrer la page (mot de passe, CIBA, assertion d'un autre fournisseur). Le jeton hors ligne est refusé par une politique de Keycloak (`client-scopes`, `reject-request`), et par la règle là où cette politique ne voit pas les périmètres : l'appareil, et le renouvellement d'un jeton hors ligne antérieur au périmètre. Ce qu'elle ne tient pas : un client à qui l'audience est donnée hors du périmètre, et la politique de Waterfall retirée à la main, jusqu'à l'application suivante, qui remplace aussi les politiques et profils ajoutés à la main. La politique se remet à chaque application du royaume. Tests : `backend/tests/test_keycloak_contract_clients.py` et `test_keycloak_contract_access.py`.
 
 **Hors périmètre.** Le retrait de l'accord et les délais de session (US-5280). Le compte technique (US-5290). Le client au journal (US-5310).
 
@@ -756,13 +758,14 @@ d'aller plus loin :
 - propre à l'US : la base, Redis et le stockage objet n'acceptent aucun client du contrat, étiqueté ou non.
 - propre à l'US : le fichier Compose de production sépare de même, par ses réseaux, le service de la base, de Redis et du stockage objet, pour un client qu'on y ajoute.
 - propre à l'US : un test de la chaîne constate, sur un cluster qui applique les règles de réseau, qu'un pod étiqueté joint le service et pas la base, et qu'un pod sans étiquette ne joint ni l'un ni l'autre ; il se déclare non exécuté là où le cluster ne les applique pas.
+- propre à l'US (#7790, décision de l'auteur du 2026-12-31) : le Prometheus et l'Alertmanager de l'installation ne répondent pas à un client du contrat, étiqueté ou non — par une règle de réseau du chart, que le test de la chaîne constate, et par les réseaux du Compose de production.
 - propre à l'US : les pages d'exploitation disent comment étiqueter un client, que les règles ne valent que sur un cluster qui les applique, et que l'entrée de l'installation peut être restreinte aux adresses d'un client par les annotations que le chart offre déjà.
 
 **Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité, le test de restauration et les exportateurs de métriques, ouverts à la seule collecte (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`, `_prometheus.tpl`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
 
 **Choix du lot L2 (2026-12-31), sous Compose.** Un réseau de Docker ouvre tous les ports de qui le rejoint. L'API et Caddy rejoignent donc seuls le réseau interne des clients, `contract-clients`, et l'API sert ses métriques à une adresse à part (`WATERFALL_METRICS_HOST`), celle d'un nom qu'elle ne porte que sur le réseau de la plateforme : le moyen des exportateurs et du port de gestion de Keycloak. Le client demande son jeton par Caddy, qui répond sur ce réseau au domaine de la plateforme : Keycloak le rejoignant ouvrirait sa console et le royaume `master`. Un mandataire devant l'API est écarté : un composant et un certificat de plus.
 
-**Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation.
+**Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation, hors Prometheus et Alertmanager, qu'un client du contrat lisait sans compte (#7790, US-5330/L3).
 
 ---
 
@@ -782,6 +785,7 @@ d'aller plus loin :
 - propre à l'US : le contrôle des mesures de la publication passe — le rapport existe, il est le dernier, et il tient ses objectifs ; un objectif encore dépassé y est chiffré, avec sa note et son issue.
 - propre à l'US : `make requirements-release` passe sur la branche.
 - propre à l'US : la note de la version (`docs/releases/0.4.1.md`) reçoit le brouillon de ce que la version apporte — les EPIC entrés dans `main` depuis la 0.4.0 — et ce que la montée depuis la 0.4.0 demande à un exploitant du fait de cet EPIC : le royaume réappliqué, avec son périmètre et sa politique de client ; les règles de réseau du chart, qui ferment le service à un pod que l'exploitant n'a pas étiqueté ; les réseaux du Compose de production ; l'identifiant de corrélation d'un appelant, qui n'est plus repris. `docs/exploitation/mise-a-jour.md` le dit de même.
+- propre à l'US (décision de l'auteur du 2026-12-31) : la montée depuis la 0.4.0, qu'aucun lot de l'EPIC n'a jouée, est jouée par ce lot ou dite non jouée dans la note de la version — dont le cas d'un exploitant du chart qui a son propre Prometheus et doit remplir `prometheus.exportersFrom` ; l'auteur choisit au lancement du lot.
 - propre à l'US : le lot se livre en dernier, tous les autres fusionnés ; la pull request d'`epic/EP-47` vers `main` devient alors la publication, que l'auteur fusionne.
 
 **Notes de réalisation.** La 0.4.0 s'est préparée ainsi sur `epic/EP-48` (`b4632d1a7`) : la version, la mesure, la note. La chaîne refuse de publier une version sans le rapport de ses mesures, ou dont le rapport n'est pas le dernier (`tools/src/wftools/release.py`). L'auteur fusionne en parallèle des jeux de données dans `main` : la branche reprend `main` avant la mesure.

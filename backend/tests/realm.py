@@ -206,6 +206,7 @@ class TestRealm:
             "iss": self.issuer,
             "aud": AUDIENCE,
             "sub": subject,
+            "azp": "waterfall-front",
             "iat": now,
             "exp": now + lifetime,
             "typ": "Bearer",
