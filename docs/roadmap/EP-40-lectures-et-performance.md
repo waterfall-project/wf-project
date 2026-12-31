@@ -1534,19 +1534,26 @@ refuse paie **une lecture de plus** ; ni l'ordre des verrous, ni le jugement sou
 changent, et la tâche qui écrit elle-même n'est pas jugée. L'occurrence d'un risque lisait déjà
 ainsi (#7054, #7611).
 
-- **La prennent** : les écritures de l'arbre — tâches, lignes de devis, reste à engager, avancement,
-  liens, inscriptions, déplacement, suppression, collage, squelette, annuler et rétablir — ; ouvrir,
-  modifier, abandonner et mettre à jour un avenant, recomposer un devis propre ; la décomposition
-  du projet ; les taux de la révision ; déclarer, provisionner, passer en revue et supprimer un
-  risque ; ouvrir et appliquer un import, de coûts réels ou non. La décomposition, les taux et les
-  imports d'autres genres n'étaient pas nommés par la conception : ce sont des saisies qui
-  attendent le même verrou.
-- **Laissées, qui peuvent encore attendre le marquage jusqu'au 503** : la fiche du projet
-  (`updateProject`), dont la condition ne vaut que pour certains champs et suit beaucoup de refus ;
-  l'identité d'un risque, le périmètre suivi des coûts réels, les chronologies, les sous-projets et
-  la description d'une révision, dont le contrat ne connaît pas cette condition. Les gestes sur la
-  révision (marquer, abandonner, désigner la référence, ouvrir) et sur l'état du projet ne sont pas
-  des saisies ; les écritures du référentiel visent plusieurs projets.
+- **Sont gardées** : `createNode`, `deleteNode`, `updateTaskFacet`, `updateEstimateLine`,
+  `setPredecessors`, `setTaskProgress`, `setLineRemaining`, `setNodeTracking`, `moveNodes`,
+  `applyPaste`, `undoLastChange`, `redoLastUndo`, `generatePlanningSkeleton` ;
+  `createCostStructure`, `updateCostStructure`, `deleteCostStructure`, `rebaseCostStructure`,
+  `recomposeCostStructure`, `mergeCostStructure` ; `setWorkBreakdown`, `applyRateUpdate` ;
+  `createRisk`, `updateRiskProvision`, `reviewRisk`, `deleteRisk` ; `openImport` et `applyImport`,
+  de tout genre ; `updateProject` quand le taux d'inflation ou l'activité envoyés diffèrent de ceux
+  du projet, seuls champs auxquels son contrat applique la condition. La décomposition, les taux et
+  les imports d'autres genres que les coûts réels n'étaient pas nommés par la conception : ce sont
+  des saisies qui attendent le même verrou. `declareRiskOccurrence` lisait déjà ainsi.
+- **Ne sont pas gardées, et peuvent encore attendre le marquage jusqu'au 503** quand elles
+  demandent un verrou qu'il tient : `updateProject` pour ses autres champs, ou pour un taux et une
+  activité envoyés inchangés ; et les écritures dont le contrat ne connaît pas la condition —
+  `updateRisk`, `setContributors`, `setActualCostTrackedScope`, `createTimeline`, `deleteTimeline`,
+  `createSubproject`, `updateSubproject`, `deleteSubproject`, `updateRevision`, `abandonImport`,
+  `setImportDurationRule`, `requestExport`. Les écritures du référentiel, qui visent plusieurs
+  projets, ne le sont pas non plus.
+- **Laissées comme n'étant pas des saisies, alors que leur contrat nomme la condition** :
+  `markRevision`, `abandonRevision`, `designateReferenceRevision`, `createRevision` et
+  `exitProject`. Cette lecture de « saisie » reste à confirmer par l'auteur.
 - **La fenêtre qui subsiste** : une tâche validée entre la lecture et le verrou n'est jugée que sous
   le verrou, après l'attente ; si le marquage le tient déjà plus longtemps que le délai de la
   session, la saisie reçoit encore un 503. La courte transaction qui demande le marquage verrouille
