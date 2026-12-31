@@ -39,6 +39,8 @@ que la version relève en chemin.
   2026-12-31) : une instabilité coûte à chaque fusion ;
 - les constats qu'un EPIC cadré ou en cours reçoit déjà — EP-41, EP-46, EP-47, EP-50 ;
 - un constat majeur ou bloquant — il va à l'EPIC qui touche son code, ou bloque son lot ;
+- la montée de version en 0.5.0 — elle n'est pas attribuée : le plan de la version peut encore
+  bouger (décision de l'auteur du 2026-12-31) ;
 - toute fonction nouvelle.
 
 ## Exigences réalisées
@@ -66,7 +68,6 @@ contrat corrige.
 
 - ce qui entre après le cadrage : par des lots ajoutés, comme EP-49 en a reçu, et jusqu'à quand —
   « peu avant le marquage » demande un jour ;
-- si l'EPIC, le dernier à se fermer, porte la montée de version en 0.5.0 ;
 - les constats de spécification et de contrat du stock : leur texte revient à l'auteur.
 
 ## Définition de fini

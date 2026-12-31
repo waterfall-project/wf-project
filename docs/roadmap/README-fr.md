@@ -447,7 +447,7 @@ livraison.
 | Branche | Reçoit | Tirée de |
 |---|---|---|
 | `main` | la fusion d'une branche d'EPIC à sa livraison, et les modifications de la spécification, du contrat ou de la roadmap qui ne servent aucun EPIC en cours | — |
-| `develop` | la fusion des branches des EPIC de la version en préparation, à leur livraison | `main` ; elle la reprend après chaque fusion dans `main`, et la rejoint au marquage de la version |
+| `develop` | la fusion des branches des EPIC de la version en préparation, à leur livraison, et les révisions de la spécification et du contrat qui servent cette version | `main` ; elle la reprend après chaque fusion dans `main`, et la rejoint au marquage de la version |
 | `epic/EP-nn` | les pull requests des lots de cet EPIC, et les modifications du contrat que sa conception prévoit | `main` — ou `develop`, pour un EPIC de la version en préparation —, au premier lot, une fois livrés les EPIC dont il dépend ; par exception, la branche de l'EPIC dont il dépend (ci-dessous) |
 | `lot/<identifiant du lot>` | le travail d'un lot, et lui seul | la branche de son EPIC |
 
@@ -466,8 +466,10 @@ ses EPIC s'en tirent, la reprennent après chacune de ses fusions et s'y fusionn
 règles de file de fusion que `main`. Les « Préalables » d'un tel EPIC le disent, et c'est là qu'un
 agent le lit ; sans cette ligne, la branche d'un EPIC se tire de `main`. `develop`
 reprend `main` après chaque fusion, comme une branche d'EPIC, et la version se marque quand
-`develop` rejoint `main`. Les fichiers de la roadmap continuent d'aller dans `main`, ceux des EPIC
-de la 0.5.0 compris : leur cadrage s'y écrit, et `develop` le reçoit en la reprenant.
+`develop` rejoint `main`. Une révision de la spécification ou du contrat qui sert un EPIC de la
+0.5.0 va dans `develop`, non dans `main` (décision de l'auteur du 2026-12-31) : `main` ne décrit
+que ce que la version courante fait. Les fichiers de la roadmap continuent d'aller dans `main`,
+ceux des EPIC de la 0.5.0 compris : leur cadrage s'y écrit, et `develop` le reçoit en la reprenant.
 
 Par exception, décidée par l'auteur au cadrage et écrite dans les « Préalables » de l'EPIC, la
 branche d'un EPIC se tire de la branche de l'EPIC dont il dépend, dès le lot de celui-ci qui lui

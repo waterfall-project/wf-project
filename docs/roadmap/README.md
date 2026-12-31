@@ -450,7 +450,7 @@ delivery.
 | Branch | Receives | Created from |
 |---|---|---|
 | `main` | the merge of an epic's branch at its delivery, and the changes to the specification, the contract or the roadmap that serve no epic in progress | — |
-| `develop` | the merge of the branches of the epics of the version in preparation, at their delivery | `main`; it takes it back in after each merge into `main`, and joins it when the version is marked |
+| `develop` | the merge of the branches of the epics of the version in preparation, at their delivery, and the revisions of the specification and of the contract that serve that version | `main`; it takes it back in after each merge into `main`, and joins it when the version is marked |
 | `epic/EP-nn` | the pull requests of the lots of that epic, and the changes to the contract that its design provides for | `main` — or `develop`, for an epic of the version in preparation —, at the first lot, once the epics it depends on are delivered; by exception, the branch of the epic it depends on (below) |
 | `lot/<identifiant du lot>` | the work of one lot, and it alone | the branch of its epic |
 
@@ -469,8 +469,11 @@ its epics are created from it, take it back in after each of its merges and merg
 the same merge queue rules as `main`. The « Préalables » of such an epic say so, and that is where
 an agent reads it; without that line, the branch of an epic is created from `main`. `develop`
 takes `main` back in after each merge, like an epic's branch, and the version is marked when
-`develop` joins `main`. The files of the roadmap still go into `main`, those of the epics of 0.5.0
-included: their framing is written there, and `develop` receives it by taking `main` back in.
+`develop` joins `main`. A revision of the specification or of the contract that serves an epic of
+0.5.0 goes into `develop`, not into `main` (decision of the author, 2026-12-31): `main` describes
+only what the current version does. The files of the roadmap still go into `main`, those of the
+epics of 0.5.0 included: their framing is written there, and `develop` receives it by taking
+`main` back in.
 
 By exception, decided by the author at the framing and written in the epic's « Préalables », the
 branch of an epic is created from the branch of the epic it depends on, as soon as the lot of that
