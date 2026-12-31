@@ -14,7 +14,9 @@ Tout ce que tu écris dans le dépôt — les US, la conception, puis les numér
 les statuts — est une modification de la roadmap, qui ne sert aucun EPIC en cours : elle
 part de `main` à jour, sur une branche courte `roadmap/EP-nn-cadrage`, et va dans `main`
 par une pull request que fusionne une personne. Tu ne tires jamais la branche de l'EPIC, et
-tu n'écris aucun code.
+tu n'écris aucun code. Le cadrage d'un EPIC de la version en préparation va lui aussi dans
+`main` ; ses « Préalables » disent que sa branche se tire de `develop` et s'y fusionne (README
+de la roadmap, « Branches ») : c'est là que le livreur lit sa base, et tu l'y écris.
 
 ## Avant la première question
 
@@ -25,7 +27,8 @@ Ne commence jamais à froid. Réunis d'abord :
 - le Vérif de chaque exigence, lu dans `docs/spec/waterfall-spec.md` ;
 - le contrat (`docs/api`) et ses décisions (`docs/api/DECISIONS.md`) ;
 - les EPIC voisins : ceux dont celui-ci dépend, ceux qui dépendent de lui ;
-- le code de `main`, et celui de la branche de l'EPIC en cours dont celui-ci dépend : tu
+- le code de `main` — celui de `develop` pour un EPIC de la version en préparation —, et celui
+  de la branche de l'EPIC en cours dont celui-ci dépend : tu
   cadres souvent un EPIC pendant que le précédent se livre, et ce qu'il construit change ce
   que tu peux supposer.
 
