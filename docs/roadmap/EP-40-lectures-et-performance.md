@@ -2960,7 +2960,7 @@ lot relit son remède d'abord.
 
 ## US-5870 — Un téléchargement d'artefact trop lent n'emporte plus le délai d'un job de la file
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7546
 - **opérations** : aucune
 - **issue** : #7818
