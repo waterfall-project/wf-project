@@ -3950,9 +3950,12 @@ Go, la valeur de l'image, écrite pour que le réglage soit dit en entier. Des v
 même plateforme sert les parcours contre le service sur les machines de la chaîne et à plusieurs
 créneaux d'un poste. Ce n'est pas le réglage de la production, que son fichier de Compose ne reprend
 pas ; une durée mesurée avant ce réglage l'a été avec `shared_buffers` à 128 Mo et `work_mem` à 4
-Mo. Le jeu restauré a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est
-plus celle du
-témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
+Mo. `MEASURE_POSTGRES=image` rend à PostgreSQL ces trois valeurs de l'image, et ne change rien
+d'autre, pour chiffrer l'effet du réglage seul (#7685) : la variable vaut pour toute cible qui
+démarre la plateforme, restauration de l'archive comprise, et est vide par défaut ; le rapport ne
+la dit pas, son fichier se nomme en conséquence (`MEASURE_REPORT`, `MEASURE_VERSION_REPORT`). Le
+jeu restauré a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est plus
+celle du témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
 charge et l'export s'ouvrent sur elle. La préparation, hors de la mesure, crée par les
 opérations du contrat cinquante et un comptes (`accounts.ts`) — cinquante pour la charge, un pour le
 navigateur —, les inscrit sur PRJ-001, prend au fournisseur d'identité les jetons des utilisateurs
@@ -6299,6 +6302,15 @@ périmée, le geste rejoué ; et `api_requests_until_settled`, toutes les requê
 du début de l'étape à la page posée, préchargements compris, à distinguer d'`api_requests`, celles
 que l'étape attend. `openings` donne ce dernier compte pour l'ouverture de chacune des trois
 grilles.
+
+**La durée qui redate le plan** (US-5380, `redating.ts`). `planning.duration` ne redate que 23
+tâches de DA.2511. `planning.redating-duration` est la même étape, au même endroit du parcours et
+sous la même charge, sur la tâche que saisit `make measure-core` (« Analyse du besoin
+opérationnel », 288 tâches redatées) : le parcours est rejoué sur elle, et cette seule durée gardée.
+Elle se joue une fois tous les passages du niveau finis, en autant de passages à elle, la durée
+rendue hors mesure après chacun : les autres étapes gardent ce qu'elles mesurent. Sur DA.2511 et ses
+clones seulement : la tâche introuvable y fait échouer la préparation ; ailleurs, témoin compris, le
+rapport n'a pas l'étape.
 
 **Le profil standard** (US-5720). `MEASURE_SET=standard make measure` restaure, à la place du
 témoin, l'archive du jeu du profil standard (`make service-standard-restore`) ; un jeu inconnu, une

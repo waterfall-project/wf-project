@@ -3915,7 +3915,12 @@ the service platform, on which the measures of durations are taken (`make measur
 setting is said whole. Modest values: the same platform serves the paths against the service on the
 machines of the chain and several slots of a workstation at once. This is not the sizing of the
 production, whose Compose file does not take it; a duration measured before this setting was taken
-with `shared_buffers` at 128 MB and `work_mem` at 4 MB. The restored set holds a hundred and eighty
+with `shared_buffers` at 128 MB and `work_mem` at 4 MB. `MEASURE_POSTGRES=image` gives
+PostgreSQL back these three values of the image, and changes nothing else, to measure what the
+setting does alone (#7685): the variable holds for every target that starts the platform, the
+restoration of the archive included, and is empty by default; the report does not say it, its file
+is named accordingly (`MEASURE_REPORT`, `MEASURE_VERSION_REPORT`). The
+restored set holds a hundred and eighty
 marked revisions of PRJ-001: the current revision is no longer the witness's, the preparation
 reads it (`listRevisions`, `measuredRevision` of `steps.ts`) and the grids, the load and the export
 open on it. The preparation, outside the measure, makes fifty-one
@@ -6218,6 +6223,15 @@ the other; `conflicts`, the refusals for a stale version, the gesture played aga
 `api_requests_until_settled`, every request of the account started from the start of the step to the
 page settled, prefetches included, to be told apart from `api_requests`, those the step waits for.
 `openings` gives this last count for the opening of each of the three grids.
+
+**The duration that redates the plan** (US-5380, `redating.ts`). `planning.duration` redates only 23
+tasks of DA.2511. `planning.redating-duration` is the same step, at the same place of the journey
+and under the same load, on the task `make measure-core` enters (« Analyse du besoin opérationnel »,
+288 tasks redated): the journey is played again on it, and this duration alone kept. It is played
+once every pass of the level has ended, in as many passes of its own, the duration given back
+outside the measure after each: the other steps keep what they measure. On DA.2511 and its clones
+only: the task not found fails the preparation there; elsewhere, the witness included, the report
+has no such step.
 
 **The standard profile** (US-5720). `MEASURE_SET=standard make measure` restores, in place of the
 witness, the archive of the set of the standard profile (`make service-standard-restore`); an unknown

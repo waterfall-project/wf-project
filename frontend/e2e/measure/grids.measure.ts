@@ -4,13 +4,14 @@
  * The measure of the journey of the grids against the service (US-2210, `make measure`): the
  * journey of `steps.ts` — the grids, then the same grids compared to the reference (EP-27,
  * US-2390: `STEPS` carries the steps compared too, reported at each level) —, then the gestures of
- * structure of `structure.ts` (US-5720), once every user has ended the journey —, played by one,
- * four and eight users at once, each with an account of its own, five passes each, on the front
- * built for production, which reaches the API directly — no proxy of the contract between them,
- * whose checking of each answer is the harness's cost, not the users' —, on a platform whose
- * witness was loaded afresh. On the set of the standard profile (`MEASURE_SET=standard`, US-5720),
- * restored from its archive, one user then twenty-five play, each on a clone of DA.2511 of its own
- * (`projects.ts`); `PROJECT` names one project instead.
+ * structure of `structure.ts` (US-5720), once every user has ended the journey —, then, on DA.2511
+ * and its clones, in passes of its own, a duration that redates the plan (`redating.ts`) —,
+ * played by one, four and eight users at once, each with an account of its own, five passes each,
+ * on the front built for production, which reaches the API directly — no proxy of the contract
+ * between them, whose checking of each answer is the harness's cost, not the users' —, on a
+ * platform whose witness was loaded afresh. On the set of the standard profile
+ * (`MEASURE_SET=standard`, US-5720), restored from its archive, one user then twenty-five play,
+ * each on a clone of DA.2511 of its own (`projects.ts`); `PROJECT` names one project instead.
  *
  * The preparation makes the accounts through the operations of the contract (`accounts.ts`), and
  * signs each user in, in a browser context of its own: none of it is measured. Each level of users
@@ -86,6 +87,7 @@ import {
   type Timed,
 } from "./steps";
 import { MEASURE_WINDOW, PROJECT_WINDOW } from "./window";
+import { REDATING_STEP, redating, redatingPlayed, redatingTarget } from "./redating";
 import { givenBack, structure, type Structured, STRUCTURE_STEPS } from "./structure";
 
 /** The numbers of users who play the journey at once, one level after the other. */
@@ -178,8 +180,12 @@ function leftBehind(gestures: readonly Structured[]): string[] {
 }
 
 /** A line of the log of the run for each step whose weight left samples out. */
-function loggedUnweighed(users: number, samples: readonly Sample[]): void {
-  for (const step of [...STEPS, ...STRUCTURE_STEPS]) {
+function loggedUnweighed(
+  users: number,
+  names: readonly string[],
+  samples: readonly Sample[],
+): void {
+  for (const step of names) {
     const unknown = samples.filter(
       (sample) => sample.step === step && (sample.parts?.unweighed ?? 0) > 0,
     ).length;
@@ -287,6 +293,13 @@ test(
           ? []
           : [{ person, player: one, target }];
       });
+      // The task whose duration redates the plan, at the same position in each clone too.
+      const plan = redatingPlayed(codes) ? await redatingTarget(first) : undefined;
+      console.log(
+        plan === undefined
+          ? `${REDATING_STEP} is not played: neither DA.2511 nor a clone of it`
+          : `${REDATING_STEP}: « ${plan.label} », at ${String(plan.position)}`,
+      );
       // The tasks the journey created and could not delete: they fail the measure, and its report
       // says so.
       const left: string[] = [];
@@ -347,8 +360,36 @@ test(
             `${String(count)} user(s), pass ${String(pass + 1)} read: ${String(to - from)} ms`,
           );
         }
+        // Once every pass of the level has ended, its steps measured: none is played on a plan the
+        // duration redated, nor beside it.
+        for (let pass = -1; plan !== undefined && pass < PASSES; pass += 1) {
+          for (const { person } of playing) {
+            await resetGridPreferences(browser, calls, person);
+          }
+          const from = Date.now();
+          const tag = `${String(count)}r${String(pass)}`;
+          const entered = await Promise.all(
+            playing.map(({ player: one }) => redating(one, plan, tag)),
+          );
+          const to = Date.now();
+          const redated = playing.map(({ player: one }) => ({ player: one, target: plan }));
+          const before = redated.map(() => ({ timed: [], duration: plan.duration }));
+          changed.push(...(await givenBack(redated, before)));
+          if (pass < 0) {
+            continue;
+          }
+          await Promise.all(playing.map(({ player: one }) => one.drained()));
+          const answered = apiAnswered(from, to, offset);
+          playing.forEach((member, index) => {
+            samples.push(...samplesOf(member, entered[index] ?? [], answered, pass));
+          });
+        }
         // The 95th percentile besides the median, of a set or a project named (US-5720).
-        const names = [...STEPS, ...STRUCTURE_STEPS];
+        const names = [
+          ...STEPS,
+          ...STRUCTURE_STEPS,
+          ...(plan === undefined ? [] : [REDATING_STEP]),
+        ];
         const steps = stepReports(names, samples, PASSES, codes !== undefined);
         const level: LevelReport = {
           users: count,
@@ -357,7 +398,7 @@ test(
           get_me: getMeReport(getMe),
         };
         logged(level);
-        loggedUnweighed(count, samples);
+        loggedUnweighed(count, names, samples);
         return level;
       };
       const writeReport = (
