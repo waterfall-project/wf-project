@@ -1088,7 +1088,7 @@ seul n'y a été fait sans lui.
 
 ## US-5380 — Après les corrections des grilles, ce qui sature encore sur le jeu de référence est établi
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161, #5223
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `updateTaskFacet`, `listNodes`,
   `listRevisions`, `getMe`
@@ -1151,6 +1151,14 @@ saisie sur une tâche qui redate le plan, celle de `make measure-core`, que le r
 la cible à un et à vingt-cinq utilisateurs. La mesure de départ n'est pas rejouée : le point de
 départ de cette étape est la mesure d'US-5760/L3 à un utilisateur, 381 ms avant et 256 ms après
 (décision de l'auteur du 2026-12-31).
+
+US-5380/L2 (2026-12-31), la remesure. Le rapport est `docs/measures/diagnostics/after.md`, ses bruts à
+côté. Sur le jeu de référence, la saturation de 0.4.0 n'est plus là, avec ou sans le réglage de
+PostgreSQL : aucune étape non atteinte, la grille du devis s'ouvre, trois cents projets listés. Six
+des onze opérations restent au-delà de leur objectif. Causes isolées, toutes « à cadrer » : le
+ramasse-miettes de Python dans l'API, le plan générique des totaux d'un avenant, la compilation JIT.
+Au profil standard, la réserve de connexions s'épuise encore par intermittence. Aucun réglage de la
+seule plateforme de mesure n'a été trouvé à corriger.
 
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 
