@@ -4418,6 +4418,9 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   Central (#7262, #7273) ; ce job retente une fois l'envoi de son artefact quand il échoue, sous le
   nom `keycloak-image-retry`, que chargent alors les jobs suivants (#7514) ; si ce job échoue,
   `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate` rouge.
+  Chaque téléchargement d'artefact d'un job de la file est borné à 3 minutes au plus et rejoué
+  une fois quand il échoue ou atteint ce délai ; un second échec fait échouer le job en nommant
+  l'artefact (#7546).
   Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
   les chargent — `service / paths`, `keycloak / check`, `chart / check`, `production / trial` pour
   l'image, `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` pour le build du

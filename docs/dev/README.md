@@ -4380,6 +4380,9 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   #7273); that job sends its artifact again, once, when the upload fails, under the name
   `keycloak-image-retry`, which the following jobs then load (#7514); if that job fails,
   `keycloak / check`, `service / paths`, `chart` and `production` are skipped and `gate` is red.
+  Each artifact download of a job of the queue is bounded to 3 minutes at most and tried again
+  once when it fails or reaches that bound; a second failure fails the job, naming the artifact
+  (#7546).
   The `keycloak-image` and `front-build` artifacts are kept for one day only (`retention-days: 1`):
   past 24 hours they no longer exist, re-running only the failed jobs that load them —
   `service / paths`, `keycloak / check`, `chart / check`, `production / trial` for the image,
