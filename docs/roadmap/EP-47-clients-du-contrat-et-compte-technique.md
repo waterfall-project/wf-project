@@ -192,6 +192,14 @@ Relevé par US-5320/L1, le 2026-12-30, et tranché par l'auteur le 2026-12-31 :
   colonne ; option 1, `client` s'ajoute à `sort_by` de `listAuditEvents`, déclaré et servi par
   US-5310/L1 dans une montée mineure du contrat, la colonne triable étant à US-5310/L2.
 
+Relevé par la file sur US-5330/L2, le 2026-12-31, et tranché par l'auteur le même jour :
+
+- #7815 — après un retour à la 0.4.0, Keycloak répond 500 à toute connexion : la politique de
+  client posée par US-5270/L1 reste dans le royaume, et l'image de la 0.4.0 n'a pas son
+  exécuteur ; option 2, un geste écrit de l'exploitant avant le retour, que l'essai du chart
+  joue, par US-5270/L4. Un retour sans geste n'a pas de moyen : l'image de la 0.4.0 est figée, et
+  la condition `any-client` de la politique est voulue.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -587,6 +595,7 @@ d'aller plus loin :
 - propre à l'US : le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front.
 - propre à l'US (reprise du 2026-12-30) : la page d'exploitation déclare un client par le périmètre `waterfall-api`, et non par un mappeur d'audience propre, pour un compte technique comme pour un client qui agit au nom d'une personne ; elle dit qu'un client à qui l'audience est donnée autrement échappe à la demande d'accord ; le test des outils qui tient ses commandes suit. Un compte technique déclaré selon la page de la 0.4.0 reste accepté une fois rattaché.
 - propre à l'US (#7797, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` ne peut pas employer le flux implicite, quelle que soit la durée de jeton que le royaume donne à ce flux ; un test contre Keycloak le tient, le réglage du royaume abaissé.
+- propre à l'US (#7815, décision de l'auteur du 2026-12-31) : un retour à la 0.4.0 ne coupe pas la connexion — la page de mise à jour donne la commande qui retire du royaume la politique `waterfall-contract-client` avant le retour, et celle qui la retire après coup, quand Keycloak répond déjà 500 ; `make chart-upgrade` joue la première avant son retour, un essai joue la seconde sur un royaume bloqué ; la famille `chart` se réveille quand le royaume livré ou l'extension changent.
 - écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 
