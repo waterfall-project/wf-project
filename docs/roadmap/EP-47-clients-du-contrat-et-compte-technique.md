@@ -296,6 +296,19 @@ Dans `deploy/keycloak/realm/waterfall.yaml`, la configuration que toute installa
 - les délais de session restent ceux du royaume, communs à tous les clients (`WF-SEC-0020-A`) ; un
   client ne peut pas les allonger pour lui-même, la politique le refuse.
 
+**Corrigé le 2026-12-31** (question d'US-5270/L1, #7742). Sur Keycloak 26.8.3, la politique de
+client ne tient pas ce qui précède : sa condition ne se juge qu'aux demandes d'autorisation et de
+jeton, son exécuteur n'agit qu'à la création et à la modification d'un client, et un client créé
+par `kcadm.sh` avec le périmètre obtient son jeton sans page d'accord ; un client peut aussi porter
+la durée de son jeton d'accès à dix heures. Décision de l'auteur : une règle de l'extension de
+Keycloak que Waterfall livre impose le consentement à un client porteur du périmètre, à la demande
+d'autorisation, et refuse une durée de jeton supérieure à celle du royaume ; US-5270/L1 prouve
+d'abord qu'elle pose le consentement elle-même. Si elle ne le peut pas, le consentement est imposé
+à tout client du royaume sauf ceux que Waterfall livre et marque d'un attribut, le service refuse
+un jeton dont la durée de vie dépasse celle du royaume, et la page d'exploitation dit ce qui
+échappe à cette voie. Dans les deux cas, les clients livrés déclarent `consentRequired: false`, et
+le jeton hors ligne est refusé par une politique livrée, essayée.
+
 `deploy/keycloak/apply-realm.sh` ne supprime plus un client que ses fichiers ne déclarent pas
 (`--import.managed.client=no-delete`), comme il le fait déjà pour les composants et les fournisseurs
 d'identité : un client déclaré à la main survit à une réapplication. Les clients livrés restent
@@ -542,7 +555,8 @@ encore ; chacun a son test contre Keycloak, et celui qui ne tient pas revient à
 d'aller plus loin :
 
 - la politique de client impose bien le consentement à un client créé par `kcadm.sh`, et l'outil
-  qui applique la configuration sait l'écrire ;
+  qui applique la configuration sait l'écrire — **ne tient pas** (US-5270/L1, 2026-12-31) : l'outil
+  l'écrit, Keycloak ne l'applique pas ; voir « Le royaume livré » ;
 - le retrait d'un accord par l'API d'administration empêche le renouvellement du jeton de ce client
   sans fermer la session du front ;
 - les comptes de service du royaume se lisent avec `manage-users` seul.
