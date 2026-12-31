@@ -1,4 +1,5 @@
 /health:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getLiveness
     tags: [system]
@@ -20,6 +21,7 @@
     responses:
       '200':
         description: The process answers; in maintenance or not.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -52,6 +54,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /installation:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getInstallation
     tags: [system]
@@ -69,6 +72,7 @@
     responses:
       '200':
         description: Public settings of the installation.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/reference.yaml#/Installation }
@@ -81,6 +85,7 @@
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
           `params.component` naming it (WF-EXP-0040): the database before the bootstrap of the
           installation (WF-EXP-0020), which creates the row of its settings.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -88,6 +93,7 @@
               not_bootstrapped: { $ref: ../../../fixtures/api/installation_not_bootstrapped.json }
 
 /health/ready:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getReadiness
     tags: [system]
@@ -107,6 +113,7 @@
     responses:
       '200':
         description: The instance can serve requests.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -123,6 +130,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /metrics:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getMetrics
     tags: [system]
@@ -138,6 +146,7 @@
     responses:
       '200':
         description: Prometheus exposition.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           text/plain:
             schema: { type: string }
@@ -145,12 +154,14 @@
         description: >-
           Requested through the public entry point, which the metrics endpoint does not use
           (WF-SEC-0010): `NOT_FOUND`, without parameters.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
       '500': { $ref: ../components/responses.yaml#/InternalError }
 
 /system/status:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getSystemStatus
     tags: [system]
@@ -165,6 +176,7 @@
     responses:
       '200':
         description: Current status.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/platform.yaml#/SystemStatus }
@@ -184,6 +196,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /tasks:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listBackgroundTasks
     tags: [tasks]
@@ -217,6 +230,7 @@
     responses:
       '200':
         description: The caller's tasks, most recent first.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -236,6 +250,7 @@
           A refused filter, `VALIDATION_FAILED`, `fields` designating each faulty parameter: a
           status outside `BackgroundTaskStatus`, `/query/status` with the reason
           `VALIDATION_FAILED`; a malformed date, `/query/finished_since` with `DATE_INVALID`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -246,6 +261,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /tasks/{task_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getBackgroundTask
     tags: [tasks]
@@ -261,6 +277,7 @@
     responses:
       '200':
         description: State of the task.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -303,6 +320,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /tasks/{task_id}/result:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getBackgroundTaskResult
     tags: [tasks]
@@ -333,6 +351,7 @@
           MS Project schedule in XML (`application/xml`, `.xml`), the image of the tree in
           PNG (`image/png`, `.png`) (WF-INTF-0110, WF-INTF-0130, WF-INTF-0050, WF-PLA-0120).
         headers:
+          X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId }
           Content-Disposition:
             required: true
             description: >-
@@ -357,6 +376,7 @@
           The task has not succeeded — queued, running or failed (`BackgroundTaskRef.status`):
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `task_succeeded`
           (WF-ARC-0090; A-05, US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

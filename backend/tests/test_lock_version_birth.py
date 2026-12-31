@@ -53,6 +53,9 @@ if TYPE_CHECKING:
 # The creations that do not bear the birth of a counter: a review is written against the risk that
 # exists, whose counter it advances (the review itself has none).
 ADVANCING = frozenset({"reviewRisk"})
+# The creations the contract declares before the service makes them: US-5290 serves this one, and
+# gives it its recipe (#7759).
+AWAITED = frozenset({"attachTechnicalAccount"})
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 REFERENCE = "/api/v1/reference"
 
@@ -238,12 +241,19 @@ class Recipes:
         return Risks(self.api, self.made["costed"]).declared()
 
 
-def test_each_creation_of_the_contract_is_made_by_a_recipe_and_by_no_other() -> None:
+def test_each_creation_of_the_contract_is_made_by_a_recipe_and_by_no_other(
+    services: Services,
+) -> None:
     # [US-4560] the creations are read from the contract; a new one, or one gone, shows here.
     made = {
         operation_of(name) for name in vars(Recipes) if name.startswith(("create_", "generate_"))
     }
-    assert creations() - ADVANCING == made
+    assert creations() - ADVANCING - AWAITED == made
+    # One served since is awaited no longer, and shows here too.
+    paths = create_app(services).openapi()["paths"].values()
+    served = {operation["operationId"] for item in paths for operation in item.values()}
+    assert creations() >= AWAITED
+    assert not AWAITED & served
 
 
 class Providing(KeycloakAdmin):
@@ -280,7 +290,7 @@ def test_a_resource_is_born_at_lock_version_1_by_each_creation_of_the_contract(
     admin = person(database, realm, *codes, name="Administrateur")
     recipes = Recipes(stage, api, admin, costing(database))
     recipes.made["costed"] = costed(api, stage, recipes.costs)
-    names = sorted(creations() - ADVANCING)
+    names = sorted(creations() - ADVANCING - AWAITED)
     # The ones that others rely on are made first, in the order the dependencies give.
     first = ["createOrgNode", "createCalendar", "createCostType", "createProject"]
     order = [*first, *(name for name in names if name not in first)]

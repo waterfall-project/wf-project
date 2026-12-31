@@ -1,4 +1,5 @@
 /projects/{project_id}/risks:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listRisks
     tags: [risks]
@@ -91,6 +92,7 @@
     responses:
       '200':
         description: Risks and totals.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -121,6 +123,7 @@
           holding none of the nine permissions to consult a function of a project, or neither
           contributor of it nor holding `all_projects_read`, has the same 404 as for a project that
           does not exist.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -135,6 +138,7 @@
           `/query/<column>_max`, `params.minimum` the lower bound given, an end of period
           earlier than its start with `VALUE_OUT_OF_RANGE` on `/query/last_review_on_to`,
           `params.minimum` the start given (WF-IHM-0130; H-01, #1785).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -180,6 +184,7 @@
     responses:
       '201':
         description: Risk created.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/Risk }
@@ -217,6 +222,7 @@
           number, are validated before any 409, as on every operation: such a request answers 422
           whatever the state of the project. The bounds of `/probability`, judged by the service,
           come with the designations, after the 409. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -252,6 +258,7 @@
           crossed in `params` (WF-RIS-0010; #6461). Or, without `fields`, a line of hours of a
           role without a rate, `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour
           categories, as `createNode` refuses it (#6910). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -270,6 +277,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/risks/{risk_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getRisk
     summary: One risk
@@ -284,6 +292,7 @@
     responses:
       '200':
         description: Risk.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/Risk }
@@ -304,6 +313,7 @@
           holding none of the nine permissions to consult a function of a project, or neither
           contributor of it nor holding `all_projects_read`, has the 404 of a project that
           does not exist, not the 404 of an unknown risk or revision.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -352,6 +362,7 @@
     responses:
       '200':
         description: Risk edited.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/Risk }
@@ -370,6 +381,7 @@
           occurred risk. The `update` command names the last two in advance. Not
           `no_background_task_running`: the change, project data, does not wait for the end of a
           background task. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -388,6 +400,7 @@
           or longer than the schema allows, `VALUE_TOO_LONG`, as at the declaration
           (`createRisk`). The probability is not a field of the change (`RiskUpdate`), nor is the
           provision (`updateRiskProvision`). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -428,6 +441,7 @@
     responses:
       '204':
         description: Risk deleted, its own estimate and its provision line with it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -443,6 +457,7 @@
           otherwise to `risk_not_cited`: the risk is cited by a marked revision, it can no longer
           be deleted, it is dismissed (WF-RIS-0020). When both are missing, `risk_not_occurred`
           is named.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -455,6 +470,7 @@
           `STALE_LOCK_VERSION`: the risk has been written since it was read, and nothing is
           deleted; `params.expected_lock_version` is its current lock version (WF-IHM-0110,
           US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -465,6 +481,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/risks/{risk_id}/provision:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: updateRiskProvision
     tags: [risks]
@@ -497,6 +514,7 @@
     responses:
       '200':
         description: Provision of the risk changed.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/Risk }
@@ -519,6 +537,7 @@
           category sent for a risk that is not identified is refused with `risk_identified`,
           whether it is deactivated, unknown or of a cost type of another type, none being valid
           as long as the provision cannot be changed (#747). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -534,6 +553,7 @@
           409 —, except that `INACTIVE_REFERENCE_OBJECT` applies to
           `/provision_cost_category_id` only if the value changes the risk's category: its
           unchanged category, deactivated since, is accepted. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -541,6 +561,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/risks/{risk_id}/reviews:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listRiskReviews
     tags: [risks]
@@ -558,6 +579,7 @@
     responses:
       '200':
         description: Reviews, from the most recent to the oldest.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -576,6 +598,7 @@
           holding none of the nine permissions to consult a function of a project, or neither
           contributor of it nor holding `all_projects_read`, has the 404 of a project that
           does not exist, not the 404 of an unknown risk or revision.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -622,6 +645,7 @@
     responses:
       '201':
         description: Review recorded.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/Risk }
@@ -658,6 +682,7 @@
           the risk requires neither (WF-RIS-0070). The conditions are judged in this
           order, as at the declaration, the refusal naming the first one missing, and this 409
           comes before the 422. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -676,6 +701,7 @@
           (`createRisk`); `/probability` outside 0 to 1,
           `VALUE_OUT_OF_RANGE`, the bound crossed in `params`, as at the declaration
           (`RiskReviewWrite.probability`, WF-RIS-0010). Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -687,6 +713,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/risks/{risk_id}/occurrence:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getRiskOccurrenceReport
     tags: [risks]
@@ -722,6 +749,7 @@
     responses:
       '200':
         description: What the occurrence would do, and what refuses it.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/RiskOccurrenceReport }
@@ -747,6 +775,7 @@
           differential does (WF-RIS-0070). Each is the condition that the project's
           `declare_risk_occurrence` command or the risk's `declare_occurrence` command says is
           missing.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -816,6 +845,7 @@
     responses:
       '202':
         description: Occurrence queued.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -833,6 +863,7 @@
           structuring action of the project, reserved to its project managers, as the marking and
           the merge are (WF-ADM-0100, WF-PRJ-0060; author's decision of 2026-11-21, #5404). Judged
           before the state of the project; nothing is written, and nothing is handed to the worker.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -854,6 +885,7 @@
           (WF-RIS-0020), as at the report, then, last, `own_estimate_whole` on a pruned own
           estimate not consumed and `own_estimate_up_to_date` on an out of date one, as at the
           report (WF-RIS-0070). Nothing is written (H-08, US-0702/L2).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -871,6 +903,7 @@
           nothing else, like any 412 (#296), so that it does not say which of the two has
           advanced; the client does not replay with this lock version, it reads the report
           again, which returns both.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -881,6 +914,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/risks/coverage:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProjectRiskCoverage
     tags: [risks]
@@ -901,6 +935,7 @@
     responses:
       '200':
         description: Risk coverage of the project.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/RiskCoverage }
@@ -918,6 +953,7 @@
           holding none of the nine permissions to consult a function of a project, or neither
           contributor of it nor holding `all_projects_read`, has the same 404 as for a project that
           does not exist.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -929,6 +965,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/risks/matrix:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProjectRiskMatrix
     tags: [risks]
@@ -953,6 +990,7 @@
     responses:
       '200':
         description: Filled matrix and totals.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/risks.yaml#/RiskMatrix }
@@ -970,6 +1008,7 @@
           holding none of the nine permissions to consult a function of a project, or neither
           contributor of it nor holding `all_projects_read`, has the same 404 as for a project that
           does not exist.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

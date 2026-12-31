@@ -66,7 +66,7 @@ def test_the_version_1_7_0_and_each_modification_have_their_entry() -> None:
     # version is no longer 1.7.0: the reprise of EP-44 in EP-39 gathers the contracts of both under
     # 1.8.0 (US-5070b), the reprise of EP-45 in EP-39 takes it to 1.9.0, the contract of EP-48 to
     # 1.10.0 (US-5340), that of EP-49 to 1.11.0 (US-5490), that of EP-40 to
-    # 1.12.0 (US-5440), and its test holds it.
+    # 1.12.0 (US-5440), that of EP-47 to 1.13.0 (US-5320), and its test holds it.
     version = _decision("La version 1.7.0 : le contrat d'EP-44")
     assert "`1.6.0` à `1.7.0`" in version
     assert "`1.6.0` inchangée" in version

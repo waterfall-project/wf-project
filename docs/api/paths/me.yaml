@@ -1,4 +1,5 @@
 /me:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getMe
     tags: [me]
@@ -13,10 +14,14 @@
       its first read, or a person coming from an external provider — is created without a role
       on its first request, and then has no permission (WF-ADM-0180). A deactivated account is
       refused with 401 `ACCOUNT_DEACTIVATED` (WF-ADM-0060); an account that Waterfall does not
-      admit, with 401 `ACCOUNT_NOT_ADMITTED`.
+      admit, with 401 `ACCOUNT_NOT_ADMITTED`. A client of the contract other than the front also
+      reads there the version of the contract that the installation serves (`contract_version`),
+      once authenticated, whether it acts in the name of a person or under a technical account
+      (WF-ARC-0120, WF-ADM-0210; #6815).
     responses:
       '200':
         description: Current account.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/UserSelf }
@@ -36,12 +41,14 @@
               chart_series_patterns: { $ref: ../../../fixtures/api/me_chart_series_patterns.json }
               timeline_colors: { $ref: ../../../fixtures/api/me_timeline_colors.json }
               task_tree_colors: { $ref: ../../../fixtures/api/me_task_tree_colors.json }
+              technical: { $ref: ../../../fixtures/api/me_technical.json }
       '401':
         description: >-
           Token missing, invalid or expired, as the shared response `Unauthorized` says; or an
           account deactivated (`ACCOUNT_DEACTIVATED`, WF-ADM-0060), or that Waterfall does not
           admit (`ACCOUNT_NOT_ADMITTED`), which the front tells apart so as not to send back to a
           sign-in that would loop.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -55,6 +62,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /me/sessions:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   delete:
     operationId: closeMySessions
     tags: [me]
@@ -75,12 +83,14 @@
     responses:
       '204':
         description: Sessions of the account closed.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /me/preferences:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   patch:
     operationId: updateMyPreferences
     tags: [me]
@@ -102,6 +112,10 @@
       default — Created, Pricing and In progress —, is kept in the grid of that list,
       `projects`, like any filter of a grid: `filters.states`, the chosen states as the address
       writes them (`GridPreferences.filters`; #1401, #1747).
+      A technical account has no language (WF-ADM-0210): `fr` or `en` is refused to it by 422
+      `VALIDATION_FAILED`, `fields` on `/language` with `FIELD_READ_ONLY`, nothing being saved;
+      `default`, which is what it reads, is not refused, and its other preferences are written as
+      those of any account.
       The public account of the installation
       (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
       `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
@@ -113,6 +127,7 @@
     responses:
       '200':
         description: Preferences saved.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/access.yaml#/DisplayPreferences }
@@ -131,7 +146,9 @@
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '422':
         description: >-
-          `VALIDATION_FAILED`, `fields` designating the faulty field. A column width narrower
+          `VALIDATION_FAILED`, `fields` designating the faulty field. The language `fr` or `en`
+          sent by a technical account, which has none: `/language` by `FIELD_READ_ONLY`
+          (WF-ADM-0210). A column width narrower
           than the smallest allowed, twenty points (`GridPreferences`):
           `/grids/<grid>/column_widths/<column>` by `VALUE_OUT_OF_RANGE`,
           `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a
@@ -161,6 +178,7 @@
           tasks of a task tree (#7348), which are judged once the account is locked, come after the
           language sent has been passed on to the identity provider (WF-INTF-0160), which may have
           taken it; choosing the displayed language again repairs the mismatch.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -170,10 +188,103 @@
               lane_out_of_range: { $ref: ../../../fixtures/api/preferences_lane_out_of_range.json }
               page_size_out_of_range: { $ref: ../../../fixtures/api/preferences_page_size_out_of_range.json }
               too_many_grids: { $ref: ../../../fixtures/api/preferences_too_many_grids.json }
+              technical_account_language: { $ref: ../../../fixtures/api/preferences_technical_account_language.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
+/me/client-grants:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
+  get:
+    operationId: listMyClientGrants
+    tags: [me]
+    summary: The clients I have let act in my name
+    description: >-
+      The clients of the contract other than the front that the caller has accepted to see act in
+      their name, at their first sign-in through each (WF-ARC-0120): read from the identity
+      provider, which holds these agreements, in the order of the client identifiers. The front,
+      which asks for none, is not in it; the list is empty for whoever has accepted none, and
+      for a technical account, which signs in through no client (WF-ADM-0210). No permission is
+      required: the operation reads the caller's own agreements alone. Without pagination: a
+      person accepts a few clients, those the administrator of the installation declares.
+    responses:
+      '200':
+        description: The clients accepted, possibly none.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: ../components/schemas/access.yaml#/ClientGrant }
+            examples:
+              granted: { $ref: ../../../fixtures/api/client_grants.json }
+              empty: { $ref: ../../../fixtures/api/client_grants_empty.json }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503':
+        description: >-
+          An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
+          `params.component` naming it (WF-EXP-0040): the identity provider, without which no
+          agreement is read, never an empty list; or any other, as for every operation
+          (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              identity_provider: { $ref: ../../../fixtures/api/client_grants_unavailable.json }
+
+/me/client-grants/{client_id}:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
+  delete:
+    operationId: revokeMyClientGrant
+    tags: [me]
+    summary: Withdraw my agreement from a client
+    description: >-
+      Withdraws from a client of the contract the agreement the caller gave it (WF-ARC-0120). It
+      takes effect at the client's next request, refused with 401 `SESSION_REVOKED` whatever
+      token it holds from before, while the caller's session through the front and through the
+      other clients goes on (WF-SEC-0020); the client acts in their name again only once they
+      have accepted it anew, at a new sign-in through it. The agreement is withdrawn at the
+      identity provider first: when the provider does not record it, the operation returns 503
+      and nothing is written in Waterfall, the withdrawal never being said done. No permission
+      is required.
+      The public account of the installation
+      (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+    parameters:
+      - $ref: ../components/parameters.yaml#/ClientId
+    responses:
+      '204':
+        description: Agreement withdrawn.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '404':
+        description: >-
+          A client to which the caller has given no agreement, or whose agreement is already
+          withdrawn, declared at the identity provider or not (`NOT_FOUND`); the front is one.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              no_grant: { $ref: ../../../fixtures/api/client_grant_unknown.json }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503':
+        description: >-
+          An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
+          `params.component` naming it (WF-EXP-0040): the identity provider, which does not withdraw
+          the agreement, nothing being written; or any other, as for every operation
+          (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              identity_provider: { $ref: ../../../fixtures/api/client_grants_unavailable.json }
+
 /me/avatar:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: putMyAvatar
     tags: [me]
@@ -199,6 +310,8 @@
       The public account of the installation
       (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
       `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+      A technical account, which has no avatar (WF-ADM-0210), is refused likewise by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     requestBody:
       required: true
       content:
@@ -209,10 +322,12 @@
     responses:
       '204':
         description: Avatar saved.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '400':
         description: >-
           A declared type other than `image/png` or `image/jpeg`, or an empty body:
           `MALFORMED_REQUEST`; the avatar of the account is not touched.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -224,6 +339,7 @@
         description: >-
           Image beyond `Installation.avatar_max_bytes`: `FILE_TOO_LARGE`, refused before
           being read (WF-ADM-0080, WF-CMP-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -234,6 +350,7 @@
           A content that is neither a PNG nor a JPEG, whatever its declared type, or that does not
           decode as one: `VALIDATION_FAILED`, `fields` designating the whole body (pointer `/body`);
           the avatar of the account is not touched (WF-ADM-0080).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -245,6 +362,7 @@
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
           `params.component` naming it (WF-EXP-0040): the database before the bootstrap of the
           installation (WF-EXP-0020); or any other, as for every operation (`ServiceUnavailable`).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -255,13 +373,15 @@
     tags: [me]
     summary: Remove my avatar
     description: >-
-      The account gets its default avatar back (WF-ADM-0080).
+      The account gets its default avatar back (WF-ADM-0080). A technical account has none to
+      remove (WF-ADM-0210): it is answered like any account without one.
       The public account of the installation
       (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
       `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     responses:
       '204':
         description: Avatar removed; the account is displayed with a default image (WF-ADM-0080).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '500': { $ref: ../components/responses.yaml#/InternalError }

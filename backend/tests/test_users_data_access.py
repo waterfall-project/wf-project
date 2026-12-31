@@ -155,7 +155,14 @@ def test_no_identifier_of_the_contract_is_a_sequential_number_in_its_url(
     contract: OpenAPI,
 ) -> None:
     parameters = path_parameters(contract)
-    identifiers = [parameter for parameter in parameters if parameter[0].endswith("_id")]
+    # The client of the contract is none of the platform's data: the administrator names it at the
+    # identity provider, by a text (`revokeMyClientGrant`, #7759).
+    assert ("client_id", "string", None) in parameters
+    identifiers = [
+        parameter
+        for parameter in parameters
+        if parameter[0].endswith("_id") and parameter[0] != "client_id"
+    ]
     assert len(identifiers) > 100
     assert {(kind, form) for _, kind, form in identifiers} == {("string", "uuid")}
 

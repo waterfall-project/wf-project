@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Waterfall API
-  version: 1.12.0
+  version: 1.13.0
   summary: Contract of the interface between the front and the services of Waterfall
   description: >-
     Hand-written, authoritative contract: every endpoint, every schema and every error
@@ -76,8 +76,30 @@ components:
         The access token that the identity provider issues (WF-ARC-0030, WF-SEC-0020). The
         front keeps it on the server side and carries it to the API over an encrypted
         connection (WF-SEC-0010); the browser holds none. The API validates it — signature,
-        issuer, audience, expiry — and takes from it only the identity of the account: the
-        roles and the state of the account are read from the database on each request.
+        issuer, audience, expiry — and takes no right from it: the roles and the state of the
+        account it designates are read from the database on each request.
+
+        A client of the contract other than the front (WF-ARC-0120) obtains its token from the
+        same provider, in one of two ways. In the name of a person: the authorization code flow
+        with proof key (PKCE, `S256`), the person signing in to the provider and, the first time
+        they do so through this client, accepting that it acts in their name; they withdraw that
+        agreement in Waterfall (`revokeMyClientGrant`). For a technical account (WF-ADM-0210):
+        the client credentials flow, with the client's own identifier and secret, which Waterfall
+        neither receives nor keeps; no person is involved, and the account must have been
+        attached (`attachTechnicalAccount`). The addresses of the provider are those of its
+        OpenID Connect discovery document, specific to each installation; the client is declared
+        there for the API by the administrator of the installation, and a token issued to a client
+        that is not is refused.
+
+        An access token lives five minutes at most. In the name of a person, it is renewed by a
+        refresh token, which serves once only; a technical account receives none, and asks for
+        another access token with its credentials.
+
+        Every operation admits both ways alike: none declares a security of its own, except those
+        that require no token at all (`security: []`). The client that calls changes nothing of
+        the answer: it is evaluated as the account under which it acts (WF-ADM-0110), and is read
+        only to be recorded in the audit log (`AuditEvent.client`) and to close the sessions a
+        person withdraws from it.
 security:
   - bearer: []
 paths:
@@ -103,6 +125,10 @@ paths:
     $ref: ./paths/me.yaml#/~1me~1preferences
   /me/sessions:
     $ref: ./paths/me.yaml#/~1me~1sessions
+  /me/client-grants:
+    $ref: ./paths/me.yaml#/~1me~1client-grants
+  /me/client-grants/{client_id}:
+    $ref: ./paths/me.yaml#/~1me~1client-grants~1{client_id}
   /me/avatar:
     $ref: ./paths/me.yaml#/~1me~1avatar
   /users:
@@ -121,6 +147,10 @@ paths:
     $ref: ./paths/access.yaml#/~1users~1{user_id}~1invitation
   /users/{user_id}/avatar:
     $ref: ./paths/access.yaml#/~1users~1{user_id}~1avatar
+  /technical-accounts:
+    $ref: ./paths/access.yaml#/~1technical-accounts
+  /technical-accounts/declared:
+    $ref: ./paths/access.yaml#/~1technical-accounts~1declared
   /identity-syncs:
     $ref: ./paths/access.yaml#/~1identity-syncs
   /identity-syncs/latest:

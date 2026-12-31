@@ -47,6 +47,11 @@ DATA = {
     "AuditParams.reason": "a reason",
     "UserAccount.access_role_labels": "labels",
     "UserAccount.org_node_label": "a label",
+    # The label a person gave a technical account, and the identifiers under which the provider
+    # declares the clients of the contract the journal names (#7759).
+    "UserAccount.label": "a label",
+    "AuditEvent.client": "an identifier of the provider",
+    "AuditFacets.clients": "identifiers of the provider",
     # The name of a person, as her account holds it, and as it is shown.
     "UserAccount.last_name": "a name",
     "UserAccount.first_name": "a name",

@@ -27,11 +27,77 @@ PasswordSetupLink:
 
 UserOrigin:
   type: string
-  enum: [local, directory, identity_provider]
+  enum: [local, directory, identity_provider, technical]
   description: >-
     Origin of the account: created in Waterfall (`local`), read from the identity provider that
-    federates the directory (`directory`), or created at the first sign-in of a person coming
-    from an external provider (`identity_provider`) (WF-ADM-0050, WF-ADM-0070, WF-ADM-0180).
+    federates the directory (`directory`), created at the first sign-in of a person coming
+    from an external provider (`identity_provider`), or technical account declared at the
+    identity provider and attached in Waterfall (`technical`), which designates no person
+    (WF-ADM-0050, WF-ADM-0070, WF-ADM-0180, WF-ADM-0210).
+
+ClientIdentifier:
+  type: string
+  minLength: 1
+  maxLength: 255
+  description: >-
+    The identifier of a client of the contract, as the administrator of the installation declares
+    it at the identity provider (WF-ARC-0120): `waterfall-front` for the front. It is the one the
+    provider gives the client, not its display name.
+
+DeclaredTechnicalAccount:
+  type: object
+  required: [client_id, name]
+  description: >-
+    A technical account that the identity provider declares and that no account of Waterfall
+    carries yet (`listDeclaredTechnicalAccounts`, WF-ADM-0210).
+  properties:
+    client_id: { $ref: '#/ClientIdentifier' }
+    name:
+      type: string
+      minLength: 1
+      description: >-
+        The name the identity provider gives the account, to recognise it in the list; the label
+        it bears in Waterfall is chosen at the attachment (`TechnicalAccountAttach.label`).
+
+TechnicalAccountAttach:
+  type: object
+  required: [client_id, label]
+  description: >-
+    The attachment of a technical account declared at the identity provider
+    (`attachTechnicalAccount`, WF-ADM-0210). It carries no secret: Waterfall neither receives nor
+    keeps it.
+  properties:
+    client_id:
+      allOf: [{ $ref: '#/ClientIdentifier' }]
+      description: >-
+        The client of the account, as `listDeclaredTechnicalAccounts` gives it. Already attached,
+        409 `ALREADY_EXISTS`; one the provider does not declare, or a client delivered with the
+        platform, `UNKNOWN_TECHNICAL_ACCOUNT`.
+    label: { $ref: '#/TechnicalAccountLabel' }
+
+TechnicalAccountLabel:
+  type: string
+  minLength: 1
+  maxLength: 100
+  pattern: '\S'
+  description: >-
+    The label of a technical account, which stands for its name wherever an account is displayed
+    (WF-ADM-0210). Unique among the technical accounts, regardless of case: one already borne,
+    409 `ALREADY_EXISTS`.
+
+ClientGrant:
+  type: object
+  required: [client_id, name]
+  description: >-
+    A client of the contract other than the front that the caller has accepted to see act in their
+    name (`listMyClientGrants`, WF-ARC-0120).
+  properties:
+    client_id: { $ref: '#/ClientIdentifier' }
+    name:
+      anyOf: [{ type: string }, { type: 'null' }]
+      description: >-
+        The display name of the client at the identity provider, which Waterfall does not keep;
+        null when the provider gives none, the screen then naming the client by its identifier.
 
 User:
   description: >-
@@ -50,7 +116,8 @@ User:
             available or not, with the conditions it is missing (WF-IHM-0090), in the order of
             `UserCommand`: at most five, the one that changes its state, its anonymisation if it
             is deactivated, the assignment of its roles, and for a non-anonymised local account,
-            the setup link of its password and the resending of its invitation. A command absent
+            the setup link of its password and the resending of its invitation; a technical
+            account carries only the first and the third (WF-ADM-0210). A command absent
             from the list is not presented; the list is empty for
             whoever reads the accounts without the permission to modify them (`users.write`,
             WF-ADM-0100), and `set_access_roles` is there only for whoever also holds the
@@ -94,21 +161,22 @@ UserCommand:
     `setUserAccessRoles` (WF-ADM-0090), getting the setup link of its password, through
     `createPasswordSetupLink`, and resending it the email that carries the link, through
     `resendInvitation` (WF-ADM-0140). These last two are listed only for a non-anonymised local
-    account: an account from the directory or from an external provider never carries them, nor
-    does an anonymised account, removed from the identity provider (WF-ADM-0060) — a final state
-    removes the command, as on a closed project; they are available for an active account, and
-    unavailable for a deactivated account, `is_active_account` missing (author's decision
-    of 2026-11-01, #1737). An account carries only the one that changes its state:
-    `deactivate` if it is active, `reactivate` if it is deactivated — unavailable for an
+    account: an account from the directory or from an external provider, or a technical account,
+    never carries them, nor does an anonymised account, removed from the identity provider
+    (WF-ADM-0060) — a final state removes the command, as on a closed project; they are available
+    for an active account, and unavailable for a deactivated account, `is_active_account` missing
+    (author's decision of 2026-11-01, #1737). An account carries only the one that changes its
+    state: `deactivate` if it is active, `reactivate` if it is deactivated — unavailable for an
     anonymised account, `is_not_anonymized` missing, anonymisation being irreversible; it carries
-    `anonymize` if it is deactivated, like `reactivate` which it follows — available as long as
-    it is not anonymised, unavailable afterwards, `is_not_anonymized` missing —, and always
-    `set_access_roles`. All of them fall under the permission to modify accounts
-    (`users.write`, WF-ADM-0100); `set_access_roles` additionally requires the permission to
-    modify access roles (`access_roles.write`): assigning a role falls under their management
-    (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are listed
-    unavailable for an account that holds a permission the caller does not hold — the caller's
-    own account excepted —, `holds_account_permissions` missing, first of their missing
+    `anonymize` if it is deactivated, like `reactivate` which it follows — available as long as it
+    is not anonymised, unavailable afterwards, `is_not_anonymized` missing —, except a technical
+    account, which designates no one and never carries it (WF-ADM-0210); and always
+    `set_access_roles`. All of them fall under the permission to modify accounts (`users.write`,
+    WF-ADM-0100); `set_access_roles` additionally requires the permission to modify access roles
+    (`access_roles.write`): assigning a role falls under their management (FBS-1.2, WF-ADM-0090).
+    `create_password_link` and `resend_invitation` are listed unavailable for an account that holds
+    a permission the caller does not hold — the caller's own account excepted —,
+    `holds_account_permissions` missing, first of their missing
     conditions: obtaining the link of such an account, or having it sent, would take the account
     and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse with 403
     `PERMISSION_MISSING`, a permission that is missing from the caller (WF-ADM-0090,
@@ -122,7 +190,8 @@ UserCommand:
     — has its deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes
     available as soon as a second active account that has already signed in holds them; an
     account that holds them without ever having signed in does not count (author's decision of
-    2026-11-21, #5405). The assignment of its roles stays
+    2026-11-21, #5405), nor does a technical account, which never signs in: the last
+    administrator is always a person (WF-ADM-0210). The assignment of its roles stays
     available: WF-ADM-0120 only forbids removing these permissions from it, and giving it
     more remains possible (WF-IHM-0090: only what truly is unavailable is shown as such); only an
     assignment that would remove one of them from it is refused, with the 409 `LAST_ADMINISTRATOR`
@@ -152,6 +221,7 @@ UserAccount:
     - last_name
     - first_name
     - email
+    - label
     - anonymized_at
     - is_active
     - origin
@@ -169,17 +239,27 @@ UserAccount:
       anyOf:
         - { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
         - { type: 'null' }
-      description: Null for an anonymised account only (`anonymized_at`, WF-ADM-0060).
+      description: >-
+        Null for an anonymised account (`anonymized_at`, WF-ADM-0060) and for a technical account
+        (`label`, WF-ADM-0210), and for them only.
     first_name:
       anyOf:
         - { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
         - { type: 'null' }
-      description: Null for an anonymised account only (`anonymized_at`, WF-ADM-0060).
+      description: >-
+        Null for an anonymised account (`anonymized_at`, WF-ADM-0060) and for a technical account
+        (`label`, WF-ADM-0210), and for them only.
     email:
       anyOf: [{ type: string, format: email }, { type: 'null' }]
       description: >-
         Unique in the installation; it is what identifies the person (WF-ADM-0050). Null
-        for an anonymised account only (`anonymized_at`, WF-ADM-0060).
+        for an anonymised account (`anonymized_at`, WF-ADM-0060) and for a technical account
+        (`label`, WF-ADM-0210), and for them only.
+    label:
+      anyOf: [{ $ref: '#/TechnicalAccountLabel' }, { type: 'null' }]
+      description: >-
+        The label of a technical account (`origin` at `technical`), which stands for its name
+        wherever an account is displayed; null for any other account (WF-ADM-0210).
     anonymized_at:
       anyOf: [{ $ref: ../common.yaml#/Timestamp }, { type: 'null' }]
       description: >-
@@ -200,7 +280,7 @@ UserAccount:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
         Optional attachment, which grants no permission (WF-ADM-0030). Null for an account attached
-        to no node.
+        to no node, as a technical account always is (WF-ADM-0210).
     org_node_label:
       anyOf: [{ type: string }, { type: 'null' }]
       description: >-
@@ -241,6 +321,15 @@ UserSelf:
     - type: object
       required: [permissions]
       properties:
+        contract_version:
+          type: string
+          pattern: '^\d+\.\d+\.\d+$'
+          description: >-
+            The version of the contract that the installation serves, that of `info.version`: a
+            client generated from the contract compares it with its own before acting
+            (WF-ARC-0120; #6815). Read under authentication alone: `getInstallation`, public, does
+            not give it. Declared in this version of the contract, and required as soon as the
+            service returns it (US-5320/L2).
         display_preferences: { $ref: '#/DisplayPreferences' }
         permissions:
           type: array
@@ -297,11 +386,20 @@ UserUpdate:
   description: >-
     The last name, first name and address of an account that does not come from Waterfall
     (`origin` other than `local`) cannot be modified here: a value different from the account's
-    is refused, `FIELD_READ_ONLY`, the field sent back unchanged is not (WF-ADM-0050).
+    is refused, `FIELD_READ_ONLY`, the field sent back unchanged is not (WF-ADM-0050). A
+    technical account has none of the three, nor an attachment to a node: any value given to one
+    of them is refused likewise; its label alone is modified, which no other account has
+    (WF-ADM-0210).
   properties:
     last_name: { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
     first_name: { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
     email: { type: string, format: email, maxLength: 254 }
+    label:
+      allOf: [{ $ref: '#/TechnicalAccountLabel' }]
+      description: >-
+        The new label of a technical account; one another technical account bears, 409
+        `ALREADY_EXISTS`. Sent for an account that is not technical, `FIELD_READ_ONLY`
+        (WF-ADM-0210).
     org_node_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: Null detaches the account from its node; absent, the attachment does not change.
@@ -380,7 +478,8 @@ DisplayPreferences:
         the browser, then the installation's default language; `fr` or `en` prevails
         as soon as it is chosen (WF-INTF-0160). It is the account's only language
         field: the front resolves the language on each request, the API localises none of its
-        responses (WF-ARC-0110).
+        responses (WF-ARC-0110). A technical account has none: `fr` or `en` is refused to it
+        (`updateMyPreferences`, WF-ADM-0210).
     theme:
       type: string
       enum: [default, light, dark]

@@ -1,0 +1,12 @@
+{
+  "summary": "Le compte technique du client suivi-engagements rattaché une seconde fois : refusé, le compte qui le porte nommé ; rien n'est écrit (WF-ADM-0210).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "code": "ALREADY_EXISTS",
+    "status": 409,
+    "fields": [
+      {"pointer":"/client_id","code":"ALREADY_EXISTS","params":{"conflicting_object_id":"01926f3a-7c00-7000-8000-000000000391"}}
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-fc6adbf7799f"
+  }
+}

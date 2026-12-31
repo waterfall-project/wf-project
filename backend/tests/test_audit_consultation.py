@@ -208,6 +208,8 @@ def test_an_inscription_is_read_as_it_was_written_by_its_codes_and_its_data(
         "audit_event_id": str(identifiers[1]),
         "occurred_at": "2026-09-01T09:00:00Z",
         "actor": cited(CLAIRE.user_id, "Claire Martin"),
+        "client": None,
+        "client_reference": None,
         "action": "user_access_roles_set",
         "object": {
             "kind": "user",
@@ -445,6 +447,7 @@ def test_the_facets_name_each_author_as_shown_today_and_each_project_once(
             {"user_id": str(claire), "display_name": "Claire Abel"},
             {"user_id": str(bruno.user_id), "display_name": "bruno Petit"},
         ],
+        "clients": [],
         "projects": [
             {
                 "project_id": str(FIRST.project_id),
@@ -581,7 +584,8 @@ def test_a_journal_without_any_inscription_has_no_facet(
     api: ContractClient, reader: dict[str, str]
 ) -> None:
     response = api.get(FACETS, headers=reader)
-    assert (response.status_code, response.json()) == (200, {"actors": [], "projects": []})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"actors": [], "clients": [], "projects": []}
 
 
 @pytest.mark.parametrize(

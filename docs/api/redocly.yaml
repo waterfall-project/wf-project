@@ -57,6 +57,19 @@ rules:
     assertions:
       required: ['401']
     message: 'Une opération gardée par le jeton `bearer` déclare `401`.'
+  # Toute opération admet les deux façons d'obtenir un jeton, au nom d'une personne et pour un
+  # compte technique (WF-ARC-0120, WF-ADM-0210) : elles donnent le même jeton `bearer`, que la
+  # racine demande une fois. Une opération qui déclarerait sa propre sécurité pourrait n'en
+  # admettre qu'une : seule la liste vide d'une opération publique est admise.
+  rule/operation-declares-no-security-of-its-own:
+    subject:
+      type: Operation
+      property: security
+    assertions:
+      maxLength: 0
+    message: >-
+      Une opération ne déclare aucune sécurité propre, sauf `security: []` si elle est publique :
+      toutes admettent les deux façons d'obtenir un jeton.
   # Une opération gardée peut attendre le fournisseur d'identité — les clés du royaume, l'admission
   # d'un compte — et rendre 503 `COMPONENT_UNAVAILABLE` : elle le déclare (#666).
   rule/protected-operation-declares-503:

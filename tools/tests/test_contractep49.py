@@ -47,7 +47,7 @@ def _objects(value: object) -> Iterator[Entry]:
 @pytest.mark.story("US-5490")
 def test_the_entry_of_the_version_1_11_0_cites_the_issues_it_settles() -> None:
     # A minor version: neither 1.10.0 kept nor 2.0.0, the entry says why (#7348). The current
-    # version is held by the test of the contract of EP-40 (1.12.0, US-5440).
+    # version is held by the test of the contract of EP-47 (1.13.0, US-5320).
     text = (API / "DECISIONS.md").read_text(encoding="utf-8")
     title = "La version 1.11.0 : le contrat d'EP-49"
     [entry] = [part.split("\n## ")[0] for part in text.split("\n### ") if part.startswith(title)]
@@ -77,10 +77,14 @@ def test_an_actor_ref_requires_the_avatar_of_an_account_and_says_the_platform_ha
 @pytest.mark.story("US-5490")
 def test_every_author_of_the_examples_has_the_avatar_its_account_has() -> None:
     # An author has the avatar of its account in the same example, if it reads the account
-    # (``me_with_avatar``), otherwise the one of the list of the accounts.
+    # (``me_with_avatar``), otherwise the one of the list of the accounts; the technical account of
+    # the variant of EP-47 is read apart (``user_technical``).
     of_the_witness = {
         user["user_id"]: tuple(user[name] for name in AVATAR)
-        for user in mockwitness.fixture("users")["items"]
+        for user in (
+            *mockwitness.fixture("users")["items"],
+            mockwitness.fixture("user_technical"),
+        )
     }
     kinds: dict[str, int] = {"user": 0, "platform": 0, "anonymised": 0, "with_avatar": 0}
     for path in sorted(FIXTURES.rglob("*.json")):

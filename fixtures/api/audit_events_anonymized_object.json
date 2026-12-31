@@ -12,6 +12,8 @@
           "has_avatar": false,
           "avatar_version": 0
         },
+        "client": "waterfall-front",
+        "client_reference": null,
         "action": "user_anonymize",
         "object": {
           "kind": "user",
@@ -33,6 +35,8 @@
           "has_avatar": false,
           "avatar_version": 0
         },
+        "client": "waterfall-front",
+        "client_reference": null,
         "action": "user_deactivate",
         "object": {
           "kind": "user",
@@ -54,6 +58,8 @@
           "has_avatar": false,
           "avatar_version": 0
         },
+        "client": "waterfall-front",
+        "client_reference": null,
         "action": "user_access_roles_set",
         "object": {
           "kind": "user",
@@ -83,6 +89,8 @@
           "has_avatar": false,
           "avatar_version": 0
         },
+        "client": "waterfall-front",
+        "client_reference": null,
         "action": "user_create",
         "object": {
           "kind": "user",

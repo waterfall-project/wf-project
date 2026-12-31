@@ -1,4 +1,30 @@
-# Shared parameters. All path identifiers are UUIDs (WF-DAT-0060).
+# Shared parameters. All path identifiers are UUIDs (WF-DAT-0060), except `ClientId`, the
+# identifier of a client of the contract, which the identity provider holds.
+
+ClientReference:
+  name: X-Client-Reference
+  in: header
+  required: false
+  description: >-
+    The reference a client of the contract gives its own call, to find it again: written in the
+    logs and in the entries of the audit log that the request produces
+    (`AuditEvent.client_reference`), beside the correlation identifier, which the service always
+    draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the
+    responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value
+    that does not have it is ignored, without a refusal, and the call is served as if it had
+    been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool
+    that enforces the schema would refuse what the service ignores.
+  schema: { type: string }
+
+ClientId:
+  name: client_id
+  in: path
+  required: true
+  description: >-
+    The identifier of a client of the contract, as the identity provider declares it
+    (`ClientGrant.client_id`), percent-encoded: it is a text of the administrator's choice, not a
+    UUID.
+  schema: { $ref: schemas/access.yaml#/ClientIdentifier }
 
 Limit:
   name: limit

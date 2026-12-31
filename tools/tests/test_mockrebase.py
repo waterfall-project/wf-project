@@ -35,6 +35,7 @@ def _operations() -> dict[str, Entry]:
         operation["operationId"]: operation
         for item in _paths().values()
         for operation in item.values()
+        if isinstance(operation, dict)
     }
 
 

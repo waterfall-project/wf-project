@@ -1,4 +1,5 @@
 /projects/{project_id}/actual-costs:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listActualCosts
     tags: [actual-costs]
@@ -113,6 +114,7 @@
     responses:
       '200':
         description: Cost lines and the three totals.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -149,6 +151,7 @@
           `NUMBER_INVALID`), too many filters on the kept columns, or too long
           (`/query/passthrough`, `VALUE_TOO_LONG`; #4468). No empty list stands in for a
           refusal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -160,6 +163,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/actual-costs/{cost_line_id}/tracked-scope:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   put:
     operationId: setActualCostTrackedScope
     tags: [actual-costs]
@@ -187,6 +191,7 @@
     responses:
       '200':
         description: Line excluded or reinstated; the totals follow immediately.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/costs.yaml#/ActualCostLine }
@@ -206,6 +211,7 @@
           managers, as the marking and the merge are (WF-ADM-0100, WF-PRJ-0060; author's decision of
           2026-11-21, #5404). Judged before the state of the project; nothing is written, and the
           line keeps its scope.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -219,6 +225,7 @@
           them — `project_not_terminal` on a terminal project, whose actual costs are read-only
           and which no longer lists it (WF-CYC-0100), `project_in_progress` before In progress
           (WF-CRE-0030); I-06, US-0702/L2. Nothing is written.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -231,6 +238,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/cost-imports:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listCostImports
     tags: [actual-costs]
@@ -346,6 +354,7 @@
     responses:
       '200':
         description: Log entries, from the most recent to the oldest unless another sort is asked.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -371,6 +380,7 @@
           (`/query/<count>_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given) or a
           malformed one (`NUMBER_INVALID`), a malformed account (`/query/actor_id`), a sort
           outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

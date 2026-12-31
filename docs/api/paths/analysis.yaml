@@ -3,6 +3,7 @@
 # those of a marked revision are kept and invariable (WF-DAT-0040).
 
 /projects/{project_id}/estimate-indicators:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getEstimateIndicators
     tags: [estimate]
@@ -25,6 +26,7 @@
     responses:
       '200':
         description: Estimate indicators.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/EstimateIndicators }
@@ -41,6 +43,7 @@
           `VALIDATION_FAILED`: a subproject the project does not have, or a malformed
           identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT`
           (WF-IND-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -50,6 +53,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/estimate-indicators/missing-rates:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getMissingRates
     tags: [estimate]
@@ -65,6 +69,7 @@
     responses:
       '200':
         description: Categories and years without a rate.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -80,6 +85,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/workload:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProjectWorkload
     tags: [estimate]
@@ -118,6 +124,7 @@
     responses:
       '200':
         description: Workload.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/WorkloadPlan }
@@ -134,6 +141,7 @@
           on a project without a current revision: the basis is absent (WF-DEV-0070).
           `STATE_FORBIDS_OPERATION`, `params.state` the state of the project,
           `params.state_enum` set to `ProjectState`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -144,6 +152,7 @@
           `VALIDATION_FAILED`: `marked_remaining` without a marked revision — `revision_id`
           absent, unknown or not marked —, or an unknown organisation node; `fields`
           designates the refused parameter, `/query/revision_id` or `/query/org_node_id`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -153,6 +162,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/spending:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProjectSpending
     tags: [estimate]
@@ -192,6 +202,7 @@
     responses:
       '200':
         description: Spending projection.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/SpendingProjection }
@@ -209,6 +220,7 @@
           on a project without a current revision: the basis is absent (WF-DEV-0100, as
           WF-DEV-0070). `STATE_FORBIDS_OPERATION`, `params.state` the state of the project,
           `params.state_enum` set to `ProjectState`.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -227,6 +239,7 @@
           leaves out the line without a rate nor draws it at nought (#3565); every line of the
           revision is looked at, even outside the subproject filter or with nothing left to
           commit.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -238,6 +251,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/remaining-indicators:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getRemainingIndicators
     tags: [remaining]
@@ -252,6 +266,7 @@
     responses:
       '200':
         description: Remaining-to-commit indicators.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/RemainingIndicators }
@@ -265,6 +280,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/remaining-indicators/startable-tasks:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: listStartableTasks
     tags: [remaining]
@@ -293,6 +309,7 @@
     responses:
       '200':
         description: Tasks by state.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -318,6 +335,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/indicators:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getProjectIndicators
     tags: [indicators]
@@ -338,6 +356,7 @@
     responses:
       '200':
         description: Indicators.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/ProjectIndicators }
@@ -364,6 +383,7 @@
           today and which is therefore not refused with 422; the revision kept the indicators of
           the project, not those of that subproject, and nothing is computed in their place
           (#3604).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -376,6 +396,7 @@
           revision of the computation, `fields` designating `/query/revision_id`; or a
           subproject the project does not have, or a malformed identifier, in `scope`,
           `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -385,6 +406,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/indicators/milestone-tracking:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getMilestoneTracking
     tags: [indicators]
@@ -408,6 +430,7 @@
     responses:
       '200':
         description: Series by milestone.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/MilestoneTracking }
@@ -422,6 +445,7 @@
           `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` being
           the state of the project and `params.state_enum` `ProjectState`; only the estimate
           indicators exist (WF-IND-0010; #1778).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -431,6 +455,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/indicators/cost-curve:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getCostCurve
     tags: [indicators]
@@ -479,6 +504,7 @@
     responses:
       '200':
         description: Cumulative series, cash-out by month included when `payment_delays` is true.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/CurveSeries }
@@ -504,6 +530,7 @@
           `getProjectIndicators`, for a kept reading of a `scope` the revision did not keep: a
           subproject created after its marking, which the project has today; the curves of that
           subproject were never kept, and none is computed in their place (#3604).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -515,6 +542,7 @@
           revision of the computation, `fields` designating `/query/revision_id`; or a
           subproject the project does not have, or a malformed identifier, in `scope`,
           `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -524,6 +552,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/indicators/earned-value-curves:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getEarnedValueCurves
     tags: [indicators]
@@ -555,6 +584,7 @@
     responses:
       '200':
         description: Cumulative series.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/CurveSeries }
@@ -575,6 +605,7 @@
           `getProjectIndicators`, for a kept reading of a `scope` the revision did not keep: a
           subproject created after its marking, which the project has today; the curves of that
           subproject were never kept, and none is computed in their place (#3604).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -586,6 +617,7 @@
           revision of the computation, `fields` designating `/query/revision_id`; or a
           subproject the project does not have, or a malformed identifier, in `scope`,
           `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT` (WF-IND-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -595,6 +627,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /projects/{project_id}/indicators/index-history:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getIndexHistory
     tags: [indicators]
@@ -624,6 +657,7 @@
     responses:
       '200':
         description: Curves of the indices by scope, and the thresholds.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/indicators.yaml#/IndexHistory }
@@ -639,6 +673,7 @@
           `STATE_FORBIDS_OPERATION`: project before the In progress state, `params.state` being
           the state of the project and `params.state_enum` `ProjectState`; only the estimate
           indicators exist (WF-IND-0010; #1778).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -649,6 +684,7 @@
           `VALIDATION_FAILED`: a subproject the project does not have, or a malformed
           identifier, in `scope`, `fields` designating `/query/scope` by `UNKNOWN_SUBPROJECT`
           (WF-IND-0020).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

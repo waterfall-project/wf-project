@@ -3,6 +3,7 @@
 # a contributor to the projects they aggregate (WF-PRJ-0060).
 
 /portfolio/projects:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioProjects
     tags: [portfolio]
@@ -86,6 +87,7 @@
     responses:
       '200':
         description: Projects of the scope.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema:
@@ -123,6 +125,7 @@
           lower bound given; an end of the period of the last marked revision earlier than its
           start with `VALUE_OUT_OF_RANGE` on `/query/last_marked_at_to`, `params.minimum` the
           start given (WF-IHM-0130). No empty list stands in for a refusal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -140,6 +143,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/value:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioValue
     tags: [portfolio]
@@ -157,6 +161,7 @@
     responses:
       '200':
         description: Values of the portfolio.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioValue }
@@ -169,6 +174,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/workload:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioWorkload
     tags: [portfolio]
@@ -202,6 +208,7 @@
         description: >-
           Loads and capacities by role and by month, the capacity of the scope and the total
           of each month.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioWorkload }
@@ -217,6 +224,7 @@
           `/query/org_node_id`; an under-load threshold or a horizon outside its bounds,
           `/query/under_load_threshold` or `/query/horizon_months` by `VALUE_OUT_OF_RANGE`
           (WF-PTF-0060).
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -226,6 +234,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/exports:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   post:
     operationId: requestPortfolioExport
     tags: [portfolio]
@@ -256,6 +265,7 @@
     responses:
       '202':
         description: Export queued; the result is downloaded through the task.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
@@ -271,6 +281,7 @@
           bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, as
           `getPortfolioWorkload` refuses them (WF-PTF-0060): in `params`, the bound crossed for
           the horizon; for the threshold, both its bounds, as the read does.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -280,6 +291,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/performance:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioPerformance
     tags: [portfolio]
@@ -300,6 +312,7 @@
     responses:
       '200':
         description: Performance of the portfolio.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioPerformance }
@@ -318,6 +331,7 @@
           February for a 29 February the year lacks); on `/query/from`, when only the start is
           sent, `params.minimum` the first start admitted, the end — the calculation date — less
           five years. No empty view stands in for a refusal.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -343,6 +357,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/cost-structure:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioCostStructure
     tags: [portfolio]
@@ -365,6 +380,7 @@
     responses:
       '200':
         description: Breakdowns.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioCostStructure }
@@ -378,6 +394,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/risks:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioRisks
     tags: [portfolio]
@@ -399,6 +416,7 @@
     responses:
       '200':
         description: Aggregated risks.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioRisks }
@@ -411,6 +429,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/cost-curve:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioCostCurve
     tags: [portfolio]
@@ -452,6 +471,7 @@
         description: >-
           Cumulative series by month, cash-out by month included when `payment_delays` is
           true.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioCostCurve }
@@ -467,6 +487,7 @@
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /portfolio/pilot-health:
+  parameters: [{ $ref: ../components/parameters.yaml#/ClientReference }]
   get:
     operationId: getPortfolioPilotHealth
     tags: [portfolio]
@@ -483,6 +504,7 @@
     responses:
       '200':
         description: Signals by project.
+        headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/portfolio.yaml#/PilotHealth }

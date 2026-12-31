@@ -5,6 +5,7 @@
     "last_name": "Vidal",
     "first_name": "Noé",
     "email": "noe.vidal@example.com",
+    "label": null,
     "anonymized_at": null,
     "is_active": true,
     "origin": "local",

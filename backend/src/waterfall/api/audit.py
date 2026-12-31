@@ -179,6 +179,9 @@ def audit_event(
             "audit_event_id": entry.id,
             "occurred_at": entry.occurred_at,
             "actor": actor,
+            # Neither is kept yet: the client by US-5310, its reference by US-5320/L2 (#7759).
+            "client": None,
+            "client_reference": None,
             "action": entry.action,
             "object": {
                 "kind": entry.object_kind,
@@ -268,6 +271,8 @@ def get_audit_facets(session: Transaction, caller: Acting) -> AuditFacets:
     return AuditFacets.model_validate(
         {
             "actors": [{"user_id": user_id, "display_name": name} for user_id, name in actors],
+            # No inscription keeps its client yet: US-5310 fills them (#7759).
+            "clients": [],
             "projects": [
                 {
                     "project_id": project.project_id,
