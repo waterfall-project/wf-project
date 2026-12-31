@@ -7,7 +7,10 @@ five offers in thirteen months, the order 26 months before the anchor, a review 
 Monday of each month since, the last one at the anchor: the project is half way through. Two
 amendments add what the client asks for. The fire test of the mock-up of the capsule fails before
 the CDR: the thermal protection is designed again, a second mock-up passes the test, and the CDR
-is pronounced four months late, the software launched without waiting for it.
+is pronounced four months late, the software launched without waiting for it. The two optional
+tranches — the series and the support in service — are in every offer and in the reference; the
+client has affirmed neither, so no review touches them: they wait past the PRR, without progress
+nor actual cost.
 """
 
 from dataclasses import dataclass
@@ -49,18 +52,24 @@ _SUPPORT = demorecorder.support()
 
 
 def description(writer: Writer) -> str:
-    """Give the description of the project, the support in service priced from its parameters."""
+    """Give the description of the project, its optional tranches priced as the plan bears them."""
     yearly = _SUPPORT.yearly(writer.rate("ING-SOUT"), writer.rate("TECH-ESSAI"))
     stock = _SUPPORT.stock * demorecorder.SPARE_PRICE
+    reference = demorecorder.fifth_offer()
+    series = round(writer.budget(demorecorder.tranche(reference, "lot-opt-serie")))
     return (
         "Étude, qualification et premier de série d'un enregistreur de vol — données de vol et "
         "voix du poste de pilotage dans un même équipement, mémoire sous capsule protégée — "
         "pour l'avion régional Autan 90 : quatorze mois d'offre, quatre ans de réalisation. "
         "Tranche ferme jusqu'au premier de série ; tranche optionnelle de production en série "
         f"de {demorecorder.UNITS} enregistreurs ({demorecorder.AIRCRAFT} avions, deux par "
-        "avion) et tranche optionnelle de maintien en conditions opérationnelles au forfait "
-        "annuel, chiffrées à part et non affermies : elles ne figurent pas dans la structure. "
+        f"avion) en {demorecorder.SERIES_LOTS} lots de {demorecorder.LOT_SIZE}, et tranche "
+        "optionnelle de maintien en conditions opérationnelles au forfait annuel, sur "
+        f"{demorecorder.SUPPORT_YEARS} ans. Les deux tranches, non affermies, figurent au plan, "
+        "chacune dans son lot, après la PRR : ni avancement, ni coût réel tant que le client "
+        "ne les commande pas. "
         "Les essais de qualification, de survie à l'accident compris, sont sous-traités. "
+        f"Série : {_euros(series)}. "
         f"Paramètres du soutien : {_SUPPORT.figures()} ; soit un forfait annuel de "
         f"{_euros(yearly)} et un stock initial de {_euros(stock)}."
     )
@@ -76,9 +85,11 @@ OFFER_V1 = (
     "l'environnement seul étant confié à un laboratoire ; carte d'acquisition neuve ; trois "
     "prototypes ; taux de l'activité Défense et Aéronautique, inflation de 2 % par an. "
     "Hypothèses de planification : 52 mois de la commande à la recette, approvisionnements "
-    "longs commandés à la CDR, premier article après la qualification. Les tranches "
-    "optionnelles (série et maintien en conditions opérationnelles) sont chiffrées à part et "
-    "ne figurent pas dans la structure."
+    "longs commandés à la CDR, premier article après la qualification. Tranches "
+    f"optionnelles, chacune dans son lot : série de {demorecorder.UNITS} enregistreurs en "
+    f"{demorecorder.SERIES_LOTS} lots de {demorecorder.LOT_SIZE}, approvisionnée à la PRR ; "
+    f"maintien en conditions opérationnelles de {demorecorder.SUPPORT_YEARS} ans au forfait "
+    f"annuel ({_SUPPORT.figures()})."
 )
 OFFER_V2 = (
     "Optimisation budgétaire : les essais de survie à l'accident sont confiés au Laboratoire "
@@ -106,7 +117,9 @@ OFFER_V5 = (
     "trois — approvisionnements, câblage et capsules réduits d'autant — et documentation "
     "utilisateur reprise de celle de la génération précédente. Un risque d'indisponibilité "
     "d'un prototype pendant les essais entre. Planning de la quatrième offre inchangé : "
-    "48 mois de la commande à la recette. C'est l'offre retenue, la référence du projet."
+    "48 mois de la commande à la recette. Les deux tranches optionnelles sont celles de la "
+    "première offre, inchangées. C'est l'offre retenue, la référence du projet : la commande "
+    "porte la tranche ferme, les tranches optionnelles restent au plan sans être affermies."
 )
 
 AMENDMENT_1 = (
@@ -550,7 +563,8 @@ def story(writer: Writer) -> Story:
         demorecorder.fifth_offer(),
     )
     plan = offered[-1].copy()
-    telling = _Telling(writer, writer.budget(plan), {})
+    # The risks are those of the firm tranche: its budget sizes them, as the station's.
+    telling = _Telling(writer, writer.budget(demorecorder.firm(plan)), {})
     events = telling.offers(offered)
     events.append({"type": "order", "at": _when(ORDER_MONTH, 10)})
     plans: dict[int, Plan] = {0: plan.copy()}

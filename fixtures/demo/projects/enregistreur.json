@@ -6,7 +6,7 @@
   "project": {
    "label": "Enregistreur de vol",
    "client": "Aéronefs Tramontane",
-   "description": "Étude, qualification et premier de série d'un enregistreur de vol — données de vol et voix du poste de pilotage dans un même équipement, mémoire sous capsule protégée — pour l'avion régional Autan 90 : quatorze mois d'offre, quatre ans de réalisation. Tranche ferme jusqu'au premier de série ; tranche optionnelle de production en série de 48 enregistreurs (24 avions, deux par avion) et tranche optionnelle de maintien en conditions opérationnelles au forfait annuel, chiffrées à part et non affermies : elles ne figurent pas dans la structure. Les essais de qualification, de survie à l'accident compris, sont sous-traités. Paramètres du soutien : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson) ; soit un forfait annuel de 34 630 € et un stock initial de 138 000 €.",
+   "description": "Étude, qualification et premier de série d'un enregistreur de vol — données de vol et voix du poste de pilotage dans un même équipement, mémoire sous capsule protégée — pour l'avion régional Autan 90 : quatorze mois d'offre, quatre ans de réalisation. Tranche ferme jusqu'au premier de série ; tranche optionnelle de production en série de 48 enregistreurs (24 avions, deux par avion) en 4 lots de 12, et tranche optionnelle de maintien en conditions opérationnelles au forfait annuel, sur 5 ans. Les deux tranches, non affermies, figurent au plan, chacune dans son lot, après la PRR : ni avancement, ni coût réel tant que le client ne les commande pas. Les essais de qualification, de survie à l'accident compris, sont sous-traités. Série : 1 794 300 €. Paramètres du soutien : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson) ; soit un forfait annuel de 34 630 € et un stock initial de 138 000 €.",
    "activity": "DA",
    "code": "DA.2306",
    "code_at": "creation",
@@ -188,7 +188,7 @@
    },
    {
     "key": "lot-serie",
-    "label": "Premier de série et production",
+    "label": "Premier de série",
     "order_items": [
      {
       "key": "liv-prr",
@@ -218,6 +218,34 @@
       ]
      }
     ]
+   },
+   {
+    "key": "lot-opt-serie",
+    "label": "Tranche optionnelle 1 — production en série",
+    "order_items": [
+     {
+      "key": "liv-eq",
+      "label": "Enregistreurs de série",
+      "deliverables": [
+       "Enregistreurs livrés",
+       "PV de recette usine"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "lot-opt-mco",
+    "label": "Tranche optionnelle 2 — maintien en conditions opérationnelles",
+    "order_items": [
+     {
+      "key": "liv-mco",
+      "label": "Prestations de soutien",
+      "deliverables": [
+       "Rapport annuel de soutien",
+       "Enregistreurs réparés"
+      ]
+     }
+    ]
    }
   ],
   "timelines": [
@@ -235,7 +263,7 @@
      "hour": 9
     },
     "name": "Offre v1",
-    "description": "Première offre. Hypothèses de chiffrage : tout est fait en interne, y compris les moyens des essais de survie à l'accident (four d'essai au feu, banc de choc, cuve d'immersion), l'environnement seul étant confié à un laboratoire ; carte d'acquisition neuve ; trois prototypes ; taux de l'activité Défense et Aéronautique, inflation de 2 % par an. Hypothèses de planification : 52 mois de la commande à la recette, approvisionnements longs commandés à la CDR, premier article après la qualification. Les tranches optionnelles (série et maintien en conditions opérationnelles) sont chiffrées à part et ne figurent pas dans la structure.",
+    "description": "Première offre. Hypothèses de chiffrage : tout est fait en interne, y compris les moyens des essais de survie à l'accident (four d'essai au feu, banc de choc, cuve d'immersion), l'environnement seul étant confié à un laboratoire ; carte d'acquisition neuve ; trois prototypes ; taux de l'activité Défense et Aéronautique, inflation de 2 % par an. Hypothèses de planification : 52 mois de la commande à la recette, approvisionnements longs commandés à la CDR, premier article après la qualification. Tranches optionnelles, chacune dans son lot : série de 48 enregistreurs en 4 lots de 12, approvisionnée à la PRR ; maintien en conditions opérationnelles de 5 ans au forfait annuel (48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson)).",
     "changes": [
      {
       "op": "add",
@@ -10076,6 +10104,1112 @@
         }
        ]
       }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "opt-serie",
+       "label": "Tranche optionnelle 1 — production en série de 48 enregistreurs",
+       "work_package": "lot-opt-serie"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "cmd-skit",
+       "label": "Commande de kits électroniques et mémoires qualifiées de série",
+       "parent": "opt-serie",
+       "description": "Délai annoncé par le fournisseur à la consultation : 30 semaines.",
+       "milestone": true,
+       "links": [
+        {
+         "after": "prr",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Commande passée (kits électroniques et mémoires qualifiées de série)"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "liv-skit",
+       "label": "Livraison de kits électroniques et mémoires qualifiées de série",
+       "parent": "opt-serie",
+       "milestone": true,
+       "links": [
+        {
+         "after": "cmd-skit",
+         "lag": "150d"
+        }
+       ],
+       "produces": [
+        "Réception : kits électroniques et mémoires qualifiées de série"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Kits électroniques et mémoires qualifiées de série",
+         "category": "ACH-COMP",
+         "unit_disbursement": "17500",
+         "quantity": "48",
+         "payment_delay_days": 60,
+         "engaged_by": "cmd-skit",
+         "subproject": "ELE"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "cmd-scaps",
+       "label": "Commande de pièces des capsules et des boîtiers de série",
+       "parent": "opt-serie",
+       "description": "Délai annoncé par le fournisseur à la consultation : 28 semaines.",
+       "milestone": true,
+       "links": [
+        {
+         "after": "prr",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Commande passée (pièces des capsules et des boîtiers de série)"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "liv-scaps",
+       "label": "Livraison de pièces des capsules et des boîtiers de série",
+       "parent": "opt-serie",
+       "milestone": true,
+       "links": [
+        {
+         "after": "cmd-scaps",
+         "lag": "140d"
+        }
+       ],
+       "produces": [
+        "Réception : pièces des capsules et des boîtiers de série"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Pièces des capsules et des boîtiers de série",
+         "category": "ACH-MECA",
+         "unit_disbursement": "9800",
+         "quantity": "48",
+         "payment_delay_days": 60,
+         "engaged_by": "cmd-scaps",
+         "subproject": "MEC"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "cmd-sbal",
+       "label": "Commande de balises de localisation sous-marine de série",
+       "parent": "opt-serie",
+       "description": "Délai annoncé par le fournisseur à la consultation : 12 semaines.",
+       "milestone": true,
+       "links": [
+        {
+         "after": "prr",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Commande passée (balises de localisation sous-marine de série)"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "liv-sbal",
+       "label": "Livraison de balises de localisation sous-marine de série",
+       "parent": "opt-serie",
+       "milestone": true,
+       "links": [
+        {
+         "after": "cmd-sbal",
+         "lag": "60d"
+        }
+       ],
+       "produces": [
+        "Réception : balises de localisation sous-marine de série"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Balises de localisation sous-marine de série",
+         "category": "ACH-COTS",
+         "unit_disbursement": "5200",
+         "quantity": "48",
+         "payment_delay_days": 60,
+         "engaged_by": "cmd-sbal",
+         "subproject": "ELE"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "ordo-serie",
+       "label": "Ordonnancement de la série",
+       "parent": "opt-serie",
+       "description": "Périmètre : lancements, approvisionnements et flux.\nEntrées : Aptitude à la production prononcée.\nSorties : Plan de production.",
+       "duration": "20d",
+       "links": [
+        {
+         "after": "prr",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Plan de production"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Responsable d'ordonnancement",
+         "role": "ORDO",
+         "hours": "120",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Ingénieur méthodes",
+         "role": "ING-METH",
+         "hours": "40",
+         "subproject": "MET"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot1",
+       "label": "Lot 1 (enregistreurs 1 à 12)",
+       "parent": "opt-serie",
+       "description": "montage, intégration et recette d'un lot de 12 enregistreurs"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot1-mont",
+       "label": "Câblage des cartes du lot 1",
+       "parent": "lot1",
+       "description": "Périmètre : câblage des cartes des enregistreurs 1 à 12.\nEntrées : Plan de production ; Réception : kits électroniques et mémoires qualifiées de série ; Réception : pièces des capsules et des boîtiers de série ; Réception : balises de localisation sous-marine de série.\nSorties : Cartes montées du lot 1.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "ordo-serie",
+         "lag": "0d"
+        },
+        {
+         "after": "liv-skit",
+         "lag": "0d"
+        },
+        {
+         "after": "liv-scaps",
+         "lag": "0d"
+        },
+        {
+         "after": "liv-sbal",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Cartes montées du lot 1"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "312",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'industrialisation",
+         "role": "TECH-INDUS",
+         "hours": "20",
+         "subproject": "MET"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot1-caps",
+       "label": "Assemblage des capsules du lot 1",
+       "parent": "lot1",
+       "description": "Périmètre : assemblage des capsules des enregistreurs 1 à 12.\nEntrées : Cartes montées du lot 1.\nSorties : Capsules fermées du lot 1.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot1-mont",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Capsules fermées du lot 1"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "168",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "72",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot1-integ",
+       "label": "Intégration des enregistreurs du lot 1",
+       "parent": "lot1",
+       "description": "Périmètre : intégration des enregistreurs des enregistreurs 1 à 12.\nEntrées : Capsules fermées du lot 1.\nSorties : Enregistreurs intégrés du lot 1.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot1-caps",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Enregistreurs intégrés du lot 1"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "192",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot1-rec",
+       "label": "Recette usine du lot 1",
+       "parent": "lot1",
+       "description": "Périmètre : recette usine des enregistreurs 1 à 12.\nEntrées : Enregistreurs intégrés du lot 1.\nSorties : PV de recette du lot 1.",
+       "duration": "5d",
+       "links": [
+        {
+         "after": "lot1-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "PV de recette du lot 1"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "120",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Contrôleur d'entrée",
+         "role": "CTRL-ENT",
+         "hours": "48",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot2",
+       "label": "Lot 2 (enregistreurs 13 à 24)",
+       "parent": "opt-serie",
+       "description": "montage, intégration et recette d'un lot de 12 enregistreurs"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot2-mont",
+       "label": "Câblage des cartes du lot 2",
+       "parent": "lot2",
+       "description": "Périmètre : câblage des cartes des enregistreurs 13 à 24.\nEntrées : Enregistreurs intégrés du lot 1.\nSorties : Cartes montées du lot 2.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot1-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Cartes montées du lot 2"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "312",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'industrialisation",
+         "role": "TECH-INDUS",
+         "hours": "20",
+         "subproject": "MET"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot2-caps",
+       "label": "Assemblage des capsules du lot 2",
+       "parent": "lot2",
+       "description": "Périmètre : assemblage des capsules des enregistreurs 13 à 24.\nEntrées : Cartes montées du lot 2.\nSorties : Capsules fermées du lot 2.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot2-mont",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Capsules fermées du lot 2"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "168",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "72",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot2-integ",
+       "label": "Intégration des enregistreurs du lot 2",
+       "parent": "lot2",
+       "description": "Périmètre : intégration des enregistreurs des enregistreurs 13 à 24.\nEntrées : Capsules fermées du lot 2.\nSorties : Enregistreurs intégrés du lot 2.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot2-caps",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Enregistreurs intégrés du lot 2"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "192",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot2-rec",
+       "label": "Recette usine du lot 2",
+       "parent": "lot2",
+       "description": "Périmètre : recette usine des enregistreurs 13 à 24.\nEntrées : Enregistreurs intégrés du lot 2.\nSorties : PV de recette du lot 2.",
+       "duration": "5d",
+       "links": [
+        {
+         "after": "lot2-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "PV de recette du lot 2"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "120",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Contrôleur d'entrée",
+         "role": "CTRL-ENT",
+         "hours": "48",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot3",
+       "label": "Lot 3 (enregistreurs 25 à 36)",
+       "parent": "opt-serie",
+       "description": "montage, intégration et recette d'un lot de 12 enregistreurs"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot3-mont",
+       "label": "Câblage des cartes du lot 3",
+       "parent": "lot3",
+       "description": "Périmètre : câblage des cartes des enregistreurs 25 à 36.\nEntrées : Enregistreurs intégrés du lot 2.\nSorties : Cartes montées du lot 3.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot2-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Cartes montées du lot 3"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "312",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'industrialisation",
+         "role": "TECH-INDUS",
+         "hours": "20",
+         "subproject": "MET"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot3-caps",
+       "label": "Assemblage des capsules du lot 3",
+       "parent": "lot3",
+       "description": "Périmètre : assemblage des capsules des enregistreurs 25 à 36.\nEntrées : Cartes montées du lot 3.\nSorties : Capsules fermées du lot 3.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot3-mont",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Capsules fermées du lot 3"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "168",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "72",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot3-integ",
+       "label": "Intégration des enregistreurs du lot 3",
+       "parent": "lot3",
+       "description": "Périmètre : intégration des enregistreurs des enregistreurs 25 à 36.\nEntrées : Capsules fermées du lot 3.\nSorties : Enregistreurs intégrés du lot 3.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot3-caps",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Enregistreurs intégrés du lot 3"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "192",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot3-rec",
+       "label": "Recette usine du lot 3",
+       "parent": "lot3",
+       "description": "Périmètre : recette usine des enregistreurs 25 à 36.\nEntrées : Enregistreurs intégrés du lot 3.\nSorties : PV de recette du lot 3.",
+       "duration": "5d",
+       "links": [
+        {
+         "after": "lot3-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "PV de recette du lot 3"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "120",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Contrôleur d'entrée",
+         "role": "CTRL-ENT",
+         "hours": "48",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot4",
+       "label": "Lot 4 (enregistreurs 37 à 48)",
+       "parent": "opt-serie",
+       "description": "montage, intégration et recette d'un lot de 12 enregistreurs"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot4-mont",
+       "label": "Câblage des cartes du lot 4",
+       "parent": "lot4",
+       "description": "Périmètre : câblage des cartes des enregistreurs 37 à 48.\nEntrées : Enregistreurs intégrés du lot 3.\nSorties : Cartes montées du lot 4.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot3-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Cartes montées du lot 4"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "312",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'industrialisation",
+         "role": "TECH-INDUS",
+         "hours": "20",
+         "subproject": "MET"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot4-caps",
+       "label": "Assemblage des capsules du lot 4",
+       "parent": "lot4",
+       "description": "Périmètre : assemblage des capsules des enregistreurs 37 à 48.\nEntrées : Cartes montées du lot 4.\nSorties : Capsules fermées du lot 4.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot4-mont",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Capsules fermées du lot 4"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "168",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "72",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot4-integ",
+       "label": "Intégration des enregistreurs du lot 4",
+       "parent": "lot4",
+       "description": "Périmètre : intégration des enregistreurs des enregistreurs 37 à 48.\nEntrées : Capsules fermées du lot 4.\nSorties : Enregistreurs intégrés du lot 4.",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "lot4-caps",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Enregistreurs intégrés du lot 4"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Monteur câbleur",
+         "role": "MONT-CABL",
+         "hours": "192",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "lot4-rec",
+       "label": "Recette usine du lot 4",
+       "parent": "lot4",
+       "description": "Périmètre : recette usine des enregistreurs 37 à 48.\nEntrées : Enregistreurs intégrés du lot 4.\nSorties : PV de recette du lot 4.",
+       "duration": "5d",
+       "links": [
+        {
+         "after": "lot4-integ",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "PV de recette du lot 4"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "120",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l2",
+         "label": "Contrôleur d'entrée",
+         "role": "CTRL-ENT",
+         "hours": "48",
+         "subproject": "PRD"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "liv-mi",
+       "label": "Livraison des enregistreurs 1 à 24",
+       "parent": "opt-serie",
+       "milestone": true,
+       "links": [
+        {
+         "after": "lot2-rec",
+         "lag": "0d"
+        }
+       ],
+       "inscriptions": [
+        {
+         "kind": "timeline",
+         "timeline": "jalons"
+        },
+        {
+         "kind": "milestone_tracking"
+        }
+       ],
+       "produces": [
+        "Enregistreurs de la première moitié de la flotte livrés"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "liv-flotte",
+       "label": "Livraison des enregistreurs 25 à 48",
+       "parent": "opt-serie",
+       "milestone": true,
+       "links": [
+        {
+         "after": "lot4-rec",
+         "lag": "0d"
+        }
+       ],
+       "order_item": "liv-eq",
+       "inscriptions": [
+        {
+         "kind": "timeline",
+         "timeline": "jalons"
+        },
+        {
+         "kind": "milestone_tracking"
+        }
+       ],
+       "produces": [
+        "Enregistreurs de la seconde moitié de la flotte livrés"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "opt-mco",
+       "label": "Tranche optionnelle 2 — maintien en conditions opérationnelles, 5 ans",
+       "work_package": "lot-opt-mco"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "cmd-rmco",
+       "label": "Commande de stock de rechanges de soutien",
+       "parent": "opt-mco",
+       "description": "Délai annoncé par le fournisseur à la consultation : 20 semaines.",
+       "milestone": true,
+       "links": [
+        {
+         "after": "lot3-rec",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Commande passée (stock de rechanges de soutien)"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "liv-rmco",
+       "label": "Livraison de stock de rechanges de soutien",
+       "parent": "opt-mco",
+       "milestone": true,
+       "links": [
+        {
+         "after": "cmd-rmco",
+         "lag": "100d"
+        }
+       ],
+       "produces": [
+        "Réception : stock de rechanges de soutien"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Stock de rechanges de soutien",
+         "category": "ACH-COTS",
+         "unit_disbursement": "46000",
+         "quantity": "3",
+         "payment_delay_days": 60,
+         "engaged_by": "cmd-rmco",
+         "subproject": "SLI"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "mco-an1",
+       "label": "Soutien en service — année 1",
+       "parent": "opt-mco",
+       "description": "Périmètre : forfait annuel : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson).\nEntrées : Enregistreurs de la seconde moitié de la flotte livrés ; Réception : stock de rechanges de soutien.\nSorties : Rapport annuel de soutien n°1.",
+       "duration": "240d",
+       "links": [
+        {
+         "after": "liv-flotte",
+         "lag": "0d"
+        },
+        {
+         "after": "liv-rmco",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Rapport annuel de soutien n°1"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Ingénieur soutien et documentation",
+         "role": "ING-SOUT",
+         "hours": "160",
+         "subproject": "SLI"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "45",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l3",
+         "label": "Pièces de rechange des réparations",
+         "category": "ACH-COMP",
+         "unit_disbursement": "1800",
+         "quantity": "9",
+         "payment_delay_days": 60,
+         "subproject": "SLI"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "mco-an2",
+       "label": "Soutien en service — année 2",
+       "parent": "opt-mco",
+       "description": "Périmètre : forfait annuel : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson).\nEntrées : Rapport annuel de soutien n°1.\nSorties : Rapport annuel de soutien n°2.",
+       "duration": "240d",
+       "links": [
+        {
+         "after": "mco-an1",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Rapport annuel de soutien n°2"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Ingénieur soutien et documentation",
+         "role": "ING-SOUT",
+         "hours": "160",
+         "subproject": "SLI"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "45",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l3",
+         "label": "Pièces de rechange des réparations",
+         "category": "ACH-COMP",
+         "unit_disbursement": "1800",
+         "quantity": "9",
+         "payment_delay_days": 60,
+         "subproject": "SLI"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "mco-an3",
+       "label": "Soutien en service — année 3",
+       "parent": "opt-mco",
+       "description": "Périmètre : forfait annuel : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson).\nEntrées : Rapport annuel de soutien n°2.\nSorties : Rapport annuel de soutien n°3.",
+       "duration": "240d",
+       "links": [
+        {
+         "after": "mco-an2",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Rapport annuel de soutien n°3"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Ingénieur soutien et documentation",
+         "role": "ING-SOUT",
+         "hours": "160",
+         "subproject": "SLI"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "45",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l3",
+         "label": "Pièces de rechange des réparations",
+         "category": "ACH-COMP",
+         "unit_disbursement": "1800",
+         "quantity": "9",
+         "payment_delay_days": 60,
+         "subproject": "SLI"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "mco-an4",
+       "label": "Soutien en service — année 4",
+       "parent": "opt-mco",
+       "description": "Périmètre : forfait annuel : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson).\nEntrées : Rapport annuel de soutien n°3.\nSorties : Rapport annuel de soutien n°4.",
+       "duration": "240d",
+       "links": [
+        {
+         "after": "mco-an3",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Rapport annuel de soutien n°4"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Ingénieur soutien et documentation",
+         "role": "ING-SOUT",
+         "hours": "160",
+         "subproject": "SLI"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "45",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l3",
+         "label": "Pièces de rechange des réparations",
+         "category": "ACH-COMP",
+         "unit_disbursement": "1800",
+         "quantity": "9",
+         "payment_delay_days": 60,
+         "subproject": "SLI"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "mco-an5",
+       "label": "Soutien en service — année 5",
+       "parent": "opt-mco",
+       "description": "Périmètre : forfait annuel : 48 enregistreurs, 2800 heures de vol par an, MTBF de 15000 heures, MTTR 5 heures, retour d'atelier 45 jours, disponibilité du stock 95% : 9,0 pannes par an, 45 heures de réparation et 160 heures de pilotage par an, stock de 3 rechanges (loi de Poisson).\nEntrées : Rapport annuel de soutien n°4.\nSorties : Rapport annuel de soutien n°5.",
+       "duration": "240d",
+       "links": [
+        {
+         "after": "mco-an4",
+         "lag": "0d"
+        }
+       ],
+       "produces": [
+        "Rapport annuel de soutien n°5"
+       ],
+       "lines": [
+        {
+         "key": "l1",
+         "label": "Ingénieur soutien et documentation",
+         "role": "ING-SOUT",
+         "hours": "160",
+         "subproject": "SLI"
+        },
+        {
+         "key": "l2",
+         "label": "Technicien d'essais usine",
+         "role": "TECH-ESSAI",
+         "hours": "45",
+         "subproject": "PRD"
+        },
+        {
+         "key": "l3",
+         "label": "Pièces de rechange des réparations",
+         "category": "ACH-COMP",
+         "unit_disbursement": "1800",
+         "quantity": "9",
+         "payment_delay_days": 60,
+         "subproject": "SLI"
+        }
+       ]
+      }
      }
     ],
     "risks": [
@@ -11048,7 +12182,7 @@
      "hour": 9
     },
     "name": "Offre v5",
-    "description": "Dernière offre, après négociation. Optimisation budgétaire : deux prototypes au lieu de trois — approvisionnements, câblage et capsules réduits d'autant — et documentation utilisateur reprise de celle de la génération précédente. Un risque d'indisponibilité d'un prototype pendant les essais entre. Planning de la quatrième offre inchangé : 48 mois de la commande à la recette. C'est l'offre retenue, la référence du projet.",
+    "description": "Dernière offre, après négociation. Optimisation budgétaire : deux prototypes au lieu de trois — approvisionnements, câblage et capsules réduits d'autant — et documentation utilisateur reprise de celle de la génération précédente. Un risque d'indisponibilité d'un prototype pendant les essais entre. Planning de la quatrième offre inchangé : 48 mois de la commande à la recette. Les deux tranches optionnelles sont celles de la première offre, inchangées. C'est l'offre retenue, la référence du projet : la commande porte la tranche ferme, les tranches optionnelles restent au plan sans être affermies.",
     "changes": [
      {
       "op": "lines",

@@ -4,19 +4,31 @@
 
 What the loader judges before it writes — the years of the grid of the rates, the events past, the
 keys named — is computed here, with what the story promises: the risks covered as the affair
-goes, the fire test over when the review says it failed.
+goes, the fire test over when the review says it failed, the two optional tranches in every offer
+and left alone since the order.
 """
 
 import json
 from datetime import date, timedelta
 from functools import cache
-from typing import Any
+from math import ceil
+from typing import TYPE_CHECKING, Any
 
 from wftools import demodata, demodrone, demorecorder, demorecorderstory, demoreference
 from wftools.demodrone import RATE_YEAR
 from wftools.demojson import Writer
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
 WRITER = Writer(RATE_YEAR)
+OFFERS = (
+    demorecorder.first_offer,
+    demorecorder.second_offer,
+    demorecorder.third_offer,
+    demorecorder.fourth_offer,
+    demorecorder.fifth_offer,
+)
 # The anchors the set is loaded at from now on: the month of this writing, and the months after.
 ANCHORS = ((2026, 12), (2027, 1), (2027, 2), (2027, 3), (2027, 4), (2027, 5), (2027, 6))
 # The working days a date computed here may be off those of the engine.
@@ -177,10 +189,10 @@ def test_the_inputs_of_each_task_are_what_its_predecessors_hand_over() -> None:
             assert set(listed.removesuffix(".").split(" ; ")) == (expected or {"contrat"}), key
 
 
-def test_the_recorder_holds_two_to_three_hundred_tasks_and_lines_on_the_leaves_alone() -> None:
+def test_the_recorder_holds_some_three_hundred_tasks_and_lines_on_the_leaves_alone() -> None:
     for tasks in _replayed():
         leaves = _leaves(tasks)
-        assert 200 <= len(leaves) <= 300, len(leaves)
+        assert 250 <= len(leaves) <= 330, len(leaves)
         assert all(not task.get("lines") for key, task in tasks.items() if key not in leaves)
         assert all(len(task.get("lines", ())) <= 3 for task in tasks.values())
 
@@ -208,7 +220,11 @@ def test_each_order_item_is_borne_by_one_task_and_each_review_bears_its_own() ->
         assert len(borne) == len(set(borne))
     last = _replayed()[-1]
     reviews = {key: last[key]["order_item"] for key in demodrone.MILESTONES_OF_REVIEW}
-    assert set(reviews.values()) == {item for item, *_ in demorecorder.ORDER_ITEMS}
+    assert set(reviews.values()) == {item for item, *_ in demodrone.ORDER_ITEMS}
+    # The series hands its order item over at its last delivery; the support has no single task.
+    borne = {task["order_item"]: key for key, task in last.items() if "order_item" in task}
+    assert borne["liv-eq"] == "liv-flotte"
+    assert set(borne) | {"liv-mco"} == {item for item, *_ in demorecorder.ORDER_ITEMS}
 
 
 def test_each_purchase_is_committed_by_its_order_after_the_confirmed_time() -> None:
@@ -216,13 +232,21 @@ def test_each_purchase_is_committed_by_its_order_after_the_confirmed_time() -> N
     deliveries = {key: task for key, task in tasks.items() if key.startswith("liv-")}
     purchases = {key: task for key, task in deliveries.items() if task.get("lines")}
     assert len(purchases) >= 10
+    optional = {f"liv-{key}" for key, *_ in demorecorder.SERIES_PURCHASES} | {"liv-rmco"}
+    assert optional < set(purchases)
     for key, task in purchases.items():
         order = key.replace("liv-", "cmd-", 1)
         [link] = task["links"]
         assert link["after"] == order, key
-        assert int(link["lag"].removesuffix("d")) % 5 == 0
+        weeks, odd = divmod(int(link["lag"].removesuffix("d")), 5)
+        assert not odd
         assert tasks[order]["milestone"]
-        assert "AR reçu le {fin}" in tasks[order]["description"]
+        # Nobody has ordered what an optional tranche buys: its supplier announced a time.
+        said = tasks[order]["description"]
+        if key in optional:
+            assert said == f"Délai annoncé par le fournisseur à la consultation : {weeks} semaines."
+        else:
+            assert "AR reçu le {fin}" in said, key
         assert [line["engaged_by"] for line in task["lines"]] == [order], key
 
 
@@ -236,13 +260,134 @@ def test_the_subcontract_is_paid_by_its_four_milestones() -> None:
     assert [amount * 100 // sum(amounts) for amount in amounts] == [20, 25, 25, 30]
 
 
-def test_the_support_is_priced_from_its_parameters_and_stays_an_option() -> None:
+def _priced(tasks: dict[str, Any], keys: Iterable[str]) -> float:
+    """Sum what the lines of some tasks estimate, at the rates of the estimate."""
+    return sum(
+        float(line["hours"]) * WRITER.rate(line["role"])
+        if "role" in line
+        else float(line["unit_disbursement"]) * float(line["quantity"])
+        for key in keys
+        for line in tasks[key].get("lines", ())
+    )
+
+
+def _under(tasks: dict[str, Any], top: str) -> set[str]:
+    """Name a task and all it holds."""
+    found = {top}
+    for key, task in tasks.items():
+        if task.get("parent") in found:
+            found.add(key)
+    return found
+
+
+def _euros(amount: float) -> str:
+    return f"{round(amount):,} €".replace(",", " ")
+
+
+def test_the_support_is_priced_from_its_parameters_a_lump_sum_a_year() -> None:
     year = demorecorder.support()
     assert (round(year.failures, 2), year.repair_hours, year.stock) == (8.96, 45, 3)
+    yearly = year.yearly(WRITER.rate("ING-SOUT"), WRITER.rate("TECH-ESSAI"))
+    stock = year.stock * demorecorder.SPARE_PRICE
     described = _document()["project"]["description"]
     assert year.figures() in described
+    assert f"forfait annuel de {_euros(yearly)} et un stock initial de {_euros(stock)}" in described
+    assert year.figures() in _events("offer")[0]["description"]
+    for tasks in _replayed():
+        assert tasks["opt-mco"]["work_package"] == "lot-opt-mco"
+        years = [f"mco-an{number}" for number in range(1, demorecorder.SUPPORT_YEARS + 1)]
+        assert _under(tasks, "opt-mco") == {"opt-mco", "cmd-rmco", "liv-rmco", *years}
+        after = ["liv-flotte", *years]
+        for key, before in zip(years, after, strict=False):
+            task = tasks[key]
+            assert task["duration"] == "240d"
+            assert before in {link["after"] for link in task["links"]}, key
+            assert year.figures() in task["description"]
+            steering, repair, parts = task["lines"]
+            assert (steering["role"], steering["hours"]) == (
+                "ING-SOUT",
+                str(demorecorder.STEERING_HOURS),
+            )
+            assert (repair["role"], repair["hours"]) == ("TECH-ESSAI", str(year.repair_hours))
+            assert parts["unit_disbursement"] == str(demorecorder.REPAIR_PARTS)
+            assert parts["quantity"] == str(round(year.failures))
+            # The lump sum of the task is the one the description of the project says.
+            assert round(_priced(tasks, [key])) == yearly, key
+        [spares] = tasks["liv-rmco"]["lines"]
+        assert (spares["unit_disbursement"], spares["quantity"]) == (
+            str(demorecorder.SPARE_PRICE),
+            str(year.stock),
+        )
+
+
+def test_the_series_is_made_in_lots_with_its_purchases_and_its_labour() -> None:
+    lots, size = demorecorder.SERIES_LOTS, demorecorder.LOT_SIZE
+    assert lots * size == demorecorder.UNITS == 2 * demorecorder.AIRCRAFT
+    bought = [f"liv-{key}" for key, *_ in demorecorder.SERIES_PURCHASES]
+    for tasks in _replayed():
+        assert tasks["opt-serie"]["work_package"] == "lot-opt-serie"
+        held = _under(tasks, "opt-serie")
+        for key in bought:
+            [line] = tasks[key]["lines"]
+            assert key in held
+            assert line["quantity"] == str(demorecorder.UNITS), key
+            assert [link["after"] for link in tasks[key.replace("liv-", "cmd-")]["links"]] == [
+                "prr"
+            ]
+        for lot in range(1, lots + 1):
+            steps = [f"lot{lot}-{suffix}" for suffix in ("mont", "caps", "integ", "rec")]
+            assert _under(tasks, f"lot{lot}") == {f"lot{lot}", *steps}
+            assert tasks[f"lot{lot}"]["parent"] == "opt-serie"
+            assert f"{(lot - 1) * size + 1} à {lot * size}" in tasks[f"lot{lot}"]["label"]
+            for key in steps:
+                assert all("role" in line for line in tasks[key]["lines"]), key
+            # The first lot waits for what the series buys, the next ones for the lot before.
+            first = {link["after"] for link in tasks[steps[0]]["links"]}
+            assert first == ({"ordo-serie", *bought} if lot == 1 else {f"lot{lot - 1}-integ"})
+        assert [link["after"] for link in tasks["liv-mi"]["links"]] == [f"lot{lots // 2}-rec"]
+        assert [link["after"] for link in tasks["liv-flotte"]["links"]] == [f"lot{lots}-rec"]
+        # A recorder of the series costs less than the spare the support buys.
+        assert 0.7 <= _priced(tasks, held) / demorecorder.UNITS / demorecorder.SPARE_PRICE < 1
+    described = _document()["project"]["description"]
+    assert f"Série : {_euros(_priced(_replayed()[-1], _under(_replayed()[-1], 'opt-serie')))}." in (
+        described
+    )
+
+
+def test_the_optional_tranches_are_in_every_offer_and_nobody_has_affirmed_them() -> None:
+    described = _document()["project"]["description"]
     assert "non affermies" in described
-    assert not {"mco", "serie-prod", "aff"} & set(_replayed()[-1])
+    assert "chiffrées à part" not in json.dumps(_document(), ensure_ascii=False)
+    plan = _story().plans[demorecorderstory.REVIEW_COUNT + 1]
+    firm = demorecorder.firm(plan)
+    optional = {key for key in plan.items if key not in firm.items}
+    assert {"opt-serie", "lot1-mont", "liv-flotte", "opt-mco", "liv-rmco", "mco-an1"} <= optional
+    assert {"fai-fab", "fai-ctl", "prr", "recette", "appro", "st"} <= set(firm.items)
+    assert all(plan.items[key].package in demorecorder.OPTIONS for key in ("opt-serie", "opt-mco"))
+    packages = [each["key"] for each in _document()["work_packages"]]
+    assert packages[-2:] == list(demorecorder.OPTIONS)
+    # The same in the five offers: the first one adds them, no other event names them since.
+    assert optional <= set(_replayed()[0])
+    for event in _document()["events"][1:]:
+        named = {
+            change["task"] if isinstance(change["task"], str) else change["task"]["key"]
+            for change in event.get("changes", ())
+        }
+        assert not named & optional, event["type"]
+    # The firm tranche lasts what it lasted: nothing of it waits for an optional task.
+    for key in firm.items:
+        assert not {name for name, _ in plan.items[key].after} & optional, key
+    for offered in OFFERS:
+        whole, alone = offered(), demorecorder.firm(offered())
+        assert whole.schedule()["recette"] == alone.schedule()["recette"]
+        assert demorecorder.quarters(whole) == ceil(
+            alone.schedule()["recette"][1] / demorecorder.QUARTER
+        )
+    # Not affirmed: they start after the last review, so they bear no progress nor actual cost.
+    dated = plan.schedule()
+    for anchor in ANCHORS:
+        today = _worked(anchor, demorecorderstory.REVIEW_COUNT)
+        assert all(dated[key][0] > today + MARGIN for key in optional), anchor
 
 
 def test_five_offers_each_cheaper_than_the_one_before_and_the_last_the_reference() -> None:
@@ -254,16 +399,14 @@ def test_five_offers_each_cheaper_than_the_one_before_and_the_last_the_reference
         "Optimisation budgétaire",
         "Optimisation de délai",
     ]
-    plans = (
-        demorecorder.first_offer(),
-        demorecorder.second_offer(),
-        demorecorder.third_offer(),
-        demorecorder.fourth_offer(),
-        demorecorder.fifth_offer(),
-    )
+    plans = [each() for each in OFFERS]
     budgets = [WRITER.budget(each) for each in plans]
     assert budgets == sorted(budgets, reverse=True)
     assert len(set(budgets)) == len(budgets)
+    # The optional tranches weigh the same in each: the firm tranche alone gets cheaper.
+    options = [WRITER.budget(each) - WRITER.budget(demorecorder.firm(each)) for each in plans]
+    assert len(set(options)) == 1
+    assert 0.25 <= options[-1] / budgets[-1] <= 0.35
     ends = [each.schedule()["recette"][1] for each in plans]
     # Four to five years of realization, the fourth offer the one that shortens it.
     assert all(4 * 12 * 21.2 <= end <= 5 * 12 * 21.75 for end in ends), ends
@@ -298,9 +441,12 @@ def test_the_dates_stay_in_the_years_of_the_grid_of_the_rates() -> None:
     whens += [each["at"] for each in document["events"]]
     for anchor in ANCHORS:
         assert {_day(anchor, each).year for each in whens} <= set(demoreference.YEARS), anchor
-        # The tasks too: the last one finishes before the grid ends.
+        # The tasks of the firm tranche too: the last one finishes before the grid ends. The
+        # optional tranches go past it, as an offer does: inflation prices the years after.
         last = max(
-            finish for plan in _story().plans.values() for _, finish in plan.schedule().values()
+            finish
+            for plan in _story().plans.values()
+            for _, finish in demorecorder.firm(plan).schedule().values()
         )
         finish = _start(anchor) + timedelta(days=round(last * 7 / 5) + 7)
         assert finish.year <= demoreference.YEARS[-1], (anchor, finish)
@@ -344,8 +490,8 @@ def test_the_file_names_what_the_reference_holds() -> None:
 
 
 def _coverage() -> list[tuple[str, float, int]]:
-    """Give, after each event, what is left to cover as a share of the budget, and how many."""
-    budget = WRITER.budget(demorecorder.fifth_offer())
+    """Give, after each event, what is left to cover as a share of the firm budget, and how many."""
+    budget = WRITER.budget(demorecorder.firm(demorecorder.fifth_offer()))
     severity: dict[str, float] = {}
     probability: dict[str, float] = {}
     found: list[tuple[str, float, int]] = []
@@ -420,7 +566,7 @@ def test_the_failure_shows_in_the_schedule_and_in_the_budget() -> None:
     assert 3 * 20 <= slip <= 5 * 22, slip
     assert after.schedule()["recette"][1] - before.schedule()["recette"][1] == slip
     more = WRITER.budget(after) - WRITER.budget(before)
-    assert 0.05 <= more / WRITER.budget(before) <= 0.10
+    assert 0.05 <= more / WRITER.budget(demorecorder.firm(before)) <= 0.10
 
 
 def test_the_second_fire_test_and_the_reviews_of_the_cycle_fall_where_the_reviews_say() -> None:

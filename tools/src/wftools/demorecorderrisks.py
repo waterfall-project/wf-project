@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The risks of the flight recorder and the probabilities each review gives them.
 
-The severity of a risk is its own estimate, sized here as a share of the budget of the reference;
-the probabilities are set so that what remains to cover, the sum of severity times probability,
-follows the profile of the affair: about 15 % of the budget at the start, 20 % in preliminary
-design with the risks it discovers, 10 % in detailed design, then less as the development goes.
+The severity of a risk is its own estimate, sized here as a share of the budget of the firm
+tranche of the reference, as the station's: the optional tranches, which nobody has affirmed, do
+not size it. The probabilities are set so that what remains to cover, the sum of severity times
+probability, follows the profile of the affair: about 15 % of that budget at the start, 20 % in
+preliminary design with the risks it discovers, 10 % in detailed design, then less as the
+development goes.
 The obsolescence of the memory occurs in detailed design; then the fire test of the mock-up of the
 capsule fails, and the risk everybody feared occurs. The others are dismissed one after another.
 """

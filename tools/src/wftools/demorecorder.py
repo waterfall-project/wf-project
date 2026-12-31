@@ -11,15 +11,17 @@ The five offers differ by what each optimises: the means of the crash survival t
 house, then subcontracted; the acquisition board designed anew, then one already made; the long
 purchases ordered at the CDR and the first article after the qualification, then both brought
 forward; three prototypes, then two. The series and the support in service are optional tranches
-nobody has affirmed: they are priced apart (``support``) and stay out of the structure.
+nobody has affirmed: every offer bears them in work packages of their own, the same from the first
+to the last — the series in lots after the PRR, the support a lump sum a year priced from its
+parameters (``support``) —, and the order leaves them in the plan, past the firm tranche.
 """
 
 from dataclasses import dataclass
 from math import ceil
 from pathlib import Path
 
-from wftools import demodrone, demostation
-from wftools.demoplan import WEEK, Item, Line, Plan, links
+from wftools import demodrone, demohelico, demostation
+from wftools.demoplan import MONTH, WEEK, Item, Line, Plan, links
 
 PLAN = Path(__file__).with_name("demorecorderplan.txt")
 # A quarter of work, in working days: the length of a task of steering.
@@ -39,6 +41,11 @@ STEERING_HOURS = 160
 # What a repair consumes, and the spare unit an exchange draws on.
 REPAIR_PARTS = 1800
 SPARE_PRICE = 46000
+# The optional tranches: the series in lots of as many recorders, the support a task a year.
+SERIES_LOTS = 4
+LOT_SIZE = UNITS // SERIES_LOTS
+SUPPORT_YEARS = 5
+YEAR = 12 * MONTH
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +172,20 @@ SECOND_MOCK_UP: Purchase = (
     6,
     "caps-ess-dep+30",
 )
+# What the series buys, in one call-off at the PRR: the memory sets its time.
+SERIES_PURCHASES: tuple[Purchase, ...] = (
+    (
+        "skit",
+        "kits électroniques et mémoires qualifiées de série",
+        "ACH-COMP",
+        17500,
+        UNITS,
+        30,
+        "prr",
+    ),
+    ("scaps", "pièces des capsules et des boîtiers de série", "ACH-MECA", 9800, UNITS, 28, "prr"),
+    ("sbal", "balises de localisation sous-marine de série", "ACH-COTS", 5200, UNITS, 12, "prr"),
+)
 MECHANICS = ("ACH-MECA",)
 
 SUPPLIER = "Laboratoire Essais Montbrun"
@@ -197,8 +218,24 @@ SECOND_FIRE_TEST = 34000
 SHARES = demostation.SHARES
 STAGES = demostation.STAGES
 
-PACKAGES = demodrone.PACKAGES
-ORDER_ITEMS = demodrone.ORDER_ITEMS
+# The work packages are the helicopter's: those of the firm tranche, and one an optional tranche.
+PACKAGES = demohelico.PACKAGES
+OPTIONS = demohelico.OPTIONS
+ORDER_ITEMS = (
+    *demodrone.ORDER_ITEMS,
+    (
+        "liv-eq",
+        "lot-opt-serie",
+        "Enregistreurs de série",
+        ("Enregistreurs livrés", "PV de recette usine"),
+    ),
+    (
+        "liv-mco",
+        "lot-opt-mco",
+        "Prestations de soutien",
+        ("Rapport annuel de soutien", "Enregistreurs réparés"),
+    ),
+)
 
 
 def _steering(plan: Plan, first: int, last: int) -> None:
@@ -241,18 +278,30 @@ def _steered(plan: Plan) -> Plan:
     return plan
 
 
-def add_purchase(plan: Plan, purchase: Purchase) -> None:
-    """Add a purchase: the milestone of its order, that of its delivery, which bears its line."""
+def add_purchase(
+    plan: Plan, purchase: Purchase, *, option: str | None = None, subproject: str | None = None
+) -> None:
+    """Add a purchase: the milestone of its order, that of its delivery, which bears its line.
+
+    A purchase of an optional tranche hangs under it, and nobody has ordered it: it bears the
+    time its supplier announced, not an acknowledgement.
+    """
     key, label, category, price, quantity, weeks, follows = purchase
     order = f"cmd-{key}"
+    parent = option or "appro"
+    note = (
+        f"Délai annoncé par le fournisseur à la consultation : {weeks} semaines."
+        if option
+        else f"AR reçu le {{fin}} — délai {weeks} semaines."
+    )
     plan.add(
         Item(
             order,
             f"Commande de {label}",
-            parent="appro",
+            parent=parent,
             milestone=True,
             after=links(follows),
-            note=f"AR reçu le {{fin}} — délai {weeks} semaines.",
+            note=note,
             produces=(f"Commande passée ({label})",),
         )
     )
@@ -260,7 +309,7 @@ def add_purchase(plan: Plan, purchase: Purchase) -> None:
         Item(
             f"liv-{key}",
             f"Livraison de {label}",
-            parent="appro",
+            parent=parent,
             milestone=True,
             after=((order, weeks * WEEK),),
             produces=(f"Réception : {label}",),
@@ -272,12 +321,179 @@ def add_purchase(plan: Plan, purchase: Purchase) -> None:
                     amount=price,
                     quantity=quantity,
                     delay=60,
-                    subproject="MEC" if category in MECHANICS else "ELE",
+                    subproject=subproject or ("MEC" if category in MECHANICS else "ELE"),
                     engaged_by=order,
                 ),
             ),
         )
     )
+
+
+def _series(plan: Plan) -> None:
+    """Add the first optional tranche: the series of the fleet, in lots."""
+    plan.add(
+        Item(
+            "opt-serie",
+            f"Tranche optionnelle 1 — production en série de {UNITS} enregistreurs",
+            summary=True,
+            package="lot-opt-serie",
+        )
+    )
+    for each in SERIES_PURCHASES:
+        add_purchase(plan, each, option="opt-serie")
+    plan.add(
+        Item(
+            "ordo-serie",
+            "Ordonnancement de la série",
+            parent="opt-serie",
+            scope="lancements, approvisionnements et flux",
+            produces=("Plan de production",),
+            after=links("prr"),
+            lines=demodrone.labour("ORDO:120,ING-METH:40"),
+        )
+    )
+    size = LOT_SIZE
+    steps = (
+        ("mont", "Câblage des cartes", f"MONT-CABL:{26 * size},TECH-INDUS:20", 2, "Cartes montées"),
+        (
+            "caps",
+            "Assemblage des capsules",
+            f"MONT-CABL:{14 * size},TECH-ESSAI:{6 * size}",
+            2,
+            "Capsules fermées",
+        ),
+        (
+            "integ",
+            "Intégration des enregistreurs",
+            f"MONT-CABL:{16 * size}",
+            2,
+            "Enregistreurs intégrés",
+        ),
+        ("rec", "Recette usine", f"TECH-ESSAI:{10 * size},CTRL-ENT:{4 * size}", 1, "PV de recette"),
+    )
+    previous = "ordo-serie " + " ".join(f"liv-{key}" for key, *_ in SERIES_PURCHASES)
+    for lot in range(1, SERIES_LOTS + 1):
+        first, last = (lot - 1) * size + 1, lot * size
+        key = f"lot{lot}"
+        plan.add(
+            Item(
+                key,
+                f"Lot {lot} (enregistreurs {first} à {last})",
+                parent="opt-serie",
+                summary=True,
+                scope=f"montage, intégration et recette d'un lot de {size} enregistreurs",
+            )
+        )
+        before = previous
+        for suffix, label, roles, weeks, produced in steps:
+            name = f"{key}-{suffix}"
+            plan.add(
+                Item(
+                    name,
+                    f"{label} du lot {lot}",
+                    parent=key,
+                    scope=f"{label.lower()} des enregistreurs {first} à {last}",
+                    produces=(f"{produced} du lot {lot}",),
+                    after=links(before),
+                    days=weeks * WEEK,
+                    lines=demodrone.labour(roles),
+                )
+            )
+            before = name
+        previous = f"{key}-integ"
+    half = SERIES_LOTS // 2
+    # An order item is borne by one task: that of the last delivery.
+    for key, span, half_of, follows, order_item in (
+        ("liv-mi", f"1 à {half * size}", "première", f"lot{half}-rec", None),
+        (
+            "liv-flotte",
+            f"{half * size + 1} à {UNITS}",
+            "seconde",
+            f"lot{SERIES_LOTS}-rec",
+            "liv-eq",
+        ),
+    ):
+        plan.add(
+            Item(
+                key,
+                f"Livraison des enregistreurs {span}",
+                parent="opt-serie",
+                milestone=True,
+                after=links(follows),
+                produces=(f"Enregistreurs de la {half_of} moitié de la flotte livrés",),
+                order_item=order_item,
+                timeline=True,
+            )
+        )
+
+
+def support_lines(year: Support) -> tuple[Line, ...]:
+    """Give the lines of a year of support: its steering, its repairs, what they consume."""
+    steering, repair = demodrone.labour(f"ING-SOUT:{STEERING_HOURS},TECH-ESSAI:{year.repair_hours}")
+    parts = Line(
+        "l3",
+        "Pièces de rechange des réparations",
+        category="ACH-COMP",
+        amount=REPAIR_PARTS,
+        quantity=round(year.failures),
+        delay=60,
+        subproject="SLI",
+    )
+    return (steering, repair, parts)
+
+
+def _support(plan: Plan) -> None:
+    """Add the second optional tranche: the support in service, a lump sum a year."""
+    year = support()
+    plan.add(
+        Item(
+            "opt-mco",
+            f"Tranche optionnelle 2 — maintien en conditions opérationnelles, {SUPPORT_YEARS} ans",
+            summary=True,
+            package="lot-opt-mco",
+        )
+    )
+    stock: Purchase = (
+        "rmco",
+        "stock de rechanges de soutien",
+        "ACH-COTS",
+        SPARE_PRICE,
+        year.stock,
+        20,
+        f"lot{SERIES_LOTS - 1}-rec",
+    )
+    add_purchase(plan, stock, option="opt-mco", subproject="SLI")
+    previous = "liv-flotte liv-rmco"
+    for number in range(1, SUPPORT_YEARS + 1):
+        key = f"mco-an{number}"
+        plan.add(
+            Item(
+                key,
+                f"Soutien en service — année {number}",
+                parent="opt-mco",
+                scope=f"forfait annuel : {year.figures()}",
+                produces=(f"Rapport annuel de soutien n°{number}",),
+                after=links(previous),
+                days=YEAR,
+                lines=support_lines(year),
+            )
+        )
+        previous = key
+
+
+def firm(plan: Plan) -> Plan:
+    """Give the tasks of the firm tranche alone: those of no optional work package."""
+    return demohelico.firm(plan)
+
+
+def tranche(plan: Plan, package: str) -> Plan:
+    """Give the tasks of one work package, an optional tranche."""
+
+    def held(key: str) -> str | None:
+        item = plan.items[key]
+        return held(item.parent) if item.parent is not None else item.package
+
+    return Plan({key: item for key, item in plan.items.items() if held(key) == package})
 
 
 def _subcontract(plan: Plan, each: demostation.Subcontract) -> None:
@@ -428,7 +644,11 @@ def _offer(*, in_house: bool, reuse: bool, forward: bool, prototypes: int) -> Pl
         link(plan, "fai-fab-cartes", "trr")
     if prototypes < PROTOTYPES_FIRST:
         _two_prototypes(plan)
-    return _steered(plan)
+    # The steering lasts as the firm tranche does: the optional tranches come after it.
+    _steered(plan)
+    _series(plan)
+    _support(plan)
+    return plan
 
 
 def first_offer() -> Plan:
@@ -685,13 +905,19 @@ def second_mock_up(plan: Plan) -> None:
 
 
 __all__ = [
+    "LOT_SIZE",
+    "OPTIONS",
     "ORDER_ITEMS",
     "PACKAGES",
     "QUARTER",
+    "SERIES_LOTS",
+    "SERIES_PURCHASES",
+    "SUPPORT_YEARS",
     "SURVIVAL",
     "extend_steering",
     "fast_download",
     "fifth_offer",
+    "firm",
     "first_offer",
     "fourth_offer",
     "link",
@@ -701,6 +927,8 @@ __all__ = [
     "second_offer",
     "set_hours",
     "support",
+    "support_lines",
     "third_offer",
+    "tranche",
     "unlink",
 ]
