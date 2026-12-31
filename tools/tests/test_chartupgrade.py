@@ -22,7 +22,15 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from test_chartversion import BASE, BRANCH, LINEAR, OLDER, PARENT, RENUMBERED, git
 
-from wftools import chartconsole, chartload, charttrial, chartupgrade, chartversion, kubetools
+from wftools import (
+    chartconsole,
+    chartload,
+    chartpolicy,
+    charttrial,
+    chartupgrade,
+    chartversion,
+    kubetools,
+)
 from wftools.chartload import Tally
 from wftools.charttrial import Tools, Trial
 from wftools.chartupgrade import Upgrade
@@ -135,6 +143,16 @@ class Cluster:
     unmonitored: int = 0
     """The upgrade, first or second, after which the exporter of PostgreSQL does not sign in."""
     redis_down: int = 0
+    realm: frozenset[str] = frozenset({"added-by-hand"})
+    """The names of the client policies of the realm, and of their profiles."""
+    policed: Mapping[str, bool] = field(
+        default_factory=lambda: {"install": False, "upgrade": True, "second": True}
+    )
+    """The passages that leave the realm with the policy of the clients of the contract."""
+    taking: frozenset[str] = frozenset({chartpolicy.NAME})
+    """What the command of the page takes out of the realm."""
+    typed: list[tuple[str, list[str]]] = field(default_factory=list[tuple[str, list[str]]])
+    """The command of the page as played, after the last verb of Helm."""
 
     def run(self, command: list[str]) -> int:
         if command[0] != "helm":
@@ -144,6 +162,9 @@ class Cluster:
         if "--values" in command:
             given = Path(command[command.index("--values") + 1]).read_text(encoding="utf-8")
             self.given.append(json.loads(given).get("images", {}).get("digests", {}))
+        passage = "second" if verb == "upgrade" and self.upgrades else verb
+        if self.policed.get(passage):
+            self.realm |= {chartpolicy.NAME}
         if verb == self.restarts_data:
             self.restarted += 1
         if self.renews:
@@ -192,8 +213,18 @@ class Cluster:
             return 0, json.dumps({"items": [a_pod("api-1", self.digests, made)]})
         raise AssertionError(command)
 
+    def in_realm(self, command: list[str]) -> str:
+        """Read the client policies of the realm, or take out of it what the page takes."""
+        named = [{"name": name} for name in sorted(self.realm)]
+        if not command[-1].endswith(chartpolicy.READ):
+            self.typed.append((self.verbs[-1], command))
+            self.realm -= self.taking
+        return "".join(f"{json.dumps({name: named})}\n" for name in chartpolicy.LISTS)
+
     def job_or_exporter(self, command: list[str]) -> str | None:
-        """Say the Job of the migrations, the endpoints, or the metrics of an exporter."""
+        """Say the policies of the realm, the Job, the endpoints, the metrics of an exporter."""
+        if "realm" in command:
+            return self.in_realm(command)
         if "endpointslices" in command:  # No Service leads anywhere: no replacement is seen.
             return '{"items": []}'
         if chartupgrade.MIGRATE in command:
@@ -255,6 +286,7 @@ def loaded(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     monkeypatch.setattr(chartconsole, "check_console_not_served", no_sender)
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", no_sender)
+    monkeypatch.setattr(chartpolicy, "check_sign_in", no_sender)
     return passages
 
 

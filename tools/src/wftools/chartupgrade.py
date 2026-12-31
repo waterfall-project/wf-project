@@ -36,11 +36,13 @@ components, PostgreSQL, Redis and the storage, the same through all, none replac
   of Prometheus (#6106), and the exporter of Redis reads Redis: ``redis_up 1``, read there too
   (#6143);
 - the rollback to N, on the schema of N+1: the pods are of N again, and the schema is the one N+1
-  left, no migration undone nor run;
+  left, no migration undone nor run; the client policy the realm of N+1 has and N cannot run is
+  first taken out of it, by the command ``docs/exploitation/mise-a-jour.md`` gives the operator, as
+  it is written there (``wftools.chartpolicy``, US-5270), and a session opens once N is back;
 - the upgrade to N+1 again: its hook of migrations runs anew, and no migration already applied runs
   a second time (WF-DAT-0140-A) — what is seen, not supposed: a trigger of the trial on the table in
   which Alembic stamps each migration it applies records every write to it, and there is none —;
-  the exporter of PostgreSQL signs in again.
+  the exporter of PostgreSQL signs in again, and the realm has the policy back.
 
 ``pg_up`` is read rather than the role in ``pg_roles``: the role there says the hook ran, ``pg_up
 1`` says what the platform needs of it — that the exporter signs in with the password of the
@@ -110,6 +112,7 @@ from wftools import (
     chartauthority,
     chartconsole,
     chartload,
+    chartpolicy,
     chartreplacement,
     chartrun,
     charttrial,
@@ -541,6 +544,26 @@ class Upgrade:
             raise UpgradeError(message) from error
         print(f"  after {passage}, {chartconsole.console_said(chartconsole.SPELT)}", flush=True)
 
+    def client_policies(self) -> chartpolicy.Policies:
+        """Return the client policies and profiles of the realm, read in the cluster."""
+        reading = chartpolicy.reading(self.trial.kubectl)
+        return chartpolicy.policies_of(self.output(reading, "read the client policies"))
+
+    def take_policy_out(self, *, policed: bool) -> None:
+        """Take out of the realm the policy N cannot run, as the page has the operator do.
+
+        ``policed``: whether the realm of N had it, whose image then has its executor.
+        """
+        if policed:
+            print(f"  the realm of {self.version.name} has {chartpolicy.NAME}: kept", flush=True)
+            return
+        command = chartpolicy.gesture(self.trial.kubectl)
+
+        def play() -> None:
+            self.output(command, f"the command of {chartpolicy.PAGE.name} before the rollback")
+
+        chartpolicy.take_out(self.client_policies, play)
+
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""
         writes = stamped(self.sql(STAMPS, "read the writes to the stamp of the migrations"))
@@ -703,6 +726,7 @@ class Upgrade:
         self.sql(RECORD, "record the writes to the stamp of the migrations")
         installed = self.job()
         before = self.sql(SCHEMA, "read the schema of N")
+        policed = chartpolicy.has_policy(self.client_policies())
 
         def upgrade() -> None:
             self.helm(
@@ -726,6 +750,8 @@ class Upgrade:
             flush=True,
         )
 
+        self.take_policy_out(policed=policed)
+
         def rollback() -> None:
             self.helm(["rollback", chart.RELEASE, str(INSTALLED)], None, "roll back to N")
 
@@ -735,6 +761,12 @@ class Upgrade:
         check_none_stamped(self.stamps(), "the rollback")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the rollback")
         print(f"  {self.version.name} runs again on the schema of the branch, {head}", flush=True)
+        chartpolicy.check_sign_in(
+            Browser(self.trial.sender(), password=browser.password),
+            self.trial.platform,
+            ADMIN,
+            f"the rollback to {self.version.name}",
+        )
         renewed = self.under_load(browser, upgrade, "the second upgrade to the branch")
         again = self.job()
         check_migrated_anew(upgraded, again, "the second upgrade")
@@ -742,6 +774,7 @@ class Upgrade:
         seen = self.check_data_untouched(seen, "the second upgrade", renewed)
         self.check_monitored("the second upgrade")
         self.check_console("the second upgrade")
+        chartpolicy.check_applied(self.client_policies(), "the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the second upgrade")
         print(
