@@ -7,6 +7,8 @@ Every operation the application serves is called by the front and by another pro
 account that holds every permission, on the witness: the same answer, or the operation fails. What
 such a call does not reach — a branch behind a body it does not send — is held by the code: each
 function that reads the client is named below, with what it does of it, and any other fails.
+No call sends a body: an operation that requires one is refused on it, but FastAPI judges its guards
+first, so the two answers compared still say that they let both clients in.
 """
 
 import ast
@@ -62,9 +64,11 @@ SOURCES = Path(waterfall.__file__).parent
 # the request, the column of a task and what it becomes in a restoration.
 NAMES = {"acting_client", "get_contextvars", "requested_client", "CLIENT", "REQUESTED_CLIENT"}
 CLAIM = "azp"
-# The field that holds it on what identifies a caller (``Bearer``, ``CallingAccount``), which the
-# routes and the guards of ``api/`` alone receive.
+# The field that holds it on what identifies a caller (``Bearer``, ``CallingAccount``). The routes
+# and the guards of ``api/`` receive it: any ``.client`` counts there; elsewhere, where the name
+# serves many things, that of what bears the name of a caller.
 FIELD = "client"
+CALLERS = {"bearer", "caller", "account"}
 # Every function that reads one of them, by its module, with each reading it makes, in order: to
 # inscribe the client, to carry it to what inscribes it, or something else that bears the same name.
 # None decides on it, and a reading more, in one of them as elsewhere, is to be judged here.
@@ -118,7 +122,8 @@ def reads_client(node: ast.AST, *, in_api: bool) -> bool:
             return name in NAMES
         case ast.Attribute(value=held, attr=name, ctx=ast.Load()):
             own = isinstance(held, ast.Name) and held.id == "self"
-            return name in NAMES or (in_api and name == FIELD and not own)
+            called_so = ast.unparse(held).rsplit(".", 1)[-1] in CALLERS
+            return name in NAMES or (name == FIELD and not own and (in_api or called_so))
         case ast.MatchClass(kwd_attrs=named):
             return in_api and FIELD in named
         case ast.Subscript(slice=key, ctx=ast.Load()):
@@ -159,22 +164,23 @@ def test_each_function_that_reads_the_client_is_known_to_decide_nothing_on_it() 
 
 
 @pytest.mark.parametrize(
-    "read",
+    ("module", "read"),
     [
-        "account.client == 'waterfall-front'",
-        "getattr(account, 'client')",
-        "acting_client()",
-        "logs.acting_client()",
-        "get_contextvars()['client']",
-        "claims['azp']",
-        "claims.get('azp')",
-        "task.requested_client",
+        ("api/trial.py", "account.client == 'waterfall-front'"),
+        ("api/trial.py", "getattr(account, 'client')"),
+        ("api/trial.py", "acting_client()"),
+        ("api/trial.py", "logs.acting_client()"),
+        ("api/trial.py", "get_contextvars()['client']"),
+        ("api/trial.py", "claims['azp']"),
+        ("api/trial.py", "claims.get('azp')"),
+        ("api/trial.py", "task.requested_client"),
+        ("platform/trial.py", "bearer.client"),
     ],
 )
-def test_a_route_or_a_guard_that_reads_the_client_is_found(read: str) -> None:
+def test_a_function_that_reads_the_client_is_found(module: str, read: str) -> None:
     source = f"class Guard:\n    def __call__(self, account):\n        return {read}\n"
-    found = {function for function, _ in readings(source, "api/trial.py")}
-    assert found == {"api/trial.py:Guard.__call__"}
+    found = {function for function, _ in readings(source, module)}
+    assert found == {f"{module}:Guard.__call__"}
 
 
 def called(
