@@ -123,7 +123,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7767, `listSubprojects` qui lit les nœuds de toutes les révisions sur une partition jamais
   analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à un EPIC que
-  l'auteur désignera (décision de l'auteur du 2026-12-30).
+  l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7773, au reste à engager, l'aperçu d'une duplication refusée en partie qui propose un plan
+  périmé après une cellule validée — le service refuse, rien de faux n'est écrit : reporté à un
+  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31).
 
 ## Exigences réalisées
 
@@ -1140,6 +1143,14 @@ service : `shared_buffers` 512 Mo, `work_mem` 16 Mo, `effective_cache_size` 4 Go
 valeurs de l'image, par une surcharge de Compose propre à la mesure, pour chiffrer l'effet du
 réglage seul : le Compose de production ne le porte pas, et le rapport dit si la fin de la
 saturation en dépend (#7685, décision de l'auteur du 2026-12-29).
+
+La saisie d'une durée du parcours (`planning.duration`) ne redate que 23 tâches sur le projet des
+cibles : ni la mesure de départ ni la remesure ne disent par elle si la cible de 600 ms d'US-5760
+est tenue (#7777). L2 la garde, pour que les deux mesures se comparent, et ajoute une seconde
+saisie sur une tâche qui redate le plan, celle de `make measure-core`, que le rapport compare à
+la cible à un et à vingt-cinq utilisateurs. La mesure de départ n'est pas rejouée : le point de
+départ de cette étape est la mesure d'US-5760/L3 à un utilisateur, 381 ms avant et 256 ms après
+(décision de l'auteur du 2026-12-31).
 
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 
