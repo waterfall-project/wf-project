@@ -3,7 +3,9 @@
 """What the demonstration set writes in Waterfall, in one transaction, and what refuses it first.
 
 The reference first, by the slices of the witness (``witness.loader``), its chronology left out,
-and the activities of the set after the default rates (``activities``); then the roles the set adds
+and the activities of the set after the default rates (``activities``), the rates of both written
+up to the year of the loading and no further: those to come are not known, and a project is priced
+for them by its rate of inflation (WF-DEV-0030); then the roles the set adds
 and its accounts, under the identifiers the description imposes. The story of the projects of the
 set comes after them. Each slice writes nothing the platform holds already, as those of the witness
 do: a second loading writes nothing, and a platform that holds a
@@ -42,8 +44,8 @@ from waterfall.demo import activities
 from waterfall.demo.description import PREDEFINED_KEYS
 from waterfall.platform.errors import VALIDATION_FAILED, NotFoundError, UnprocessableError
 from waterfall.platform.installation import THE_ROW, Installation
+from waterfall.witness import hourly_rates, org_nodes, reference_settings
 from waterfall.witness import loader as witness_loader
-from waterfall.witness import org_nodes, reference_settings
 from waterfall.witness.description import is_loaded
 
 if TYPE_CHECKING:
@@ -67,16 +69,21 @@ WITNESS_ONLY = frozenset({"chronology"})
 _NAMED = partial(reference_settings.load, fields=(*reference_settings.SET, "company_name"))
 
 
-def reference_slices() -> tuple[tuple[str, Slice], ...]:
-    """Give the slices of the reference of the set, in the order of the loader of the witness."""
+def reference_slices(until: int | None = None) -> tuple[tuple[str, Slice], ...]:
+    """Give the slices of the reference of the set, in the order of the loader of the witness.
+
+    ``until`` is the last year whose rates are written, every year of the files without it.
+    """
     slices: list[tuple[str, Slice]] = []
     for name, load in witness_loader.SLICES:
         if name in WITNESS_ONLY:
             continue
-        slices.append((name, _NAMED if name == "reference_settings" else load))
         if name == "hourly_rates":
+            slices.append((name, partial(hourly_rates.load, until=until)))
             # The rates the activities own stand over the default ones of the same categories.
-            slices.append(("activities", activities.load))
+            slices.append(("activities", partial(activities.load, until=until)))
+        else:
+            slices.append((name, _NAMED if name == "reference_settings" else load))
     return tuple(slices)
 
 
@@ -165,9 +172,10 @@ def write(
     """Write what the platform lacks, in its order; name the slices that wrote.
 
     ``created`` are the accounts still to write, ``subjects`` the subject under which the identity
-    provider holds each of them.
+    provider holds each of them. The rates are written up to the year of the act of the source.
     """
-    written = [name for name, load in reference_slices() if load(session, source)]
+    slices = reference_slices(until=source.act.at.year)
+    written = [name for name, load in slices if load(session, source)]
     if _write_roles(session, description, source.act):
         written.append("access_roles")
     if created:

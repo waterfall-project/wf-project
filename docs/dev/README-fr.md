@@ -105,7 +105,9 @@ dans la forme du contrat, que lisent les mêmes tranches (`waterfall.demo.loader
 l'entreprise), et trois fichiers propres, lus par des modèles stricts : `activities.json`, les activités
 (WF-REF-0200) et, pour chacune, ses taux propres (WF-REF-0210) — `own_rates`, par catégorie de
 main-d'œuvre, `amounts` par année ; ailleurs, les taux par défaut de la grille valent —, écrits après
-les taux par défaut (`waterfall.demo.activities`) ; `access_roles.json`, les rôles
+les taux par défaut (`waterfall.demo.activities`), les uns et les autres jusqu'à l'année du chargement
+et pas au-delà : les taux à venir ne sont pas connus, et un projet valorise ces années par son taux
+d'inflation ; `access_roles.json`, les rôles
 d'habilitation ajoutés aux trois livrés (« Visiteur », qui consulte le référentiel, le portefeuille
 et les projets, tous, et ne modifie ni n'administre rien), et `accounts.json`, les comptes — nom,
 prénom, adresse en `acme.example`, nœud de rattachement, rôles, nommés par la clé d'un rôle du
@@ -144,7 +146,8 @@ le reste à engager et les coûts réels de chaque revue se déduisent des dates
 (`project_tracking`) : une tâche finie est terminée, une tâche commencée l'est à sa part des jours
 ouvrés, les coûts de main-d'œuvre suivent cette part et les achats tombent à l'achèvement, avec une
 dispersion tirée de la graine. Avant d'écrire quoi que ce soit, tous les fichiers sont jugés : années
-de la grille des taux (`demo_anchor_out_of_rates`), événements passés (`demo_anchor_in_the_future`),
+de la grille des taux (`demo_anchor_out_of_rates`, sur les événements et non sur le début de la
+planification, qu'une offre attend une année sans taux), événements passés (`demo_anchor_in_the_future`),
 clés nommées (`demo_project_names_unknown`). Chaque projet s'écrit en une transaction, ses
 identifiants dans sa propre série ; un projet présent est passé, même sous un autre ancrage, et un
 chargement interrompu reprend au suivant. `backend/tests/test_demo_projects.py` l'éprouve sur les
@@ -155,7 +158,9 @@ risque, et la transaction du projet n'a pas de statistiques.
 Le contenu est engendré (`make demo-data`, `wftools.demodata`) : le référentiel
 (`wftools.demoreference`) et les projets, depuis des gabarits écrits à la main (`wftools.demodrone*`,
 `demodroneplan.txt`). Chaque tâche de main-d'œuvre dit son périmètre, ses entrées et ses sorties,
-les entrées étant les sorties de ses prédécesseurs (`tools/tests/test_demodata.py`).
+les entrées étant les sorties de ses prédécesseurs (`tools/tests/test_demodata.py`). Le projet de
+l'hélicoptère (`wftools.demohelico*`, `tools/tests/test_demohelico.py`) est une offre en cours : sans
+commande, il n'a ni code ni référence.
 
 **Le jeu de référence (EP-13, US-2950).** `waterfall-api load-reference` charge le jeu de données de
 référence de WF-QUA-0040 : le témoin d'abord, comme `load-witness` le charge (ou rien, sur une
