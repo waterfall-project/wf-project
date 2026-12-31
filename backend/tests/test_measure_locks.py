@@ -22,7 +22,7 @@ from waterfall.core.planning.interface import Place
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.revisions.interface import MAIN, list_cost_structures
 from waterfall.core.revisions.tables import Revision
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database
 from waterfall.platform.logs import PLATFORM, logging_context
 
@@ -155,7 +155,7 @@ def test_the_marking_run_as_the_worker_runs_it_says_how_long_it_held_the_rows(
     database = project.stage.database
     target = _target(project)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = {
             each.name: each for each in measure_project(database, Database(owner), target, "P", 2)
         }

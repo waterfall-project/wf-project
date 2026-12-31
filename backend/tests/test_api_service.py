@@ -109,25 +109,17 @@ def test_an_address_outside_the_contract_is_not_found(client: ContractClient) ->
     assert response.json()["code"] == "NOT_FOUND"
 
 
-def test_a_request_without_a_correlation_identifier_gets_one(client: ContractClient) -> None:
-    response = client.get("/api/v1/health")
-    assert FORM.fullmatch(response.headers["X-Correlation-ID"])
-
-
-def test_the_correlation_identifier_of_the_caller_is_kept_and_bound_to_the_logs(
+def test_a_request_gets_a_correlation_identifier_bound_to_the_logs(
     client: ContractClient, logs: Logs
 ) -> None:
-    response = client.get("/api/v1/health", headers={"X-Correlation-ID": "front-7f3a"})
-    assert response.headers["X-Correlation-ID"] == "front-7f3a"
+    # That of a caller is never taken in its place: ``test_client_reference.py``.
+    response = client.get("/api/v1/health")
+    correlation = response.headers["X-Correlation-ID"]
+    assert FORM.fullmatch(correlation)
     (record,) = logs.named("request.completed")
-    assert record["correlation_id"] == "front-7f3a"
+    assert record["correlation_id"] == correlation
     assert (record["method"], record["path"], record["status"]) == ("GET", "/api/v1/health", 200)
     assert record["actor"] == "anonymous"
-
-
-def test_a_correlation_identifier_of_the_wrong_form_is_replaced(client: ContractClient) -> None:
-    response = client.get("/api/v1/health", headers={"X-Correlation-ID": "not valid!"})
-    assert response.headers["X-Correlation-ID"] != "not valid!"
 
 
 @pytest.mark.requirement("WF-OBS-0020-A")

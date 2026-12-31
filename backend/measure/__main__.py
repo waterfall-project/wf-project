@@ -47,7 +47,7 @@ from measure.target import (
     locate,
 )
 from measure.writing import measure_opening, measure_writes
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.logs import PLATFORM, logging_context
 
@@ -215,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         address = address_from_environment()
         target = locate(database_of(address), code)
-        with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
             measures = _passage(address, target, arguments.runs, parts, witness=witness)
     except MeasureError as error:
         sys.stderr.write(f"measure: {error}\n")

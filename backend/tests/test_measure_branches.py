@@ -49,7 +49,7 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.revisions.interface import MAIN, list_cost_structures
 from waterfall.core.revisions.tables import CostStructure, Revision
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database
 from waterfall.platform.logs import PLATFORM, logging_context
 
@@ -149,7 +149,7 @@ def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
     target = _target(project)
     before = _state(database)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = _named(measure_project(database, Database(owner), target, "P", 2))
 
     assert _state(database) == before
@@ -251,7 +251,7 @@ def test_a_project_without_own_estimate_says_what_it_could_not_measure(
     database = unrisked.stage.database
     target = _target(unrisked)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = _named(measure_project(database, Database(owner), target, "P", 1))
 
     assert measures["recompose an own estimate [P]"].notes == (
@@ -311,7 +311,7 @@ def test_the_plans_of_an_opening_decomposed_are_its_own_and_the_role_is_the_serv
     as_service(as_owner, role)
     steps = Steps(explain_as=role)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         after_marking(as_owner, _target(project), steps, opening="open")
 
     assert len(steps.explained) == 1
@@ -371,7 +371,7 @@ def test_the_passes_timed_and_decomposed_make_no_savepoint_and_the_counting_one_
     role = _role(database)
     timed, counting = Steps(), Steps(counting=True)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         timed_sent = _played(database.engine, target, timed)
         counting_sent = _played(database.engine, target, counting)
         with _heard(owner) as explained_sent:
@@ -515,7 +515,7 @@ def test_the_database_is_vacuumed_between_the_chains_and_each_says_its_state(
 ) -> None:
     """[US-4870] Each chain's state is told: dead tuples, last autovacuum, last analyse."""
     database = project.stage.database
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = _named(measure_project(database, Database(owner), _target(project), "P", 1))
 
     facts = measures["state of the tables copied [P]"].facts

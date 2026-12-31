@@ -24,7 +24,7 @@ from waterfall.core.planning import interface as planning_interface
 from waterfall.core.portfolio import interface as portfolio_interface
 from waterfall.core.risks import interface as risks_interface
 from waterfall.platform.components import database_accepted
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine
 from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.logs import PLATFORM, configure_logging, get_logger, logging_context
@@ -208,7 +208,7 @@ def _schedule(settings: ScheduleSettings) -> int:
     database = Database(create_database_engine(settings.database_url.get_secret_value()))
     queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=DEPOSIT_TIMEOUT)
     try:
-        with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
             try:
                 deposit_due(database, queue, planned(settings))
             except Exception:

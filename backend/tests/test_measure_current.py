@@ -33,7 +33,7 @@ from measure.target import MeasureError, locate
 from waterfall.core.history.tables import UndoEntry
 from waterfall.core.planning.tables import Node, StructureReading, Task, TaskLink
 from waterfall.core.revisions.tables import CostStructure, Revision
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -185,7 +185,7 @@ def test_the_comparison_of_the_current_revision_measured_leaves_nothing_written(
 
     monkeypatch.setattr(measure.current, "Session", Observed)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         rows, kept, tasks, differing = measure_current(witness, target, 3)
 
     # The reading kept of the base the first comparison makes is written in the transaction, and

@@ -57,7 +57,7 @@ from structlog.contextvars import get_contextvars
 
 from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime
 from waterfall.platform.identifiers import new_id
-from waterfall.platform.logs import acting_client, names_a_secret
+from waterfall.platform.logs import acting_client, given_reference, names_a_secret
 
 # The actions and the natures of objects of the contract (``AuditAction``, ``AuditObjectKind``),
 # in its order; a new one is a change of the contract, then a migration of the constraint. The
@@ -205,7 +205,8 @@ class AuditEntry(Base):
     actor_display_name: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     # The client of the contract the account acted through, as it was named at that moment; null
     # for the platform, and for what was inscribed before the journal kept it (US-5310). And the
-    # reference that client gave its call, which nothing writes yet (US-5320/L2, #6815).
+    # reference given to the call of the request that inscribes: the word of its client, which links
+    # no inscription to another, as ``correlation_id`` alone does (US-5320, #6815).
     client_id: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     client_reference: Mapped[str | None] = mapped_column(Text)
     action: Mapped[str] = mapped_column(Text, index=True)
@@ -304,7 +305,8 @@ def record(session: Session, inscription: Inscription) -> UUID:
 
     The correlation identifier is the one bound to the logs of the request or of the task
     (WF-OBS-0020): an action done outside any is a defect, refused. The client is the one bound
-    beside it (``acting_client``), kept for an account and never for the platform. A field of
+    beside it (``acting_client``), kept for an account and never for the platform; the reference
+    given to the call (``given_reference``) is kept as it is, whoever the author. A field of
     ``params`` whose name evokes a secret is refused too, at any depth, and an object without a
     label but a backup or an account or a contributor — an anonymised account has lost its name —,
     which the table refuses as well.
@@ -350,6 +352,7 @@ def _entry(inscription: Inscription) -> dict[str, Any]:
         "actor_user_id": None if actor is None else actor.user_id,
         "actor_display_name": None if actor is None else actor.display_name,
         "client_id": None if actor is None else acting_client(),
+        "client_reference": given_reference(),
         "action": inscription.action,
         "object_kind": audited.kind,
         "object_id": audited.object_id,

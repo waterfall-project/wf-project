@@ -20,7 +20,7 @@ from typing import IO, TYPE_CHECKING, Any, cast
 import structlog
 from structlog.contextvars import bind_contextvars, clear_contextvars, get_contextvars
 
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable
@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 PLATFORM = "platform"
 # The field of the context that names the client of the contract the action comes through.
 CLIENT = "client"
+# That of the reference this client gave its call (``X-Client-Reference``, #6815).
+CLIENT_REFERENCE = "client_reference"
 ANONYMOUS = "anonymous"
 
 # Names that suggest a secret: a field whose name contains one of them is dropped.
@@ -62,7 +64,7 @@ def drop_secrets(_logger: WrappedLogger, _method: str, event: EventDict) -> Even
 
 # The correlation of what the process writes outside any request, command or task: its start-up,
 # the access log of its server. Made once, so that one search finds all of it.
-PROCESS_CORRELATION = correlation_id_from(None)
+PROCESS_CORRELATION = new_correlation_id()
 
 
 def add_correlation(_logger: WrappedLogger, _method: str, event: EventDict) -> EventDict:
@@ -158,6 +160,16 @@ def acting_client() -> str | None:
     """
     client = get_contextvars().get(CLIENT)
     return client if isinstance(client, str) else None
+
+
+def given_reference() -> str | None:
+    """Give the reference the client gave the request being served; ``None`` without one (#6815).
+
+    The API binds it as the request arrives. It is the client's word, inscribed beside the
+    correlation and never read in its place; a task served later has none.
+    """
+    reference = get_contextvars().get(CLIENT_REFERENCE)
+    return reference if isinstance(reference, str) else None
 
 
 def bind_logging(**context: Any) -> None:

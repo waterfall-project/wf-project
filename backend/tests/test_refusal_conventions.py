@@ -241,37 +241,21 @@ async def _unreachable(scope: Scope, receive: Receive, send: Send) -> None:
     raise OperationalError(statement, {}, psycopg.OperationalError(reason))
 
 
-def _refused(app: Any) -> tuple[int, str, str, str]:
-    """Send a request under a correlation; give the status, the code and the two correlations."""
-    response = TestClient(app, raise_server_exceptions=False).get(
-        "/api/v1/projects", headers={"X-Correlation-ID": "trace-4500"}
-    )
+def _refused(app: Any) -> tuple[int, str]:
+    """Send a request; give the status and the code of a refusal that carries its correlation."""
+    response = TestClient(app, raise_server_exceptions=False).get("/api/v1/projects")
     assert response.headers["content-type"] == "application/problem+json"
     problem = Problem.model_validate_json(response.content)
-    return (
-        response.status_code,
-        problem.code.value,
-        problem.correlation_id,
-        response.headers["X-Correlation-ID"],
-    )
+    assert problem.correlation_id == response.headers["X-Correlation-ID"]
+    return response.status_code, problem.code.value
 
 
 @pytest.mark.story("US-4500")
 def test_the_refusal_of_a_maintenance_before_any_route_carries_its_correlation() -> None:
     held = MaintenanceMiddleware(_served, maintenance=cast("Maintenance", _Held()))
-    assert _refused(CorrelationMiddleware(held)) == (
-        503,
-        "COMPONENT_UNAVAILABLE",
-        "trace-4500",
-        "trace-4500",
-    )
+    assert _refused(CorrelationMiddleware(held)) == (503, "COMPONENT_UNAVAILABLE")
 
 
 @pytest.mark.story("US-4500")
 def test_a_database_out_of_reach_the_middleware_answers_carries_its_correlation() -> None:
-    assert _refused(CorrelationMiddleware(_unreachable)) == (
-        503,
-        "COMPONENT_UNAVAILABLE",
-        "trace-4500",
-        "trace-4500",
-    )
+    assert _refused(CorrelationMiddleware(_unreachable)) == (503, "COMPONENT_UNAVAILABLE")

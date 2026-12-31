@@ -54,7 +54,7 @@ from waterfall.core.backups.interface import (
 )
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.audit import Act
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import NotFoundError, UnprocessableError
 from waterfall.platform.installation import TIME_ZONE, stored_in
@@ -149,7 +149,7 @@ def backup_set(
     try:
         with (
             TIME_ZONE.reading_from(stored_in(database)),
-            logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
+            logging_context(correlation_id=new_correlation_id(), actor=PLATFORM),
         ):
             if refused(database, checked):
                 return 1
@@ -301,7 +301,7 @@ def restore_reference(settings: ReferenceRestoreSettings, archive: Path) -> int:
         "waterfall": settings.database_url.get_secret_value(),
         "identity_provider": settings.keycloak_database_url.get_secret_value(),
     }
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         if not archive.is_file():
             logger.error("reference.archive_missing", archive=archive.name)
             return 1

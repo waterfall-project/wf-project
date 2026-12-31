@@ -403,7 +403,8 @@ toute modification).
 (`waterfall.platform.tasks`), qui fait foi ; le flux Redis (`waterfall.platform.queue`) n'en porte
 que l'identifiant. Une route la dépose par `submit(session, queue, genre, demandeur)`, dans sa
 transaction, sous la corrélation de la requête, dont la tâche garde aussi le client
-(`requested_client`, que ses inscriptions au journal d'audit portent, US-5310) : le dépôt dans le flux suit la validation, et une
+(`requested_client`, que ses inscriptions au journal d'audit portent, US-5310), mais non la
+référence que ce client a donnée à son appel : le dépôt dans le flux suit la validation, et une
 tâche dont le dépôt s'est perdu reste `queued`, que le worker redépose au démarrage puis
 périodiquement. Le worker (`waterfall.worker.runner`) exécute la tâche dans une seule transaction,
 sous un verrou consultatif qui lui est propre, par le traitement de son genre — une fonction
@@ -6211,7 +6212,7 @@ montre ce que le geste demandait — l'adresse de la lecture, la cellule écrite
 écriture, quand son action serveur a répondu. Le temps de l'étape se partage en trois : l'API, lue
 dans son journal (`duration_ms`, l'acteur) et rapprochée de l'étape par le compte de l'utilisateur
 et la fenêtre de l'étape — le front ne transmet aucun identifiant de corrélation —, l'horloge de
-l'API recalée une fois sur une requête de santé à l'identifiant de corrélation propre ; Next, par
+l'API recalée une fois sur une requête de santé à la référence propre (`X-Client-Reference`) ; Next, par
 différence, le temps où le serveur de Next répondait au navigateur — document, arbre de composants,
 action serveur, préchargement demandé avant l'étape et qu'elle attend — ou l'API à Next, moins
 celui de l'API ; le navigateur, le reste. Le poids de la réponse est ce que Next a envoyé au
@@ -6655,7 +6656,9 @@ ses paramètres, jamais une phrase.
 - **Ajouter un code côté service** — le code existe d'abord au contrat (`ErrorCode`), puis dans
   les modèles du service que `make generate-server-models` en engendre
   (`backend/src/waterfall/api/contract/models.py`, versionnés ; `make server-models-up-to-date`,
-  dans `make check-contract`, échoue s'ils ne sont plus ceux du contrat). Une adresse y est un
+  dans `make check-contract`, échoue s'ils ne sont plus ceux du contrat). La même commande écrit à
+  côté, dans `version.py`, la version du contrat que `getMe` rend (`contract_version`, US-5320) :
+  elle ne se recopie jamais à la main. Dans les modèles, une adresse est un
   simple texte (`--type-mappings email=string`) : le service la rend telle qu'il la tient, et les
   modèles ne valident pas les adresses ; le noyau les valide selon la règle du contrat (#665,
   `is_address` de `waterfall.core.users.identity`). Le noyau lève ensuite
@@ -6721,7 +6724,10 @@ ses paramètres, jamais une phrase.
   une réponse hors schéma fait échouer le test. Les journaux sont ceux de structlog en JSON
   (`waterfall.platform.logs`) : un enregistrement porte `level`, `timestamp`, `actor` et, dans
   une requête, `correlation_id` et `client`, le client du contrat par lequel l'appelant agit
-  (US-5310) ; tout champ dont le nom contient `password`, `token`,
+  (US-5310). Le service tire toujours `correlation_id` lui-même et ne lit pas celui qu'un appelant
+  envoie ; la référence qu'un client donne à son appel par `X-Client-Reference` est à côté, dans
+  `client_reference`, si elle a la forme du contrat, et ne relie jamais deux enregistrements ni
+  deux inscriptions (US-5320, #6815) ; tout champ dont le nom contient `password`, `token`,
   `secret`, `authorization` ou `cookie` en est retiré. La valeur de chaque secret des
   réglages (`Settings.secret_values()`, mot de passe d'une URL compris) est de plus remplacée par
   `***` dans tout le texte rendu d'un enregistrement — message, trace, `repr` —, y compris ceux
