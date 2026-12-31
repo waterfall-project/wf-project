@@ -186,6 +186,12 @@ Ouvert à l'ouverture des issues, le 2026-12-30 :
 - #7759 — contrat : la montée de version d'EP-47, que l'auteur accepte avant US-5320/L1, qu'elle
   bloque.
 
+Relevé par US-5320/L1, le 2026-12-30, et tranché par l'auteur le 2026-12-31 :
+
+- #7782 — contrat : le journal d'audit ne se trie pas par client, alors qu'US-5310 en ajoute la
+  colonne ; option 1, `client` s'ajoute à `sort_by` de `listAuditEvents`, déclaré et servi par
+  US-5310/L1 dans une montée mineure du contrat, la colonne triable étant à US-5310/L2.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -418,6 +424,15 @@ d'autre d'ici là. Rien n'est retiré ni renommé :
   tire toujours, et ne reprend plus celui d'un appelant (#6815) ;
 - le schéma de sécurité reste le jeton porteur, seul : sa description dit les deux façons de
   l'obtenir, et aucune opération ne déclare de sécurité propre, ce que le contrôle du contrat tient.
+
+US-5320/L1 a ajouté à cette liste, dans la 1.13.0, ce qu'elle ne nommait pas, sous les formes déjà
+en place, accepté par l'auteur le 2026-12-31 : le code `UNKNOWN_TECHNICAL_ACCOUNT`, la condition
+`is_person_account`, `label` dans `AuditUserField`, et les refus d'un compte technique qui écrit
+son avatar (403) ou sa langue (422 `FIELD_READ_ONLY`).
+
+Une seconde montée mineure, par US-5310/L1 (#7782, décision de l'auteur du 2026-12-31) :
+`listAuditEvents` reçoit la valeur `client` à `sort_by` — par identifiant, une inscription sans
+client après les autres en ordre croissant, comme `project` et `object_label`.
 
 ### Ordre de construction
 
@@ -672,6 +687,7 @@ d'aller plus loin :
 - propre à l'US (#6018) : le client y est désigné par son identifiant tel qu'il était au moment de l'action, comme l'auteur ; ce n'est pas une clé étrangère, et l'inscription reste lisible quand le client n'est plus déclaré.
 - propre à l'US (#6018, commentaire du 2026-12-19, soumis à l'auteur) : une inscription antérieure à cet EPIC, et une inscription sans auteur, que la plateforme écrit elle-même, ne portent aucun client ; l'écran le montre par une cellule vide, non par un client supposé.
 - propre à l'US (décision du 2026-12-19) : l'écran du journal présente une colonne « Client » et un filtre par client, dont les valeurs sont celles que le journal porte, comme pour l'auteur et le projet ; le filtre se combine aux autres et se garde dans l'adresse.
+- propre à l'US (#7782, décision de l'auteur du 2026-12-31) : la colonne « Client » se trie dans les deux sens, comme les autres colonnes du journal ; le contrat déclare le tri par client, et un test du service le tient.
 - propre à l'US (#6018) : un acte servi après avoir été demandé — l'application d'un import, un marquage — porte le client de la requête qui l'a demandé.
 - propre à l'US (#6015) : le client n'ouvre aucun droit ; il n'est lu que pour être inscrit, et pour la fermeture des sessions d'US-5280.
 
