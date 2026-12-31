@@ -279,6 +279,10 @@ def test_a_measure_of_the_reference_set_kept_at_this_version_restores_it(tmp_pat
     run = measure_set(tmp_path, "measure-set", "MEASURE_SET=reference", REFERENCE_SETS, kept)
     assert run.returncode == 0, run.stderr
     assert run.stdout.split()[-1] == "service-reference-restore"
+    # -n prints the recipe of the measure, which the test does not play: the set it is told.
+    printed = measure_set(tmp_path, "-n", "measure-core-run", "MEASURE_SET=reference", kept)
+    assert printed.returncode == 0, printed.stderr
+    assert "--set reference" in printed.stdout
 
 
 @pytest.mark.story("US-5390")
