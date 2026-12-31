@@ -1641,15 +1641,19 @@ les réglages gardent le tri de la grille (`grid-screen.ts`, `readStructureNodes
 `structures` décide (le relevé compte `me` une fois au devis, par les catégories de coût qui le suivent
 et finissent juste avant la comparaison, qui ne les attend pas). Sous charge, `me` est sur la chaîne
 dans 2 passages sur 5 à chacune des deux ouvertures de planning et dans 3 sur 5 à la saisie
-(`structures` dans 2), dans aucun au devis ni au reste à engager.
+(`structures` dans 2), dans aucun au devis ni au reste à engager. Rejouée sur les
+temps de `raw`, arrondis à la milliseconde, la chaîne passe par `GET …/revisions` au lieu de
+`structures` dans un passage sur cinq (sans charge : planning et reste à engager ; sous charge :
+planning depuis le reste à engager) : il finit juste après, sans que la comparaison l'attende, et
+`on_chain`, calculé avant l'arrondi, ne le compte pas.
 
 | Étape | Sur le chemin critique | À côté, en parallèle | Hors API |
 |---|---|---|---|
 | planning comparé (base choisie) | `GET …/structures` 52 / 71 et `GET /me` 13 / 53, ensemble, puis `compareRevisions?kinds=task` 1 767 / 2 033 | `risks` 274 / 379, 6 lectures courtes | 92 / 97 |
-| devis comparé, trié | `structures` 76 / 215 et `me` 18 / 29, ensemble, puis `compareRevisions?sort_by` 2 119 / 2 589 | `estimate-indicators` 272 / 802, `risks` 626 / 903, 9 autres | 183 / 198 |
-| reste à engager comparé | `structures` 54 / 153 et `me` 16 / 28, ensemble, puis `compareRevisions?include_differences&progress` 2 005 / 2 482, puis, ensemble, les référentiels (`cost-categories` 47 / 115, `cost-types` 27 / 89, `resource-roles` 14 / 49, `org-nodes` 11 / 53, `subprojects` 41 / 112) | `remaining-indicators` 1 273 / 1 353, 5 autres | 212 / 210 |
+| devis comparé, trié | `structures` 77 / 215 et `me` 18 / 29, ensemble, puis `compareRevisions?sort_by` 2 119 / 2 589 | `estimate-indicators` 272 / 802, `risks` 626 / 903, 9 autres | 183 / 198 |
+| reste à engager comparé | `structures` 54 / 153 et `me` 16 / 29, ensemble, puis `compareRevisions?include_differences&progress` 2 005 / 2 482, puis, ensemble, les référentiels (`cost-categories` 47 / 115, `cost-types` 27 / 89, `resource-roles` 14 / 49, `org-nodes` 11 / 52, `subprojects` 41 / 112) | `remaining-indicators` 1 273 / 1 353, 5 autres | 212 / 210 |
 | planning comparé, depuis le reste à engager | `structures` 59 / 114 et `me` 7 / 76, ensemble, puis `compareRevisions?kinds=task` 1 785 / 2 067 | `risks` 287 / 770, 6 autres | 113 / 129 |
-| saisie comparée | `PATCH …/nodes/{id}/task` 1 221 / 2 438, puis `structures` 66 / 164 et `me` 15 / 82, ensemble, puis `compareRevisions?kinds=task` 1 425 / 2 145 | 10 autres relectures de l'écran, dont `risks` 518 / 489 | 136 / 163 |
+| saisie comparée | `PATCH …/nodes/{id}/task` 1 221 / 2 438, puis `structures` 66 / 164 et `me` 14 / 82, ensemble, puis `compareRevisions?kinds=task` 1 425 / 2 145 | 10 autres relectures de l'écran, dont `risks` 518 / 489 | 136 / 163 |
 | indicateurs | `GET …/indicators` 929 / 1 412, puis `…/indicators/index-history` 959 / 1 266 | `cost-curve`, `earned-value-curves`, `milestone-tracking`, 5 lectures courtes | 63 / 76 |
 
 **Appel par appel**, médiane de la durée vue par le front, sur les cinq passages ; `…` est le
@@ -1657,34 +1661,34 @@ projet, et la révision ou la structure :
 
 | Appel, ms (sans charge / cinquante) | Planning | Devis | Reste à engager | Planning, depuis le reste à engager | Saisie | Indicateurs |
 |---|---|---|---|---|---|---|
-| `GET /me` | 13 / 53 | 18 / 29 | 16 / 28 | 7 / 76 | 15 / 82 | 13 / 39 |
-| `GET …/revisions` | 44 / 58 | 49 / 99 | 46 / 146 | 42 / 210 | 45 / 105 | 52 / 208 |
-| `GET …` | 28 / 30 | 20 / 105 | 13 / 46 | 25 / 73 | 26 / 70 | 15 / 140 |
-| `GET …/revisions/{id}` | 46 / 61 | 55 / 77 | 39 / 83 | 44 / 106 | 45 / 98 | 39 / 215 |
-| `GET …/risks` | 274 / 379 | 626 / 903 | — | 287 / 769 | 517 / 490 | — |
-| `GET …/revisions/{id}/structures` | 52 / 71 | 77 / 216 | 54 / 153 | 59 / 114 | 66 / 165 | — |
-| `GET …/work-breakdown` | 24 / 35 | 17 / 9 | 18 / 42 | 19 / 62 | 25 / 65 | — |
-| `GET …/timelines` | 24 / 26 | — | — | 17 / 64 | 17 / 60 | — |
-| `GET /reference/duration-units` | 14 / 28 | — | — | 18 / 29 | 26 / 56 | — |
-| `compareRevisions` | 1 767 / 2 033 | 2 120 / 2 590 | 2 005 / 2 482 | 1 784 / 2 067 | 1 425 / 2 145 | — |
+| `GET /me` | 13 / 53 | 18 / 29 | 16 / 29 | 7 / 76 | 14 / 82 | 13 / 38 |
+| `GET …/revisions` | 45 / 59 | 49 / 98 | 46 / 147 | 41 / 209 | 44 / 105 | 52 / 208 |
+| `GET …` | 29 / 29 | 20 / 105 | 13 / 46 | 25 / 72 | 27 / 69 | 14 / 140 |
+| `GET …/revisions/{id}` | 46 / 61 | 56 / 78 | 39 / 83 | 44 / 107 | 44 / 98 | 39 / 215 |
+| `GET …/risks` | 274 / 379 | 626 / 903 | — | 287 / 770 | 518 / 489 | — |
+| `GET …/revisions/{id}/structures` | 52 / 71 | 77 / 215 | 54 / 153 | 59 / 114 | 66 / 164 | — |
+| `GET …/work-breakdown` | 24 / 35 | 17 / 10 | 17 / 42 | 20 / 62 | 25 / 65 | — |
+| `GET …/timelines` | 24 / 26 | — | — | 17 / 65 | 17 / 60 | — |
+| `GET /reference/duration-units` | 14 / 28 | — | — | 18 / 29 | 26 / 57 | — |
+| `compareRevisions` | 1 767 / 2 033 | 2 119 / 2 589 | 2 005 / 2 482 | 1 785 / 2 067 | 1 425 / 2 145 | — |
 | `GET …/estimate-indicators` | — | 272 / 802 | — | — | — | — |
 | `GET …/estimate-indicators/missing-rates` | — | 42 / 145 | — | — | — | — |
-| `GET /reference/settings` | — | 18 / 43 | 15 / 35 | — | 10 / 19 | 15 / 41 |
+| `GET /reference/settings` | — | 18 / 42 | 15 / 36 | — | 10 / 18 | 15 / 41 |
 | `GET /reference/cost-categories?include_inactive` | — | 64 / 405 | — | — | — | — |
 | `GET /reference/resource-roles?include_inactive` | — | 19 / 20 | — | — | — | — |
-| `GET …/subprojects` | — | 46 / 47 | 41 / 112 | — | — | — |
-| `GET …/remaining-indicators` | — | — | 1 272 / 1 352 | — | — | — |
+| `GET …/subprojects` | — | 45 / 47 | 41 / 112 | — | — | — |
+| `GET …/remaining-indicators` | — | — | 1 273 / 1 353 | — | — | — |
 | `GET /reference/cost-categories` | — | — | 47 / 115 | — | — | — |
 | `GET /reference/resource-roles` | — | — | 14 / 49 | — | — | — |
 | `GET /reference/cost-types` | — | — | 27 / 89 | — | — | — |
-| `GET /reference/org-nodes` | — | — | 11 / 53 | — | — | — |
-| `PATCH …/nodes/{id}/task` | — | — | — | — | 1 221 / 2 439 | — |
-| `GET /installation` | — | — | — | — | 9 / 28 | — |
+| `GET /reference/org-nodes` | — | — | 11 / 52 | — | — | — |
+| `PATCH …/nodes/{id}/task` | — | — | — | — | 1 221 / 2 438 | — |
+| `GET /installation` | — | — | — | — | 10 / 29 | — |
 | `GET /tasks` | — | — | — | — | 8 / 86 | — |
 | `GET …/indicators` | — | — | — | — | — | 929 / 1 412 |
 | `GET …/indicators/milestone-tracking` | — | — | — | — | — | 66 / 297 |
 | `GET …/indicators/index-history` | — | — | — | — | — | 959 / 1 266 |
-| `GET …/indicators/cost-curve` | — | — | — | — | — | 47 / 252 |
+| `GET …/indicators/cost-curve` | — | — | — | — | — | 47 / 253 |
 | `GET …/indicators/earned-value-curves` | — | — | — | — | — | 49 / 61 |
 
 - *Nombre d'appels par passage* : 10, 14, 14, 10, 14 et 10 dans l'ordre des lignes, les mêmes aux
