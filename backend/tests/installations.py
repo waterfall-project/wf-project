@@ -41,6 +41,7 @@ from waterfall.worker.runner import Timing, Worker
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from sqlalchemy import Engine
     from sqlalchemy.orm import Session
 
     from waterfall.platform.queue import TaskQueue
@@ -154,6 +155,22 @@ def before_the_schedule_of_the_backups() -> Generator[None]:
         patched.setattr(BackupTask, "_rotate", no_rotation)
         patched.setattr(backup_module, "deposit_copy", no_copy)
         yield
+
+
+def admit_the_client(owner: Engine) -> None:
+    """Give a schema brought back before 0087 and 0088 the columns the code of today writes.
+
+    A task is deposited and inscribed by the code of today, which names the client of the contract
+    (US-5310); the migrations find these columns there, and leave them be.
+    """
+    with owner.begin() as connection:
+        connection.execute(
+            text(
+                'ALTER TABLE audit_entry ADD COLUMN client_id text COLLATE "C", '
+                "ADD COLUMN client_reference text"
+            )
+        )
+        connection.execute(text("ALTER TABLE background_task ADD COLUMN requested_client text"))
 
 
 def taker(installation: Installation, queue: TaskQueue, taking: BackupTask | None = None) -> Take:

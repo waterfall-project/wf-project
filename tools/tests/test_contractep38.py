@@ -81,7 +81,7 @@ def test_the_version_1_6_0_and_each_modification_have_their_entry() -> None:
     # contract of EP-45 took main to 1.8.0 as well (US-4910/L1), and the reprise of EP-45 in EP-39
     # gathers both under 1.9.0; the contract of EP-48 takes it to 1.10.0 (US-5340), that of
     # EP-49 to 1.11.0 (US-5490), that of EP-40 to 1.12.0 (US-5440), that of EP-47 to
-    # 1.13.0 (US-5320), and its test holds it.
+    # 1.13.0 (US-5320), then to 1.14.0 (US-5310), and its test holds it.
     version = _decision("La version 1.6.0 : le contrat d'EP-38")
     assert "`1.5.0` à `1.6.0`" in version
     assert "`1.5.0` inchangée" in version

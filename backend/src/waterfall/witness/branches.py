@@ -71,6 +71,7 @@ from waterfall.platform.database import Database, create_database_engine, utc_no
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
 from waterfall.platform.installation import TIME_ZONE, stored_in
+from waterfall.platform.keycloak_admin import FRONT_CLIENT
 from waterfall.platform.logs import PLATFORM, get_logger, logging_context
 from waterfall.platform.settings import load_witness_settings
 from waterfall.witness.description import Witness
@@ -255,8 +256,12 @@ def _load(database: Database, witness: Witness, risks: int) -> int:
     return 1
 
 
+@logging_context(client=FRONT_CLIENT)
 def write_branches(session: Session, witness: Witness, risks: int = RISKS) -> bool:
-    """Write the project and its ``risks`` risks unless the platform holds it; tell if it wrote."""
+    """Write the project and its ``risks`` risks unless the platform holds it; tell if it wrote.
+
+    Its people act through the front, as those of the witness do (``load_slices``).
+    """
     if projects_present(session, {PROJECT_ID}):
         return False
     create_project_partitions(session, PROJECT_ID)

@@ -32,6 +32,8 @@ from waterfall.core.indicators import interface as indicators_interface
 from waterfall.core.planning import interface as planning_interface
 from waterfall.core.portfolio import interface as portfolio_interface
 from waterfall.core.risks import interface as risks_interface
+from waterfall.platform.keycloak_admin import FRONT_CLIENT
+from waterfall.platform.logs import logging_context
 from waterfall.witness import (
     actual_cost_mapping,
     calendars,
@@ -90,11 +92,13 @@ SLICES: tuple[tuple[str, Slice], ...] = (
 )
 
 
+@logging_context(client=FRONT_CLIENT)
 def load_slices(session: Session, witness: Witness) -> list[str]:
     """Load each slice in its order, in the transaction of ``session``; name those that wrote.
 
     The partitions of the projects first, before any slice writes (``projects.partition``, and the
-    slice of the portfolio's own).
+    slice of the portfolio's own). What the people of the witness did, they did on the screen: the
+    journal names the front as their client, and none for the platform (US-5310).
     """
     projects.partition(session, witness)
     portfolio.partition(session, witness)

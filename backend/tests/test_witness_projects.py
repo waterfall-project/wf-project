@@ -215,6 +215,16 @@ def test_the_witness_loads_its_local_accounts_attached_to_their_node_under_its_i
         assert account.idp_subject == f"witness-{account.id}"
 
 
+@pytest.mark.story("US-5310")
+def test_the_people_of_the_witness_act_through_the_front_and_the_platform_through_no_client(
+    witness: Database,
+) -> None:
+    by_person = AuditEntry.actor_user_id.is_not(None)
+    with witness.transaction() as session:
+        read = session.execute(select(by_person, AuditEntry.client_id).distinct()).all()
+    assert {tuple(each) for each in read} == {(True, "waterfall-front"), (False, None)}
+
+
 @pytest.mark.requirement("WF-QUA-0040-A")
 def test_no_account_of_the_witness_bears_an_address_outside_waterfall_test(
     witness: Database,

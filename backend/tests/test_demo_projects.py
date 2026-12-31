@@ -19,7 +19,7 @@ import pytest
 from demo_support import DEMO, Provider, installed, loaded, refusals, rows
 from project_rows import empty_database
 from realm import KEY
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 from support import bearer
 
 from waterfall.demo import main as demo
@@ -28,8 +28,8 @@ from waterfall.demo.description import read_description
 from waterfall.demo.project_format import Anchor
 from waterfall.demo.project_model import identifier
 from waterfall.demo.project_tracking import Spending, weekly
-from waterfall.platform.audit import Act
-from waterfall.platform.database import utc_now
+from waterfall.platform.audit import Act, AuditEntry
+from waterfall.platform.database import create_database_engine, utc_now
 from waterfall.platform.identifiers import drawn_in_order
 from waterfall.witness.description import Witness
 
@@ -156,6 +156,18 @@ def test_the_projects_are_loaded_and_read_back_by_the_api(
     assert sorted(risks.values()) == ["dismissed", "dismissed", "occurred"]
     for path in (f"/projects/{essai}", f"/projects/{essai}/subprojects"):
         read(path)
+    _people_act_through_the_front(loading.url)
+
+
+def _people_act_through_the_front(url: str) -> None:
+    """Check the journal names the front for what a person did, no client for the platform."""
+    engine = create_database_engine(url)
+    with engine.connect() as connection:
+        by_person = AuditEntry.actor_user_id.is_not(None)
+        read = connection.execute(select(by_person, AuditEntry.client_id).distinct()).all()
+    engine.dispose()
+    assert {(person, client) for person, client in read if person} == {(True, "waterfall-front")}
+    assert all(client is None for person, client in read if not person)
 
 
 def _costs_are_dated_when_committed(url: str) -> None:

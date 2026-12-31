@@ -594,9 +594,10 @@ def test_a_journal_without_any_inscription_has_no_facet(
         ("action", "ix_audit_entry_action_rank"),
         ("object_kind", "ix_audit_entry_object_kind_rank"),
         ("actor", "ix_audit_entry_actor_order"),
+        ("client", "ix_audit_entry_client_latest"),
     ],
 )
-def test_the_sorts_on_the_action_the_nature_and_the_author_are_served_by_their_index(
+def test_the_sorts_on_the_action_the_nature_the_author_and_the_client_are_served_by_their_index(
     database: Database, column: AuditColumn, index: str
 ) -> None:
     # The query names the very expression the index holds: the planner, a sequential reading

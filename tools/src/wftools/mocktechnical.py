@@ -15,7 +15,7 @@ readings of the universe itself do not change.
 - ``updateMyPreferences``: the language the technical account is refused;
 - ``listMyClientGrants`` and ``revokeMyClientGrant``: the clients accepted, none, one never
   accepted, the provider that does not answer;
-- the journal of audit read by client (``client``), and its facets.
+- the journal of audit read by client (``client``), sorted by it, and its facets.
 
 Nothing here reads the clock, nor a file the same command writes.
 """
@@ -23,7 +23,7 @@ Nothing here reads the clock, nor a file the same command writes.
 from typing import TYPE_CHECKING, cast
 
 from wftools import mocktext
-from wftools.mockaudit import Inscription, facets, journal, numbered, page
+from wftools.mockaudit import Inscription, facets, journal, numbered, page, sorted_by
 from wftools.mockcorrelations import correlation
 from wftools.mockhistory import stamp
 from wftools.mockids import hex_identifier, universe
@@ -326,6 +326,14 @@ def examples() -> dict[str, JsonObject]:
             f"laisse agir en son nom ; l'auteur est chaque fois celui sous lequel le client agit "
             f"(WF-SEC-0030, WF-ARC-0120, WF-OBS-0020).",
             page(events),
+        ),
+        "audit_events_sorted_by_client.json": mocktext.example(
+            "Variante contrefactuelle : le journal d'audit une fois ces inscriptions faites "
+            "(audit_events_by_client), trié par client, croissant (sort_by=client) : les "
+            "identifiants comparés caractère par caractère dans l'ordre des points de code "
+            "Unicode, puis les inscriptions de la plateforme, qui n'agit par aucun client ; celles "
+            "d'un même client dans l'ordre du journal sans tri (WF-SEC-0030, WF-IHM-0060).",
+            page(sorted_by([*events, *journal()], "client")),
         ),
         "audit_facets_clients.json": mocktext.example(
             "Variante contrefactuelle : les auteurs, les clients et les projets du journal une "

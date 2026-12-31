@@ -50,7 +50,7 @@ def _operations(path: str) -> dict[str, Entry]:
 
 
 def test_the_entry_of_the_version_1_12_0_says_what_it_replaces() -> None:
-    # The current version is held by the test of the contract of EP-47 (1.13.0, US-5320).
+    # The current version is held by the test of the contract of EP-47 (1.14.0, US-5310).
     text = (API / "DECISIONS.md").read_text(encoding="utf-8")
     title = "La version 1.12.0 : le contrat d'EP-40"
     [entry] = [part.split("\n## ")[0] for part in text.split("\n### ") if part.startswith(title)]

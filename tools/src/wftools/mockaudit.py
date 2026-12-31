@@ -591,6 +591,8 @@ def _text(event: JsonObject, column: str) -> str | None:
     """Return the text an inscription shows in a column the journal sorts as text, or none."""
     if column == "actor":
         return cast("str | None", cast("JsonObject", event["actor"]).get("display_name"))
+    if column == "client":
+        return cast("str | None", event["client"])
     if column == "object_label":
         return cast("str | None", cast("JsonObject", event["object"])["label"])
     if column == "project":
@@ -599,9 +601,9 @@ def _text(event: JsonObject, column: str) -> str | None:
     return cast("str", event[column])
 
 
-TEXT_COLUMNS = ("actor", "object_label", "project", "correlation_id")
+TEXT_COLUMNS = ("actor", "client", "object_label", "project", "correlation_id")
 """The columns of the journal sorted as text (`sort_by`): the author by the name it displays, the
-label of the object, the project by its code, the correlation."""
+client by its identifier, the label of the object, the project by its code, the correlation."""
 
 
 def sorted_by(
@@ -610,10 +612,10 @@ def sorted_by(
     """Return the journal sorted by a text column, as listAuditEvents sorts it (`sort_by`, #550).
 
     Compared by code point, whatever the language of the reader; an inscription without a value —
-    the platform, which displays no name, a backup, which has no label, an inscription without a
-    project — after the others in the ascending order, before them in the descending one. Two
-    inscriptions of one value keep the order of the journal without sort, whichever the
-    direction: the sort is stable.
+    the platform, which displays no name and acts through no client, a backup, which has no label,
+    an inscription without a project — after the others in the ascending order, before them in the
+    descending one. Two inscriptions of one value keep the order of the journal without sort,
+    whichever the direction: the sort is stable.
     """
     if column not in TEXT_COLUMNS:
         message = f"{column} is no text column of the journal"

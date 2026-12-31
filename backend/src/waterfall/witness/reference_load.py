@@ -56,6 +56,7 @@ from waterfall.platform.database import Database, create_database_engine, utc_no
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
 from waterfall.platform.installation import TIME_ZONE, stored_in
+from waterfall.platform.keycloak_admin import FRONT_CLIENT
 from waterfall.platform.logs import PLATFORM, get_logger, logging_context
 from waterfall.platform.settings import load_witness_settings
 from waterfall.witness import (
@@ -305,11 +306,13 @@ def _in_transaction(database: Database, rank: int, write: Callable[[Session], bo
     """Run a write of the set in a transaction of its own, under the lock of the set.
 
     Its identifiers drawn in order under the instant of its rank, the lock taken first of all,
-    before the partitions a project creates.
+    before the partitions a project creates. Its people act through the front, as those of the
+    witness do (``load_slices``).
     """
     with database.transaction() as session:
         session.execute(select(func.pg_advisory_xact_lock(REFERENCE_SET_LOCK)))
-        with drawn_in_order(DRAWN_AT + timedelta(milliseconds=rank)):
+        drawn = drawn_in_order(DRAWN_AT + timedelta(milliseconds=rank))
+        with drawn, logging_context(client=FRONT_CLIENT):
             return write(session)
 
 

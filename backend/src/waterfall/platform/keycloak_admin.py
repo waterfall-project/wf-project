@@ -51,6 +51,8 @@ if TYPE_CHECKING:
 
     from waterfall.platform.settings import KeycloakSettings
 
+# The client the front signs its users in by.
+FRONT_CLIENT = "waterfall-front"
 SERVICE_CLIENT = "waterfall-service"
 # The client of the bootstrap: the only one whose links are valid until they are used (#652).
 INSTALLATION_CLIENT = "waterfall-installation"
@@ -61,7 +63,7 @@ LOCALE = "locale"
 # The clients the realm is delivered with (deploy/keycloak/realm/waterfall.yaml), which a test holds
 # to that file: none of them is a client of the contract, whose service account could be attached.
 DELIVERED_CLIENTS = frozenset(
-    {"waterfall-front", "waterfall-api", SERVICE_CLIENT, INSTALLATION_CLIENT, "admin-cli"}
+    {FRONT_CLIENT, "waterfall-api", SERVICE_CLIENT, INSTALLATION_CLIENT, "admin-cli"}
 )
 # What Keycloak names the service account of a client: this, then the identifier of the client.
 SERVICE_ACCOUNT_PREFIX = "service-account-"

@@ -143,7 +143,7 @@ production, où la transaction pose `waterfall.anonymizing_copy` et où le rôle
 propriétaire du journal : les administrateurs gardés y sont oubliés sans être anonymisés
 (`0057`, #4068). Renommer ou ajouter un déclencheur
 `BEFORE UPDATE` sur `audit_entry` change cet ordre, qu'un test de `test_audit_journal.py` épingle
-(#876). Les références du journal — auteur, objet, projet — ne sont pas des clés étrangères :
+(#876). Les références du journal — auteur, client du contrat, objet, projet — ne sont pas des clés étrangères :
 une inscription survit à ce qu'elle nomme (WF-DAT-0090).
 
 *Contrôle* : les tests de WF-DAT-0080 et de WF-SEC-0030 ; la revue.

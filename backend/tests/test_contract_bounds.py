@@ -135,6 +135,7 @@ CHECKED_BY_THE_ROUTE: dict[tuple[str, str, str], str] = {
     ),
     ("listBackups", "query", "origins"): "declared nothing, contract min_items=1",
     ("listBackups", "query", "verifications"): "declared nothing, contract min_items=1",
+    ("listAuditEvents", "query", "client"): "declared nothing, contract min_items=1",
     ("listAuditEvents", "query", "actions"): ("declared nothing, contract min_items=1"),
     ("listAuditEvents", "query", "correlation_id"): (
         "declared nothing, contract pattern='^[A-Za-z0-9._-]{1,64}$'"

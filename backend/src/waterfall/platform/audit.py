@@ -10,7 +10,10 @@ secret, the token of a link to set a password least of all (WF-ADM-0140).
 The author, the object and the project are named as they were at the moment of the action, by
 their identifier and their label — and its code for a project —, so that the journal reads
 without joining the tables of the other modules and stays readable when what it names no longer
-exists: none of these identifiers is a foreign key (WF-SEC-0030, WF-DAT-0090). The database
+exists: none of these identifiers is a foreign key (WF-SEC-0030, WF-DAT-0090). So is the client
+of the contract the author acted through, by its identifier alone: the one the context of the
+request or of the task names (``acting_client``), none for what the platform does by itself, none
+for an inscription written before the journal kept it (US-5310). The database
 refuses to update or delete an inscription: the role of the service has only ``INSERT`` and
 ``SELECT`` on the table, and a trigger refuses any update, deletion or truncation whoever asks
 (migration ``0003``) — but one. The anonymisation of an account makes null the label that names
@@ -54,7 +57,7 @@ from structlog.contextvars import get_contextvars
 
 from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime
 from waterfall.platform.identifiers import new_id
-from waterfall.platform.logs import names_a_secret
+from waterfall.platform.logs import acting_client, names_a_secret
 
 # The actions and the natures of objects of the contract (``AuditAction``, ``AuditObjectKind``),
 # in its order; a new one is a change of the contract, then a migration of the constraint. The
@@ -150,6 +153,14 @@ class AuditEntry(Base):
         CheckConstraint(
             "actor_user_id IS NOT NULL OR actor_display_name IS NULL", name="actor_named"
         ),
+        # The platform acts through no client.
+        CheckConstraint(
+            "actor_user_id IS NOT NULL OR client_id IS NULL", name="client_of_an_author"
+        ),
+        CheckConstraint("char_length(client_id) BETWEEN 1 AND 255", name="client_id_length"),
+        CheckConstraint(
+            "client_reference ~ '^[A-Za-z0-9._-]{1,64}$'", name="client_reference_form"
+        ),
         # A project is named by its identifier and its label; its code, once it has one (#2166).
         CheckConstraint(
             "(project_id IS NULL) = (project_label IS NULL) "
@@ -170,17 +181,19 @@ class AuditEntry(Base):
         Index("ix_audit_entry_action_rank", text(ACTION_RANK)),
         Index("ix_audit_entry_object_kind_rank", text(OBJECT_KIND_RANK)),
         Index("ix_audit_entry_actor_order", text(ACTOR_ORDER[0]), ACTOR_ORDER[1]),
-        # The latest inscription of each author and of each project, which the facets read, and
-        # the journal of one of them, in its own order (#934).
+        # The latest inscription of each author, of each project and of each client, which the
+        # facets read, and the journal of one of them, in its own order (#934). That of the
+        # clients serves the sort on them too.
         Index("ix_audit_entry_actor_latest", "actor_user_id", *LATEST),
         Index("ix_audit_entry_project_latest", "project_id", *LATEST),
+        Index("ix_audit_entry_client_latest", "client_id", *LATEST),
     )
 
-    # The indexes serve the filters of the consultation (listAuditEvents) — period, author,
+    # The indexes serve the filters of the consultation (listAuditEvents) — period, author, client,
     # action, nature and object, project, correlation — and its sorts: on the date, on the texts,
-    # which share their collation — the name of the author, the label, the code of the project,
-    # the correlation —, on the author, an account before the platform, and on the ranks of the
-    # action and of the nature (migration ``0014``).
+    # which share their collation — the name of the author, the client, the label, the code of the
+    # project, the correlation —, on the author, an account before the platform, and on the ranks
+    # of the action and of the nature (migration ``0014``).
     # The search on the label, which compares the texts transliterated and lowered by ``strpos``,
     # no index serves: a B-tree does not find a text inside another, and a trigram index serves
     # ``LIKE``, not ``strpos``. At one instant, the order of inscription is that of the
@@ -190,6 +203,11 @@ class AuditEntry(Base):
     # The account that acted, and its name at that moment; both null for the platform.
     actor_user_id: Mapped[UUID | None] = mapped_column(index=True)
     actor_display_name: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
+    # The client of the contract the account acted through, as it was named at that moment; null
+    # for the platform, and for what was inscribed before the journal kept it (US-5310). And the
+    # reference that client gave its call, which nothing writes yet (US-5320/L2, #6815).
+    client_id: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
+    client_reference: Mapped[str | None] = mapped_column(Text)
     action: Mapped[str] = mapped_column(Text, index=True)
     object_kind: Mapped[str] = mapped_column(Text, index=True)
     object_id: Mapped[UUID] = mapped_column(index=True)
@@ -285,10 +303,11 @@ def record(session: Session, inscription: Inscription) -> UUID:
     """Inscribe an action in the transaction of ``session``, and give the inscription's identifier.
 
     The correlation identifier is the one bound to the logs of the request or of the task
-    (WF-OBS-0020): an action done outside any is a defect, refused. A field of ``params`` whose
-    name evokes a secret is refused too, at any depth, and an object without a label but a backup
-    or an account or a contributor — an anonymised account has lost its name —, which the table
-    refuses as well.
+    (WF-OBS-0020): an action done outside any is a defect, refused. The client is the one bound
+    beside it (``acting_client``), kept for an account and never for the platform. A field of
+    ``params`` whose name evokes a secret is refused too, at any depth, and an object without a
+    label but a backup or an account or a contributor — an anonymised account has lost its name —,
+    which the table refuses as well.
     """
     entry = _entry(inscription)
     session.execute(insert(AuditEntry).values(**entry))
@@ -330,6 +349,7 @@ def _entry(inscription: Inscription) -> dict[str, Any]:
         "occurred_at": inscription.occurred_at,
         "actor_user_id": None if actor is None else actor.user_id,
         "actor_display_name": None if actor is None else actor.display_name,
+        "client_id": None if actor is None else acting_client(),
         "action": inscription.action,
         "object_kind": audited.kind,
         "object_id": audited.object_id,

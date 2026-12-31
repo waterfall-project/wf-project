@@ -128,6 +128,10 @@ READING = frozenset(
         "VALUES",
     }
 )
+# Where the payload of a restoration in maintenance keeps the client it was asked through: the
+# database being replaced may not hold the row of its task, which an attempt taken up reads here
+# (US-5310).
+REQUESTED_CLIENT = "requested_client"
 # The statements of the admission of a write, run on a cursor of their own.
 TRY_DRAIN = "SELECT pg_try_advisory_xact_lock_shared(%s)"
 HAS_PLATFORM = "SELECT to_regclass('platform.maintenance') IS NOT NULL"
@@ -152,7 +156,8 @@ class RestorationState(Base):
     """Where the restoration that holds the maintenance stands: its task, its source, its step.
 
     ``payload`` is that of its task — the backup or the deposit restored, the date confirmed —, and
-    the requester as they were named when it was asked; ``attempts``, ``caches_cleared`` and
+    the requester as they were named when it was asked, with the client they asked
+    through (``REQUESTED_CLIENT``); ``attempts``, ``caches_cleared`` and
     ``abandoned`` its step, ``held_at`` since when it holds the maintenance (``Restoring``). An
     operator lifts the maintenance by deleting both rows, this one and that of ``HeldMaintenance``.
     """

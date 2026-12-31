@@ -257,13 +257,16 @@ def test_a_restoration_asked_of_the_api_is_run_by_its_service_alone_and_inscribe
     read = service.api.get(f"/api/v1/tasks/{task_id}", headers=service.headers)
     assert (read.status_code, read.json()["status"]) == (200, "succeeded")
     lifted = logs.named("restore.maintenance_lifted")
-    correlation = read_task(installation, task_id).correlation_id
+    ended = read_task(installation, task_id)
+    correlation = ended.correlation_id
     assert [(r.get("correlation_id"), r.get("task_id")) for r in lifted] == [(correlation, task_id)]
     with installation.database.transaction() as session:
         latest = AuditEntry.occurred_at.desc(), AuditEntry.id.desc()
         last = session.scalars(select(AuditEntry).order_by(*latest).limit(1)).one()
         kept = session.scalar(select(AuditEntry.id).where(AuditEntry.id == after))
     assert (last.action, str(last.object_id)) == ("restore", backup["backup_id"])
+    # Its author acted through the front, which the maintenance and the task both keep (US-5310).
+    assert (last.client_id, ended.requested_client) == ("waterfall-front", "waterfall-front")
     assert kept == after
     assert not queue.restores().waiting()
 

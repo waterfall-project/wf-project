@@ -396,7 +396,8 @@ change).
 **Background tasks** (WF-ARC-0090). A task lives in the `background_task` table
 (`waterfall.platform.tasks`), which is authoritative; the Redis stream (`waterfall.platform.queue`)
 carries only its identifier. A route submits it by `submit(session, queue, genre, demandeur)`, in
-its transaction, under the correlation of the request: the deposit in the stream follows the
+its transaction, under the correlation of the request, whose client the task keeps too
+(`requested_client`, which its inscriptions in the journal of audit bear, US-5310): the deposit in the stream follows the
 commit, and a task whose deposit was lost stays `queued`, which the worker re-deposits at start-up
 and then periodically. The worker (`waterfall.worker.runner`) runs the task in a single transaction,
 under an advisory lock of its own, through the handler of its kind — a function
@@ -6629,7 +6630,8 @@ its parameters, never a sentence.
   (`backend/tests/support.py`), which validates every response against the contract with
   openapi-core: a response outside the schema fails the test. The logs are those of structlog in
   JSON (`waterfall.platform.logs`): a record carries `level`, `timestamp`, `actor` and, within a
-  request, `correlation_id`; any field whose name contains `password`, `token`, `secret`,
+  request, `correlation_id` and `client`, the client of the contract the caller acts through
+  (US-5310); any field whose name contains `password`, `token`, `secret`,
   `authorization` or `cookie` is removed from it. The value of every secret of the settings
   (`Settings.secret_values()`, the password of a URL included) is moreover replaced by `***` in the
   whole rendered text of a record — message, trace, `repr` —, including those of the libraries. The

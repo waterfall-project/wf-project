@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from structlog.typing import EventDict, Processor, WrappedLogger
 
 PLATFORM = "platform"
+# The field of the context that names the client of the contract the action comes through.
+CLIENT = "client"
 ANONYMOUS = "anonymous"
 
 # Names that suggest a secret: a field whose name contains one of them is dropped.
@@ -146,6 +148,16 @@ def get_logger(name: str) -> structlog.stdlib.BoundLogger:
     """Return the logger of a module."""
     logger: structlog.stdlib.BoundLogger = structlog.get_logger(name)
     return logger
+
+
+def acting_client() -> str | None:
+    """Give the client of the contract the request or the task acts through; ``None`` without one.
+
+    The API binds that of the token it validates, the worker that of the request that asked for the
+    task: whatever writes who acted reads it here, as it reads the correlation (US-5310).
+    """
+    client = get_contextvars().get(CLIENT)
+    return client if isinstance(client, str) else None
 
 
 def bind_logging(**context: Any) -> None:

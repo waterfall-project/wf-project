@@ -26,7 +26,8 @@ la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux 
 1.10.0 : le contrat d'EP-48 »). `1.11.0` depuis le contrat d'EP-49 (US-5490, « La version 1.11.0 : le
 contrat d'EP-49 »). `1.12.0` depuis le contrat d'EP-40 (US-5440/L1, « La version 1.12.0 : le contrat
 d'EP-40 »). `1.13.0` depuis le contrat d'EP-47 (US-5320/L1, « La version 1.13.0 : le contrat
-d'EP-47 »).
+d'EP-47 »). `1.14.0` depuis le tri du journal d'audit par client (US-5310/L1, « La version 1.14.0 :
+le journal se trie par client »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -16311,7 +16312,8 @@ public par 403, comme les autres écritures de `/me`. Le jeton du client reçoit
 `AuditEvent.client_reference`, exigés et nuls quand il n'y en a pas ; filtre `client`, répétable
 comme `actions`, en une liste séparée par des virgules ; facette `AuditFacets.clients`. Le service les
 rend nuls, et la facette vide, jusqu'à US-5310 et US-5320/L2, et n'applique pas encore le filtre.
-Le tri du journal par client (`sort_by`) n'est pas déclaré : #7759 ne le nomme pas.
+Le tri du journal par client (`sort_by`) n'est pas déclaré : #7759 ne le nomme pas ; la `1.14.0`
+l'ajoute (#7782).
 
 **La version servie (#6815).** `getMe` déclare `contract_version`, la version du contrat que
 l'installation sert ; `getInstallation`, publique, ne la porte pas. Exigée en deux temps : déclarée
@@ -16325,6 +16327,25 @@ reprend encore celui qu'il reçoit et ne lit pas la référence, jusqu'à US-532
 
 Les exemples sont engendrés par `wftools.mocktechnical` et tenus par
 `tools/tests/test_contractep47.py`.
+
+### La version 1.14.0 : le journal se trie par client (US-5310, #7782)
+
+**`info.version` passe de `1.13.0` à `1.14.0`** : décision de l'auteur du 2026-12-31 sur #7782,
+option 1. Une valeur s'ajoute à une énumération de requête, rien n'est retiré ni renommé : un client
+de la `1.13.0` lit la `1.14.0`. Écartées : la `1.13.0` inchangée, une version ne nommant qu'un
+contrat, et la `2.0.0`, rien n'étant rompu.
+
+**`sort_by` de `listAuditEvents` reçoit `client` (WF-IHM-0060, WF-SEC-0030).** US-5310 ajoute la
+colonne « Client » au journal, et chaque colonne d'une table plate se trie dans les deux sens. Le
+client se compare par son identifiant, celui que l'inscription garde, en points de code Unicode ; une
+inscription sans client — de la plateforme, ou antérieure à la colonne — vient après les autres en
+ordre croissant, avant elles en ordre décroissant, comme pour `project` et `object_label`. Une
+égalité garde l'ordre du journal sans tri. Écartée : la colonne sans tri, l'écart à `WF-IHM-0060-A`
+écrit dans le fichier de l'EPIC.
+
+**Le service sert ce que la 1.13.0 déclarait du client.** `AuditEvent.client`, le filtre `client` et
+la facette `AuditFacets.clients` sont servis par ce lot ; `client_reference` reste nul jusqu'à
+US-5320/L2. L'exemple `audit_events_sorted_by_client` est engendré par `wftools.mocktechnical`.
 
 ## Organisation des fichiers
 
