@@ -200,6 +200,8 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-52](EP-52-suppression-des-projets-et-du-referentiel.md) | Suppression des projets et des objets du référentiel | à planifier | EP-40 |
 | [EP-53](EP-53-graphe-des-risques-a-actualiser.md) | Graphe des risques à actualiser | à planifier | rien |
 | [EP-54](EP-54-historique-d-une-tache-ou-d-une-ligne.md) | Historique d'une tâche ou d'une ligne | à planifier | EP-40, EP-46 |
+| [EP-55](EP-55-mineurs-de-revue-de-la-0-5-0.md) | Mineurs de revue de la 0.5.0 | à planifier | EP-50 |
+| [EP-56](EP-56-uniformisation-des-pages.md) | Uniformisation des pages | à planifier | EP-46 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
