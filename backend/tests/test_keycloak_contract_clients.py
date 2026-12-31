@@ -511,12 +511,49 @@ def test_a_lifespan_lengthened_after_the_consent_stops_the_token_of_a_device(
         assert_refused_for_its_lifespan(refused, "invalid_grant")
 
 
+@contextmanager
+def implicit_lifespan(seconds: int | None) -> Generator[int]:
+    """Give the realm a lifespan of the tokens of the implicit flow for a while, then its own back.
+
+    ``None`` leaves the one the realm has. Give the lifespan in force.
+    """
+    setting = "accessTokenLifespanForImplicitFlow"
+    with administering() as realm:
+        kept = realm.get("").json()[setting]
+        if seconds is not None:
+            answer = realm.put("", json={setting: seconds})
+            assert answer.status_code == 204, answer.text
+    try:
+        yield kept if seconds is None else seconds
+    finally:
+        if seconds is not None:
+            # A token of its own: that of the administrator lives one minute.
+            with administering() as realm:
+                answer = realm.put("", json={setting: kept})
+            assert answer.status_code == 204, answer.text
+
+
 @pytest.mark.story("US-5270")
-def test_the_implicit_flow_whose_token_lives_longer_gives_none(browser: ConsentingBrowser) -> None:
-    with declared(acting_client(implicitFlowEnabled=True)) as (_, client_id):
+@pytest.mark.parametrize(
+    "lifespan", [None, 300], ids=["as delivered", "lowered to that of the other flows"]
+)
+def test_a_client_of_the_contract_uses_no_implicit_flow_however_long_its_token_lives(
+    lifespan: int | None, browser: ConsentingBrowser
+) -> None:
+    # « un client porteur du périmètre waterfall-api ne peut pas employer le flux implicite, quelle
+    # que soit la durée de jeton que le royaume donne à ce flux » (#7797)
+    with (
+        implicit_lifespan(lifespan) as in_force,
+        declared(acting_client(implicitFlowEnabled=True)) as (_, client_id),
+    ):
+        # Delivered, the realm lends longer by this flow than by the others; lowered, it does not.
+        assert (in_force > 300) is (lifespan is None)
         refused = received(browser.sent(client_id, response_type="token")[0])
-        assert refused["error"] == ["invalid_request"]
+        assert refused["error"] == ["unauthorized_client"]
+        assert "does not use the implicit flow" in refused["error_description"][0]
         assert "access_token" not in refused
+        # The flow of the authorization code of the same client serves still, the consent asked.
+        assert claims(browser.consented(client_id)["access_token"])["aud"] == SCOPE
 
 
 @pytest.mark.story("US-5270")
