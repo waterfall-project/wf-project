@@ -63,18 +63,19 @@ pytestmark = pytest.mark.story("US-5770")
 
 # The statements of the write of each inert field on the witness, with the entry of the history.
 STATEMENTS = {
-    "task.label": 31,
-    "task.description": 31,
+    # In each, one tells before any lock whether a background task writes in the project (US-5410).
+    "task.label": 32,
+    "task.description": 32,
     # The elements of the work breakdown are locked and read once, to judge the attachment and to
     # label it; the leaf attached bears a line with a role, whose calendar is read.
-    "task.order_item_id": 37,
-    "task.work_package_id": 30,
+    "task.order_item_id": 38,
+    "task.work_package_id": 31,
     # The inscriptions are judged and replaced under their own lock.
-    "task.tracking": 34,
+    "task.tracking": 35,
     # A line (``updateEstimateLine``) takes the short path too.
-    "estimate_line.label": 61,
-    "estimate_line.payment_delay_days": 61,
-    "estimate_line.subproject_id": 57,
+    "estimate_line.label": 62,
+    "estimate_line.payment_delay_days": 62,
+    "estimate_line.subproject_id": 58,
 }
 
 
@@ -138,7 +139,7 @@ def test_a_work_package_posed_on_a_summary_sends_the_statements_it_serves(
 ) -> None:
     # ``task.work_package_id`` above withdraws a work package: posing one judges and reads it.
     sent = counted_on_the_witness(witness, known(summary_package), first=work_package)
-    assert len(sent) == 34, "\n".join(sent)
+    assert len(sent) == 35, "\n".join(sent)
 
 
 @pytest.fixture
