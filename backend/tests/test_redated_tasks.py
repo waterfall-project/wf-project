@@ -20,6 +20,7 @@ import pytest
 from inert_support import duration, read_of
 from nodes_support import Tree, opened
 from planning_support import node_row, task_row
+from plans_support import explained
 from projects_support import Scene
 from projects_support import scene as make_scene
 from sqlalchemy import delete, inspect, select
@@ -31,7 +32,6 @@ from test_comparison import follow
 from test_inert_statements import sent_by
 from test_inert_writes import WHOLE, listened, replays, stacked, write_counted
 from test_revision_reads_in_partition import relations
-from test_subproject_guard_plans import explained
 from test_witness_projects import PRJ_001, REVISION_102
 from test_witness_tasks import structure_of
 

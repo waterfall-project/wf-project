@@ -15,15 +15,12 @@ a statement it repeats, which knows none of them. In that plan, a partition neve
 nodes of every revision to the walk (``subproject_is_estimated``): the walk is still one for all.
 """
 
-import json
-import re
-from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-import psycopg
 import pytest
 from estimate_support import write_reference
+from plans_support import PLANS, WRITE_NODES, each_plan, played, rows_read
 from project_rows import (
     MARKED,
     STAMP,
@@ -31,7 +28,7 @@ from project_rows import (
     insert_structure,
     projects_with_partitions,
 )
-from sqlalchemy import event, insert, text, update
+from sqlalchemy import insert, text, update
 from sqlalchemy.orm import Session
 
 from waterfall.core.estimate.interface import subproject_is_cited, subproject_is_estimated
@@ -40,7 +37,6 @@ from waterfall.core.revisions.tables import Revision
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
     from uuid import UUID
 
     from sqlalchemy import Connection, Engine
@@ -58,14 +54,7 @@ MANY = 40
 # The statistics of the partitions: never analysed, analysed once so many marked revisions are
 # written, or once the current one is.
 STATISTICS = {"never": None, "one": 1, "marked": MARKED_REVISIONS, "current": 0}
-PLANS = ("force_custom_plan", "force_generic_plan")
-PARAMETER = re.compile(r"%\((\w+)\)s")
 
-WRITE_NODES = text(
-    "INSERT INTO node (project_id, id, revision_id, structure_id, lineage_id, kind, rank,"
-    " created_at, updated_at) SELECT :project, uuidv7(), :revision, :structure, uuidv7(),"
-    " 'estimate_line', number, now(), now() FROM generate_series(1, :lines) AS number"
-)
 # The lines of a revision bear in turn each of the subprojects given.
 WRITE_LINES = text(
     "INSERT INTO estimate_line (project_id, node_id, revision_id, kind, label, cost_category_id,"
@@ -156,59 +145,6 @@ def write_revisions(
     return subprojects
 
 
-def explained(cursor: Any, statement: str, parameters: Any, plan_mode: str) -> dict[str, Any]:
-    """Run a statement as prepared, under a mode of the plan cache, and give its plan."""
-    connection: psycopg.Connection[Any] = cursor.connection
-    names = list(dict.fromkeys(PARAMETER.findall(statement)))
-    numbered = PARAMETER.sub(lambda found: f"${1 + names.index(found[1])}", statement)
-    connection.execute(f"SET LOCAL plan_cache_mode = {plan_mode}".encode())
-    connection.execute(f"PREPARE played AS {numbered}".encode())
-    given = f" ({', '.join(['%s'] * len(names))})" if names else ""
-    # The values of ``EXECUTE`` are written in its text: a utility takes no parameter.
-    row = (
-        psycopg.ClientCursor(connection)
-        .execute(
-            f"EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE played{given}".encode(),
-            [parameters[each] for each in names],
-        )
-        .fetchone()
-    )
-    assert row is not None
-    held = row[0]
-    connection.execute("DEALLOCATE played")
-    return (json.loads(held) if isinstance(held, str) else held)[0]["Plan"]
-
-
-@contextmanager
-def played(connection: Connection, plan_mode: str) -> Generator[list[dict[str, Any]]]:
-    """Collect the plan of each statement on the lines or the nodes, run as the service sends it."""
-    plans: list[dict[str, Any]] = []
-
-    def hear(_connection: Any, cursor: Any, statement: str, parameters: Any, *_: Any) -> None:
-        if "FROM node" in statement or "FROM estimate_line" in statement:
-            plans.append(explained(cursor, statement, parameters, plan_mode))
-
-    event.listen(connection, "before_cursor_execute", hear)
-    try:
-        yield plans
-    finally:
-        event.remove(connection, "before_cursor_execute", hear)
-
-
-def rows_read(plan: dict[str, Any], partition: str) -> int:
-    """Count the rows a plan reads of a partition, kept or not, in its whole tree.
-
-    With the entries a bitmap lists of its primary key, which no row of the table shows.
-    """
-    own = 0
-    if plan.get("Index Name") == f"{partition}_pkey" and plan["Node Type"] == "Bitmap Index Scan":
-        own = round(plan["Actual Rows"] * plan["Actual Loops"])
-    if plan.get("Relation Name") == partition:
-        each = plan["Actual Rows"] + plan.get("Rows Removed by Filter", 0)
-        own = round(each * plan["Actual Loops"])
-    return own + sum(rows_read(child, partition) for child in plan.get("Plans", ()))
-
-
 @dataclass(frozen=True)
 class Asked:
     """What the guard answered of the subprojects, and what its statements read and gave."""
@@ -233,7 +169,6 @@ def ask(connection: Connection, project_id: UUID, subprojects: list[UUID], plan_
 
 
 each_state = pytest.mark.parametrize("analysed", STATISTICS.values(), ids=STATISTICS)
-each_plan = pytest.mark.parametrize("plan_mode", PLANS, ids=["custom", "generic"])
 
 
 def most_nodes(analysed: int | None, plan_mode: str, marked: int) -> int:
