@@ -276,6 +276,17 @@ def test_an_answer_that_is_not_json_is_validated_without_being_walked(contract: 
     assert (response.status_code, response.text) == (200, exposition)
 
 
+@pytest.mark.requirement("WF-SEC-0010-A")
+@pytest.mark.story("US-5330")
+def test_the_metrics_served_apart_are_not_found_on_the_port_of_the_contract(
+    services: Services, contract: OpenAPI
+) -> None:
+    # A client of the contract reaches this port, and the metrics ask no token.
+    app = create_app(services, metrics_apart=True)
+    response = ContractClient(TestClient(app), contract).get("/api/v1/metrics")
+    assert (response.status_code, response.json()["code"]) == (404, "NOT_FOUND")
+
+
 @pytest.mark.requirement("WF-ARC-0110-A")
 def test_an_object_the_contract_leaves_open_may_hold_any_property(contract: OpenAPI) -> None:
     # The parameters of a refusal name its condition by codes and values the contract leaves

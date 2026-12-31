@@ -33,6 +33,12 @@ spec:
       port: 5432
       targetPort: postgres
 ---
+{{- /* The components of the platform that sign in to it, the hooks and the test of a restoration
+included, itself, which an upgrade asks to answer through its own Service (chartreplacement), and no
+client of the contract (US-5330). */}}
+{{- $users := list "postgres" "api" "worker" "scheduler" "restore" "keycloak" "postgres-exporter" "migrate" "monitor-role" "realm" "install" "restore-test" }}
+{{ include "waterfall.networkPolicy" (list . "postgres" (list (dict "port" 5432 "components" $users))) }}
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -211,5 +217,7 @@ spec:
       volumes:
         {{- include "waterfall.exporterTrustVolume" . | nindent 8 }}
 ---
-{{ include "waterfall.exporterPolicy" (list . "postgres-exporter" 9187) }}
+{{- /* Its metrics, and its /probe?target=, which reaches any address it is given, are the
+collection's alone (#6103). */}}
+{{ include "waterfall.networkPolicy" (list . "postgres-exporter" (list (dict "port" 9187 "collectors" true))) }}
 {{- end }}

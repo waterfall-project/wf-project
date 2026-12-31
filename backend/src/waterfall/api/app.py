@@ -130,6 +130,8 @@ def create_app(
     lifespan: Lifespan | None = None,
     capacities: Capacities | None = None,
     sources: StatusSources | None = None,
+    *,
+    metrics_apart: bool = False,
 ) -> FastAPI:
     """Build the application on its services: its routes, its correlation, its envelope of errors.
 
@@ -138,7 +140,8 @@ def create_app(
     the services closes them by it (``api.main``). Its metrics are its own, in a registry of the
     process; ``capacities`` is the space the deployment declares, none by default (WF-OBS-0010).
     ``sources`` is what the status screen reads besides the database: the operating parameters,
-    shipped by default, and Prometheus, none by default (WF-ADM-0130).
+    shipped by default, and Prometheus, none by default (WF-ADM-0130). ``metrics_apart`` says the
+    metrics are served on a port of their own, and then not by this application (US-5330).
     """
     schema.declared()
     observed = system.observed(services, capacities or Capacities(), sources or StatusSources())
@@ -172,6 +175,7 @@ def create_app(
     install_problem_handlers(app)
     app.state.services = services
     app.state.observed = observed
+    app.state.metrics_apart = metrics_apart
     app.include_router(system.router, prefix=PREFIX)
     app.include_router(me.router, prefix=PREFIX)
     app.include_router(avatars.router, prefix=PREFIX)

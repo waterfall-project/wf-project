@@ -557,8 +557,8 @@ class ApiSettings(ServiceSettings):
     ``tls_certificate`` and ``tls_key`` are the files of its certificate — followed by those up to
     the root — and of its key, in PEM (US-2840, TFX-02): given together, the API serves in TLS
     alone; neither, in HTTP, as on the workstation. ``metrics_port`` is a port of its own where it
-    serves its metrics over HTTP, and nothing else (``getMetrics``, TFX-09): none by default, and
-    then they are served on the port of the API alone.
+    serves its metrics over HTTP, and nothing else (``getMetrics``, TFX-09), and the port of the
+    API no longer does (US-5330): none by default, and the port of the API then serves them.
     ``drain_file`` is the file whose presence says the instance is being stopped: from then on,
     each answer closes its connection (``waterfall.api.drain``, US-2850); none by default, as on
     the workstation, where nothing drains.

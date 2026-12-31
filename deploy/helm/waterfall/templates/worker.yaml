@@ -4,7 +4,9 @@
 # The worker (compose.prod.yaml, worker), a deployment of its own, of worker.replicas replicas: it
 # runs the background tasks of the queue (WF-ARC-0090). A backup dumps both databases as the role of
 # the backup (#895) into the bucket of the backups. Every component in TLS, checked against the
-# roots of the pod (US-2840).
+# roots of the pod (US-2840). It listens to nothing but the collection of its metrics (US-5330).
+{{ include "waterfall.networkPolicy" (list . "worker" (list (dict "port" .Values.metrics.port "collectors" true))) }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:

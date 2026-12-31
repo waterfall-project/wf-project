@@ -164,7 +164,7 @@ def test_the_notice_names_the_new_flows_of_collection_under_tfx_09() -> None:
         garage = [row for row in table if "Garage (US-4410)" in row]
         keycloak = [row for row in table if row.startswith("| Keycloak (US-4410)")]
         assert len(garage) == len(keycloak) == 1, notice
-        assert "| HTTPS | jeton des métriques |" in garage[0], notice
+        assert "| HTTPS | jeton des métriques" in garage[0], notice
         assert "/auth/metrics" in keycloak[0], notice
 
 

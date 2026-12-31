@@ -49,6 +49,12 @@ spec:
       port: 3903
       targetPort: metrics
 ---
+{{- /* Its S3: the components of the platform that use it, the hook that makes the buckets and the
+test of a restoration included, and no client of the contract (US-5330). Its metrics: the
+collection alone, besides their token. */}}
+{{- $users := list "api" "worker" "restore" "buckets" "restore-test" }}
+{{ include "waterfall.networkPolicy" (list . "storage" (list (dict "port" 3900 "components" $users) (dict "port" 3903 "collectors" true))) }}
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

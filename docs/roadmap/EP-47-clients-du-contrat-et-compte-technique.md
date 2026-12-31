@@ -739,7 +739,7 @@ d'aller plus loin :
 
 ## US-5330 — Le service d'API reste hors de l'entrée publique, et un client du contrat ne joint que lui
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-SEC-0010-A`
 - **opérations** : aucune
 - **issue** : #7744

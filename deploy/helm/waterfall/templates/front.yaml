@@ -9,7 +9,9 @@
 # which Kubernetes sets to the name of the pod over the ENV of the image (#826) —, and its proxy beside
 # it, the Caddy of the Compose (Caddyfile.front), serves it on the port of the Service, with the
 # certificate its container of initialisation issues. Its metrics alone stay in HTTP, on a port of
-# their own the Service and the ingress do not route (TFX-09).
+# their own the Service and the ingress do not route (TFX-09), which its NetworkPolicy opens to the
+# collection alone; 3443 stays open, to the ingress, whose pods the chart does not know, and to
+# Keycloak (US-5330).
 {{- $name := include "waterfall.name" (list . "front") }}
 {{- $proxy := .Files.Get "files/Caddyfile.front" | trimSuffix "\n" }}
 apiVersion: v1
@@ -35,6 +37,8 @@ spec:
     - name: https
       port: 3443
       targetPort: https
+---
+{{ include "waterfall.networkPolicy" (list . "front" (list (dict "port" 3443 "anyone" true) (dict "port" .Values.metrics.port "collectors" true))) }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -63,6 +67,7 @@ spec:
       {{- end }}
       initContainers:
         {{- include "waterfall.transportInit" (list . "front" 1000 1000) | nindent 8 }}
+        {{- include "waterfall.waitToBeAdmitted" (list . "redis" "api") | nindent 8 }}
       containers:
         - name: front
           image: {{ include "waterfall.image" (list . "front") }}
