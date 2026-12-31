@@ -5,11 +5,10 @@
 The affair is an offer, and stays one: no order, no reference, no actual cost, no monthly review.
 Dates are relative to the month the set is anchored at: the project is created fourteen months
 before it, an offer is marked every three months, and the fifth round is open. Its code is entered
-with the order, which has not come: the project bears none. In the round in progress the lines of
-the software subproject bear no hours: the service prices them again in the exported estimate.
+with the order, which has not come: the project bears none. The round in progress adds the wireless
+unloading, priced as the rest: every line of labour bears its hours.
 """
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from wftools import demodrone, demohelico
@@ -123,7 +122,7 @@ def plans() -> dict[int, Plan]:
 
 
 def in_progress(marked: Plan) -> Plan:
-    """Give the plan of the round in progress: the wireless unloading, the software unpriced."""
+    """Give the plan of the round in progress: the wireless unloading, priced as the rest."""
     plan = marked.copy()
     plan.add(
         demohelico.Item(
@@ -163,12 +162,6 @@ def in_progress(marked: Plan) -> Plan:
     )
     plan.change("cdr", after=(*plan.items["cdr"].after, *links("log-tele tele-itf")))
     plan.change("tu-tests", after=(*plan.items["tu-tests"].after, *links("dev-tele")))
-    for key, item in plan.items.items():
-        emptied = tuple(
-            replace(line, hours=0) if line.subproject == SOFTWARE else line for line in item.lines
-        )
-        if emptied != item.lines:
-            plan.change(key, lines=emptied)
     return plan
 
 

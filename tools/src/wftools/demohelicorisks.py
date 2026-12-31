@@ -6,8 +6,7 @@ The severity of a risk is its own estimate, sized as a share of the amount of th
 optional tranches included; the probabilities are set so that what is covered, the sum of severity
 times probability, is about 15 % of that amount at the first round. The rounds that follow add,
 dismiss or lower risks by the hypotheses negotiated: the sensors bought qualified, the trials run
-side by side, what the client commits to. No own estimate employs a role of the software service,
-whose lines the round in progress empties.
+side by side, what the client commits to. No own estimate employs a role of the software service.
 """
 
 from wftools.demodronerisks import Risk

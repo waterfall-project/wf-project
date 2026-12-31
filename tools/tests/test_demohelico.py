@@ -276,25 +276,21 @@ def test_a_risk_names_what_the_project_holds_and_no_role_of_the_software() -> No
     assert all(anchors <= set(tasks) for tasks in states)
 
 
-def test_the_round_in_progress_empties_the_lines_of_the_software_and_no_other() -> None:
+def test_the_round_in_progress_adds_its_tasks_and_every_line_bears_its_charge() -> None:
     states = _replayed()
     marked, current = states[OFFERS - 1], states[-1]
     software = {code for code, _label, node, *_ in demoreference.ROLES if node == SOFTWARE}
-    assert all(float(line["hours"]) > 0 for line in _lines(marked) if "role" in line)
-    emptied = [line for line in _lines(current) if line.get("subproject") == SOFTWARE]
-    assert len(emptied) > 40
-    for line in emptied:
-        # The line stays, with its role and its label: its hours alone are nought.
-        assert line["role"] in software
-        assert line["label"]
-        assert float(line["hours"]) == 0
+    for state in (marked, current):
+        assert all(float(line["hours"]) > 0 for line in _lines(state) if "role" in line)
+        assert all(float(line["quantity"]) > 0 for line in _lines(state) if "role" not in line)
+    held = [line for line in _lines(current) if line.get("subproject") == SOFTWARE]
+    assert len(held) > 40
+    assert all(line["role"] in software for line in held)
     others = [line for line in _lines(current) if line.get("subproject") != SOFTWARE]
     assert all(line.get("role") not in software for line in others)
-    assert all(float(line["hours"]) > 0 for line in others if "role" in line)
-    assert all(float(line["quantity"]) > 0 for line in others if "role" not in line)
     # The tasks of the software are all there, the one the round adds too.
     assert set(marked) < set(current)
-    assert [line["hours"] for line in current["dev-tele"]["lines"]] == ["0"]
+    assert [line["hours"] for line in current["dev-tele"]["lines"]] == ["260"]
 
 
 def test_the_dates_hold_in_the_grid_of_the_rates_and_the_events_are_past() -> None:

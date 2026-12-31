@@ -157,8 +157,7 @@ Le contenu est engendré (`make demo-data`, `wftools.demodata`) : le référenti
 `demodroneplan.txt`). Chaque tâche de main-d'œuvre dit son périmètre, ses entrées et ses sorties,
 les entrées étant les sorties de ses prédécesseurs (`tools/tests/test_demodata.py`). Le projet de
 l'hélicoptère (`wftools.demohelico*`, `tools/tests/test_demohelico.py`) est une offre en cours : sans
-commande, il n'a ni code ni référence, et les lignes du sous-projet Logiciel de son tour en cours
-sont à charge nulle.
+commande, il n'a ni code ni référence.
 
 **Le jeu de référence (EP-13, US-2950).** `waterfall-api load-reference` charge le jeu de données de
 référence de WF-QUA-0040 : le témoin d'abord, comme `load-witness` le charge (ou rien, sur une
