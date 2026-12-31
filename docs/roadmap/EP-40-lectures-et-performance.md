@@ -2362,6 +2362,59 @@ Passage par passage, dans l'ordre avant puis après :
   suppression ; la copie reste de peu sous le seuil (+14,6 % à la médiane), et deux de ses six
   passages, comparés un à un, le dépassent (+15,6 % au premier, +16,6 % au sixième).
 
+**L'écriture groupée des tâches redatées (US-5760/L3).** `kept` (`core/planning/dating.py`) compare
+ce que le moteur calcule à ce que portent les objets, puis écrit les tâches qui changent par un seul
+`UPDATE … FROM unnest(…)`, un tableau par colonne : un seul texte quel que soit leur nombre.
+
+- *Ce que l'ORM écrivait* se réduit aux colonnes changées : `task` n'a ni horodatage, ni compteur, ni
+  `onupdate`, et aucun écouteur n'agit au flush. L'instruction écrit les neuf colonnes du rejeu ;
+  une colonne que le moteur laisse égale y reprend la valeur de l'objet, aux chiffres près d'un
+  décimal. Les lignes et la réponse sont comparées à celles de l'écriture par objets sur neuf gestes
+  du témoin (`test_redated_tasks.py`). Une ligne disparue fait toujours échouer l'écriture ;
+- *les objets de la session* : ce qu'elle porte de non écrit part d'abord, une tâche neuve ou un autre
+  champ saisi compris ; les objets reçoivent ensuite leurs valeurs comme lues en base. L'instruction
+  est synchronisée (`fetch`), pour qu'un point de sauvegarde annulé les fasse relire, comme après un
+  flush ;
+- *le plan* n'atteint que la partition du projet, générique ou non ; à 300 jeux, le plan générique en
+  écarte 299 au lancement. La garde est jouée une fois, et refuse toujours une révision marquée ;
+- *un test existant change* : `test_inert_writes.py` refusait toute instruction qui écrit une tâche
+  hors d'un flush, parce que l'arbre gardé en mémoire l'ignorerait. Il admet désormais celle-ci
+  seule, reconnue à la lettre, et `test_redated_tasks.py` tient que les objets portent ce qu'elle
+  écrit.
+
+Mesuré dans la nuit du 30 au 31 décembre 2026, poste pris seul, sur DA.2511-c01 (352 tâches) du
+profil standard restauré (`standard-0.4.0`, schéma `0083`) ; « avant » au commit `25117b640`,
+« après » à `d7d7c5d43`. La saisie est celle de `make measure-core` : trois jours de plus sur
+« Analyse du besoin opérationnel », qui redate 288 tâches et 62 récapitulatives. En millisecondes :
+
+| Saisie d'une durée qui redate le plan | Avant : médiane (étendue) | Après : médiane (étendue) | Cible |
+| --- | --- | --- | --- |
+| noyau, `make measure-core MEASURE_SET=standard ONLY=write RUNS=15` | 200 (192 à 276) | 114 (108 à 195) | 350 |
+| noyau, 53 jeux de partitions, codes alternés | 176 (158 à 230) | 116 (105 à 183) | — |
+| noyau, 300 jeux, codes alternés | 271 (253 à 417) | 121 (109 à 319) | +30 % |
+| utilisateur, `make measure`, sur cette tâche | 381 (361 à 543) | 256 (247 à 427) | 600 |
+| utilisateur, `make measure` tel quel, 23 tâches redatées | 244 (237 à 509) | 239 (229 à 294) | 600 |
+
+- **Les trois cibles sont tenues.** De 53 à 300 jeux, la saisie s'allonge de 4 %, contre 54 % avant.
+  Les deux premières l'étaient déjà au départ du lot : les 500 à 600 ms de l'investigation n'ont pas
+  été retrouvées, la garde de L1 et les lots voisins étant passés entre-temps.
+- **Les instructions**, relevées à leur émission : 63 au lieu de 412. Les tâches en prennent 2 au lieu
+  de 351, la durée saisie puis les 350 redatées, soit 6 à 10 ms au lieu de 59 (à 300 jeux, 7 à 10 au
+  lieu de 152). **Les lignes de devis réévaluées en prennent une**, pour 10 lignes, avant comme après :
+  elles s'écrivent déjà par lots de 2 000 (`_write_priced`). Le reste : 57 lectures, 22 à 26 ms,
+  deux écritures de la structure et une du nœud ; environ 80 ms sont hors de PostgreSQL.
+- **Protocole des jeux de partitions** : la même base, d'abord à ses 53 jeux, puis portée à 300 par
+  `create_project_partitions`, `VACUUM ANALYZE` avant chaque série ; six paires de processus neufs,
+  l'ordre des deux codes tournant, quinze saisies annulées par processus après une de chauffe. La
+  valeur est la médiane des six médianes, l'étendue celle des 90 saisies.
+- **Protocole de l'utilisateur** : `MEASURE_SET=standard MEASURE_USERS=1`, cinq passages. Le parcours
+  saisit la première tâche non démarrée après la vingtième ligne, qui ne redate que 23 tâches ; pour
+  la ligne qui redate le plan, la mesure a été jouée avec une modification locale, non versionnée, de
+  `frontend/e2e/measure/steps.ts` (départ à la ligne 61, tâche terminée).
+- **Limites** : les 247 jeux ajoutés sont vides, sans les lignes de trois cents projets ; un seul
+  utilisateur ; un seul projet, DA.2417 n'étant pas rejoué. Un lien dont le conflit change s'écrit
+  encore par son objet, un `UPDATE` par lien : le critère ne porte que sur les tâches.
+
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
 
