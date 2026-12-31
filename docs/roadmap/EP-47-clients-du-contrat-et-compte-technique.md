@@ -756,11 +756,12 @@ d'aller plus loin :
 - propre à l'US : la base, Redis et le stockage objet n'acceptent aucun client du contrat, étiqueté ou non.
 - propre à l'US : le fichier Compose de production sépare de même, par ses réseaux, le service de la base, de Redis et du stockage objet, pour un client qu'on y ajoute.
 - propre à l'US : un test de la chaîne constate, sur un cluster qui applique les règles de réseau, qu'un pod étiqueté joint le service et pas la base, et qu'un pod sans étiquette ne joint ni l'un ni l'autre ; il se déclare non exécuté là où le cluster ne les applique pas.
+- propre à l'US (#7790, décision de l'auteur du 2026-12-31) : le Prometheus et l'Alertmanager de l'installation ne répondent pas à un client du contrat, étiqueté ou non — par une règle de réseau du chart, que le test de la chaîne constate, et par les réseaux du Compose de production.
 - propre à l'US : les pages d'exploitation disent comment étiqueter un client, que les règles ne valent que sur un cluster qui les applique, et que l'entrée de l'installation peut être restreinte aux adresses d'un client par les annotations que le chart offre déjà.
 
 **Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité, le test de restauration et les exportateurs de métriques, ouverts à la seule collecte (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`, `_prometheus.tpl`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
 
-**Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation.
+**Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation, hors Prometheus et Alertmanager, qu'un client du contrat lisait sans compte (#7790, US-5330/L3).
 
 ---
 
@@ -780,6 +781,7 @@ d'aller plus loin :
 - propre à l'US : le contrôle des mesures de la publication passe — le rapport existe, il est le dernier, et il tient ses objectifs ; un objectif encore dépassé y est chiffré, avec sa note et son issue.
 - propre à l'US : `make requirements-release` passe sur la branche.
 - propre à l'US : la note de la version (`docs/releases/0.4.1.md`) reçoit le brouillon de ce que la version apporte — les EPIC entrés dans `main` depuis la 0.4.0 — et ce que la montée depuis la 0.4.0 demande à un exploitant du fait de cet EPIC : le royaume réappliqué, avec son périmètre et sa politique de client ; les règles de réseau du chart, qui ferment le service à un pod que l'exploitant n'a pas étiqueté ; les réseaux du Compose de production ; l'identifiant de corrélation d'un appelant, qui n'est plus repris. `docs/exploitation/mise-a-jour.md` le dit de même.
+- propre à l'US (décision de l'auteur du 2026-12-31) : la montée depuis la 0.4.0, qu'aucun lot de l'EPIC n'a jouée, est jouée par ce lot ou dite non jouée dans la note de la version — dont le cas d'un exploitant du chart qui a son propre Prometheus et doit remplir `prometheus.exportersFrom` ; l'auteur choisit au lancement du lot.
 - propre à l'US : le lot se livre en dernier, tous les autres fusionnés ; la pull request d'`epic/EP-47` vers `main` devient alors la publication, que l'auteur fusionne.
 
 **Notes de réalisation.** La 0.4.0 s'est préparée ainsi sur `epic/EP-48` (`b4632d1a7`) : la version, la mesure, la note. La chaîne refuse de publier une version sans le rapport de ses mesures, ou dont le rapport n'est pas le dernier (`tools/src/wftools/release.py`). L'auteur fusionne en parallèle des jeux de données dans `main` : la branche reprend `main` avant la mesure.
