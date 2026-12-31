@@ -52,11 +52,15 @@ def attach(
 ) -> UserAccount:
     """Attach the technical account of a client under its label, and inscribe it.
 
+    The client is found whatever the case of its identifier: the realm gives it in lower case,
+    in the name of its service account, whatever case it was declared in.
+
     Refused at each field in fault, both named at once (422): a client the provider declares no
     account of, a label blank or too long. Then if the account is attached already, or if another
     technical account bears the label, whatever its case (409).
     """
-    found = next((each for each in declared if each.client_id == client_id), None)
+    asked = client_id.lower()
+    found = next((each for each in declared if each.client_id.lower() == asked), None)
     faults = label_faults(label)
     if found is None:
         unknown = FieldError("/client_id", UNKNOWN_TECHNICAL_ACCOUNT)

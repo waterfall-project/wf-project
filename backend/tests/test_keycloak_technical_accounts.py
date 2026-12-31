@@ -39,6 +39,7 @@ from waterfall.platform.logs import logging_context
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    import httpx2
     from support import ContractClient, Watching
 
     from waterfall.platform.database import Database
@@ -51,19 +52,36 @@ api = keycloak_support.api
 
 
 @pytest.fixture
-def persons_named_alike() -> Iterator[None]:
-    """Make two persons whose addresses hold the prefix of the service accounts; remove them."""
-    with administering() as realm:
-        paths: list[str] = []
-        for address in (f"service-account-{uuid4().hex}", f"x-service-account-{uuid4().hex}"):
-            person = {"email": f"{address}@example.org", "enabled": True}
-            answer = realm.post("/users", json={"username": address, **person})
-            assert answer.status_code == 201, answer.text
-            paths.append(f"/users/{answer.headers['Location'].rsplit('/', 1)[-1]}")
-    yield
-    with administering() as realm:
-        for path in paths:
-            realm.delete(path)
+def persons_named_alike() -> Iterator[list[str]]:
+    """Make persons who hold the prefix of the service accounts; give their identifiers.
+
+    Two whose addresses hold it, as the realm delivered makes them, the address being the user
+    name; two whose user name alone holds it, one with another address and one with none, which a
+    realm makes once it lets the user name differ from the address.
+    """
+    paths: list[str] = []
+
+    def person(realm: httpx2.Client, **fields: object) -> None:
+        answer = realm.post("/users", json={"enabled": True, **fields})
+        assert answer.status_code == 201, answer.text
+        paths.append(f"/users/{answer.headers['Location'].rsplit('/', 1)[-1]}")
+
+    try:
+        with administering() as realm:
+            for name in (f"service-account-{uuid4().hex}", f"x-service-account-{uuid4().hex}"):
+                person(realm, username=name, email=f"{name}@example.org")
+            assert realm.put("", json={"registrationEmailAsUsername": False}).is_success
+            try:
+                address = f"{uuid4().hex}@example.org"
+                person(realm, username=f"service-account-{uuid4().hex}", email=address)
+                person(realm, username=f"service-account-{uuid4().hex}")
+            finally:
+                assert realm.put("", json={"registrationEmailAsUsername": True}).is_success
+        yield [path.rsplit("/", 1)[-1] for path in paths]
+    finally:
+        with administering() as realm:
+            for path in paths:
+                realm.delete(path)
 
 
 def attached(database: Database, admin: KeycloakAdmin, client_id: str) -> None:
@@ -81,9 +99,8 @@ def answered(api: ContractClient, headers: dict[str, str]) -> tuple[int, Any]:
     return response.status_code, body.get("code", body.get("origin"))
 
 
-@pytest.mark.usefixtures("persons_named_alike")
 def test_the_realm_declares_the_accounts_of_its_clients_but_the_delivered_ones(
-    watching: Watching, monkeypatch: pytest.MonkeyPatch
+    watching: Watching, monkeypatch: pytest.MonkeyPatch, persons_named_alike: list[str]
 ) -> None:
     # « hors les clients livrés avec la plateforme »; read by pages, in the order of the clients.
     monkeypatch.setattr(keycloak_admin, "PAGE_SIZE", 2)
@@ -97,6 +114,8 @@ def test_the_realm_declares_the_accounts_of_its_clients_but_the_delivered_ones(
     assert clients == sorted(clients)
     assert not DELIVERED_CLIENTS & set(clients)
     assert not [each for each in clients if "@" in each]
+    # A person is no technical account, whatever her user name and her address.
+    assert not {each.subject for each in found} & set(persons_named_alike)
 
 
 def test_a_client_is_refused_until_its_account_is_attached_then_admitted(

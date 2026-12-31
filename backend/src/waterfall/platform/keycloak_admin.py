@@ -449,16 +449,21 @@ class KeycloakAdmin:
         the accounts it lists, and gives them only by their name, searched, with ``manage-users``
         alone: reading the clients themselves would take one more right, which the service account
         of Waterfall has not. The name therefore says the client, in lower case, whatever case it
-        was declared in. A person whose address begins as such a name is none: she is of a
-        directory, or her address is her user name. That of a client which has not the scope of
-        the API is listed too: attached, its token stays refused.
+        was declared in. That of a client which has not the scope of the API is listed too:
+        attached, its token stays refused.
+
+        A person may bear such a name. Nothing the accounts say tells them apart — neither their
+        list nor the reading of one names the client of a service account —, but where they are
+        listed: the search by user name gives the service accounts, the free search, which gives
+        the persons, leaves them out. What both give is a person.
         """
+        named = list(self._pages({"username": SERVICE_ACCOUNT_PREFIX}))
+        persons = {_text(user, "id") for user in self._pages({"search": SERVICE_ACCOUNT_PREFIX})}
         accounts = [
             ServiceAccount(_text(user, "id"), name.removeprefix(SERVICE_ACCOUNT_PREFIX), name)
-            for user in self._pages({"username": SERVICE_ACCOUNT_PREFIX})
+            for user in named
             if (name := _text(user, "username")).startswith(SERVICE_ACCOUNT_PREFIX)
-            and not user.get("federationLink")
-            and name != _text(user, "email").lower()
+            and _text(user, "id") not in persons
         ]
         declared = [each for each in accounts if each.client_id not in DELIVERED_CLIENTS]
         return sorted(declared, key=lambda each: each.client_id)

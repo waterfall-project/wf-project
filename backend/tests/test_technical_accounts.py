@@ -36,6 +36,7 @@ from waterfall.core.users.interface import (
     follow,
     read_account_labels,
     read_author,
+    read_avatar,
     search_active_accounts,
     unattached_technical_accounts,
     unheld_accounts,
@@ -58,6 +59,8 @@ if TYPE_CHECKING:
     from waterfall.platform.errors import ServiceError
 
 ME = "/api/v1/me"
+AVATAR = "/api/v1/me/avatar"
+PREFERENCES = "/api/v1/me/preferences"
 USERS = "/api/v1/users"
 SUBJECT = "kc-import"
 NOON = datetime(2026, 11, 3, 12, 0, tzinfo=UTC)
@@ -194,6 +197,33 @@ def test_two_attachments_under_one_label_at_once_leave_one(database: Database) -
         with pytest.raises(ConflictError) as refused:
             waiting.result(timeout=30)
     assert faults(refused.value) == [("/label", "ALREADY_EXISTS")]
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_two_attachments_of_one_client_at_once_leave_one(database: Database) -> None:
+    def second() -> UUID:
+        with logging_context(correlation_id=CORRELATION), database.transaction() as session:
+            late = attach_technical_account(session, "import-compta", "Autre", DECLARED, ACT)
+            return late.user_id
+
+    with ThreadPoolExecutor(1) as pool:
+        with database.transaction() as session:
+            first = attach_technical_account(session, "import-compta", "Import", DECLARED, ACT)
+            waiting = pool.submit(second)
+            wait_for_a_lock(database)
+        with pytest.raises(ConflictError) as refused:
+            waiting.result(timeout=30)
+    assert faults(refused.value) == [("/client_id", "ALREADY_EXISTS")]
+    with database.transaction() as session:
+        assert [row.id for row in session.scalars(select(UserAccount))] == [first.user_id]
+        assert len(journal(session)) == 1
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_the_client_is_found_whatever_the_case_of_its_identifier(session: Session) -> None:
+    # The realm names the service account of a client « ErpImport » in lower case.
+    attached = attach_technical_account(session, "Import-Compta", "Import", DECLARED, ACT)
+    assert session.get_one(UserAccount, attached.user_id).idp_subject == SUBJECT
 
 
 @pytest.mark.requirement("WF-ADM-0210-A")
@@ -342,6 +372,61 @@ def test_no_first_sign_in_is_noted_of_it(
     for _ in range(2):
         assert api.get(ME, headers=bearer(realm.token(SUBJECT, KEY))).status_code == 200
     assert stored(database, user_id).first_signed_in_at is None
+
+
+def calling(database: Database, realm: TestRealm) -> tuple[UUID, dict[str, str]]:
+    """Attach a technical account of the realm; give its identifier and what its requests bear.
+
+    The provider holds its account, and would take a write of it.
+    """
+    realm.accounts = {SUBJECT: {"id": SUBJECT, "username": IMPORT.name, "enabled": True}}
+    user_id = technical_account(database, "Import", idp_subject=SUBJECT)
+    return user_id, bearer(realm.token(SUBJECT, KEY))
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_it_is_given_no_avatar_and_withdraws_one_as_any_account_without(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    user_id, headers = calling(database, realm)
+    refused = api.put(AVATAR, content=b"image", headers={**headers, "Content-Type": "image/png"})
+    body = refused.json()
+    assert (refused.status_code, body["code"], body.get("params")) == (
+        403,
+        "PERMISSION_MISSING",
+        None,
+    )
+    assert stored(database, user_id).avatar_version == 0
+    assert api.delete(AVATAR, headers=headers).status_code == 204
+    with database.transaction() as session:
+        assert read_avatar(session, user_id) is None
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_a_language_it_chooses_is_refused_and_nothing_is_written(
+    api: ContractClient, database: Database, realm: TestRealm, language: str
+) -> None:
+    # « A technical account has no language »; neither here nor at the provider.
+    user_id, headers = calling(database, realm)
+    sent = {"language": language, "theme": "dark"}
+    refused = api.patch(PREFERENCES, json=sent, headers=headers)
+    assert (refused.status_code, refused.json()["code"]) == (422, "VALIDATION_FAILED")
+    assert refused.json()["fields"] == [{"pointer": "/language", "code": "FIELD_READ_ONLY"}]
+    assert stored(database, user_id).display_preferences == {}
+    assert realm.accounts == {SUBJECT: {"id": SUBJECT, "username": IMPORT.name, "enabled": True}}
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_the_language_it_reads_and_its_other_preferences_are_written(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    user_id, headers = calling(database, realm)
+    sent = {"language": "default", "theme": "dark"}
+    changed = api.patch(PREFERENCES, json=sent, headers=headers)
+    assert (changed.status_code, changed.json()) == (200, sent)
+    assert stored(database, user_id).display_preferences == sent
+    assert realm.accounts == {SUBJECT: {"id": SUBJECT, "username": IMPORT.name, "enabled": True}}
 
 
 @pytest.mark.requirement("WF-ADM-0210-A")

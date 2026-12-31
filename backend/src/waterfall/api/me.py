@@ -30,8 +30,10 @@ from waterfall.core.access_roles.interface import (
 )
 from waterfall.core.planning.interface import PROJECT_KEY, lineages_held
 from waterfall.core.users.interface import (
+    TECHNICAL,
     Account,
     change_preferences,
+    language_faults,
     note_sessions_closed,
     refuse,
     shown_preferences,
@@ -105,8 +107,10 @@ def null_fields(sent: DisplayPreferences | GridPreferences, names: Sequence[str]
     return [name for name in names if name in sent.model_fields_set and getattr(sent, name) is None]
 
 
-def preference_change(body: DisplayPreferences) -> dict[str, Any]:
+def preference_change(body: DisplayPreferences, origin: str) -> dict[str, Any]:
     """Read a change of the preferences: what it carries, each field sent null refused (422).
+
+    So is the language a technical account chooses, which has none (``language_faults``).
 
     A grid sent null is no fault: it finds its settings by default again; nor is a timeline sent
     null, which finds its layout by default, nor a chart, which finds the state its screen gives
@@ -124,8 +128,10 @@ def preference_change(body: DisplayPreferences) -> dict[str, Any]:
                 FieldError(json_pointer("grids", grid_name, name), VALIDATION_FAILED)
                 for name in null_fields(grid, NEVER_NULL_IN_A_GRID)
             )
+    sent = body.model_dump(mode="json", exclude_unset=True)
+    faults.extend(language_faults(origin, sent.get(LANGUAGE)))
     refuse(tuple(faults))
-    return body.model_dump(mode="json", exclude_unset=True)
+    return sent
 
 
 def identifier(key: str) -> UUID | None:
@@ -203,7 +209,8 @@ def patch_my_preferences(
     page, which writes it too — and choosing the language shown again repairs the disagreement. A
     change without a language — a grid, a theme — does not call it; nor does that of an account
     of a directory, whose attributes are the directory's, which the realm federates read only, and
-    which the provider mails nothing (WF-ADM-0140).
+    which the provider mails nothing (WF-ADM-0140). Nor does that of a technical account, which has
+    no language: one it chooses is refused before anything is written (WF-ADM-0210).
 
     A change refused for the size of the preferences once merged (#1235), or for the colours of a
     task tree past the most one keeps (#7348), is refused only once the account is locked, after the
@@ -215,9 +222,9 @@ def patch_my_preferences(
     that bound is judged and before the account is locked: the reading, long for a tree sent with
     very many colours, holds no lock, and the answer gives the colours kept (US-5500, #6712).
     """
-    sent = preference_change(body)
+    sent = preference_change(body, account.origin)
     language = sent.get(LANGUAGE)
-    if language is not None and account.origin != DIRECTORY:
+    if language is not None and account.origin not in {DIRECTORY, TECHNICAL}:
         locale = None if language == FOLLOWED else language
         services.keycloak_admin.set_locale(account.subject, locale)
     with services.database.transaction() as session:
