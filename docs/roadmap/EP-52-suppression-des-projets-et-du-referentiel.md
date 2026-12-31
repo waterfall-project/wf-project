@@ -47,8 +47,8 @@ L'EPIC appartient à la version 0.5.0.
 - **un geste, jamais une conséquence** : supprimer un projet ne supprime aucun objet du
   référentiel, il en rend certains supprimables ; rien ne part en silence ;
 - **la distinction entre l'objet pas encore employé et l'objet obsolète** : un rôle créé hier,
-  que rien n'emploie encore, ne part pas avec les rôles d'il y a quinze ans. Proposition, à
-  confirmer au cadrage : seul un objet désactivé se supprime — la désactivation dit qu'il est
+  que rien n'emploie encore, ne part pas avec les rôles d'il y a quinze ans. Seul un objet
+  désactivé se supprime (retenu par l'auteur le 2026-12-31) : la désactivation dit qu'il est
   obsolète, la suppression qu'il ne sert plus à rien ;
 - **la trace** : une demande, sa validation, son refus et chaque suppression s'inscrivent au
   journal d'audit, qui survit à ce qu'il nomme (WF-SEC-0030) ;
@@ -120,7 +120,6 @@ sorte d'objet du référentiel. Ce sont des ajouts au contrat.
 
 À établir au cadrage. Ce qu'il tranche avant d'écrire les US :
 
-- la règle « désactivé d'abord » pour un objet du référentiel, proposée plus haut ;
 - les objets qui en contiennent d'autres — une nature et ses catégories, un nœud, ses descendants
   et ses rôles : les vider d'abord, ou supprimer d'un geste tout ce qui est supprimable dessous ;
 - les taux horaires des années qu'aucun projet restant ne couvre ;
