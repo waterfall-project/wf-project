@@ -565,7 +565,7 @@ d'aller plus loin :
 
 ## US-5270 — Un client du contrat déclaré dans le fournisseur d'identité agit au nom de la personne qui s'y connecte et y consent
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ARC-0120-A`, `WF-ARC-0030-A`
 - **opérations** : `getMe`
 - **issue** : #7741

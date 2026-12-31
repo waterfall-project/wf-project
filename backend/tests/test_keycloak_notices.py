@@ -8,11 +8,21 @@ between angle brackets alone is given, and they are typed in the container of ``
 the service platform, whose realm federates an OpenLDAP. Run by ``make test-keycloak``.
 """
 
+import json
 import re
 from pathlib import Path
 
 import httpx2
 import pytest
+from test_keycloak_authentication import service_admin, with_password
+from test_keycloak_contract_clients import (
+    RETURN,
+    ConsentingBrowser,
+    code_exchanged,
+    lent,
+    received,
+    token,
+)
 from test_keycloak_door import in_realm_container
 from test_keycloak_identity_sync import (
     BIND_CREDENTIAL,
@@ -24,10 +34,12 @@ from test_keycloak_mail_server import LEFT, notice
 from test_keycloak_platform import (
     ADDRESS_VARIABLE,
     DIRECTORY_EMAIL,
+    PASSWORD,
     administering,
     claims,
     directory_unsynced,
     required,
+    served_settings,
 )
 
 pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
@@ -247,9 +259,9 @@ def test_an_external_provider_is_declared_suspended_and_removed_as_the_page_says
 
 @pytest.mark.story("US-5680")
 def test_a_technical_account_signs_in_for_the_api_by_the_secret_the_page_reads() -> None:
-    declare, read, find, renew, suspend, remove = gestures(CONNECTING)[16:]
+    declare, read, find, renew, suspend, remove = gestures(CONNECTING)[17:]
     account = "import-couts"
-    technical = documents(CONNECTING)[5]
+    technical = documents(CONNECTING)[6]
     client = made(typed(declare, document=technical, compte=account, nom="Import des coûts"))
     try:
         assert typed(find, compte=account) == f"{client},{account},true\n"
@@ -265,3 +277,89 @@ def test_a_technical_account_signs_in_for_the_api_by_the_secret_the_page_reads()
     finally:
         typed(remove, client=client)
     assert typed(find, compte=account) == ""
+
+
+@pytest.mark.story("US-5270")
+@pytest.mark.parametrize("confidential", [False, True], ids=["public", "with a secret"])
+def test_a_client_that_acts_for_a_person_declared_as_the_page_says_asks_for_her_consent(
+    confidential: bool,
+) -> None:
+    lines = gestures(CONNECTING)
+    declare, read, (find, _, suspend, remove) = lines[16], lines[18], lines[19:]
+    account = "assistant-planning"
+    written = json.loads(documents(CONNECTING)[5])
+    if confidential:
+        # What the page says of a program that can keep a secret.
+        written |= {"publicClient": False, "clientAuthenticatorType": "client-secret"}
+    said = json.dumps(written, indent=2) + "\n"
+    with service_admin(served_settings()) as admin:
+        person = with_password(admin, "Claude", "Locale")
+    client = made(typed(declare, document=said, compte=account, nom="Assistant", retour=RETURN))
+    try:
+        credentials: dict[str, str] = {}
+        if confidential:
+            (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
+            credentials["client_secret"] = secret
+        browser = ConsentingBrowser()
+        browser.sign_in(person.email, PASSWORD)
+        page, verifier = browser.asked(account)
+        refused = received(browser.answer(page, "cancel"))
+        assert refused["error"] == ["access_denied"]
+        assert "code" not in refused
+        page, verifier = browser.asked(account)
+        answer = browser.answer(page, "accept")
+        if confidential:
+            # The proof of possession stays required of a client that has a secret.
+            unproven = token(
+                account,
+                grant_type="authorization_code",
+                code=received(answer)["code"][0],
+                redirect_uri=RETURN,
+                **credentials,
+            )
+            assert unproven.status_code == 400
+            answer, verifier = browser.sent(account)
+        held = lent(account, answer, verifier, **credentials)
+        read_token = claims(held["access_token"])
+        assert (read_token["azp"], read_token["aud"]) == (account, "waterfall-api")
+        renewal = {"grant_type": "refresh_token", "refresh_token": held["refresh_token"]}
+        assert token(account, **renewal, **credentials).status_code == 200
+        assert token(account, **renewal, **credentials).status_code == 400
+        # The consent is kept: no page at the next request.
+        response, verifier = browser.sent(account)
+        assert code_exchanged(account, response, verifier, **credentials).status_code == 200
+        assert typed(find, compte=account) == f"{client},{account},true\n"
+        typed(suspend, client=client)
+        assert browser.sent(account)[0].status_code != 302
+    finally:
+        typed(remove, client=client)
+        with service_admin(served_settings()) as admin:
+            admin.delete(f"/users/{person.id}")
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_given_the_audience_by_a_mapper_of_its_own_escapes_the_consent() -> None:
+    # The limit the page states: the audience given otherwise than by the scope asks for nothing.
+    declare, remove = gestures(CONNECTING)[16], gestures(CONNECTING)[-1]
+    account = "assistant-mappeur"
+    written = json.loads(documents(CONNECTING)[5])
+    mapper = {
+        "name": "waterfall-api-audience",
+        "protocol": "openid-connect",
+        "protocolMapper": "oidc-audience-mapper",
+        "config": {"included.client.audience": "waterfall-api", "access.token.claim": "true"},
+    }
+    written |= {"defaultClientScopes": ["basic"], "protocolMappers": [mapper]}
+    said = json.dumps(written) + "\n"
+    with service_admin(served_settings()) as admin:
+        person = with_password(admin, "Claude", "Locale")
+    client = made(typed(declare, document=said, compte=account, nom="Assistant", retour=RETURN))
+    try:
+        browser = ConsentingBrowser()
+        browser.sign_in(person.email, PASSWORD)
+        held = lent(account, *browser.sent(account))
+        assert claims(held["access_token"])["aud"] == "waterfall-api"
+    finally:
+        typed(remove, client=client)
+        with service_admin(served_settings()) as admin:
+            admin.delete(f"/users/{person.id}")
