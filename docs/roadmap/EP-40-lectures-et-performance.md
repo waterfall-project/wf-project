@@ -1496,7 +1496,7 @@ et de `keeping` (BCH-12), secondaires et non mesurés.
 
 ## US-5410 — Le marquage ne tient plus les verrous des tâches au-delà du délai de verrou de l'API
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6753 ; le critère 3 d'US-5080 (EP-39) sur le jeu de référence
 - **opérations** : `markRevision`, `getBackgroundTask`, `updateTaskFacet`
 - **issue** : #7593
@@ -1523,6 +1523,38 @@ rapport avec ce que je fais.
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
 (US-5080), qui tenait le 503 après dix secondes pour voulu. Le défaut est antérieur à EP-45
 (26,7 s avant lui).
+
+*Réalisé par L1 le 2026-12-31 : le refus avant le verrou.* La garde est écrite une fois,
+`refuse_while_task_runs` (`core/projects/interface/lifecycle.py`). Avant le premier verrou que le
+marquage peut tenir ou faire attendre — les natures de coût, la révision, le projet, une
+structure —, elle lit sans verrou si une tâche de fond vise le projet. S'il y en a une, elle rejoue,
+sans verrou non plus, les conditions que le contrat nomme avant la tâche (404, habilitation, projet
+terminal, révision marquée), puis refuse par `no_background_task_running`. Une saisie que rien ne
+refuse paie **une lecture de plus** ; ni l'ordre des verrous, ni le jugement sous le verrou ne
+changent, et la tâche qui écrit elle-même n'est pas jugée. L'occurrence d'un risque lisait déjà
+ainsi (#7054, #7611).
+
+- **La prennent** : les écritures de l'arbre — tâches, lignes de devis, reste à engager, avancement,
+  liens, inscriptions, déplacement, suppression, collage, squelette, annuler et rétablir — ; ouvrir,
+  modifier, abandonner et mettre à jour un avenant, recomposer un devis propre ; la décomposition
+  du projet ; les taux de la révision ; déclarer, provisionner, passer en revue et supprimer un
+  risque ; ouvrir et appliquer un import, de coûts réels ou non. La décomposition, les taux et les
+  imports d'autres genres n'étaient pas nommés par la conception : ce sont des saisies qui
+  attendent le même verrou.
+- **Laissées, qui peuvent encore attendre le marquage jusqu'au 503** : la fiche du projet
+  (`updateProject`), dont la condition ne vaut que pour certains champs et suit beaucoup de refus ;
+  l'identité d'un risque, le périmètre suivi des coûts réels, les chronologies, les sous-projets et
+  la description d'une révision, dont le contrat ne connaît pas cette condition. Les gestes sur la
+  révision (marquer, abandonner, désigner la référence, ouvrir) et sur l'état du projet ne sont pas
+  des saisies ; les écritures du référentiel visent plusieurs projets.
+- **La fenêtre qui subsiste** : une tâche validée entre la lecture et le verrou n'est jugée que sous
+  le verrou, après l'attente ; si le marquage le tient déjà plus longtemps que le délai de la
+  session, la saisie reçoit encore un 503. La courte transaction qui demande le marquage verrouille
+  aussi la révision avant que sa tâche soit visible.
+- **Les tests** : `test_entries_while_marking.py` tient un marquage réel ouvert, ses verrous pris, et
+  donne une milliseconde de délai de verrou à la session des saisies.
+
+L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si une attente reste.
 
 **Hors périmètre.** La durée du marquage au-delà de son objectif. L'ouverture d'une révision.
 
@@ -2698,6 +2730,11 @@ d'habilitation comprises, de 57 à 40. Les cinq champs ne suivent pas tout à fa
 les quatre de `updateTaskFacet` passent par `update_task_facet`, les inscriptions par
 `setNodeTracking`, et tous par `read_inert` et `Write.count`. Écriture entière sur DA.2511-c01 :
 lot ou poste retiré, de 46 à 30 et de 46 à 32 ; inscriptions retirées, de 45 à 36.
+
+*Depuis US-5410/L1 (2026-12-31)*, chaque saisie en envoie une de plus, qui lit avant tout verrou si
+une tâche de fond écrit dans le projet, pour la refuser sans attendre le marquage. Les comptes
+ci-dessous sont ceux de la livraison d'US-5770 ; `test_inert_statements.py` tient ceux d'aujourd'hui,
+un de plus chacun : 32 pour un libellé, 35 pour un lot posé, 62, 62 et 58 pour une ligne.
 
 Un libellé, requête entière, avant puis après :
 
