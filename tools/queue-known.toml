@@ -859,6 +859,8 @@ cause = "hypothèse : le service d'artefacts de GitHub ou le réseau du runner e
 # que l'annulation, et l'outil retire les horodatages : la durée du téléchargement n'est exprimable
 # par aucun motif. `runs` borne donc l'entrée au passage relevé ; une autre annulation de ce job
 # reste « à classer ».
+# Corrigé par US-5870 (#7818) : chaque téléchargement d'artefact d'un job de la file est borné à
+# 3 minutes et rejoué une fois ; un second échec fait échouer le job en nommant l'artefact.
 [[known]]
 class = "infrastructure"
 family = "chart / check (kind), le délai atteint après un téléchargement d'artefact lent"
@@ -872,6 +874,8 @@ cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou
 
 # La récurrence sur un morceau de `service / paths`, bornée de même à son passage : le téléchargement
 # de l'image de Keycloak prend vingt minutes, et `make check-service` est annulé par le délai du job.
+# Corrigé par US-5870 (#7818) : chaque téléchargement d'artefact d'un job de la file est borné à
+# 3 minutes et rejoué une fois ; un second échec fait échouer le job en nommant l'artefact.
 [[known]]
 class = "infrastructure"
 family = "service / paths, le délai atteint après un téléchargement d'artefact lent"
