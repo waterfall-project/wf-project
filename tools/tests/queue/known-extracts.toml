@@ -308,6 +308,12 @@ step = "Run make check-chart"
 run = 52021907136
 
 [[extract]]
+log = "known/7546-download-then-cancelled-paths.log"
+job = "service / paths (3/5)"
+step = "Run make check-service"
+run = 52977228898
+
+[[extract]]
 log = "known/7539-entry-viewport.log"
 job = "e2e / paths (2/5)"
 step = "Run make e2e"

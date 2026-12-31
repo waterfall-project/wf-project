@@ -867,7 +867,20 @@ job = '^chart / check \(kind\)$'
 step = '^Run make check-chart$'
 message = 'The operation was canceled'
 runs = [52021907136]
-frequency = "1 passage, le 2026-12-26 (52021907136, job 160848640344, file d'`epic/EP-49`, pr-7530, `chart / check (kind)` : `actions/download-artifact` en 728 s, contre 3 à 15 s aux quatre passages précédents lus, puis `make check-chart` annulé à 1 650 s)"
+frequency = "1 passage, le 2026-12-26 (52021907136, job 160848640344, file d'`epic/EP-49`, pr-7530, `chart / check (kind)` : `actions/download-artifact` en 728 s, contre 3 à 15 s aux quatre passages précédents lus, puis `make check-chart` annulé à 1 650 s) ; revue le 2026-12-31 sur `service / paths` (52977228898, entrée suivante)"
+cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou du réseau du runner ; ni l'un ni l'autre n'est établi"
+
+# La récurrence sur un morceau de `service / paths`, bornée de même à son passage : le téléchargement
+# de l'image de Keycloak prend vingt minutes, et `make check-service` est annulé par le délai du job.
+[[known]]
+class = "infrastructure"
+family = "service / paths, le délai atteint après un téléchargement d'artefact lent"
+issue = "#7546"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = '^Run make check-service$'
+message = 'The operation was canceled'
+runs = [52977228898]
+frequency = "1 passage, le 2026-12-31 (52977228898, job 164028130559, file d'`epic/EP-40`, pr-7803, `service / paths (3/5)` : `actions/download-artifact` de `keycloak-image` en 1 223 s, puis `make check-service`, commencé à 14:21:24, annulé à 14:34:07 par le délai du job de 35 min)"
 cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou du réseau du runner ; ni l'un ni l'autre n'est établi"
 
 # La saisie d'une ligne entière du devis, dont la cellule de la ligne suivante prend le focus et reste
