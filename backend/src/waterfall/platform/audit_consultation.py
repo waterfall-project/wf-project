@@ -3,21 +3,22 @@
 """The consultation of the journal of audit: a flat table, filtered, sorted, read by pages.
 
 The journal is read as ``listAuditEvents`` describes it (FBS-1.5, WF-ADM-0190): filtered by
-period, author, action, project, object, correlation and a search on the label the inscription
-keeps — the filters combine (WF-IHM-0130) —, and sorted on each of its seven columns
+period, author, client, action, project, object, correlation and a search on the label the
+inscription keeps — the filters combine (WF-IHM-0130) —, and sorted on each of its eight columns
 (WF-IHM-0060). Without a sort, by date, the latest first, two inscriptions of one instant in the
 reverse order of their inscription; a sort on another column keeps that order between two
 inscriptions it holds equal, whichever its direction. A column without a value — a backup, which
-has no label, an inscription without a project — comes after the others in the ascending order,
-before them in the descending one; on the author, an account anonymised, which has lost its name,
-comes after the names, and the platform, which has none, after the accounts. Nothing here writes:
-the journal is read only.
+has no label, an inscription without a project or without a client — comes after the others in the
+ascending order, before them in the descending one; on the author, an account anonymised, which has
+lost its name, comes after the names, and the platform, which has none, after the accounts. Nothing
+here writes: the journal is read only.
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import (
+    CTE,
     ColumnElement,
     Select,
     SQLColumnExpression,
@@ -45,7 +46,14 @@ if TYPE_CHECKING:
     from sqlalchemy.sql.elements import UnaryExpression
 
 type AuditColumn = Literal[
-    "occurred_at", "actor", "action", "object_kind", "object_label", "project", "correlation_id"
+    "occurred_at",
+    "actor",
+    "client",
+    "action",
+    "object_kind",
+    "object_label",
+    "project",
+    "correlation_id",
 ]
 type ActorKind = Literal["user", "platform"]
 
@@ -53,6 +61,7 @@ type ActorKind = Literal["user", "platform"]
 # before the platform (``ACTOR_ORDER``), then by its name.
 _SORTED_BY: dict[str, tuple[SQLColumnExpression[Any], ...]] = {
     "actor": (literal_column(ACTOR_ORDER[0]), AuditEntry.actor_display_name),
+    "client": (AuditEntry.client_id,),
     "action": (literal_column(ACTION_RANK),),
     "object_kind": (literal_column(OBJECT_KIND_RANK),),
     "object_label": (AuditEntry.object_label,),
@@ -73,6 +82,7 @@ class AuditFilters:
     until: datetime | None = None
     user_id: UUID | None = None
     actor_kind: ActorKind | None = None
+    clients: frozenset[str] | None = None
     actions: frozenset[str] | None = None
     project_id: UUID | None = None
     object_kind: str | None = None
@@ -120,6 +130,8 @@ def _kept(filters: AuditFilters) -> list[ColumnElement[bool]]:
         kept.append(AuditEntry.actor_user_id.is_not(None))
     elif filters.actor_kind == "platform":
         kept.append(AuditEntry.actor_user_id.is_(None))
+    if filters.clients is not None:
+        kept.append(AuditEntry.client_id.in_(filters.clients))
     if filters.actions is not None:
         kept.append(AuditEntry.action.in_(filters.actions))
     if filters.project_id is not None:
@@ -187,14 +199,11 @@ def list_entries(
     return AuditPage([row[2] for row in rows if row.id is not None], rows[0].total)
 
 
-def latest_first(key: InstrumentedAttribute[UUID | None]) -> Select[AuditEntry]:
-    """Select, for each value of ``key`` the journal holds, the latest inscription that bears it.
+def _walked[T: (UUID, str)](key: InstrumentedAttribute[T | None]) -> CTE:
+    """Walk the values of ``key`` the journal holds, ``key`` the one column; the last row is null.
 
-    The values are walked one after the other, each the next above the previous in the index of
-    ``key`` (a loose index scan, which PostgreSQL does not write by itself), and the latest
-    inscription of each is one probe of the composite index that follows ``key`` with the date and
-    the identifier, in descending order: the journal is not read whole, nor sorted, as a
-    ``DISTINCT ON`` would (#934).
+    One after the other, each the next above the previous in an index that begins by ``key`` (a
+    loose index scan, which PostgreSQL does not write by itself).
     """
     keys = (
         select(key.label("key"))
@@ -204,7 +213,17 @@ def latest_first(key: InstrumentedAttribute[UUID | None]) -> Select[AuditEntry]:
         .cte("keys", recursive=True)
     )
     after = select(key).where(key > keys.c.key).order_by(key).limit(1).scalar_subquery()
-    keys = keys.union_all(select(after).where(keys.c.key.is_not(None)))
+    return keys.union_all(select(after).where(keys.c.key.is_not(None)))
+
+
+def latest_first(key: InstrumentedAttribute[UUID | None]) -> Select[AuditEntry]:
+    """Select, for each value of ``key`` the journal holds, the latest inscription that bears it.
+
+    The values are walked in the index of ``key`` (``_walked``), and the latest inscription of each
+    is one probe of the composite index that follows ``key`` with the date and the identifier, in
+    descending order: the journal is not read whole, nor sorted, as a ``DISTINCT ON`` would (#934).
+    """
+    keys = _walked(key)
     probe = (
         select(AuditEntry)
         .where(key == keys.c.key)
@@ -227,6 +246,21 @@ def journal_actors(session: Session) -> list[ActorNamed]:
         for entry in latest
         if entry.actor_user_id is not None
     ]
+
+
+def clients_statement() -> Select[str]:
+    """Select each client the journal names once, walked in its index (``_walked``)."""
+    keys = _walked(AuditEntry.client_id)
+    return select(keys.c.key).where(keys.c.key.is_not(None))
+
+
+def journal_clients(session: Session) -> list[str]:
+    """Give each client an author of the journal acted through, once, as the inscriptions name it.
+
+    Whether the identity provider still declares it or not: the journal asks nobody (WF-SEC-0030).
+    In the order of the code points, as the sort of the journal compares them.
+    """
+    return sorted(session.scalars(clients_statement()))
 
 
 def by_code(project: AuditProject) -> tuple[bool, str, UUID]:

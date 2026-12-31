@@ -19,8 +19,8 @@
       `to`), the author (`user_id`, `actor_kind`), the action (`actions`), the project
       (`project_id`) and the object (`object_kind`, `object_id`), to which is added the client of
       the contract through which the author acted (`client`, WF-SEC-0030); a flat table, sortable on
-      each of its columns — the date, the author, the action, the kind of the object, its
-      label, the project and the correlation (WF-IHM-0060): without a sort, by date, the most
+      each of its columns — the date, the author, the client, the action, the kind of the object,
+      its label, the project and the correlation (WF-IHM-0060): without a sort, by date, the most
       recent first, two entries of the same instant in the order they were written, reversed
       in descending order; two entries that another column ties, in this unsorted order, then
       by their identifier. The server paginates. The authors, clients and projects that the log
@@ -109,7 +109,9 @@
           Sort column; when absent, the date. The columns of the log that can be sorted
           (WF-IHM-0060): the date; the author, by their display name, in ascending order an
           anonymised account, which no longer has one, after the names, and the platform, which
-          has none, after the accounts; the action and the kind of the object, in the order of
+          has none, after the accounts; the client of the contract, by its identifier
+          (`AuditEvent.client`), an entry without a client after the others in ascending order; the
+          action and the kind of the object, in the order of
           their enumeration (`AuditAction`, the one in which WF-SEC-0030 names them, and
           `AuditObjectKind`) — the API does not return their label, which the front chooses in
           the reader's language (WF-ARC-0110), and does not sort by it —; the label of the
@@ -120,7 +122,15 @@
           Unicode code points.
         schema:
           type: string
-          enum: [occurred_at, actor, action, object_kind, object_label, project, correlation_id]
+          enum:
+            - occurred_at
+            - actor
+            - client
+            - action
+            - object_kind
+            - object_label
+            - project
+            - correlation_id
       - name: sort_order
         in: query
         description: >-
@@ -153,6 +163,7 @@
               by_object_label: { $ref: ../../../fixtures/api/audit_events_by_object_label.json }
               correlation: { $ref: ../../../fixtures/api/audit_events_correlation.json }
               by_client: { $ref: ../../../fixtures/api/audit_events_by_client.json }
+              sorted_by_client: { $ref: ../../../fixtures/api/audit_events_sorted_by_client.json }
               search: { $ref: ../../../fixtures/api/audit_events_search.json }
               anonymized_object: { $ref: ../../../fixtures/api/audit_events_anonymized_object.json }
               anonymized_actor: { $ref: ../../../fixtures/api/audit_events_anonymized_actor.json }

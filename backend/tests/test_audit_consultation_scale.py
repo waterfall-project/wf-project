@@ -28,6 +28,7 @@ from waterfall.platform.audit import AuditEntry
 from waterfall.platform.audit_consultation import (
     AuditFilters,
     AuditSort,
+    clients_statement,
     journal_actors,
     journal_projects,
     latest_first,
@@ -63,16 +64,19 @@ COPIES = 100
 GROW = text(
     "INSERT INTO audit_entry (id, occurred_at, actor_user_id, actor_display_name, action, "
     "object_kind, object_id, object_label, object_revision_id, object_revision_label, project_id, "
-    "project_code, project_label, params, correlation_id) "
+    "project_code, project_label, params, correlation_id, client_id, client_reference) "
     "SELECT gen_random_uuid(), occurred_at - make_interval(mins => copy), actor_user_id, "
     "actor_display_name, action, object_kind, object_id, object_label, object_revision_id, "
-    "object_revision_label, project_id, project_code, project_label, params, correlation_id "
+    "object_revision_label, project_id, project_code, project_label, params, correlation_id, "
+    "client_id, client_reference "
     "FROM audit_entry CROSS JOIN generate_series(1, :copies) AS copy"
 )
-# The composite indexes of each facet, which a probe of the latest inscription of one value reads.
+# Each facet and its composite index, which a probe of the latest inscription of one value reads;
+# the clients are the values of theirs, all the journal knows of them (US-5310).
 COMPOSITE = {
-    AuditEntry.actor_user_id: "ix_audit_entry_actor_latest",
-    AuditEntry.project_id: "ix_audit_entry_project_latest",
+    "ix_audit_entry_actor_latest": latest_first(AuditEntry.actor_user_id),
+    "ix_audit_entry_project_latest": latest_first(AuditEntry.project_id),
+    "ix_audit_entry_client_latest": clients_statement(),
 }
 
 
@@ -187,12 +191,12 @@ def assert_page_read_by_the_dates(owner: Engine, held: int, offset: int) -> None
             assert node["Actual Rows"] <= limit, node
 
 
-def assert_facet_read_by_its_index(owner: Engine, held: int, key: Any) -> None:
-    """Check the latest inscription of each value of ``key`` is one probe of its composite index."""
-    plan = explained(owner, latest_first(key))
+def assert_facet_read_by_its_index(owner: Engine, held: int, index: str) -> None:
+    """Check the latest inscription of each value of a facet is one probe of its ``index``."""
+    plan = explained(owner, COMPOSITE[index])
     journal = [node for node in nodes(plan) if reads_the_journal(node)]
     assert not [node for node in journal if node["Node Type"] == "Seq Scan"]
-    probes = [node for node in journal if node.get("Index Name") == COMPOSITE[key]]
+    probes = [node for node in journal if node.get("Index Name") == index]
     assert probes, [node.get("Index Name") for node in journal]
     for node in nodes(plan):
         if node["Node Type"] in ("Sort", "Incremental Sort"):
@@ -216,8 +220,8 @@ def test_the_journal_of_the_set_is_read_by_its_indexes_for_its_page_and_for_its_
     assert reference_load.load_reference(settings(service_database_url), PROJECTS, UNEXTENDED) == 0
     held = grown(owner)
     assert held > 50_000
-    for key in COMPOSITE:
-        assert_facet_read_by_its_index(owner, held, key)
+    for index in COMPOSITE:
+        assert_facet_read_by_its_index(owner, held, index)
     for offset in (0, 50_000):
         assert_page_read_by_the_dates(owner, held, offset)
 

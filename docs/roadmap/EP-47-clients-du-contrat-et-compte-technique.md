@@ -713,7 +713,7 @@ d'aller plus loin :
 
 ## US-5310 — Le journal d'audit dit par quel client l'auteur a agi, en colonne et en filtre
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-SEC-0030-A`
 - **opérations** : `listAuditEvents`, `listAuditFacets`
 - **issue** : #7755

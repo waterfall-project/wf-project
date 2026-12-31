@@ -25,7 +25,8 @@ from waterfall.demo.project_model import Model, UnknownKeyError, identifier
 from waterfall.demo.project_writing import Directory, ProjectWriting
 from waterfall.platform.database import planned_with
 from waterfall.platform.identifiers import drawn_in_order
-from waterfall.platform.logs import get_logger
+from waterfall.platform.keycloak_admin import FRONT_CLIENT
+from waterfall.platform.logs import get_logger, logging_context
 from waterfall.witness import cost_categories, hourly_rates, resource_roles
 
 if TYPE_CHECKING:
@@ -190,7 +191,12 @@ def load(database: Database, act: Act, judged: Judged) -> list[str]:
             if projects_present(session, [project_id]):
                 continue
             create_project_partitions(session, project_id)
-            with drawn_in_order(_series(project.key)), planned_with(session, PLANNED):
+            # Its people act through the front, as those of the witness do (``load_slices``).
+            with (
+                drawn_in_order(_series(project.key)),
+                planned_with(session, PLANNED),
+                logging_context(client=FRONT_CLIENT),
+            ):
                 given = (judged.anchor, judged.directory)
                 ProjectWriting(session, act, project, given).run()
         logger.info("demo.project_loaded", project=project.key)

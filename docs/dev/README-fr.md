@@ -402,7 +402,8 @@ toute modification).
 **Les tâches de fond** (WF-ARC-0090). Une tâche vit dans la table `background_task`
 (`waterfall.platform.tasks`), qui fait foi ; le flux Redis (`waterfall.platform.queue`) n'en porte
 que l'identifiant. Une route la dépose par `submit(session, queue, genre, demandeur)`, dans sa
-transaction, sous la corrélation de la requête : le dépôt dans le flux suit la validation, et une
+transaction, sous la corrélation de la requête, dont la tâche garde aussi le client
+(`requested_client`, que ses inscriptions au journal d'audit portent, US-5310) : le dépôt dans le flux suit la validation, et une
 tâche dont le dépôt s'est perdu reste `queued`, que le worker redépose au démarrage puis
 périodiquement. Le worker (`waterfall.worker.runner`) exécute la tâche dans une seule transaction,
 sous un verrou consultatif qui lui est propre, par le traitement de son genre — une fonction
@@ -6719,7 +6720,8 @@ ses paramètres, jamais une phrase.
   (`backend/tests/support.py`), qui valide chaque réponse contre le contrat avec openapi-core :
   une réponse hors schéma fait échouer le test. Les journaux sont ceux de structlog en JSON
   (`waterfall.platform.logs`) : un enregistrement porte `level`, `timestamp`, `actor` et, dans
-  une requête, `correlation_id` ; tout champ dont le nom contient `password`, `token`,
+  une requête, `correlation_id` et `client`, le client du contrat par lequel l'appelant agit
+  (US-5310) ; tout champ dont le nom contient `password`, `token`,
   `secret`, `authorization` ou `cookie` en est retiré. La valeur de chaque secret des
   réglages (`Settings.secret_values()`, mot de passe d'une URL compris) est de plus remplacée par
   `***` dans tout le texte rendu d'un enregistrement — message, trace, `repr` —, y compris ceux

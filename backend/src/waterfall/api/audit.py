@@ -27,6 +27,7 @@ from waterfall.api.contract.models import (
     AuditEvent,
     AuditFacets,
     AuditObjectKind,
+    ClientIdentifier,
     PaginationMeta,
     SortOrder,
 )
@@ -41,6 +42,7 @@ from waterfall.platform.audit_consultation import (
     AuditSort,
     by_code,
     journal_actors,
+    journal_clients,
     journal_projects,
     list_entries,
 )
@@ -65,6 +67,7 @@ class JournalQuery(BaseModel):
     to: AwareDatetime | None = None
     user_id: UUID | None = None
     actor_kind: AuditActorKind | None = None
+    client: Text | None = None
     actions: Text | None = None
     project_id: UUID | None = None
     object_kind: AuditObjectKind | None = None
@@ -74,7 +77,7 @@ class JournalQuery(BaseModel):
 
 
 def audit_filters(query: Annotated[JournalQuery, Query()]) -> AuditFilters:
-    """Read the filters of the journal; the actions are separated by commas.
+    """Read the filters of the journal; the clients, and the actions, are separated by commas.
 
     A period whose end precedes its start is refused at its end, the start named (422): no empty
     list stands for a refusal.
@@ -83,12 +86,14 @@ def audit_filters(query: Annotated[JournalQuery, Query()]) -> AuditFilters:
     if since is not None and until is not None and until < since:
         fault = FieldError("/query/to", VALUE_OUT_OF_RANGE, {"minimum": since.astimezone(UTC)})
         raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
+    clients = listed("client", query.client, ClientIdentifier)
     actions = listed("actions", query.actions, AuditAction)
     return AuditFilters(
         since=since,
         until=until,
         user_id=query.user_id,
         actor_kind=None if query.actor_kind is None else query.actor_kind.value,
+        clients=None if clients is None else frozenset(each.root for each in clients),
         actions=None if actions is None else frozenset(actions),
         project_id=query.project_id,
         object_kind=None if query.object_kind is None else query.object_kind.value,
@@ -179,9 +184,9 @@ def audit_event(
             "audit_event_id": entry.id,
             "occurred_at": entry.occurred_at,
             "actor": actor,
-            # Neither is kept yet: the client by US-5310, its reference by US-5320/L2 (#7759).
-            "client": None,
-            "client_reference": None,
+            "client": entry.client_id,
+            # Null until US-5320/L2 inscribes it (#6815).
+            "client_reference": entry.client_reference,
             "action": entry.action,
             "object": {
                 "kind": entry.object_kind,
@@ -245,12 +250,13 @@ def _projects_today(session: Session) -> list[AuditProject]:
 
 @router.get("/audit-events/facets", operation_id="listAuditFacets", dependencies=READ)
 def get_audit_facets(session: Transaction, caller: Acting) -> AuditFacets:
-    """Give the accounts and the projects the whole journal names, to choose one in its filters.
+    """Give the accounts, clients and projects the whole journal names, to choose in its filters.
 
     An account by the name it shows today, read from the accounts — by the name its latest
     inscription keeps if none bears it any longer —, in the order of the names compared code point
     by code point, then of the identifiers; an account anonymised, which has lost its name, after
-    the names, as the sort of the journal puts it. A project by the code and the label it bears
+    the names, as the sort of the journal puts it. A client by its identifier, declared today or
+    not, in the order of the code points (US-5310). A project by the code and the label it bears
     today, read through the module of the projects — by those of its latest inscription if it no
     longer exists (#927) —, in the order of the codes compared code point by code point, then of
     the identifiers; a project without code after the codes (#2166).
@@ -271,8 +277,7 @@ def get_audit_facets(session: Transaction, caller: Acting) -> AuditFacets:
     return AuditFacets.model_validate(
         {
             "actors": [{"user_id": user_id, "display_name": name} for user_id, name in actors],
-            # No inscription keeps its client yet: US-5310 fills them (#7759).
-            "clients": [],
+            "clients": journal_clients(session),
             "projects": [
                 {
                     "project_id": project.project_id,

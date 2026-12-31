@@ -233,6 +233,8 @@ def test_the_actions_and_the_natures_of_objects_are_those_of_the_contract() -> N
     [
         "UPDATE audit_entry SET action = 'restore'",
         "UPDATE audit_entry SET object_label = NULL, occurred_at = now()",
+        "UPDATE audit_entry SET client_id = 'waterfall-front'",
+        "UPDATE audit_entry SET client_reference = NULL",
         "DELETE FROM audit_entry",
         "TRUNCATE audit_entry",
     ],
@@ -257,6 +259,10 @@ def test_the_service_may_neither_update_nor_delete_an_inscription(
         # The name of the author made null, and something else changed with it.
         ("UPDATE audit_entry SET actor_display_name = NULL, action = 'restore'", "UPDATE"),
         ("UPDATE audit_entry SET actor_display_name = NULL, params = '{}'", "UPDATE"),
+        # The client of the contract, which an inscription never receives afterwards (US-5310).
+        ("UPDATE audit_entry SET client_id = 'waterfall-front'", "UPDATE"),
+        ("UPDATE audit_entry SET client_reference = 'ref-1'", "UPDATE"),
+        ("UPDATE audit_entry SET actor_display_name = NULL, client_id = 'other'", "UPDATE"),
         ("DELETE FROM audit_entry", "DELETE"),
         ("TRUNCATE audit_entry", "TRUNCATE"),
     ],

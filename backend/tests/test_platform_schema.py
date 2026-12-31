@@ -26,6 +26,7 @@ from fastapi.testclient import TestClient
 from installations import (
     Installation,
     Take,
+    admit_the_client,
     before_the_schedule_of_the_backups,
     restore,
     written_task,
@@ -240,6 +241,7 @@ def test_a_backup_taken_before_the_schema_platform_is_restored_and_the_migration
     # and ``public`` admits the kinds of the schedule.
     owner = create_database_engine(installation.owner["waterfall"])
     downgrade(owner, "0047")
+    admit_the_client(owner)
     with before_the_schedule_of_the_backups():
         backup_task = take()
     upgrade(owner)

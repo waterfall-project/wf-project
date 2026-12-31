@@ -68,7 +68,7 @@ from waterfall.platform.database import Database, utc_now
 from waterfall.platform.errors import ForbiddenError, UnauthenticatedError
 from waterfall.platform.keycloak import SESSION_REQUIRED, Bearer, Keycloak
 from waterfall.platform.keycloak_admin import KeycloakAdmin, ProviderAccount
-from waterfall.platform.logs import get_logger
+from waterfall.platform.logs import CLIENT, get_logger
 from waterfall.platform.maintenance import Maintenance
 from waterfall.platform.queue import TaskQueue
 from waterfall.platform.settings import NO_LOCATIONS, ExternalLocations
@@ -93,7 +93,7 @@ class CallingAccount(Account):
     ``session_id`` is the ``sid`` of the token, which its refreshes keep: the stacks of the history
     are kept by revision, by account and by it (EP-06, "L'historique annulable"); ``None`` for a
     token without it. ``client`` is the client of the realm the token was lent to, the front or
-    another program (US-5270): no guard reads it.
+    another program (US-5270): no guard reads it, the journal names it (``caller``).
     """
 
     session_id: str | None
@@ -297,10 +297,11 @@ def admit(session: Session, subject: str, provider: ProviderAccount | None) -> A
 async def caller(account: Annotated[CallingAccount, Depends(identify)]) -> CallingAccount:
     """Name the caller as the author of every record the request writes from now on.
 
+    And the client of its token, which its inscriptions and the tasks it asks for keep (US-5310).
     It runs in the task of the request, unlike ``identify`` which runs in a thread of its own:
     what it binds reaches the route and the record that closes the request (WF-OBS-0020).
     """
-    bind_contextvars(actor=str(account.user_id))
+    bind_contextvars(actor=str(account.user_id), **{CLIENT: account.client})
     return account
 
 

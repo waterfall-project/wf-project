@@ -72,14 +72,28 @@ def _lint(contract: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_the_version_is_1_13_0_and_its_entry_says_what_it_replaces() -> None:
-    assert _read("openapi.yaml")["info"]["version"] == "1.13.0"
+@pytest.mark.parametrize(
+    ("title", "cited"),
+    [
+        (
+            "La version 1.13.0 : le contrat d'EP-47",
+            ("`1.12.0` à `1.13.0`", "`1.12.0` inchangée", "`2.0.0`", "#7759", "#6815"),
+        ),
+        (
+            "La version 1.14.0 : le journal se trie par client",
+            ("`1.13.0` à `1.14.0`", "`1.13.0` inchangée", "`2.0.0`", "#7782"),
+        ),
+    ],
+)
+def test_the_version_is_1_14_0_and_each_entry_says_what_it_replaces(
+    title: str, cited: tuple[str, ...]
+) -> None:
+    assert _read("openapi.yaml")["info"]["version"] == "1.14.0"
     text = (API / "DECISIONS.md").read_text(encoding="utf-8")
-    title = "La version 1.13.0 : le contrat d'EP-47"
     [entry] = [part.split("\n## ")[0] for part in text.split("\n### ") if part.startswith(title)]
     said = _flat(entry)
-    for cited in ("`1.12.0` à `1.13.0`", "`1.12.0` inchangée", "`2.0.0`", "#7759", "#6815"):
-        assert cited in said
+    for each in cited:
+        assert each in said
 
 
 @pytest.mark.story("US-5320")
@@ -234,6 +248,26 @@ def test_the_journal_names_the_client_and_restricts_itself_to_several() -> None:
     for event in _value("audit_events")["items"]:
         front = "waterfall-front" if event["actor"]["kind"] == "user" else None
         assert (event["client"], event["client_reference"]) == (front, None)
+
+
+@pytest.mark.story("US-5310")
+def test_the_journal_sorts_by_client_the_entries_without_one_after_the_others() -> None:
+    # [US-5310] « la colonne « Client » se trie dans les deux sens […] ; le contrat déclare le tri
+    # par client » (#7782)
+    parameters = _operations()["listAuditEvents"]["parameters"]
+    [column] = [each for each in parameters if each.get("name") == "sort_by"]
+    assert "client" in column["schema"]["enum"]
+    assert "an entry without a client after the others in ascending order" in _flat(
+        column["description"]
+    )
+    page = _value("audit_events_sorted_by_client")
+    clients = [each["client"] for each in page["items"]]
+    assert len(clients) == page["meta"]["total"]
+    named = [client for client in clients if client is not None]
+    assert named == sorted(named)
+    assert set(named) == {mocktechnical.ASSISTANT, mocktechnical.TECHNICAL, "waterfall-front"}
+    assert clients == [*named, *[None] * (len(clients) - len(named))]
+    assert None in clients
 
 
 def test_the_operations_of_the_clients_say_why_they_give_no_page_and_never_an_empty_list() -> None:

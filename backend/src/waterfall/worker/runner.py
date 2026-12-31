@@ -41,7 +41,7 @@ from sqlalchemy import ColumnElement, Integer, cast, func, select, update
 
 from waterfall.platform.database import Database, is_deadlock, utc_now
 from waterfall.platform.errors import FieldError, ServiceError, UnavailableError
-from waterfall.platform.logs import PLATFORM, get_logger, logging_context
+from waterfall.platform.logs import CLIENT, PLATFORM, get_logger, logging_context
 from waterfall.platform.maintenance import (
     Maintenance,
     MaintenanceHeldError,
@@ -202,6 +202,8 @@ def end(
 def context_of(task: Task) -> dict[str, str]:
     """Give what the logs of a task carry: its correlation, its requester, the task, its project.
 
+    And the client its requester asked through, if any, which its inscriptions bear (US-5310).
+
     The project is the one the payload names, if it does; a task that learns it later binds it
     (``bind_logging``).
     """
@@ -212,6 +214,8 @@ def context_of(task: Task) -> dict[str, str]:
         "task_id": str(task.task_id),
         "kind": task.kind,
     }
+    if task.requested_client is not None:
+        context[CLIENT] = task.requested_client
     project = task.payload.get(PROJECT)
     if project is not None:
         context["project_id"] = str(project)
@@ -362,7 +366,13 @@ class Worker:
                 return None
             attempt = row.attempts + 1
             task = Task(
-                row.id, row.kind, row.payload, row.requested_by, row.correlation_id, attempt
+                row.id,
+                row.kind,
+                row.payload,
+                row.requested_by,
+                row.correlation_id,
+                attempt,
+                row.requested_client,
             )
             unhandled = row.kind not in self.handlers
             if unhandled and row.attempts < MAX_ATTEMPTS and self.may_wait(row.submitted_at):

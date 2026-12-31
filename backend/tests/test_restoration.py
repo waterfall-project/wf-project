@@ -27,6 +27,7 @@ from indicators_support import indicator_row
 from installations import (
     Installation,
     Take,
+    admit_the_client,
     before_the_schedule_of_the_backups,
     count,
     created,
@@ -502,6 +503,35 @@ def test_a_keeping_another_restoration_left_is_taken_over_and_its_task_fails(
     assert count(installation.database, AuditEntry.id == after) == 1
 
 
+@pytest.mark.story("US-5310")
+def test_a_keeping_made_before_the_client_was_kept_is_written_back_without_it(
+    installation: Installation, take: Take, tmp_path: Path
+) -> None:
+    # A restoration kept by the code before an update, then taken over by the code after it: the
+    # copies lack the columns the migrations added in between, and are written back all the same.
+    backup_task = take()
+    after = inscribe(installation.database, "Après la sauvegarde")
+    first = new_restoration(installation)
+    owner = create_database_engine(installation.owner["waterfall"])
+    with owner.begin() as connection:
+        keep_for_restoration(connection, first)
+        connection.execute(
+            text(
+                "ALTER TABLE restoring.audit_entry DROP COLUMN client_id, "
+                "DROP COLUMN client_reference"
+            )
+        )
+        connection.execute(
+            text("ALTER TABLE restoring.background_task DROP COLUMN requested_client")
+        )
+    owner.dispose()
+    second = restore(installation, backup_task, tmp_path)
+    with installation.database.transaction() as session:
+        tasks = {row.id: row.status for row in session.scalars(select(BackgroundTask))}
+    assert (tasks[first], tasks[second]) == ("failed", "succeeded")
+    assert count(installation.database, AuditEntry.id == after) == 1
+
+
 @pytest.mark.requirement("WF-ADM-0160-A")
 def test_a_backup_of_an_earlier_revision_is_migrated_before_the_role_of_the_service_gets_its_rights(
     installation: Installation,
@@ -519,6 +549,7 @@ def test_a_backup_of_an_earlier_revision_is_migrated_before_the_role_of_the_serv
     account(installation.database, "Martin", "Claire", roles=(held,), idp_subject=subject)
     owner = create_database_engine(installation.owner["waterfall"])
     downgrade(owner, "0012")
+    admit_the_client(owner)
 
     with before_the_schedule_of_the_backups():
         take()
@@ -618,6 +649,7 @@ def test_a_restoration_taken_up_after_an_interruption_writes_back_what_it_kept_t
 
 
 @pytest.mark.requirement("WF-ARC-0090-A")
+@pytest.mark.story("US-5310")
 def test_a_keeping_cut_short_before_the_replacement_is_made_again_whole(
     installation: Installation,
     take: Take,
@@ -627,12 +659,13 @@ def test_a_keeping_cut_short_before_the_replacement_is_made_again_whole(
 ) -> None:
     # A keeping committed on the way — the journal kept, nothing else — and cut short: the
     # database is not replaced yet, and the restoration taken up keeps all again. The backups,
-    # an inscription made after the backup and the rights of the role of the service come back.
+    # an inscription made after the backup and the rights of the role of the service come back,
+    # the inscription with the client its author acted through, which is not the front.
     subject = f"subject-{uuid4()}"
     held = role(installation.database, "Sauvegardes", permissions=("backups.read",))
     account(installation.database, "Martin", "Claire", roles=(held,), idp_subject=subject)
     backup_task = take()
-    after = inscribe(installation.database, "Après la sauvegarde")
+    after = inscribe(installation.database, "Après la sauvegarde", client="acme-erp")
     owner = create_database_engine(installation.owner["waterfall"])
     with owner.begin() as connection:
         begin_keeping(connection)
@@ -640,6 +673,8 @@ def test_a_keeping_cut_short_before_the_replacement_is_made_again_whole(
     owner.dispose()
     restore(installation, backup_task, tmp_path)
     assert count(installation.database, AuditEntry.id == after) == 1
+    with installation.database.transaction() as session:
+        assert session.get_one(AuditEntry, after).client_id == "acme-erp"
     listed = backups_api.get(BACKUPS, headers=bearer(realm.token(subject, KEY)))
     assert listed.status_code == 200
     assert listed.json()["meta"]["total"] == 1

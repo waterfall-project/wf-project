@@ -108,6 +108,18 @@ def kept(table: Table) -> Table:
     return Table(table.name, MetaData(schema=SCHEMA), *columns)
 
 
+def _held(connection: Connection, table: Table) -> Table:
+    """Give the copy a restoration kept of a table, with the columns it was kept with alone.
+
+    The keeping may be that of the code before an update, taken over since (``take_over``): it lacks
+    the columns a migration added after it, which are then written back by their default, null.
+    """
+    copy = kept(table)
+    held = {column["name"] for column in inspect(connection).get_columns(copy.name, schema=SCHEMA)}
+    columns = (Column(column.name, column.type) for column in copy.columns if column.name in held)
+    return Table(copy.name, MetaData(schema=SCHEMA), *columns)
+
+
 def kept_for(connection: Connection) -> UUID | None:
     """Give the restoration whose keeping is whole in the database; ``None`` if none is.
 
@@ -159,11 +171,13 @@ def keep_more(connection: Connection, entity: type[Base], where: ColumnElement[b
     table = table_of(entity)
     if not inspect(connection).has_table(table.name):
         return
-    copy = kept(table)
+    copy = _held(connection, table)
     # Aliased: the table and its copy have one name, which a query may not give twice.
     held = copy.alias("held")
-    rows = select(*table.columns).where(where, ~exists().where(held.c.id == table.c.id))
-    connection.execute(insert(copy).from_select([column.name for column in table.columns], rows))
+    names = [column.name for column in copy.columns]
+    rows = select(*(table.c[name] for name in names))
+    rows = rows.where(where, ~exists().where(held.c.id == table.c.id))
+    connection.execute(insert(copy).from_select(names, rows))
 
 
 def write_back(connection: Connection, entity: type[Base], unsure: Collection[str] = ()) -> None:
@@ -173,7 +187,7 @@ def write_back(connection: Connection, entity: type[Base], unsure: Collection[st
     asked for a task, on another installation —: it is written back null where that row lacks.
     """
     table = table_of(entity)
-    copy = kept(table)
+    copy = _held(connection, table)
     names = [column.name for column in copy.columns]
     values = [_sure(table, copy, name) if name in unsure else copy.c[name] for name in names]
     lacking = select(*values).where(~exists().where(table.c.id == copy.c.id))
@@ -199,7 +213,7 @@ def overwrite(connection: Connection, entity: type[Base], unsure: Collection[str
     """
     table = table_of(entity)
     # Aliased: the table and its copy have one name, which an UPDATE ... FROM may not give twice.
-    copy = kept(table).alias("kept")
+    copy = _held(connection, table).alias("kept")
     names = [column.name for column in copy.columns if column.name != "id"]
     values = {name: _sure(table, copy, name) if name in unsure else copy.c[name] for name in names}
     connection.execute(update(table).where(table.c.id == copy.c.id).values(values))
