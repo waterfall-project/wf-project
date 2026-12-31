@@ -586,6 +586,7 @@ d'aller plus loin :
 - propre à l'US (décision du 2026-12-19) : un client du contrat est déployé dans l'installation et joint le service par son réseau interne ; l'entrée publique ne route pas le service, et un client hébergé ailleurs ne l'atteint pas (US-5330).
 - propre à l'US : le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front.
 - propre à l'US (reprise du 2026-12-30) : la page d'exploitation déclare un client par le périmètre `waterfall-api`, et non par un mappeur d'audience propre, pour un compte technique comme pour un client qui agit au nom d'une personne ; elle dit qu'un client à qui l'audience est donnée autrement échappe à la demande d'accord ; le test des outils qui tient ses commandes suit. Un compte technique déclaré selon la page de la 0.4.0 reste accepté une fois rattaché.
+- propre à l'US (#7797, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` ne peut pas employer le flux implicite, quelle que soit la durée de jeton que le royaume donne à ce flux ; un test contre Keycloak le tient, le réglage du royaume abaissé.
 - écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 
