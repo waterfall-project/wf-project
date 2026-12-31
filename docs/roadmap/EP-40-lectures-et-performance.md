@@ -58,7 +58,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - deux dettes de l'API des révisions, décidées le 2026-11-17 et jamais faites (#3768, #3776) ;
 - le parcours au volume du marquage d'une révision de dix mille objets (#4446) ;
 - les finitions des outils de mesure (#3402, #3413, #3640, #3906, #5626) ;
-- le rapport de mesures de la version, rejoué sur le jeu de référence et au profil standard.
+- le rapport de mesures de la version, rejoué sur le jeu de référence et au profil standard ;
+- deux causes que la remesure d'US-5380 isole, chacune d'un gain mesuré et d'un seul lot à elles
+  deux : la compilation JIT, coupée dans les sessions du service, et le plan des totaux d'un
+  avenant, que chaque page relit (US-5860, reprise du 2026-12-31).
 
 ## Ce qui n'en fait pas partie
 
@@ -67,9 +70,17 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   2026-12-23) ;
 - changer un objectif du tableau 15 ou les conditions de WF-QUA-0060 — le profil d'usage standard
   est une cible de mesure de l'EPIC, à côté de la mesure de la version, non une exigence ;
-- le paramétrage de PostgreSQL comme levier de la fluidité — `jit`, `random_page_cost`,
-  `work_mem` et `plan_cache_mode` sont sans effet mesurable sur un geste (investigation du
-  2026-12-27) ; le réglage de la plateforme de mesure reste à US-5380 ;
+- le paramétrage de PostgreSQL comme levier de la fluidité — `random_page_cost`, `work_mem` et
+  `plan_cache_mode` sont sans effet mesurable sur un geste (investigation du 2026-12-27) ; le
+  réglage de la plateforme de mesure reste à US-5380. `jit` en sort le 2026-12-31 : la remesure
+  l'établit sous la charge, et US-5860 le coupe dans les sessions du service ;
+- les autres causes que la remesure d'US-5380 isole — le ramasse-miettes de Python dans l'API, la
+  réserve de connexions qui refuse des pages par intermittence au profil standard, le nombre de
+  processus de l'API dans les ressources d'un exploitant — : EP-50, qui vise la 0.4.2, pour ne
+  pas retarder la 0.4.1 (décision de l'auteur du 2026-12-31) ;
+- le tri, le filtre et la recherche qui ne reliraient que les nœuds, et la réponse d'un geste de
+  structure qui porterait son changement : fermés ici avec leurs chiffres, rejugés par EP-50
+  (décision de l'auteur du 2026-12-31) ;
 - l'empreinte par nœud tenue à l'écriture, option 3 de #3168 — écartée par l'auteur le
   2026-12-23 : la comparaison du noyau ne pèse que 0,5 à 0,9 s des 2,8 s d'une grille comparée ;
   l'investigation ne la rouvre pas, les devis propres de la révision en cours ne portant que zéro
@@ -122,14 +133,14 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   totaux d'une vue filtrée en retard quand le filtre change pendant l'écriture d'une cellule, non
   reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7767, `listSubprojects` qui lit les nœuds de toutes les révisions sur une partition jamais
-  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à un EPIC que
-  l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à EP-50
+  (décisions de l'auteur du 2026-12-30 et du 2026-12-31) ;
 - #7773, au reste à engager, l'aperçu d'une duplication refusée en partie qui propose un plan
   périmé après une cellule validée — le service refuse, rien de faux n'est écrit : reporté à un
   EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
 - #7780, `milestone_forecasts` qui lit les tâches de tout le projet sur une partition jamais
-  analysée, état passager, sans durée mesurée : reporté à un EPIC que l'auteur désignera (décision
-  de l'auteur du 2026-12-31) ;
+  analysée, état passager, sans durée mesurée : reporté à EP-50 (décision de l'auteur du
+  2026-12-31) ;
 - #7781, la sonde de vie à 3,029 s pour une borne de 3 s, vue une fois sur un poste chargé :
   reporté, sous surveillance — une seconde occurrence, dans la file, ouvre un lot (décision de
   l'auteur du 2026-12-31).
@@ -181,7 +192,9 @@ Modifications du contrat, que la conception arrêtera ; le contrat est figé (`d
   sans relire les nœuds (US-5740). L'option retenue relit les seuls nœuds, sans modification du
   contrat ; celle-ci n'est cadrée, par une issue « contrat », que si la mesure montre que la cible
   n'est pas tenue, à la reprise qui suit US-5380 (recommandation retenue par délégation de
-  l'auteur, 2026-12-27).
+  l'auteur, 2026-12-27). À cette reprise, le 2026-12-31, elle n'est pas cadrée : la cible est
+  tenue à un utilisateur, et au 95ᵉ centile à vingt-cinq la relecture qu'elle épargnerait est la
+  plus petite part du geste ; EP-50 la rejuge.
 
 ## Préalables
 
@@ -213,7 +226,10 @@ l'auteur du 2026-12-26) : il ne commence plus par un diagnostic.
    référence. Chaque cause qu'elle désigne et qu'aucune US ne porte devient une US nouvelle,
    validée par l'auteur. Les corrections déjà cadrées se livrent alors par la règle du seuil :
    US-5390, US-5410, US-5420, US-5430, US-5780. US-5440, US-5450 et US-5460, qui ne dépendent
-   d'aucune mesure, se livrent à côté dès le premier temps.
+   d'aucune mesure, se livrent à côté dès le premier temps. La reprise du 2026-12-31 n'ajoute
+   qu'une US, US-5860 ; elle se livre à côté des autres, et seule US-5430 l'attend, qui ventile à
+   travers l'API ce que ses deux causes alourdissent. Sa mesure donne à la règle du seuil les
+   chiffres qui remplacent ceux d'US-5380.
 4. **Le rapport** — US-5480, dernière, poste seul.
 
 Une règle vaut pour chaque constat qui dit « mesurer d'abord » (décision de l'auteur du
@@ -571,6 +587,23 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
 - **Mesurer avant de corriger.** Chaque lot de correction du back mesure avant et après, dans une
   même séance, par `make measure-core` (`ONLY`, `RUNS`) ; un lot qui touche un écran, par
   `make measure`. Les chiffres vont aux notes de l'US. Une mesure prend le poste (`$(exclusive)`).
+- **La reprise du 2026-12-31** (décision de l'auteur). La remesure d'US-5380
+  (`docs/measures/diagnostics/after.md`) isole ce qui pèse encore. Une cause reste dans l'EPIC si
+  elle tient en un lot au gain mesuré ; sinon elle va à EP-50. Restent : la compilation JIT
+  (−16 % du temps de l'API par requête) et le plan générique des totaux d'un avenant (−20 % ;
+  −40 % à elles deux), en une US et un lot, US-5860.
+  - *Le JIT se coupe dans la session du service*, non au serveur : `create_database_engine`
+    (`platform/database.py`) l'ajoute aux options de connexion, à côté du fuseau horaire, pour
+    tous ses moteurs — API, worker, migrations, commandes.
+  - *Les totaux d'un avenant* : `_category_totals` (`core/estimate/severities.py`) joint les
+    lignes de devis à la sous-requête des nœuds de lignes (`line_nodes_of`,
+    `core/planning/interface/lines.py`). L'instruction se réécrit pour tenir son index au plan
+    générique comme au plan calculé, par la voie de `docs/dev/sql.md`, « Sans réglage, par
+    l'écriture de la requête » ; `line_nodes_of` garde sa signature, ou gagne une forme voisine
+    dans l'interface de `core/planning`. Un test de plan, dans les trois états d'une partition.
+  - *Fichiers* : `platform/database.py`, `core/estimate/severities.py`,
+    `core/planning/interface/lines.py`, un test de plan, un test des options de session,
+    `docs/measures/diagnostics/`.
 - **Aucune réponse ne change**, hors US-5440 et US-5450 : les fixtures de `fixtures/api/` sont le
   témoin de non-régression de toutes les autres US, celles de la reprise comprises. Les deux
   réponses que la reprise a écartées — celle d'un geste de structure qui porterait son changement
@@ -784,10 +817,11 @@ modifie le contrat.
    fois.
 4. US-5380, poste seul : la remesure sur le jeu de référence, puis la reprise du cadrage — les US
    ajoutées, validées par l'auteur, et les deux réponses conditionnelles si leur cible n'est pas
-   tenue.
+   tenue. La reprise du 2026-12-31 ajoute US-5860, et ne cadre aucune des deux réponses.
 5. Les corrections par la règle du seuil, sur les chiffres d'US-5380 : US-5410, US-5390 ; US-5420
    et US-5780, après US-5760 dont elles héritent ; US-5430 après US-5740, dont la saisie comparée
-   hérite ; le tri, le filtre et la recherche d'US-5740.
+   hérite, et après US-5860, sur les chiffres de sa mesure. Le tri, le filtre et la recherche
+   d'US-5740 ne se font pas : EP-50 les rejuge.
 6. US-5440 : son contrat d'abord, puis le service, puis l'écran — une fois la spécification
    révisée par l'auteur.
 7. US-5460, après US-5410 : le parcours marque sous la garde nouvelle.
@@ -839,6 +873,10 @@ modifie le contrat.
 | `revision_id` obligatoire dès la 0.4.1, remplie par un déclencheur à l'insertion quand elle est absente (auteur, 2026-12-27 ; US-5760, #7612). Un déclencheur `BEFORE INSERT` par ligne, sur `task` et sur `estimate_line`, lui donne la révision de la structure de la tâche (par `cost_structure`) ou du nœud de la ligne (par `node`) quand la ligne arrive sans elle ; quand le code la fournit, il ne lit rien. Le code de la 0.4.0 continue d'insérer : WF-DAT-0140 est tenue, et ce que protège la règle 1 des migrations de `docs/dev/sql.md`, qui renvoie le `NOT NULL` à une version suivante pour cela ; le défaut 7 du même guide (« Migration qui défait ce qu'une version voisine emploie ») ne s'applique pas — la colonne obligatoire reste compatible avec le code en place. Le déclencheur reste ; il peut être retiré quand plus aucun code antérieur à la 0.4.1 ne peut tourner. **Revient sur l'option que ce tableau écartait** — « un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) » : celui-ci ne lit que pour une ligne arrivée sans révision, et son coût entre dans le critère des 15 %. **Complétée par l'auteur le 2026-12-30** (#7582) : le remplissage se déclenche aussi `BEFORE UPDATE OF node_id` sur `estimate_line`, quand le nœud change et que l'instruction ne donne pas d'autre révision ; la garde refuse ainsi, avant la clé et dès `0081`, une ligne qu'une écriture ferait sortir d'une révision marquée ou y entrer par son seul nœud. **Complétée de nouveau par l'auteur le même jour** (#7582) : de même `BEFORE UPDATE OF structure_id` sur `task`, par la même condition et la fonction de remplissage de `task`, pour une tâche dont une écriture change le nœud et la structure ensemble sans donner sa révision. **Complétée le 2026-12-30** (question d'US-5760/L4, #7614) : `0084` remplace aussi la fonction de remplissage, qui refuse elle-même, avec le code et le nom de la clé vers `node`, une ligne arrivée sans révision dont la structure ou le nœud n'existe pas — `NOT NULL` étant jugé avant les clés, le refus de la 0.4.0 changerait sinon de code ; sa descente remet la fonction de `0081`. Le remplacement final des gardes se fait dans une étape reprise, sous un verrou de table qui laisse lire et écrire (#7768) | `NOT NULL` nu dans la 0.4.1 : le code de la 0.4.0 ne peut plus insérer, donc le retour arrière de WF-EXP-0030-A ne tient plus et `make check-migrations` ne passe qu'avec des écarts connus ; `NOT NULL` dans la version suivante : une branche par `node` qui reste dans la garde et une issue qui traîne |
 | Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
 | `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
+| Des causes que la remesure d'US-5380 isole, seules restent dans l'EPIC celles qui tiennent en un lot au gain mesuré — la compilation JIT et le plan des totaux d'un avenant, US-5860 ; le ramasse-miettes de Python, la réserve de connexions, les profils de dimensionnement, le tri, le filtre et la recherche, et la réponse d'un geste de structure vont à EP-50, qui vise la 0.4.2 (auteur, 2026-12-31) — **revient sur « Tout reste dans EP-40 » du 2026-12-27** | tout cadrer dans EP-40 : le réglage du ramasse-miettes n'a pas été essayé, la cause des connexions épuisées n'est pas trouvée, et la 0.4.1 les attendrait ; tout reporter : deux causes de −16 et −20 % du temps par requête tiennent en un lot |
+| `jit` coupé dans les sessions du service, par les options du moteur (US-5860 ; auteur, 2026-12-31) — **revient sur « Le paramétrage de PostgreSQL fermé comme levier d'un geste » du 2026-12-27**, pour `jit` seul : sans effet sur un geste à un utilisateur, il pèse 192 s des 646 s de PostgreSQL sous cinquante utilisateurs | au serveur, par le Compose de production, celui de service et le chart : trois endroits à tenir alignés, PostgreSQL recréé à la mise à jour, et un réglage perdu chez l'exploitant qui configure son serveur ; relever `jit_above_cost` : le planificateur se trompe ici de plusieurs ordres de grandeur |
+| Les totaux d'un avenant tiennent leur index par l'écriture de la requête (US-5860) | `planned_with` et `force_custom_plan` autour de l'instruction : trois instructions de plus par réglage à chaque page, dont US-5750 borne le compte ; `force_custom_plan` pour tout le serveur : il allonge la restauration et replanifie chaque instruction |
+| Aucun seuil de gain à US-5860 : le lot note le chiffre obtenu (auteur, 2026-12-31) | s'arrêter si les −40 % ne sont pas retrouvés : chaque gain vient d'un seul passage, et le lot resterait ouvert sur du bruit |
 
 ---
 
@@ -1555,6 +1593,10 @@ chaque saisie change la clé du cache, donc l'écran calcule presque toujours à
 US-5740 change le point de départ : la saisie comparée hérite d'un geste qui ne relit plus que
 la grille, et la ventilation se fait après elle.
 
+US-5860 le change aussi (reprise du 2026-12-31) : la compilation JIT et le plan des totaux d'un
+avenant alourdissent chaque appel que cette US ventile sous la charge. La ventilation se fait
+après elle, et la règle du seuil se juge sur les chiffres de sa mesure, non sur ceux d'US-5380.
+
 **Hors périmètre.** L'option 3 de #3168. Relever un objectif du tableau 15. La conception du
 cache des indicateurs (#3628, close).
 
@@ -1761,7 +1803,9 @@ corrigé, **afin de** publier une version dont aucune opération n'est hors d'at
 - propre à l'US : `make check-measures` passe.
 
 **Notes de réalisation.** Dernière US : elle attend toutes les autres, et celles que la reprise
-du cadrage aura ajoutées après US-5380. La mesure prend le poste pour elle seule.
+du cadrage aura ajoutées après US-5380 — US-5860, seule ajoutée le 2026-12-31. Les causes que la
+reprise porte à EP-50 — le ramasse-miettes de Python, la réserve de connexions — sont de celles
+dont la note nomme l'issue : le lot l'ouvre, sous EP-50, si elle n'existe pas. La mesure prend le poste pour elle seule.
 
 **Hors périmètre.** Tenir chaque objectif du tableau 15 sur le jeu de référence (« Ce qui n'en
 fait pas partie »).
@@ -1914,7 +1958,11 @@ tableur.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
-  grille, qu'il rejoue ; sinon le critère se ferme avec le chiffre relevé par US-5720.
+  grille, qu'il rejoue ; sinon le critère se ferme avec le chiffre relevé par US-5720. Fermé avec
+  le chiffre de la remesure (décision de l'auteur du 2026-12-31) : à la médiane, aucun des deux
+  seuils n'est dépassé — 1,27 à 1,56 s pour 2 s sur le jeu de référence, 159 à 219 ms pour 1 s
+  sur le projet des cibles. Au 95ᵉ centile à vingt-cinq utilisateurs, le filtre fait 2 335 ms
+  pour 2 000, le tri et la recherche 1 944 : EP-50 le rejuge.
 - propre à l'US : un geste fait pendant que la relecture du précédent court n'est pas refusé : il
   est pris à sa suite, et la grille montre à la fin l'état que le service porte.
 - propre à l'US : ce que la page montre hors de la grille et qu'un geste change — les totaux, les
@@ -2918,3 +2966,62 @@ deux à vingt-cinq utilisateurs le 2026-12-29 (US-5720/L4) ; la cause du dépass
 un défaut du produit, qui revient au tri. L'attente précède le geste, hors des durées mesurées.
 
 **Hors périmètre.** Prendre la mesure. Chercher la cause du dépassement.
+
+---
+
+## US-5860 — Le service coupe la compilation JIT dans ses sessions, et les totaux d'un avenant se lisent par leur index quel que soit le plan
+
+- **statut** : à faire
+- **exigences** : aucune — deux causes établies par la remesure d'US-5380
+  (`docs/measures/diagnostics/after.md`)
+- **opérations** : `listCostStructures`, `mergeCostStructure`, et celles du parcours de
+  `make measure-version`
+- **issue** : #7808
+
+**En tant qu'**utilisateur d'une plateforme chargée, **je veux** que chaque page ne paie plus une
+compilation et la lecture d'une partition entière, **afin que** les grilles s'ouvrent plus vite
+sous la charge.
+
+**Critères d'acceptation.**
+
+- propre à l'US : toute session que le service ouvre sur sa base a `jit` à `off` — API, worker,
+  migrations, commandes —, par les options du moteur, à côté du fuseau horaire ; un test le lit
+  sur une session. Ni le Compose, ni le chart, ni la base de Keycloak ne changent.
+- propre à l'US : l'instruction des totaux par catégorie (`_category_totals`) lit les lignes des
+  structures nommées par leur index, au plan calculé sur ses valeurs comme au plan générique ; un
+  test de plan le tient dans les trois états d'une partition que demande `docs/dev/sql.md` —
+  jamais analysée, analysée à une seule valeur, analysée à plusieurs —, et ce qu'elle lit de la
+  partition ne croît pas avec le nombre de révisions du projet.
+- propre à l'US : elle n'ajoute aucune instruction à une page — les comptes d'instructions que
+  tient US-5750 ne changent pas.
+- propre à l'US : les réponses sont inchangées — aucune fixture ne change.
+- propre à l'US : `make measure-version` est joué avant et après, dans la même séance, sur le jeu
+  de référence restauré, poste seul ; le temps de l'API par requête et la médiane de
+  `GET …/structures` vont aux notes de l'US, face aux 0,591 s et aux 402 ms de la remesure
+  d'US-5380 ; le rapport brut est versionné sous `docs/measures/diagnostics/`. Aucun seuil de
+  gain : le lot note le chiffre obtenu (décision de l'auteur du 2026-12-31).
+- propre à l'US : les notes disent si les partitions de PRJ-001 étaient analysées au moment de la
+  mesure.
+- propre à l'US : les chiffres de cette mesure remplacent ceux d'US-5380 pour la règle du seuil
+  (« Conduite ») des lots qui la suivent.
+
+**Notes de réalisation.** La remesure d'US-5380 a isolé chaque cause par un passage, le réglage
+posé pour tout le serveur : sans JIT, 0,499 s par requête pour 0,591 (−16 %) ; au plan calculé sur
+ses valeurs, 0,472 s (−20 %) ; les deux, 0,356 s (−40 %). Un seul passage par configuration ; le
+temps par requête ne varie que de 0,3 % entre les deux passages de la plateforme.
+`GET …/structures` prend 24 % du temps de l'API : 290 ms par appel sous charge au plan générique,
+qui lit 3,6 millions de lignes pour 9 998 voulues ; 18 ms au bon plan, sans JIT. Le coût suit le
+nombre de révisions du projet : c'est la part propre au volume de PRJ-001, et le profil d'usage
+standard peut n'en rien montrer.
+
+Aucune commande du service n'analyse les partitions après une restauration, et la mesure part
+aussitôt après elle ; #7767 et #7780 montrent qu'une partition jamais analysée change un plan. La
+remesure ne dit pas l'état de celles de PRJ-001 : d'où le critère qui le demande.
+
+`planned_with` ajoute trois instructions par réglage (`docs/dev/sql.md`, « Sans réglage, par
+l'écriture de la requête ») : la requête tient son index par sa forme. Les réglages `jit` posés
+requête par requête (`BY_THE_INDEX`, `platform/database.py`) restent.
+
+**Hors périmètre.** Le ramasse-miettes de Python, la réserve de connexions, le nombre de
+processus de l'API : EP-50. Le réglage de PostgreSQL au serveur. L'analyse des partitions après
+une restauration.
