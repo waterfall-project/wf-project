@@ -455,7 +455,8 @@ class KeycloakAdmin:
         A person may bear such a name. Nothing the accounts say tells them apart — neither their
         list nor the reading of one names the client of a service account —, but where they are
         listed: the search by user name gives the service accounts, the free search, which gives
-        the persons, leaves them out. What both give is a person.
+        the persons, leaves them out. What both give is a person. So is an account of a federation:
+        a service account is never federated.
         """
         named = list(self._pages({"username": SERVICE_ACCOUNT_PREFIX}))
         persons = {_text(user, "id") for user in self._pages({"search": SERVICE_ACCOUNT_PREFIX})}
@@ -464,6 +465,7 @@ class KeycloakAdmin:
             for user in named
             if (name := _text(user, "username")).startswith(SERVICE_ACCOUNT_PREFIX)
             and _text(user, "id") not in persons
+            and not user.get("federationLink")
         ]
         declared = [each for each in accounts if each.client_id not in DELIVERED_CLIENTS]
         return sorted(declared, key=lambda each: each.client_id)

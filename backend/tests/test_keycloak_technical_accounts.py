@@ -70,8 +70,8 @@ def persons_named_alike() -> Iterator[list[str]]:
         with administering() as realm:
             for name in (f"service-account-{uuid4().hex}", f"x-service-account-{uuid4().hex}"):
                 person(realm, username=name, email=f"{name}@example.org")
-            assert realm.put("", json={"registrationEmailAsUsername": False}).is_success
             try:
+                assert realm.put("", json={"registrationEmailAsUsername": False}).is_success
                 address = f"{uuid4().hex}@example.org"
                 person(realm, username=f"service-account-{uuid4().hex}", email=address)
                 person(realm, username=f"service-account-{uuid4().hex}")
@@ -131,6 +131,7 @@ def test_a_client_is_refused_until_its_account_is_attached_then_admitted(
         assert answered(api, headers) == (200, "technical")
 
 
+@pytest.mark.story("US-5270")
 def test_a_client_declared_by_the_page_of_0_4_0_is_admitted_once_attached(
     api: ContractClient, watching: Watching, database: Database
 ) -> None:
