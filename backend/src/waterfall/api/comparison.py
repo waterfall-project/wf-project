@@ -240,6 +240,17 @@ def comparison_reading(
     return found, fields
 
 
+def compared_body(
+    session: Session, project_id: UUID, asked: ComparisonAsked, fields: frozenset[str] | None
+) -> dict[str, Any]:
+    """Give the body of ``compareRevisions``, its request read: what the route renders."""
+    if asked.filters == NodeFilters():
+        kept = kept_comparison(session, project_id, asked, fields)
+        if kept is not None:
+            return kept
+    return comparison_body(compare_revisions(session, project_id, asked, node_body), fields)
+
+
 @router.get(
     "/projects/{project_id}/revisions/comparison",
     operation_id="compareRevisions",
@@ -253,9 +264,4 @@ def get_comparison(
 ) -> JSONResponse:
     """Compare a revision of the project with a marked base, read as ``listNodes`` reads one."""
     comparison, fields = asked
-    if comparison.filters == NodeFilters():
-        kept = kept_comparison(session, project_id, comparison, fields)
-        if kept is not None:
-            return read_body(kept)
-    found = compare_revisions(session, project_id, comparison, node_body)
-    return read_body(comparison_body(found, fields))
+    return read_body(compared_body(session, project_id, comparison, fields))
