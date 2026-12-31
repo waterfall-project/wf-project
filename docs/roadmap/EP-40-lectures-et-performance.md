@@ -1572,7 +1572,7 @@ la garde d'US-5400 précède.
 
 ## US-5430 — La grille comparée, la lecture gardée projetée et l'écran des indicateurs sont ventilés, corrigés et remesurés
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — WF-QUA-0060, close par US-2300 (EP-26) ; #3913, #3914, #3168, #3532,
   #3902
 - **opérations** : `listNodes`, `compareRevisions`, `updateTaskFacet`, `getProject`
@@ -1612,6 +1612,85 @@ la grille, et la ventilation se fait après elle.
 US-5860 le change aussi (reprise du 2026-12-31) : la compilation JIT et le plan des totaux d'un
 avenant alourdissent chaque appel que cette US ventile sous la charge. La ventilation se fait
 après elle, et la règle du seuil se juge sur les chiffres de sa mesure, non sur ceux d'US-5380.
+
+US-5430/L1 (2026-12-31) : la ventilation. Le relevé brut est
+`docs/measures/diagnostics/compared-ventilation.json` ; `make measure-version
+MEASURE_FROM=witness MEASURE_VENTILATION=<fichier>` le refait (guide). Sur le témoin (1 000 tâches,
+5 000 lignes de devis), à `82107c630` plus les seuls outils de mesure : le parcours des grilles puis
+les indicateurs, un passage non mesuré et cinq mesurés, sans charge puis sous cinquante utilisateurs
+(1 262 gestes en 280 s, 1 138 lectures sans refus, 1 saisie sur 124 en connexion coupée, tolérée).
+La durée d'un appel est celle que voit le serveur de Next, de sa demande à la fin de la réponse.
+
+| Médiane (pire), s | Objectif | Sans charge | Cinquante | Référence, US-5860 |
+|---|---|---|---|---|
+| ouvrir une grille comparée (20 échantillons) | 2 | 2,07 (3,08) | 2,73 (4,52) | 2,70 |
+| saisir dans une grille comparée (5) | 2 | 2,99 (3,24) | 5,43 (5,91) | 5,16 |
+| indicateurs (5) | 1 | 1,97 (2,19) | 3,16 (4,24) | 3,18 |
+
+La dernière colonne est la mesure d'US-5860 sur le jeu de référence, sur laquelle se juge la règle
+du seuil ; les chiffres du témoin ne la remplacent pas.
+
+**Enchaînement et chemin critique**, médianes en ms, sans charge puis sous cinquante. Le chemin
+critique se lit à rebours de la fin de l'étape : un appel mené en parallèle d'un plus long n'en est
+pas. Les appels d'une ligne s'enchaînent dans l'ordre écrit ; « à côté » ne pèse pas sur la durée.
+Sous charge, la chaîne varie d'un passage à l'autre : le relevé dit, par appel, dans combien il en est
+(`on_chain`).
+
+| Étape | Sur le chemin critique | À côté, en parallèle | Hors API |
+|---|---|---|---|
+| planning comparé (base choisie) | `GET …/structures` 52 / 71, puis `compareRevisions?kinds=task` 1 767 / 2 033 | `risks` 274 / 379, 7 lectures courtes | 92 / 97 |
+| devis comparé, trié | `structures` 76 / 215, puis `compareRevisions?sort_by` 2 119 / 2 589 | `estimate-indicators` 272 / 802, `risks` 626 / 903, 10 autres | 183 / 198 |
+| reste à engager comparé | `structures` 54 / 153, puis `compareRevisions?include_differences&progress` 2 005 / 2 482, puis les référentiels (`cost-categories` 47 / 115, `cost-types`, `resource-roles`, `org-nodes`, `subprojects`) | `remaining-indicators` 1 273 / 1 353, 6 autres | 212 / 210 |
+| planning comparé, depuis le reste à engager | `structures` 59 / 114, puis `compareRevisions?kinds=task` 1 785 / 2 067 | `risks` 287 / 770, 7 autres | 113 / 129 |
+| saisie comparée | `PATCH …/nodes/{id}/task` 1 221 / 2 438, puis `structures` 66 / 164, puis `compareRevisions?kinds=task` 1 425 / 2 145 | 11 relectures de l'écran, dont `risks` 518 / 489 | 136 / 163 |
+| indicateurs | `GET …/indicators` 929 / 1 412, puis `…/indicators/index-history` 959 / 1 266 | `cost-curve`, `earned-value-curves`, `milestone-tracking`, 5 lectures courtes | 63 / 76 |
+
+- *Nombre d'appels par passage* : 10, 14, 14, 10, 14 et 10 dans l'ordre des lignes, les mêmes aux
+  deux niveaux ; aucun appel n'est fait deux fois dans une étape.
+- *`compareRevisions`* fait de 84 à 90 % de la durée d'une ouverture (médiane des 20), et 49 à 50 %
+  de la saisie, où l'écriture en fait la plus grande part du reste.
+- *Hors API* (rendu de Next, transfert, navigateur) : 10 ms environ avant le premier appel (40 pour
+  la saisie), le reste après le dernier ; de 0,06 à 0,21 s par étape, presque inchangé sous la
+  charge.
+- *Front et API* : l'écart entre la durée vue par le front et celle du journal de l'API — l'attente
+  avant que l'API prenne la requête, et la fin de l'envoi — a une médiane de 1 à 2 ms aux deux
+  niveaux ; au 95ᵉ centile 130 ms au plus sous charge, 0,41 s au pire. Ce que l'API attend **dans**
+  la durée qu'elle journalise (fil, connexion, base) n'est pas séparé.
+
+**Ce que les chiffres montrent évitable**, en observations pour US-5430/L2, sans correction ici :
+
+- `index-history` attend `indicators` (`indicators/page.tsx`, `readIndicators`, qui lit d'abord les
+  indicateurs pour leur refus) alors que les deux autres courbes et lui partent ensemble ensuite :
+  0,96 s sans charge et 1,27 s sous charge en série, le second appel le plus long de l'écran.
+- `compareRevisions` attend `structures` (`grid-screen.ts`) : 0,05 à 0,2 s en série à chaque grille
+  comparée.
+- La comparaison est recalculée depuis les lignes des deux structures à chaque ouverture et à chaque
+  saisie : les quatre ouvertures du parcours portent un filtre ou un tri (`kinds`, `sort_by`,
+  `progress`), et `get_comparison` ne sert la lecture gardée de la base, marquée donc immuable, qu'à
+  une comparaison sans aucun filtre.
+- Après la saisie, l'écran est relu en entier (treize lectures après le `PATCH`) ; seules
+  `structures` et `compareRevisions` sont sur le chemin critique. Sous charge, les autres disputent
+  l'API : leur coût sur les appels critiques n'est pas mesuré.
+
+**#3532** (lecture gardée projetée par `fields`) : elle ne pèse dans aucune des trois opérations du
+parcours. Aucune étape n'appelle `listNodes`, et aucune de ses comparaisons ne prend la branche des
+lectures gardées, toutes étant filtrées ou triées. Une grille de devis comparée sans tri ni filtre,
+qui la prendrait et relirait le document de la base, n'est pas dans le parcours et n'est pas
+mesurée.
+
+**#3168, option 3 écartée** (décision de l'auteur du 2026-12-23) : 43 nœuds différents sur 5 999,
+mais union et corps à 44 % d'une comparaison qui ne pesait que 0,5 à 0,9 s des 2,8 s de l'étape.
+Ce dernier chiffre était celui du cœur dans le processus (`make measure-core ONLY=current`,
+US-2390), non de l'appel : à travers l'API, `compareRevisions` pèse 1,8 à 2,6 s. La part de
+l'union, du corps et des lectures dans l'appel n'a pas été reprise.
+
+**Non établi.** La répartition du temps **dans** un appel (SQL, Python, sérialisation) ; le jeu de
+référence, sur lequel rien n'a été ventilé ; la dispersion d'une séance à l'autre (une seule, cinq
+passages, et cinq échantillons seulement pour la saisie et les indicateurs). Le poste n'était pas seul : le mode exclusif retient les exécutions lourdes, pas
+les autres. La plateforme de service d'un autre créneau (son API jusqu'à 0,9 cœur, son worker 0,8)
+et les bases de test de deux autres (jusqu'à 1 cœur chacune) tournaient ; charge du poste (32
+processeurs) de 2,2 à 8,3 pendant la mesure, 5,2 au début et 5,9 à la fin. Un premier lancement a
+échoué à la préparation des comptes (une page de Keycloak absente en 30 s), avant toute mesure.
 
 **Hors périmètre.** L'option 3 de #3168. Relever un objectif du tableau 15. La conception du
 cache des indicateurs (#3628, close).
