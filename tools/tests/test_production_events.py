@@ -30,7 +30,6 @@ from test_production import (
 
 from wftools import production, productionmetrics
 from wftools.production import Browser, ProductionError
-from wftools.restoration_trial import Clock
 
 pytestmark = [pytest.mark.story("US-4410")]
 
@@ -106,8 +105,7 @@ class Collection:
         self.time += seconds
 
     def check(self) -> None:
-        clock = Clock(now=lambda: self.time, pause=self.pause)
-        productionmetrics.check_collected(["compose"], self.read, clock)
+        productionmetrics.check_collected(["compose"], self.read, lambda: self.time, self.pause)
 
 
 @pytest.mark.story("US-5330")

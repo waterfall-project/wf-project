@@ -12,9 +12,8 @@ read alike; ``wftools.production`` gives them under their names.
 
 import json
 import re
+import time
 from collections.abc import Callable
-
-from wftools.restoration_trial import PAUSE, Clock
 
 USER_EVENTS = "keycloak_user_events_total"
 """The counter of the events of the users of Keycloak, by realm, event and error (US-4410)."""
@@ -34,6 +33,7 @@ PROMETHEUS = "https://localhost:9090"
 """Where ``promtool`` asks Prometheus from its own container, by the name its certificate bears."""
 COLLECTION = 120.0
 """How long, in seconds, Prometheus is waited to say the API up: it collects every fifteen."""
+PAUSE = 2.0
 _SAMPLE = re.compile(r"^(\w+)\{([^}]*)\} (\S+)$", re.MULTILINE)
 _LABEL = re.compile(r'(\w+)="([^"]*)"')
 
@@ -101,21 +101,25 @@ def up_command(compose: list[str]) -> list[str]:
     return [*compose, "exec", "-T", "prometheus", *asked, trusted, PROMETHEUS, API_UP]
 
 
-def check_collected(compose: list[str], read: Read, clock: Clock | None = None) -> None:
+def check_collected(
+    compose: list[str],
+    read: Read,
+    now: Callable[[], float] = time.monotonic,
+    pause: Callable[[float], None] = time.sleep,
+) -> None:
     """Hold that Prometheus collects the metrics of each instance of the API it knows, one at least.
 
     A network of Prometheus that leaves the API out keeps every exporter read: the query is of what
     Prometheus stored, empty until its first collection, which is waited for.
     """
-    clock = clock or Clock()
-    deadline = clock.now() + COLLECTION
+    deadline = now() + COLLECTION
     while True:
         said = json.loads(output_of(read, up_command(compose)))
         values = [each["value"][1] for each in said]
         if values and set(values) == {"1"}:
             return
-        if clock.now() >= deadline:
+        if now() >= deadline:
             break
-        clock.pause(PAUSE)
+        pause(PAUSE)
     message = f"{API_UP} not 1: Prometheus does not collect the API"
     raise ProductionError(message)
