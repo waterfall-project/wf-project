@@ -1264,12 +1264,12 @@ class DisplayPreferences(ContractModel):
 
 class UserSelf(UserAccount):
     contract_version: Annotated[
-        str | None,
+        str,
         Field(
-            description="The version of the contract that the installation serves, that of `info.version`: a client generated from the contract compares it with its own before acting (WF-ARC-0120; #6815). Read under authentication alone: `getInstallation`, public, does not give it. Declared in this version of the contract, and required as soon as the service returns it (US-5320/L2).",
+            description="The version of the contract that the installation serves, that of `info.version`: a client generated from the contract compares it with its own before acting (WF-ARC-0120; #6815). Read under authentication alone: `getInstallation`, public, does not give it.",
             pattern="^\\d+\\.\\d+\\.\\d+$",
         ),
-    ] = None
+    ]
     display_preferences: DisplayPreferences | None = None
     permissions: Annotated[
         list[PermissionCode],
