@@ -65,7 +65,9 @@ def _category_totals(
     several times over. Each is totalled apart, its lines read by their key from the array of its
     nodes (``line_nodes_of``): what is read is the lines of the structures named, whatever the
     number of revisions of the project, by the plan of the values and by the generic plan a
-    connection keeps alike (US-5860). Only a partition of a few pages is read in sequence.
+    connection keeps alike (US-5860). Only a partition of a few pages is read in sequence. One state
+    is not held: the generic plan a connection keeps of a partition analysed tiny reads it in
+    sequence, once by structure, even once it has grown, until it is analysed again.
     """
     session.flush()
     asked = unnested("asked", {"structure_id": list(structure_ids)})

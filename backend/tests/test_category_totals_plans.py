@@ -9,6 +9,9 @@ lines of every revision. The statement the service sends is played again under `
 reads of the nodes and of the lines are counted. The partitions are never analysed, analysed with
 one structure, analysed before the structures asked are written, or after them (sql.md, « Une
 égalité paramétrée sur toutes les partitions »).
+
+One state is not held, and no case here plays it: the generic plan a connection keeps of a partition
+analysed tiny reads it in sequence even once it has grown, until it is analysed again.
 """
 
 from decimal import Decimal

@@ -212,9 +212,9 @@ def test_an_inscription_made_while_the_backup_ran_is_written_back_once_and_the_b
     during: list[UUID] = []
     reach = backup.reached
 
-    def reached_while_backing_up(address: str) -> None:
+    def reached_while_backing_up(address: str, *, database: str) -> None:
         during.append(inscribe(installation.database, "Pendant la sauvegarde"))
-        reach(address)
+        reach(address, database=database)
 
     monkeypatch.setattr(backup, "reached", reached_while_backing_up)
     backup_task = take()

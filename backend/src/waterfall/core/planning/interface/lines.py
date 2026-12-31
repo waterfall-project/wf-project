@@ -509,7 +509,9 @@ def line_nodes_of(
     the one asked, and reads the partition in sequence. Either alone, never analysed, it reads the
     lines of the whole project by ``(project_id, id, kind)``. An array, not rows to join: joined to
     a small structure, a partition analysed with one structure gives every line of the project, and
-    one never analysed its every node.
+    one never analysed its every node. One state is not held: the generic plan a connection keeps of
+    a partition analysed tiny reads it in sequence, once by row of ``structure``, even once it has
+    grown, until it is analysed again.
     """
     held = (
         select(Node.id)

@@ -38,6 +38,7 @@ from waterfall.platform.database import (
     is_unreachable,
 )
 from waterfall.platform.maintenance import Maintenance
+from waterfall.worker.backup import DATABASES, connect, connection
 
 if TYPE_CHECKING:
     from typing import Any
@@ -191,17 +192,40 @@ def test_a_session_of_the_service_compiles_no_statement_and_keeps_universal_time
 
 @pytest.mark.story("US-5860")
 def test_every_engine_of_the_service_is_opened_in_one_place() -> None:
-    # « API, worker, migrations, commandes » : none opens an engine without these settings. The
-    # backup and the restoration alone connect without one, to reach a database, read the revision
-    # of its schema or empty it: nothing PostgreSQL would compile.
+    # « API, worker, migrations, commandes » : none opens a session without these settings but
+    # through the engines, and the backup and the restoration, which connect by the driver and
+    # turn the compilation off themselves (the test below).
     source = Path(waterfall.__file__).parent
-    opening = re.compile(r"\b(?:create_engine|engine_from_config|psycopg\.connect)\(")
+    opening = re.compile(
+        r"\b(?:create_engine|create_async_engine|engine_from_config|async_engine_from_config"
+        r"|(?:psycopg\.(?:Async)?(?:Connection\.)?|(?:Async)?Connection\.)connect)\("
+    )
     found = {
         each.relative_to(source).as_posix()
         for each in source.rglob("*.py")
         if opening.search(each.read_text(encoding="utf-8"))
     }
     assert found == {"platform/database.py", "worker/backup.py"}
+
+
+@pytest.mark.story("US-5860")
+def test_a_session_of_the_backup_and_the_restoration_on_the_service_compiles_no_statement(
+    service_database_url: str, tmp_path: Path
+) -> None:
+    # « toute session que le service ouvre sur sa base a `jit` à `off` » : those opened without an
+    # engine, by the driver and by pg_dump and pg_restore, which the environment tells. Keycloak's
+    # database, which the same functions reach, keeps its own setting.
+    with connect(service_database_url) as session:
+        assert session.execute("SHOW jit").fetchone() == ("off",)
+    with connect(service_database_url, database=DATABASES[1]) as session:
+        assert session.execute("SHOW jit").fetchone() == ("on",)
+
+    service = tmp_path / "waterfall.service"
+    address = f"{service_database_url}?options=-cjit%3Don"
+    assert connection(address, service)["PGOPTIONS"] == "-c jit=off"
+    assert "options=" not in service.read_text(encoding="utf-8")
+    assert "PGOPTIONS" not in connection(address, service, DATABASES[1])
+    assert "options=-cjit=on" in service.read_text(encoding="utf-8")
 
 
 def driver_failure(driver: psycopg.Error) -> OperationalError:
