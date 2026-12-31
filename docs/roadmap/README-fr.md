@@ -202,6 +202,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-54](EP-54-historique-d-une-tache-ou-d-une-ligne.md) | Historique d'une tâche ou d'une ligne | à planifier | EP-40, EP-46 |
 | [EP-55](EP-55-mineurs-de-revue-de-la-0-5-0.md) | Mineurs de revue de la 0.5.0 | à planifier | EP-50 |
 | [EP-56](EP-56-uniformisation-des-pages.md) | Uniformisation des pages | à planifier | EP-46 |
+| [EP-57](EP-57-constats-prioritaires-de-la-0-4-2.md) | Constats prioritaires de la 0.4.2 | à planifier | EP-47 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
@@ -244,7 +245,8 @@ livré, l'auteur la fait entrer dans EP-42 (US-4450).
 
 La ventilation du 2026-12-31 range la suite par version (décisions de l'auteur du même jour). La
 0.4.0 est publiée, et ses versions de correction vont directement dans `main` : la 0.4.1 porte
-EP-40 et EP-47 ; la 0.4.2, EP-50 et les corrections qui s'y ajoutent. La 0.5.0 se prépare à part,
+EP-40 et EP-47 ; la 0.4.2, EP-50 et EP-57, un petit EPIC à part qui reçoit les instabilités et
+les mineurs de revue prioritaires et reste ouvert jusqu'au marquage. La 0.5.0 se prépare à part,
 sur `develop` (« Branches »), sans toucher à la version courante. Elle porte EP-46, cadré le
 2026-12-18 et à relire contre le code d'EP-40 ; EP-41, dont la recette se tient sur une version
 candidate ; et six EPIC amorcés ce jour, « à planifier », sans US ni conception : EP-51, les
@@ -447,7 +449,7 @@ livraison.
 | Branche | Reçoit | Tirée de |
 |---|---|---|
 | `main` | la fusion d'une branche d'EPIC à sa livraison, et les modifications de la spécification, du contrat ou de la roadmap qui ne servent aucun EPIC en cours | — |
-| `develop` | la fusion des branches des EPIC de la version en préparation, à leur livraison, et les révisions de la spécification et du contrat qui servent cette version | `main` ; elle la reprend après chaque fusion dans `main`, et la rejoint au marquage de la version |
+| `develop` | la fusion des branches des EPIC de la version en préparation, à leur livraison, les révisions de la spécification et du contrat qui servent cette version, et le cadrage détaillé de ses EPIC | `main` ; elle la reprend après chaque fusion dans `main`, et la rejoint au marquage de la version |
 | `epic/EP-nn` | les pull requests des lots de cet EPIC, et les modifications du contrat que sa conception prévoit | `main` — ou `develop`, pour un EPIC de la version en préparation —, au premier lot, une fois livrés les EPIC dont il dépend ; par exception, la branche de l'EPIC dont il dépend (ci-dessous) |
 | `lot/<identifiant du lot>` | le travail d'un lot, et lui seul | la branche de son EPIC |
 
@@ -468,8 +470,10 @@ agent le lit ; sans cette ligne, la branche d'un EPIC se tire de `main`. `develo
 reprend `main` après chaque fusion, comme une branche d'EPIC, et la version se marque quand
 `develop` rejoint `main`. Une révision de la spécification ou du contrat qui sert un EPIC de la
 0.5.0 va dans `develop`, non dans `main` (décision de l'auteur du 2026-12-31) : `main` ne décrit
-que ce que la version courante fait. Les fichiers de la roadmap continuent d'aller dans `main`,
-ceux des EPIC de la 0.5.0 compris : leur cadrage s'y écrit, et `develop` le reçoit en la reprenant.
+que ce que la version courante fait. L'amorce d'un EPIC de la 0.5.0 — son fichier « à planifier »,
+sans US — s'écrit dans `main`, et `develop` la reçoit en la reprenant. Son cadrage détaillé, les
+US et la conception, va dans `develop`, avec la spécification qu'il cite (décision de l'auteur du
+2026-12-31) : `make roadmap` lit chaque critère contre la spécification de la même branche.
 
 Par exception, décidée par l'auteur au cadrage et écrite dans les « Préalables » de l'EPIC, la
 branche d'un EPIC se tire de la branche de l'EPIC dont il dépend, dès le lot de celui-ci qui lui

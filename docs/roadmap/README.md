@@ -204,6 +204,7 @@ closes. Four rules, which each slice follows:
 | [EP-54](EP-54-historique-d-une-tache-ou-d-une-ligne.md) | History of a task or of a line | à planifier | EP-40, EP-46 |
 | [EP-55](EP-55-mineurs-de-revue-de-la-0-5-0.md) | Review minors of 0.5.0 | à planifier | EP-50 |
 | [EP-56](EP-56-uniformisation-des-pages.md) | Making the pages uniform | à planifier | EP-46 |
+| [EP-57](EP-57-constats-prioritaires-de-la-0-4-2.md) | Priority findings of 0.4.2 | à planifier | EP-47 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
@@ -247,7 +248,8 @@ EP-42 (US-4450).
 
 The distribution of 2026-12-31 arranges what follows by version (decisions of the author, the same
 day). Version 0.4.0 is published, and its corrective versions go straight into `main`: 0.4.1
-carries EP-40 and EP-47; 0.4.2, EP-50 and the corrections added to it. Version 0.5.0 is prepared
+carries EP-40 and EP-47; 0.4.2, EP-50 and EP-57, a small epic apart that receives the
+instabilities and the priority review minors and stays open until the marking. Version 0.5.0 is prepared
 apart, on `develop` (« Branches »), without touching the current version. It carries EP-46, framed
 on 2026-12-18 and to be read again against the code of EP-40; EP-41, whose acceptance is held on a
 release candidate; and six epics started that day, « à planifier », with neither stories nor
@@ -450,7 +452,7 @@ delivery.
 | Branch | Receives | Created from |
 |---|---|---|
 | `main` | the merge of an epic's branch at its delivery, and the changes to the specification, the contract or the roadmap that serve no epic in progress | — |
-| `develop` | the merge of the branches of the epics of the version in preparation, at their delivery, and the revisions of the specification and of the contract that serve that version | `main`; it takes it back in after each merge into `main`, and joins it when the version is marked |
+| `develop` | the merge of the branches of the epics of the version in preparation, at their delivery, the revisions of the specification and of the contract that serve that version, and the detailed framing of its epics | `main`; it takes it back in after each merge into `main`, and joins it when the version is marked |
 | `epic/EP-nn` | the pull requests of the lots of that epic, and the changes to the contract that its design provides for | `main` — or `develop`, for an epic of the version in preparation —, at the first lot, once the epics it depends on are delivered; by exception, the branch of the epic it depends on (below) |
 | `lot/<identifiant du lot>` | the work of one lot, and it alone | the branch of its epic |
 
@@ -471,9 +473,11 @@ an agent reads it; without that line, the branch of an epic is created from `mai
 takes `main` back in after each merge, like an epic's branch, and the version is marked when
 `develop` joins `main`. A revision of the specification or of the contract that serves an epic of
 0.5.0 goes into `develop`, not into `main` (decision of the author, 2026-12-31): `main` describes
-only what the current version does. The files of the roadmap still go into `main`, those of the
-epics of 0.5.0 included: their framing is written there, and `develop` receives it by taking
-`main` back in.
+only what the current version does. The start of an epic of 0.5.0 — its file « à planifier »,
+without stories — is written in `main`, and `develop` receives it by taking `main` back in. Its
+detailed framing, the stories and the design, goes into `develop`, with the specification it
+cites (decision of the author, 2026-12-31): `make roadmap` reads each criterion against the
+specification of the same branch.
 
 By exception, decided by the author at the framing and written in the epic's « Préalables », the
 branch of an epic is created from the branch of the epic it depends on, as soon as the lot of that

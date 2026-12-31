@@ -266,6 +266,17 @@ Relevés le même jour et sans objet : créer une tâche en réestimation est d�
 `WF-RAE-0040-A`, sous la permission du reste à engager ; la grille réestime sur les grandeurs du
 devis, les jours n'existant que dans le fichier.
 
+Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné),
+reportés hors d'EP-40 — ils sont dans les grilles que cet EPIC réunit (`components/grid/`), et se
+reprennent à son plan de lots :
+
+- #7762 — une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
+  « Annuler » défait la duplication ;
+- #7763 — les totaux d'une vue filtrée peuvent rester en retard quand le filtre change pendant
+  l'écriture d'une cellule ; à reproduire d'abord ;
+- #7773 — au reste à engager, l'aperçu d'une duplication refusée en partie propose un plan périmé
+  après une cellule validée.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-18, sur le code de `main` (EP-44 livré) et celui d'`epic/EP-45`, en

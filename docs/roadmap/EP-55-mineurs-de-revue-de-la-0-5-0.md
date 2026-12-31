@@ -14,7 +14,8 @@ issue:
 La revue d'un lot corrige ses constats au premier tour ; aux tours suivants, les mineurs
 deviennent des issues (README, « Lots »). Chacune reçoit une décision, et beaucoup finissent
 « reporté hors de l'EPIC », à un EPIC que l'auteur désignera. Au 2026-12-31, trente-six constats
-ouverts n'ont pas cette destination.
+ouverts n'avaient pas cette destination ; l'auteur les ventile ce jour-là : vingt dans la 0.4.2 —
+dix-sept à EP-57, trois à EP-50 —, trois à EP-46, douze ici, et un reste sous surveillance.
 
 L'auteur constate le même jour qu'il lui faut, à chaque version, un EPIC gardé ouvert jusque peu
 avant le marquage, pour y mettre les mineurs de revue prioritaires, instabilités comprises. Cet
@@ -23,8 +24,9 @@ que la version relève en chemin.
 
 ## Ce qui en fait partie
 
-- **le stock** : les constats de revue sans destination que les 0.4.x n'ont pas pris. Leur
-  ventilation revient à l'auteur, et la liste se fige au cadrage ;
+- **le stock** : les douze constats de revue que la ventilation du 2026-12-31 lui donne
+  (« Constats reçus »), et ceux que les 0.4.x reporteront d'ici leur fin ; la liste se fige au
+  cadrage ;
 - **ce que la version relève** : les mineurs de revue prioritaires et les instabilités vus pendant
   la 0.5.0, reçus jusque peu avant son marquage, par des lots ajoutés ;
 - **leur regroupement** en grappes, par zone de code, un lot par grappe, pour que deux lots menés
@@ -35,9 +37,9 @@ que la version relève en chemin.
 - les défauts d'affichage — EP-56 (décision de l'auteur du 2026-12-31 : tout ce qui est affichage
   va aux pages, le reste ici) ;
 - les instabilités de tests et de la chaîne connues aujourd'hui, et les mineurs que l'auteur juge
-  prioritaires — ils se corrigent dans `main`, avec les 0.4.x (décision de l'auteur du
+  prioritaires — ils se corrigent dans `main`, avec la 0.4.2, dans EP-57 (décision de l'auteur du
   2026-12-31) : une instabilité coûte à chaque fusion ;
-- les constats qu'un EPIC cadré ou en cours reçoit déjà — EP-41, EP-46, EP-47, EP-50 ;
+- les constats qu'un EPIC cadré ou en cours reçoit déjà — EP-41, EP-46, EP-47, EP-50, EP-57 ;
 - un constat majeur ou bloquant — il va à l'EPIC qui touche son code, ou bloque son lot ;
 - la montée de version en 0.5.0 — elle n'est pas attribuée : le plan de la version peut encore
   bouger (décision de l'auteur du 2026-12-31) ;
@@ -59,8 +61,7 @@ contrat corrige.
 
 - Sa branche, `epic/EP-55`, se tire de `develop` et s'y fusionne (README, « Branches ») :
   l'EPIC appartient à la version 0.5.0.
-- EP-50 livré : la 0.4.2 a pris les constats qui lui reviennent, et ce qui reste est le stock.
-- La ventilation des constats sans destination, faite par l'auteur.
+- EP-50 livré : la 0.4.2 est marquée, et ce que ses EPIC ont reporté s'ajoute au stock.
 
 ## Conduite
 
@@ -78,16 +79,33 @@ raison.
 
 ## Constats reçus
 
-Aucun encore. Au 2026-12-31, les trente-six constats ouverts sans EPIC désigné sont :
+Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné). Ils
+se rattachent à l'issue de l'EPIC à son ouverture.
 
-- dix-huit reportés hors d'EP-40, en tout ou en partie, dont un sous surveillance : #7630, #7642,
-  #7643, #7655, #7657, #7684, #7686, #7687, #7688, #7693, #7702, #7706, #7707, #7762, #7763,
-  #7773, #7781, #7806 ;
-- dix-huit restés sur des EPIC livrés ou sans EPIC : #6633, #6723, #6853, #7150, #7323, #7336,
-  #7539, #7540, #7542, #7543, #7547, #7550, #7551, #7615, #7616, #7617, #7625, #7627.
+Reportés hors d'EP-40 :
 
-Une dizaine sont des instabilités de tests ou de la chaîne. Ceux que l'auteur donne à cet EPIC
-s'inscrivent ici, et se rattachent à son issue à son ouverture.
+- #7630 — contrat : le service ne liste jamais la commande de projet `declare_risk_occurrence` ;
+  sens retenu, la retirer de `ProjectCommand` — une modification du contrat ;
+- #7642 — le compte rendu de survenance peut répondre 500 ou 404 si la révision est abandonnée
+  pendant sa lecture ; le seul de ces constats qui rend une erreur à un utilisateur ;
+- #7657 — pour sa part non corrigée : la confirmation d'un import contre un abandon concurrent
+  répond 503, rejouable ;
+- #7655 — un refus 409 `current_revision_exists` nomme la condition sans dire le geste ;
+- #7707 — rien ne refuse un formulaire de Next qui précharge, et sa doublure de test écrit un
+  attribut que personne ne lit ;
+- #7686 — le parcours au Tab peut dire sans indicateur un élément né avec une ombre au repos ;
+- #7687 — le parcours au Tab dit un piège à tort quand la page rend le focus à un élément plus
+  ancien ;
+- #7643 — un test de l'abandon ne cite pas `WF-RIS-0020-A`, que son commentaire nomme ;
+- #7684 — un commentaire du parcours du portefeuille dit faux le périmètre par défaut ;
+- #7706 — `risk_view` réécrit la conversion de l'état d'un risque que `state_named` se dit seule à
+  faire.
+
+Reçus d'EP-49 :
+
+- #7547 — les autres images de `test_egress.py` se tirent encore sans nouvel essai ;
+- #7551 — l'envoi de l'artefact `front-build` n'est pas retenté quand il échoue ; jamais vu en
+  échec.
 
 ## Conception
 
