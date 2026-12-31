@@ -390,13 +390,13 @@ def test_keycloak_is_built_once_per_run_and_loaded_by_the_parts() -> None:
     assert "-f deploy/compose/compose.keycloak-loaded.yaml" in printed.stdout, printed.stderr
 
 
-def played_by_the_queue(name: str) -> Iterator[tuple[str, list[dict[str, Any]]]]:
+def played_by_the_queue(name: str) -> Iterator[tuple[str, dict[str, Any]]]:
     """Yield the jobs a workflow plays, those of the workflows it calls included."""
     for job_name, job in workflow(name)["jobs"].items():
         if str(job.get("uses", "")).startswith("./"):
             yield from played_by_the_queue(job["uses"].rpartition("/")[2])
         else:
-            yield f"{name}:{job_name}", job["steps"]
+            yield f"{name}:{job_name}", job
 
 
 @pytest.mark.story("US-5870")
@@ -406,8 +406,13 @@ def test_every_download_of_an_artifact_of_the_queue_is_bounded_and_tried_again_o
         # A step of a composite action takes no `timeout-minutes`.
         assert "download-artifact" not in action.read_text(encoding="utf-8"), action
     seen: set[str] = set()
-    for job, found in played_by_the_queue("ci.yml"):
+    for job, played in played_by_the_queue("ci.yml"):
+        found = played["steps"]
         downloads = [i for i, s in enumerate(found) if "download-artifact" in s.get("uses", "")]
+        # Were every try to reach its bound, the job must still live to name the artifact.
+        if downloads:
+            bounds = [found[i]["timeout-minutes"] for i in downloads]
+            assert sum(bounds) < played["timeout-minutes"], job
         # In pairs, the second right after the first: a download alone fails here.
         assert downloads[1::2] == [i + 1 for i in downloads[::2]], job
         for index in downloads[::2]:
@@ -415,7 +420,7 @@ def test_every_download_of_an_artifact_of_the_queue_is_bounded_and_tried_again_o
             seen.add(job.partition(":")[0])
             assert first["continue-on-error"] is True, job
             assert "continue-on-error" not in again, job
-            assert first["timeout-minutes"] == again["timeout-minutes"] == 3, job
+            assert first["timeout-minutes"] == again["timeout-minutes"] <= 3, job
             assert (first["uses"], first["with"]) == (again["uses"], again["with"]), job
             retried = f"steps.{first['id']}.outcome == 'failure'"
             assert again["if"] == " && ".join(filter(None, (first.get("if"), retried))), job
