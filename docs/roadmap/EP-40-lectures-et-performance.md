@@ -1218,7 +1218,7 @@ derniers revient à l'auteur, à la reprise du cadrage.
 
 ## US-5390 — Les vues du portefeuille se lisent d'un bloc, cache préchauffé, sur trois cents projets
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #4165, #4177, #4313, #4339, #5164, #5223 ; le reste d'US-2790 (EP-11)
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `getPortfolioWorkload`,
   `getPortfolioPerformance`, `getPortfolioCostStructure`, `getPortfolioRisks`,
@@ -1253,6 +1253,12 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
 /portfolio/projects` monte à 207 s sous la charge (#5158) : US-5380 dit quelle part en revient à
 ces lectures. Grouper les empreintes touche les interfaces de `projects`, `revisions`, `planning`,
 `estimate` et `costs` (#4165). Le document `remaining` n'est pas dans `DAY_KINDS` (#4313).
+
+US-5390/L1 (2026-12-31). `make measure-core ONLY=portfolio MEASURE_SET=reference` relève les huit
+vues du jour sur les états `in_progress` et `pricing`, à froid puis à chaud, et à part les trois
+lectures projet par projet que la règle du seuil juge. La courbe en S du jour lit la révision que le
+périmètre a retenue, par `day_reading_of` et `day_cost_curve` de `core/indicators`, dans la même entrée du cache que
+`getCostCurve`. La mesure sur le jeu de référence reste à prendre, après US-5860 dans `epic/EP-40`.
 
 **Hors périmètre.** Les vues à une date passée, lues des révisions marquées. L'export du
 portefeuille.

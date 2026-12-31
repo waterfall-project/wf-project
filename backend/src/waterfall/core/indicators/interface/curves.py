@@ -11,13 +11,15 @@ marking kept them (US-1690/L3). Given the cache of the process, the curves of th
 the entry of their scope for the key of the project (US-1720/L2; one entry by scope, US-2420,
 #3628).
 
-Declared by US-1660/L1, the socle of EP-10; filled by US-1690/L2 for the current day.
+Declared by US-1660/L1, the socle of EP-10; filled by US-1690/L2 for the current day. The curve of
+the day of a revision the caller selected (``day_cost_curve``) is US-5390's (#4339).
 """
 
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.cost_settings.interface import read_reference_settings
+from waterfall.core.costs.interface import PROJECT
 from waterfall.core.indicators.caching import cached_scopes
 from waterfall.core.indicators.computing import day_documents
 from waterfall.core.indicators.curving import (
@@ -125,8 +127,30 @@ def cost_curve(
     manager; computed on the current revision, or on the last marked one without it, the refusals
     those of ``project_indicators`` (WF-IND-0100).
     """
-    kind: IndicatorKind = "cost_curve_payment_delays" if payment_delays else "cost_curve"
-    return _curve(session, project_id, asked, kind, cache)
+    return _curve(session, project_id, asked, _cost_kind(payment_delays=payment_delays), cache)
+
+
+def _cost_kind(*, payment_delays: bool) -> IndicatorKind:
+    return "cost_curve_payment_delays" if payment_delays else "cost_curve"
+
+
+def day_cost_curve(
+    session: Session,
+    reading: DayReading,
+    *,
+    payment_delays: bool,
+    cache: IndicatorsCache | None = None,
+) -> Document:
+    """Give the cumulative costs of the project on the revision ``reading`` computes the day on.
+
+    For the portfolio, which selects the revision of each project once (``RetainedProject``) and
+    says it to ``day_reading_of``: the curve of the day even of a project Completed, whose revision
+    is not current, never the curve a marking kept. It is read in the same entry of ``cache`` as the
+    curve ``cost_curve`` gives on that revision.
+    """
+    kind = _cost_kind(payment_delays=payment_delays)
+    curves, _ = _day_curve(session, reading, PROJECT, kind, cache)
+    return {**curves, "indices": None}
 
 
 def earned_value_curves(
