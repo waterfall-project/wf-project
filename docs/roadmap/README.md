@@ -199,6 +199,7 @@ closes. Four rules, which each slice follows:
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | livré | EP-45 |
 | [EP-50](EP-50-cibles-sous-la-charge.md) | Targets under load and sizing profiles | à planifier | EP-40, EP-47 |
 | [EP-51](EP-51-echanges-ms-project-enrichis.md) | Enriched MS Project exchanges | à planifier | EP-46 |
+| [EP-52](EP-52-suppression-des-projets-et-du-referentiel.md) | Deletion of projects and of the objects of the reference data | à planifier | EP-40 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and

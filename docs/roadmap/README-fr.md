@@ -197,6 +197,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | livré | EP-45 |
 | [EP-50](EP-50-cibles-sous-la-charge.md) | Cibles sous la charge et profils de dimensionnement | à planifier | EP-40, EP-47 |
 | [EP-51](EP-51-echanges-ms-project-enrichis.md) | Échanges MS Project enrichis | à planifier | EP-46 |
+| [EP-52](EP-52-suppression-des-projets-et-du-referentiel.md) | Suppression des projets et des objets du référentiel | à planifier | EP-40 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
