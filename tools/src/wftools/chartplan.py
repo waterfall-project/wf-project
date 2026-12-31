@@ -17,7 +17,7 @@ PODS = ("api", "keycloak", "storage", "front")
 """The components whose pods hold a listener that must not be reached, or the metrics of the API."""
 OPENING = "trial-transport-opening"
 """The policy of the trial that lets the pod of the API reach what the probe tries (US-5330)."""
-OPENED = {"storage": (3901, 3902, 3903, 3904), "front": (3000,)}
+OPENED = {"api": (8443,), "storage": (3901, 3902, 3903, 3904), "front": (3000,)}
 """The listeners the policies of the chart close to the pod of the API, by component."""
 
 
@@ -25,7 +25,9 @@ def transport_opening() -> dict[str, Any]:
     """Return the policy of the trial that opens, to the pod of the API alone, what it must try.
 
     The probe of the transport runs in that pod, to which the chart closes the listeners of
-    ``OPENED``: unreached because of a policy, they would prove nothing of what listens there.
+    ``OPENED``, the port of the API itself among them, since a pod that joins itself by its Service
+    is filtered as another: unreached because of a policy, they would prove nothing of what listens
+    there.
     Additive, one object for every pod it selects, which a network plugin learns at once.
     """
     release = {"app.kubernetes.io/instance": chart.RELEASE}
@@ -71,10 +73,10 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
     each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
     for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
     it is tried at its Service, where Prometheus reaches it, and the API must not. So are the ports
-    of the metrics of the exporters, by theirs (#6103). The listeners of the storage and the front
-    the chart closes to the API (``OPENED``), the metrics of the storage included, are tried while
-    ``transport_opening`` opens them to it. The API reaches the port of its own metrics by the
-    address of its own pod, which no policy closes to itself.
+    of the metrics of the exporters, by theirs (#6103). The listeners of the API, the storage and
+    the front the chart closes to the API (``OPENED``), the metrics of the storage included, are
+    tried while ``transport_opening`` opens them to it. The API reaches the port of its own metrics
+    by the address of its own pod, on its loopback, which no policy closes.
     """
 
     def service(component: str) -> str:

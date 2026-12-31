@@ -193,14 +193,25 @@ def test_the_chart_and_the_policy_of_the_trial_let_the_api_reach_what_the_probe_
     }
     assert rule["from"] == [{"podSelector": {"matchLabels": api}}]
     assert opening["podSelector"]["matchExpressions"][0]["values"] == sorted(chartplan.OPENED)
-    # Every listener of the storage and the front the probe tries is opened by one of the two, and
-    # those the policy of the trial opens are closed by the chart.
+    # Every listener the probe expects served, of a component the chart writes a policy for, and
+    # every listener of the storage and the front it tries, is opened by one of the two, and those
+    # the policy of the trial opens are closed by the chart. A pod that joins itself by its Service
+    # is filtered as another: the API is one of them. Its metrics, joined at its own address, stay
+    # on its loopback.
     addresses = {PODS["storage"]: "storage", PODS["front"]: "front"}
-    tried: dict[str, set[int]] = {"storage": set(), "front": set()}
-    for host, port in [*PLAN.served.values(), *PLAN.closed.values()]:
+    served = [PLAN.postgres, PLAN.redis, *PLAN.served.values()]
+    held = [
+        (host, port)
+        for host, port in PLAN.closed.values()
+        if addresses.get(host) in ("storage", "front")
+    ]
+    tried: dict[str, set[int]] = {}
+    for host, port in [*served, *held]:
         component = addresses.get(host, host.removeprefix(f"{chart.RELEASE}-"))
-        if component in tried:
-            tried[component].add(port)
+        if component in chart_policies:
+            tried.setdefault(component, set()).add(port)
+    assert {"api", "postgres", "redis", "keycloak", "storage", "front"} <= set(tried)
+    assert set(chartplan.OPENED) <= set(tried)
     for component, ports in tried.items():
         by_chart = {
             each["ports"][0]["port"]
@@ -211,9 +222,10 @@ def test_the_chart_and_the_policy_of_the_trial_let_the_api_reach_what_the_probe_
                 for peer in each["from"]
             )
         }
-        assert ports - by_chart <= set(chartplan.OPENED[component]), component
-        assert set(chartplan.OPENED[component]) <= ports, component
-        assert not by_chart & set(chartplan.OPENED[component]), component
+        opened = set(chartplan.OPENED.get(component, ()))
+        assert ports - by_chart <= opened, component
+        assert opened <= ports, component
+        assert not by_chart & opened, component
 
 
 def test_the_probe_reads_the_plan_it_is_given() -> None:
