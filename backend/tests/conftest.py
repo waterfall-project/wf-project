@@ -23,6 +23,7 @@ from openapi_core import Config, OpenAPI
 from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
+from revision_given import let_the_base_fill_again, refuse_rows_without_revision
 from sharding import (
     ON_THE_WITNESS,
     heavy,
@@ -532,6 +533,18 @@ def owner(database_url: str) -> Iterator[Engine]:
     engine = create_database_engine(database_url)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def refusing_rows_without_revision(owner: Engine) -> Iterator[None]:
+    """Refuse, for the test, a task or a line inserted without its revision (``revision_given``).
+
+    On the database of the test: the sites of the code that write them are held one by one by the
+    tests that ask for it (US-5760).
+    """
+    refuse_rows_without_revision(owner)
+    yield
+    let_the_base_fill_again(owner)
 
 
 @pytest.fixture

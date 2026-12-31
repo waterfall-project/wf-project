@@ -291,6 +291,7 @@ paths = [
     "backend/tests/project_rows.py",
     "backend/tests/projects_support.py",
     "backend/tests/realm.py",
+    "backend/tests/revision_given.py",
     "backend/tests/sharding.py",
     "backend/tests/task_handlers.py",
     "backend/tests/witness_template.py",

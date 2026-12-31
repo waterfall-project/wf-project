@@ -409,6 +409,7 @@ def _made(
     task = Task(
         project_id=place.project_id,
         node_id=node_id,
+        revision_id=place.revision_id,
         structure_id=place.structure_id,
         kind=TASK,
         label=entry.label,

@@ -509,6 +509,7 @@ function nodesAdapter<Row extends GridNode>(
       // which opens the preview of a paste only for a refusal, ask nothing.
       opens: !moves(gesture) && gesture !== "duplicate",
     }),
+    labelOf,
     asking: naming !== undefined,
     menu: (row, acted, duplicates) => {
       const { body, submenu } = menuOn(row, gated(scope, duplicates), acted);

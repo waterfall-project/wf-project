@@ -837,25 +837,32 @@ describe("the keys of the gestures", () => {
     expect(screen.getByRole("dialog", { name: "Insérer une sous-tâche" })).toBeInTheDocument();
   });
 
-  it("holds the commands, inactive, while a write is under way", async () => {
+  it("gives up a gesture asked while its row is deleted, once it is gone, and says so [US-5740]", async () => {
     const hold = held();
-    serve({ [DELETE]: "node_deleted" }, hold.until);
-    render(estimateGrid());
+    holdReading(router.refresh);
+    const client = serve({ [DELETE]: "node_deleted" }, hold.until);
+    render(estimateGrid(), { wrapper: Reading });
     await choose(LINE, "Supprimer");
-    const menu = await openMenu(LINE);
-    await waitFor(() => {
-      expect(within(menu).getByRole("menuitem", { name: "Supprimer" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-    });
-    await userEvent.keyboard("{Escape}");
+    // The second deletion waits: the first is not answered.
+    await choose(LINE, "Supprimer");
+    expect(client.calls).toHaveLength(1);
     hold.release();
     await screen.findByText("« Raccordement des borniers » supprimée.");
-    const after = await openMenu(LINE);
-    expect(within(after).getByRole("menuitem", { name: "Supprimer" })).not.toHaveAttribute(
-      "aria-disabled",
-    );
+    await act(async () => {
+      releaseReading(
+        estimateGrid(true, true, {
+          ...estimate,
+          items: estimate.items.filter((_, index) => index !== LINE),
+        }),
+      );
+      await Promise.resolve();
+    });
+    expect(
+      await screen.findByText(
+        "« Supprimer » n’a pas été fait : la ligne « Raccordement des borniers » n’est plus dans la grille.",
+      ),
+    ).toBeVisible();
+    expect(client.calls).toHaveLength(1);
   });
 });
 

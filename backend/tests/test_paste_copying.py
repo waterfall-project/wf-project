@@ -604,6 +604,8 @@ def test_whoever_writes_the_estimate_alone_copies_lines_but_no_task(
 # --- The history ---------------------------------------------------------------------------------
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.story("US-3990")
 def test_a_copy_is_one_entry_undone_and_redone_whole_with_its_links(
     tree: Tree, who: Person, lines: Lines, costs: Costing

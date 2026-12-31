@@ -251,6 +251,7 @@ def _insert(write: Write, plan: list[_Planned]) -> None:
             {
                 "project_id": place.project_id,
                 "node_id": each.node_id,
+                "revision_id": place.revision_id,
                 "structure_id": place.structure_id,
                 "kind": TASK,
                 "label": each.label,

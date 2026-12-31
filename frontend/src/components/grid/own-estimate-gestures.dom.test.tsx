@@ -357,7 +357,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     expect(screen.queryByText(/Condition non remplie/)).toBeNull();
   });
 
-  it("refuses a gesture as busy while a cell entry held for the update is written, so none goes from the counters of the grid [US-3140] [WF-RIS-0070-A]", async () => {
+  it("keeps a gesture asked while a cell entry held for the update is written until that entry is answered [US-3140] [US-5740] [WF-RIS-0070-A]", async () => {
     const answers = {
       ...UPDATE,
       [LINE]: "estimate_line_updated",
@@ -373,17 +373,21 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toContain(LINE);
     });
-    // The entry is on its way, unanswered: the grid is busy, and the gesture is not offered.
+    // The entry is on its way, unanswered: the grid is busy, and the gesture waits its turn.
     const menu = await openMenu(SECOND_ROOT);
     const deletion = within(menu).getByRole("menuitem", { name: "Supprimer" });
-    expect(deletion).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(deletion);
-    await userEvent.keyboard("{Escape}");
+    expect(client.calls.some((call) => call.route === DELETE)).toBe(false);
     wait.release();
+    // Its turn come, it asks first: a summary carries its subordinates away.
+    const asked = await screen.findByRole("dialog", { name: /^Supprimer « / });
+    await userEvent.click(within(asked).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => {
+      expect(client.calls.filter((call) => call.route === DELETE)).toHaveLength(1);
+    });
     await waitFor(() => {
       expect(screen.getByRole("treegrid")).toHaveAttribute("aria-busy", "false");
     });
-    expect(client.calls.some((call) => call.route === DELETE)).toBe(false);
   });
 
   it("writes the sub-project of each line selected from the counter of that line read again [US-3140] [WF-RIS-0070-A]", async () => {

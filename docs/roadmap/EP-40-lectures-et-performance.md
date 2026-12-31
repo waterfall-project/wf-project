@@ -116,7 +116,23 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
   reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
-  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
+  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
+  « Annuler » défait alors la duplication — limite connue, « Rétablir » la rend —, et #7763, les
+  totaux d'une vue filtrée en retard quand le filtre change pendant l'écriture d'une cellule, non
+  reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7767, `listSubprojects` qui lit les nœuds de toutes les révisions sur une partition jamais
+  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à un EPIC que
+  l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7773, au reste à engager, l'aperçu d'une duplication refusée en partie qui propose un plan
+  périmé après une cellule validée — le service refuse, rien de faux n'est écrit : reporté à un
+  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
+- #7780, `milestone_forecasts` qui lit les tâches de tout le projet sur une partition jamais
+  analysée, état passager, sans durée mesurée : reporté à un EPIC que l'auteur désignera (décision
+  de l'auteur du 2026-12-31) ;
+- #7781, la sonde de vie à 3,029 s pour une borne de 3 s, vue une fois sur un poste chargé :
+  reporté, sous surveillance — une seconde occurrence, dans la file, ouvre un lot (décision de
+  l'auteur du 2026-12-31).
 
 ## Exigences réalisées
 
@@ -426,7 +442,9 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   refusé (`busy`) : il entre dans une file, dans l'ordre. À son tour, il se résout sur les
   lignes alors montrées, par l'identifiant du nœud où il a été demandé ; si ce nœud n'y est plus,
   il est abandonné avec le message d'un geste perdu, et la file continue. Un geste à dialogue
-  ouvre le sien à son tour. Chaque geste est relu avant le suivant.
+  ouvre le sien à son tour. Chaque geste est relu avant le suivant. Un annuler ou un rétablir en
+  attente est abandonné, avec un avis, quand l'écriture qu'il vise n'a rien écrit ou que son sort
+  est inconnu ; un geste frappé deux fois est fait deux fois (décision de l'auteur du 2026-12-30).
 - *Fichiers* : `components/grid/gesture-engine.tsx`, `structure-gestures.tsx`, `undo-run.ts`,
   `planning-grid.tsx`, `estimate-grid.tsx`, `grid-reading.tsx` (neuf),
   `frontend/src/api/actions/nodes.ts`, `app/projects/[projectId]/revisions/[revisionId]/`
@@ -818,7 +836,7 @@ modifie le contrat.
 | Trois migrations dans cet ordre : la colonne et la garde, le remplissage, les clés (US-5760) | les clés avant le remplissage : chaque ligne remplie paierait leur contrôle, 0,08 à 0,16 ms ; tout en une migration : contre `sql.md`, règles 3 et 6 |
 | Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation ; confirmée par l'auteur le 2026-12-27) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
 | L'écriture groupée est dans `kept` (`core/planning/dating.py`), que traverse toute écriture qui rejoue le moteur (US-5760) | une forme groupée par appelant — collage, import, reste à engager, chargeur — : cinq écritures de la même chose ; laisser l'ORM grouper : il envoie un `UPDATE` par tâche |
-| `revision_id` obligatoire dès la 0.4.1, remplie par un déclencheur à l'insertion quand elle est absente (auteur, 2026-12-27 ; US-5760, #7612). Un déclencheur `BEFORE INSERT` par ligne, sur `task` et sur `estimate_line`, lui donne la révision de la structure de la tâche (par `cost_structure`) ou du nœud de la ligne (par `node`) quand la ligne arrive sans elle ; quand le code la fournit, il ne lit rien. Le code de la 0.4.0 continue d'insérer : WF-DAT-0140 est tenue, et ce que protège la règle 1 des migrations de `docs/dev/sql.md`, qui renvoie le `NOT NULL` à une version suivante pour cela ; le défaut 7 du même guide (« Migration qui défait ce qu'une version voisine emploie ») ne s'applique pas — la colonne obligatoire reste compatible avec le code en place. Le déclencheur reste ; il peut être retiré quand plus aucun code antérieur à la 0.4.1 ne peut tourner. **Revient sur l'option que ce tableau écartait** — « un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) » : celui-ci ne lit que pour une ligne arrivée sans révision, et son coût entre dans le critère des 15 %. **Complétée par l'auteur le 2026-12-30** (#7582) : le remplissage se déclenche aussi `BEFORE UPDATE OF node_id` sur `estimate_line`, quand le nœud change et que l'instruction ne donne pas d'autre révision ; la garde refuse ainsi, avant la clé et dès `0081`, une ligne qu'une écriture ferait sortir d'une révision marquée ou y entrer par son seul nœud. **Complétée de nouveau par l'auteur le même jour** (#7582) : de même `BEFORE UPDATE OF structure_id` sur `task`, par la même condition et la fonction de remplissage de `task`, pour une tâche dont une écriture change le nœud et la structure ensemble sans donner sa révision | `NOT NULL` nu dans la 0.4.1 : le code de la 0.4.0 ne peut plus insérer, donc le retour arrière de WF-EXP-0030-A ne tient plus et `make check-migrations` ne passe qu'avec des écarts connus ; `NOT NULL` dans la version suivante : une branche par `node` qui reste dans la garde et une issue qui traîne |
+| `revision_id` obligatoire dès la 0.4.1, remplie par un déclencheur à l'insertion quand elle est absente (auteur, 2026-12-27 ; US-5760, #7612). Un déclencheur `BEFORE INSERT` par ligne, sur `task` et sur `estimate_line`, lui donne la révision de la structure de la tâche (par `cost_structure`) ou du nœud de la ligne (par `node`) quand la ligne arrive sans elle ; quand le code la fournit, il ne lit rien. Le code de la 0.4.0 continue d'insérer : WF-DAT-0140 est tenue, et ce que protège la règle 1 des migrations de `docs/dev/sql.md`, qui renvoie le `NOT NULL` à une version suivante pour cela ; le défaut 7 du même guide (« Migration qui défait ce qu'une version voisine emploie ») ne s'applique pas — la colonne obligatoire reste compatible avec le code en place. Le déclencheur reste ; il peut être retiré quand plus aucun code antérieur à la 0.4.1 ne peut tourner. **Revient sur l'option que ce tableau écartait** — « un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) » : celui-ci ne lit que pour une ligne arrivée sans révision, et son coût entre dans le critère des 15 %. **Complétée par l'auteur le 2026-12-30** (#7582) : le remplissage se déclenche aussi `BEFORE UPDATE OF node_id` sur `estimate_line`, quand le nœud change et que l'instruction ne donne pas d'autre révision ; la garde refuse ainsi, avant la clé et dès `0081`, une ligne qu'une écriture ferait sortir d'une révision marquée ou y entrer par son seul nœud. **Complétée de nouveau par l'auteur le même jour** (#7582) : de même `BEFORE UPDATE OF structure_id` sur `task`, par la même condition et la fonction de remplissage de `task`, pour une tâche dont une écriture change le nœud et la structure ensemble sans donner sa révision. **Complétée le 2026-12-30** (question d'US-5760/L4, #7614) : `0084` remplace aussi la fonction de remplissage, qui refuse elle-même, avec le code et le nom de la clé vers `node`, une ligne arrivée sans révision dont la structure ou le nœud n'existe pas — `NOT NULL` étant jugé avant les clés, le refus de la 0.4.0 changerait sinon de code ; sa descente remet la fonction de `0081`. Le remplacement final des gardes se fait dans une étape reprise, sous un verrou de table qui laisse lire et écrire (#7768) | `NOT NULL` nu dans la 0.4.1 : le code de la 0.4.0 ne peut plus insérer, donc le retour arrière de WF-EXP-0030-A ne tient plus et `make check-migrations` ne passe qu'avec des écarts connus ; `NOT NULL` dans la version suivante : une branche par `node` qui reste dans la garde et une issue qui traîne |
 | Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
 | `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
 
@@ -1132,6 +1150,14 @@ valeurs de l'image, par une surcharge de Compose propre à la mesure, pour chiff
 réglage seul : le Compose de production ne le porte pas, et le rapport dit si la fin de la
 saturation en dépend (#7685, décision de l'auteur du 2026-12-29).
 
+La saisie d'une durée du parcours (`planning.duration`) ne redate que 23 tâches sur le projet des
+cibles : ni la mesure de départ ni la remesure ne disent par elle si la cible de 600 ms d'US-5760
+est tenue (#7777). L2 la garde, pour que les deux mesures se comparent, et ajoute une seconde
+saisie sur une tâche qui redate le plan, celle de `make measure-core`, que le rapport compare à
+la cible à un et à vingt-cinq utilisateurs. La mesure de départ n'est pas rejouée : le point de
+départ de cette étape est la mesure d'US-5760/L3 à un utilisateur, 381 ms avant et 256 ms après
+(décision de l'auteur du 2026-12-31).
+
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 
 ---
@@ -1181,7 +1207,7 @@ portefeuille.
 
 ## US-5400 — Aucune lecture d'une révision ne sort de la partition de son projet
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — WF-DAT-0050, close par US-2970 (EP-13) ; le reste de #4484 et de #4485,
   #5747
 - **opérations** : `listRevisions`, `listNodes`
@@ -1207,9 +1233,10 @@ projet, **afin que** sa durée ne dépende pas du nombre de projets de la platef
   un test le porte.
 - propre à l'US : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) n'écrivent
   qu'une fois les critères des lignes d'une révision (#5747).
-- propre à l'US (#7710, décision de l'auteur du 2026-12-30) : le plan générique de
-  `revision_bears` est lu sur une révision vide ; s'il lit la partition en séquence, la lecture
-  passe par un index, et un test du plan le tient.
+- propre à l'US (#7710, décisions de l'auteur du 2026-12-30 et du 2026-12-31) : le plan générique
+  de `revisions_bearing`, qui remplace `revision_bears` retirée par L1, est lu sur une révision
+  vide ; s'il lit la partition en séquence, la lecture passe par un index, et un test du plan le
+  tient.
 - propre à l'US (#7714, décision de l'auteur du 2026-12-30) : `docs/dev/sql.md` décrit la forme
   qui tient l'index par l'écriture de la requête, quand l'employer et sa preuve.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
@@ -1334,6 +1361,79 @@ et 166.
 Sur un projet de peu de révisions, PostgreSQL préfère lire sa partition entière : à 20 projets de 41
 révisions, un calendrier sans rôle passe de 238 622 lignes lues à 398 021 (18 à 43 ms), nœuds
 compris.
+
+US-5400/L3 (2026-12-31). *Les lectures de `node` par la lignée*, recensées dans le code du jour. Deux
+ne nomment que le projet : les inscriptions orphelines (`delete_orphan_inscriptions`, à chaque
+suppression de tâche ou de structure) et les lignées qu'un projet porte encore (`lineages_held`, à
+l'écriture des couleurs d'un arbre dans les préférences). Cinq nomment aussi la structure :
+`nodes_of_lineages` (`lines.py`, pour les chargeurs), `milestone_forecasts` (`milestone_dates.py`),
+`task_of_lineage`, `_visible` et `_inscriptions_of`.
+
+*La mesure.* L'archive du jeu de référence n'existe qu'en 0.3.0 : c'est elle qui a été restaurée par
+`make service-reference-restore`, sous le nom qu'attend la 0.4.0, puis migrée jusqu'à `0084`. Projet
+PRJ-001 : 181 révisions, 1 083 structures, 4 326 888 nœuds, 6 011 lignées. Chaque état est mesuré
+dans la même base, l'index créé puis retiré, l'ordre alternant, au tour exclusif du poste (charge 4,9
+avant, 4,5 après). Lectures : médiane de 45, en trois tours, par les fonctions du service.
+
+| Lecture | Sans index | Avec | Pages, sans | avec |
+|---|---|---|---|---|
+| orphelines, une lignée portée | 99,6 ms | 0,8 ms | 93 118 | 8 |
+| orphelines, une lignée disparue | 112,4 ms | 0,6 ms | 93 118 | 3 |
+| orphelines, 50 lignées portées | 166,5 ms | 21,5 ms | 93 118 | 337 |
+| `lineages_held`, 10 lignées | 130,4 ms | 0,7 ms | 93 204 | 74 |
+| `milestone_forecasts`, 2 jalons, 180 révisions | 300,2 ms | 305,6 ms | 198 par révision | 198 |
+| `nodes_of_lineages`, 50 lignées | 1,3 ms | 1,1 ms | 390 | 390 |
+| `task_of_lineage` | 0,9 ms | 0,6 ms | 243 | 542 |
+| `_visible` | 1,4 ms | 1,1 ms | 978 | 35 |
+| `_inscriptions_of` | 2,4 ms | 1,1 ms | 1 913 | 4 442 |
+| `deleteNode` d'une tâche, l'opération entière | 584 ms | 455 ms | | |
+
+Sans l'index, les orphelines et `lineages_held` lisent toute la partition en séquence, avec leurs
+valeurs comme par le plan générique. Les pages sont celles du plan établi avec les valeurs.
+
+Trois lectures qui nomment aussi la structure lisent pourtant plus de pages avec l'index, qui ne porte
+que le projet et la lignée : le plan qui le prend lit les nœuds de la lignée dans toutes les
+révisions. Ce sont `task_of_lineage` et `_inscriptions_of` (table ci-dessus) et, par le plan générique
+seulement, `milestone_forecasts`, de 198 à 1 086 pages par révision. Leurs durées n'augmentent pas
+au-delà du bruit : la fonction entière, pour `milestone_forecasts`, 300 puis 306 ms.
+
+| Écriture, six ouvertures de révision par état, annulées | Sans index | Avec | Écart |
+|---|---|---|---|
+| insertion des 24 005 nœuds, médiane (étendue) | 1 154 ms (1 145 à 1 181) | 1 200 ms (1 175 à 1 240) | + 4,0 % |
+| ouverture entière, médiane (étendue) | 9,01 s (8,60 à 9,51) | 9,16 s (8,91 à 9,62) | + 1,7 % |
+| journal écrit par l'ouverture, médiane | 56,8 Mo | 58,6 Mo | + 3,1 % |
+
+L'index de cette partition pèse 33 Mo construit d'un bloc, et 49 Mo s'il croît révision par révision
+(rejoué dans une table à part) ; les sept autres index de la partition en pèsent 1 664 et ses lignes
+763. Sur les 364 partitions, 39 Mo.
+
+**L'index est retenu.** Ce qui a décidé : une lecture qui croît avec tout l'historique du projet,
+payée par l'utilisateur à chaque suppression de tâche (100 ms sur 584), contre 46 ms ajoutées à une
+ouverture de neuf secondes, qui passe par une tâche de fond, et un écart de l'ouverture entière dans
+sa dispersion. L'index retiré par #3954 doublait le préfixe d'un autre ; aucun ne commençait par la
+lignée. Celles qui nomment la structure n'auraient pas justifié l'index à elles seules.
+
+*La migration `0085`.* PostgreSQL refuse `CONCURRENTLY` sur une table partitionnée : l'index est posé
+sur `node` seule (`ON ONLY`), créé `CONCURRENTLY` sur chaque partition, puis rattaché.
+`create_project_partitions` et `reserve_project_partitions` ne changent pas : une partition reçoit
+l'index à son rattachement. La création `CONCURRENTLY` attend elle aussi ses verrous 1,5 s au plus,
+puis reprend : tant qu'elle attend une transaction ancienne, elle refuse à la création d'un projet le
+verrou que ses clés demandent sur la partition, et cette création échouait à ses dix secondes. Sur le
+jeu de référence, la migration dure 5,6 puis 5,5 s, dont 1,7 s pour PRJ-001 ; un rattachement
+tient ses verrous 5 ms au plus ; la descente, 0,04 s.
+
+`test_migration_node_lineage_index.py` tient la migration, `test_lineage_index_plans.py` les plans,
+avec les valeurs et par le plan générique, la partition jamais analysée, analysée à une révision, puis
+à toutes. **Un état n'est pas tenu**, comme avant le lot : `milestone_forecasts`, sur une partition
+jamais analysée, lit les tâches de tout le projet par la clé des genres.
+
+*Le guide* (#7714) : `docs/dev/sql.md` décrit la forme de `revisions_bearing` et celle de la garde des
+sous-projets. Chaque condition a été retirée à l'essai : la révision égalée fait échouer l'état
+« analysée à une révision », le genre nu et le sous-projet borné seul l'état « jamais analysée », le
+sous-projet égalé seul les trois. Le critère de #7710 est tenu sans code (décision de l'auteur du 2026-12-31) : L1 a lu le plan de
+`revisions_bearing` sur 24 révisions et 230 000 nœuds, révision vide et plan générique compris ;
+il prend l'index dans tous les états de l'analyse, en 0,1 à 2,0 ms. Aucun test ne force le plan
+générique sur une révision vide : ce cas n'est tenu que par cette mesure, ce qui est accepté.
 
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.
@@ -1805,6 +1905,12 @@ tableur.
 - propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
   version que la grille a atteinte après une saisie, un collage ou une description, et un test
   saisit une cellule puis abandonne sans 412.
+- propre à l'US (#7760 et #7761, décision de l'auteur du 2026-12-30) : un geste de la file
+  n'enregistre pas une valeur en cours de frappe — une duplication écrite ne déplace pas la
+  cellule active tant qu'une saisie est ouverte, et la file n'ouvre pas de dialogue tant que la
+  description du volet de détail a le focus ; un test DOM tient chacun des deux cas. Au reste à
+  engager, qui n'a pas de file, la copie d'une duplication ne prend pas non plus la cellule active
+  tant qu'une saisie est ouverte, et un test DOM le tient (#7769).
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
@@ -1891,6 +1997,31 @@ et l'abandon l'envoie ; le même parcours passe (`e2e/amendment-service.spec.ts`
 sous-titre, le jalon, le Gantt, annuler et rétablir sont tenus juste après les gestes par
 `e2e/grid-reread-service.spec.ts`.
 
+**US-5740/L3, la file des gestes.** Un geste demandé pendant qu'une écriture ou une relecture court
+attend son tour, au planning et au devis, au lieu d'être refusé : gestes de structure, dépôt à la
+poignée, duplication, collage, annuler et rétablir, dans une seule file par grille
+(`gesture-queue.tsx`). À son tour il se résout sur les lignes alors montrées, par l'identifiant de
+son nœud, et part de la version alors atteinte ; le nœud disparu, il est abandonné, un avis le dit
+et la file continue. Un annuler ou un rétablir en attente dont l'écriture visée, la dernière
+demandée avant lui, n'écrit finalement rien, ou dont le sort est inconnu, est abandonné avec un avis
+qui le dit, et les autres gestes continuent ; le refus d'une écriture antérieure ne l'abandonne pas.
+Un libellé tapé dans la ligne vide prend sa place dans la même file ; une cellule validée part
+aussitôt quand rien n'attend, même pendant une écriture, et attend derrière tout ce qui attend
+sinon ; et la file attend tant qu'une saisie est ouverte. Restent hors de la file les sous-menus
+« Chronologies » et « Sous-projet ». Le reste à engager, la décomposition et l'organigramme gardent
+le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit gestes sans attendre et compare la grille à
+ce que le service porte. Les cinq relectures entières de #7727 sont des raisons de la liste
+(`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit que le geste qui ne déclare rien.
+
+**US-5740/L5, la saisie en cours.** Une duplication écrite ne déplace pas la cellule active tant
+qu'une saisie est ouverte, et ne la déplace pas ensuite (#7760). La description du volet de détail
+tient la file comme une cellule, tant que le focus est dans son éditeur — texte, barre d'outils,
+formulaire de lien — (#7761). Dans les deux cas, ce qui est à moitié tapé n'est plus enregistré par
+la prise de focus. Au reste à engager, qui n'a pas de file, la grille dit elle-même qu'une cellule
+est en cours de saisie (#7769), et la file le dit en plus de la ligne vide et de la description :
+une seule règle pour les trois grilles. Elle retient aussi, jusqu'à la fin de la saisie, l'aperçu
+d'une duplication refusée en partie, qui prendrait de même le focus.
+
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
 
@@ -1898,7 +2029,7 @@ le navigateur. Les rendus de la grille.
 
 ## US-5750 — Une page de grille ne lit que ce qu'elle montre, chaque lecture en un nombre fixe de requêtes
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
@@ -2067,6 +2198,54 @@ fin : 1,9 et 3,4 Go. « Quatre est un plafond mesuré » ne tient donc plus ; le
 disent, l'exemple reste à quatre, pour lequel la limite de mémoire du Compose est calculée, et le
 défaut à un.
 
+**US-5750/L3, la garde de suppression des sous-projets (#7724).** La cause supposée par L2 est
+confirmée par le profil, avant tout code. Au commit `2650f75f6`, sur DA.2511-c01 (24 révisions,
+9 848 lignes de devis, dont 8 470 portent l'un de ses 8 sous-projets), la même requête rejouée dans
+le processus, médianes de 20 lectures : 74,6 ms sur 87,7 vont à dire quels sous-projets une révision
+marquée cite (31,3) et quels la révision en cours porte (43,3). Leurs cinq instructions rendaient
+41 792 lignes ; la base en prenait de l'ordre de 11 ms, le reste était leur rapatriement, le renvoi
+de leurs identifiants et leur tri en Python.
+
+La base ne rend plus que les sous-projets portés, une instruction pour chacune des deux questions :
+
+- *Cité* : une existence par sous-projet. La révision se juge sur la ligne
+  (`estimate_line.revision_id`, US-5760/L1, remplie sur les 9 848 lignes du projet), bases
+  comprises. L'index des sous-projets y mène ; des lignes du sous-projet se lisent au pire celles de
+  la révision en cours, et une de plus.
+- *Estimé* : les lignes de la révision en cours, hors bases, s'atteignent par ses nœuds, **en un seul
+  parcours pour tous les sous-projets**. Par l'index des sous-projets, un sous-projet que seules les
+  révisions marquées portent aurait fait lire ses lignes de toutes les révisions ; un parcours par
+  sous-projet lisait la révision en cours autant de fois qu'il y a de sous-projets cités et non
+  estimés (8 000 nœuds pour 40 sur 200 lignes, constat de la revue). Quand aucune ligne ne porte
+  aucun des sous-projets demandés, rien n'est parcouru : la condition, qui ne nomme aucune ligne du
+  parcours, est jugée une fois.
+- *Le plan* tient à l'index sans réglage, le sous-projet étant à la fois égalé et borné. Égalé seul,
+  une partition analysée se lit en séquence ; borné seul, une partition jamais analysée fait lister
+  en plus toute la clé primaire. La révision d'un nœud est bornée elle aussi.
+
+`test_subproject_guard_plans.py` compte les lignes et les nœuds lus, la partition jamais analysée,
+analysée à une révision, avant ou après la révision en cours, chaque instruction planifiée avec ses
+valeurs puis par son plan générique : autant de lignes à 24 révisions marquées qu'à 12, et un seul
+parcours de la révision en cours pour 40 sous-projets cités et non estimés. **Un état n'est pas
+tenu** : par le plan générique, une partition jamais analysée lit les nœuds de toutes les révisions,
+une fois. `line_nodes_of_revisions` (`core/planning`, que ce lot ne touche pas) nomme les révisions
+par un tableau, dont ce plan attend plusieurs, et il prend l'index des natures. Les lignes que nomme
+un refus se lisent comme avant (`subproject_estimate_lines`), à la seule suppression.
+
+`make measure-core MEASURE_SET=standard ONLY=page RUNS=20`, le jeu restauré à chaque fois, poste en
+exclusif, un passage de chaque côté le 2026-12-30 ; avant `2650f75f6`, après `a24d0393a` :
+
+| Requête entière, dans le processus | avant | après |
+|---|---|---|
+| `listSubprojects` : temps, médiane | 91,2 ms | 11,1 ms |
+| sa première lecture | 86,3 ms | 13,5 ms |
+| ses instructions | 15 | 12 |
+| les gardes d'une requête, que le lot ne change pas : temps, médiane | 7,6 ms | 4,9 ms |
+
+*Ce que la mesure ne dit pas.* Un seul utilisateur, sans Keycloak ni réseau : l'effet sur les
+1 853 ms à vingt-cinq utilisateurs et sur l'ouverture du devis n'est pas mesuré, la remesure
+d'US-5380/L2 le dira. Aucun projet plus gros que DA.2511 n'a été mesuré.
+
 **Hors périmètre.** La lecture des nœuds elle-même — 27 instructions, 100 à 170 ms, dont 60 % de
 calcul Python —, non touchée tant qu'une cible ne le demande pas. Le cache d'une lecture entre
 deux requêtes.
@@ -2075,7 +2254,7 @@ deux requêtes.
 
 ## US-5760 — Une durée saisie redate ses tâches en une écriture, sans dépendre du nombre de projets
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
 - **issue** : #7581
@@ -2106,7 +2285,9 @@ sans attendre chaque saisie.
   de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée.
 - propre à l'US : la copie et la suppression d'une structure sont mesurées avant et après les
   clés et le déclencheur ; si l'une s'allonge de plus de 15 %, le lot s'arrête et pose la
-  question.
+  question. La suppression s'allonge de 17,9 % à l'abandon d'un avenant et de 19,3 % à celui d'une
+  révision, sur le témoin : l'écart est accepté (#7583, décision de l'auteur du 2026-12-30), le
+  geste étant rare et la clé portant le critère qui précède.
 - propre à l'US : sur le projet des cibles, la saisie d'une durée qui redate le plan fait 350 ms
   au plus dans le noyau à la médiane, contre 500 à 600 ms, et 600 ms pour l'utilisateur, contre
   0,5 à 1,1 s.
@@ -2187,8 +2368,8 @@ Précisions et écarts à la conception :
 
   Le second déclencheur ne coûte donc rien à une insertion, ni la condition du premier ; le
   remplissage ajoute 0,43 s, soit 39 %, à celle des lignes. L'ouverture entière de la révision par
-  le code (`create_revision`, qui laisse aujourd'hui la colonne au déclencheur, pour les tâches comme
-  pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
+  le code (`create_revision`, qui, au moment de cette mesure, avant US-5760/L2, laissait la colonne
+  au déclencheur, pour les tâches comme pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
   lignes, lectures comprises. Ces durées ne se comparent pas aux premières, prises poste partagé ;
   ni l'avant de l'US ni la suppression d'une structure ne sont mesurés ici (US-5760/L2) ;
 - l'attente d'un verrou est de 1,5 s dans `0082` et `0083`, au-delà de `deadlock_timeout` (une
@@ -2205,12 +2386,13 @@ Précisions et écarts à la conception :
   2026-12-30), avec les mêmes effets, prouvés par les mêmes tests dans les mêmes états. Sans ce
   déclencheur, une tâche remplie entrait dans une révision marquée à `0081` et à `0082`, et la clé
   la refusait à la place de la garde à `0083` ;
-- jusqu'à ce que le code donne la colonne (US-5760/L2), la copie d'une structure la laisse au
-  déclencheur (`null()` dans les deux `copying.py`). La restauration d'une tâche présente ne la
-  réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée l'insère avec la `revision_id` que
-  l'historique a gardée, et le déclencheur ne la remplit que si l'historique n'en garde aucune.
-  L'historique d'une ligne de devis ne la garde pas : la 0.4.0, après un retour arrière, ne saurait
-  pas la relire ;
+- depuis US-5760/L2, le code donne la colonne partout où il insère une tâche ou une ligne de
+  devis, et le déclencheur n'est plus qu'un filet pour le code de la 0.4.0. La restauration d'une
+  tâche présente ne la réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée ou d'une ligne
+  supprimée prend la révision de la structure restaurée — l'historique d'une ligne de devis ne la
+  garde pas, parce que la 0.4.0, après un retour arrière, ne saurait pas la relire, et celui d'une
+  tâche écrit par la 0.4.0 ne la porte pas. Le point d'extension `restore` des facettes reçoit donc
+  la révision avec le projet ;
 - jusqu'aux clés de `0083`, la garde juge une ligne par la révision qu'elle porte : une tâche ou une
   ligne de devis écrite sur un nœud d'une révision marquée avec une autre `revision_id` donnée
   explicitement passe. Aucun code ne le fait ; `0082` échoue alors sur elle, et les clés la
@@ -2223,6 +2405,185 @@ Précisions et écarts à la conception :
   joué ;
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
+
+**La migration `0084` (US-5760/L4).** Prouvé sur PostgreSQL 18
+(`backend/tests/test_migration_revision_required.py`) :
+
+- *la contrainte* : une table partitionnée admet un `NOT NULL` posé `NOT VALID`, qui se pose de même
+  sur chacune de ses partitions et refuse dès lors toute ligne écrite sans révision ; il se valide
+  partition par partition, puis sur la table. Aucun `CHECK` n'est nécessaire. Une partition créée
+  ensuite par `create_project_partitions`, inchangée, le reçoit déjà validé (`LIKE`) ;
+- *l'ordre* : la contrainte posée, puis validée, puis la garde sans sa branche par `node`, la
+  dernière. Une ligne restée sans révision arrête la validation, la base reste à `0083`, et la garde
+  à deux branches refuse toujours l'écriture de cette ligne si sa révision est marquée. À la montée
+  comme à la descente, après chaque instruction qui change une table ou une fonction, une autre
+  session qui modifie ou supprime une ligne d'une révision marquée est refusée (`23001`) ou attend le
+  verrou. Une écriture qui ôterait sa révision à une ligne est refusée par la contrainte (`23502`),
+  jugée avant la garde ;
+- *un écart à la conception* (décision de l'auteur du 2026-12-30, option 1, #7614) : la fonction de
+  remplissage change aussi. Une ligne sans révision qui nomme une structure ou un nœud inexistants
+  était refusée par la clé vers `node` (`23503`) ; la contrainte, jugée avant les clés, l'aurait
+  refusée à sa place, sans nom (`23502`), et un test de la 0.4.0 lit ce nom
+  (`test_the_database_refuses_a_row_of_the_planning_that_breaks_a_rule[--fk_task_node_id_node]`).
+  La fonction refuse donc elle-même la ligne, avec le code et le nom de cette clé, quand elle ne
+  trouve pas où lire la révision. Écartés : donner une révision nulle de convention
+  (`00000000-…`), que la clé refuse aussi à l'essai, mais qu'une base aux clés levées garderait ;
+  inscrire le test dans `tools/migrations-known.toml`, dont il ne remplit pas la condition. La
+  descente remet la fonction de `0081` ;
+- *les verrous des fonctions* : la fonction de remplissage est remplacée après la pose, dans la même
+  étape reprise, qu'un refus annule en entier. Son verrou gardé pendant une reprise interbloquait la
+  création d'un projet, dont les partitions clonent le déclencheur qui l'appelle. La descente, d'une
+  seule transaction, retire les deux contraintes avant de remplacer une fonction. Les deux gardes
+  sont remplacées, à la fin de la montée, dans une étape reprise qui prend d'abord les deux tables en
+  `SHARE UPDATE EXCLUSIVE`, qui laisse lire et écrire : une création de projet, qui prend ses tables
+  avant toute fonction, attend alors la fin de la migration au lieu de s'interbloquer avec elle
+  (#7768).
+
+Mesuré le 2026-12-30 au tour exclusif du poste, sur la base et dans le PostgreSQL 18 décrits plus
+haut, passée par `0081` à `0083`. Premier passage à la suite de `0083`, second sur une base préparée
+avant. La fonction de remplissage n'y était pas encore remplacée ; un passage de la migration
+définitive, le même jour et de même au tour exclusif, sur la base qui venait de servir à la mesure des
+écritures, fait 3,6 s et tient le verrou 0,07 s. Ces durées datent d'avant que le remplacement de la
+fonction de remplissage ne passe, après la pose, dans l'étape reprise, et n'ont pas été remesurées :
+
+| `0084` | Premier passage | Second passage |
+| --- | --- | --- |
+| Durée | 2,6 s | 2,4 s |
+| Verrou exclusif, à la pose, sur une table et ses partitions | 0,05 s | 0,05 s |
+| Plus longue validation d'une partition, qui laisse lire et écrire | 0,54 s | 0,41 s |
+
+**La garde sur une connexion ouverte avant la croissance d'un projet (#7631, US-5760/L4).** Même
+séance. Une connexion sous le rôle du service écrit une ligne d'un devis propre d'un projet de douze
+nœuds, assez pour que la session garde le plan de la garde ; une autre ajoute 40 000 nœuds et leurs
+lignes, puis une ligne au devis propre ; la première écrit cette dernière ligne. Durée du seul
+`UPDATE` d'une ligne, de l'envoi à la réponse, chacun dans sa transaction ; cinq passages après un
+passage non compté, vingt écritures par passage, l'ordre des schémas tournant, l'autovacuum arrêté ;
+médiane et étendue des cent écritures, en millisecondes, projet analysé quand il était petit :
+
+| Schéma | Connexion d'avant la croissance | Connexion neuve | Celle d'avant, après `ANALYZE` |
+| --- | --- | --- | --- |
+| `0080`, la garde de `0076` | 2,10 (1,68 à 4,99) | 0,75 (0,51 à 1,67) | 0,67 (0,52 à 1,46) |
+| `0083`, la garde à deux branches | 0,68 (0,48 à 1,54) | 0,61 (0,48 à 1,74) | 0,68 (0,48 à 1,91) |
+| `0084`, la garde à une branche | 0,29 (0,20 à 0,95) | 0,35 (0,20 à 0,85) | 0,26 (0,20 à 1,21) |
+
+- la cause de #7631 se reproduit à `0080` : le plan gardé lit la partition de `node` en séquence
+  (`Seq Scan`, 40 012 lignes écartées, 1,2 à 1,5 ms dans la garde aux cinq passages), quand une
+  connexion neuve passe par l'index (0,03 ms). Le surcoût, 1,4 ms par ligne, croît avec la partition ;
+- `0083` la lève déjà, pour une ligne remplie : la branche par `node` ne reçoit aucune ligne et lit
+  au plus une ligne de `node` par écriture — une quand le plan, fait sur un petit projet analysé,
+  parcourt la partition en séquence, aucune sinon, et jamais davantage quand le projet a grandi.
+  `0084` n'en lit plus aucune et ne prépare plus ces partitions, 0,3 à 0,4 ms par écriture sur 364
+  jeux ;
+- elle a trois conditions : le projet analysé quand il était petit — jamais analysé, son plan prend
+  l'index, et rien ne se reproduit — ; une ligne écrite loin du début de la partition — la première
+  ligne du projet s'y trouve aussitôt (0,70 ms à `0080`) — ; et aucune analyse depuis la croissance,
+  qui fait refaire le plan. L'autovacuum en marche borne donc le cas du service, ce qui n'a pas été
+  mesuré ;
+- sur une base de quelques projets, au lieu de 361, même résultat : 1,76 ms à `0080` contre 0,38 à
+  `0083` et 0,33 à `0084`.
+
+**La copie et la suppression d'une structure, avant et après (US-5760/L2).** **La suppression d'une
+structure dépasse le seuil de 15 %, et l'écart est accepté** (décision de l'auteur du 2026-12-30,
+#7583) : +17,9 % à l'abandon d'un avenant (0,17 s de plus) et +19,3 % à celui d'une révision
+(1,04 s de plus). L'abandon est un geste rare, et la clé qui cause l'écart porte un critère de
+l'US. La copie reste sous le seuil à la médiane. Mesuré le 2026-12-30 sur le témoin, « avant » au code et au schéma d'avant l'US (162e5fe78, `0080`), « après » au code du lot
+(`0083`), en secondes, six passages par état :
+
+| Opération sur PRJ-001 | Avant : médiane (étendue) | Après : médiane (étendue) | Écart |
+| --- | --- | --- | --- |
+| copie d'une structure, à l'ouverture d'un avenant | 0,517 (0,507 à 0,573) | 0,592 (0,585 à 0,602) | +14,6 % |
+| ouverture d'une révision, la copie de toutes ses structures | 2,700 (2,646 à 2,969) | 3,005 (2,927 à 3,226) | +11,3 % |
+| suppression d'une structure, à l'abandon d'un avenant | 0,953 (0,820 à 0,966) | 1,123 (0,995 à 1,159) | **+17,9 %** |
+| suppression de toutes les structures, à l'abandon d'une révision | 5,400 (5,343 à 5,477) | 6,440 (6,381 à 6,513) | **+19,3 %** |
+
+Passage par passage, dans l'ordre avant puis après :
+
+| Passage | Copie | Ouverture | Avenant abandonné | Révision abandonnée |
+| --- | --- | --- | --- | --- |
+| 1 | 0,513 ; 0,593 | 2,732 ; 3,069 | 0,825 ; 1,159 | 5,477 ; 6,513 |
+| 2 | 0,540 ; 0,602 | 2,801 ; 3,039 | 0,960 ; 1,125 | 5,433 ; 6,434 |
+| 3 | 0,520 ; 0,596 | 2,969 ; 3,226 | 0,966 ; 1,136 | 5,364 ; 6,381 |
+| 4 | 0,573 ; 0,585 | 2,652 ; 2,927 | 0,961 ; 1,111 | 5,343 ; 6,455 |
+| 5 | 0,510 ; 0,585 | 2,646 ; 2,933 | 0,946 ; 0,995 | 5,421 ; 6,394 |
+| 6 | 0,507 ; 0,591 | 2,669 ; 2,971 | 0,820 ; 1,121 | 5,379 ; 6,445 |
+
+- **La cause de la suppression** est la clé d'une ligne de devis vers `node`
+  (`fk_estimate_line_revision_id_node`, `0083`), en cascade : un second déclencheur de PostgreSQL
+  par nœud supprimé. Lue par `EXPLAIN ANALYZE` de l'`DELETE` des nœuds, hors mesure : 0,19 s des
+  1,05 s pour les 5 999 nœuds d'un avenant, 1,18 s des 6,28 s pour les 36 001 nœuds de la
+  révision ; les autres clés en cascade coûtent autant qu'avant. L'absence d'index sous la clé de
+  `task` vers `cost_structure` ne se voit pas : l'`DELETE` des structures fait 14 ms avant, 19 ms
+  après. Aucun code du lot n'intervient dans la suppression.
+- **Protocole.** Deux bases du PostgreSQL 18 des tests (données en mémoire), chacune migrée et
+  chargée du témoin par son propre code (`witness_template.load`, celui d'avant tiré par
+  `git archive 162e5fe78`), un avenant ouvert et validé sur la révision en cours de PRJ-001, puis
+  `VACUUM ANALYZE` : 42 structures, 66 107 nœuds, 11 055 tâches, 55 052 lignes de devis de part et
+  d'autre. Chaque mesure est un processus neuf, sous le rôle du service : `VACUUM ANALYZE`, un appel
+  de chauffe non compté, `VACUUM ANALYZE`, un appel compté jusqu'à son `flush`, chacun dans une
+  transaction annulée. Les quatre appels : `open_differential` (l'avenant seul, sa base partagée
+  avec celui déjà ouvert) ; `run_opening`, la révision en cours abandonnée avant, hors chronomètre ;
+  `abandon_differential` de l'avenant validé ; `abandon_revision`. Les deux états alternent, leur
+  ordre tournant à chaque passage, sous `slots.py run --exclusive`.
+- **Limites** : le témoin seul, non le jeu de référence ; le PostgreSQL des tests, aux données en
+  mémoire ; `make measure-core` n'a pas été joué, aucune de ses parties ne mesurant une
+  suppression ; la copie reste de peu sous le seuil (+14,6 % à la médiane), et deux de ses six
+  passages, comparés un à un, le dépassent (+15,6 % au premier, +16,6 % au sixième).
+
+**L'écriture groupée des tâches redatées (US-5760/L3).** `kept` (`core/planning/dating.py`) compare
+ce que le moteur calcule à ce que portent les objets, puis écrit les tâches qui changent par un seul
+`UPDATE … FROM unnest(…)`, un tableau par colonne : un seul texte quel que soit leur nombre.
+
+- *Ce que l'ORM écrivait* se réduit aux colonnes changées : `task` n'a ni horodatage, ni compteur, ni
+  `onupdate`, et aucun écouteur n'agit au flush. L'instruction écrit les neuf colonnes du rejeu ;
+  une colonne que le moteur laisse égale y reprend la valeur de l'objet, aux chiffres près d'un
+  décimal. Les lignes et la réponse sont comparées à celles de l'écriture par objets sur onze gestes
+  du témoin (`test_redated_tasks.py`) : sept écrivent des tâches par l'instruction, l'annulation et le
+  rétablissement d'une durée compris ; la suppression et le déplacement d'un résumé, l'annulation et
+  le rétablissement de cette suppression n'en écrivent aucune. Une ligne disparue fait toujours
+  échouer l'écriture ;
+- *les objets de la session* : ce qu'elle porte de non écrit part d'abord, une tâche neuve ou un autre
+  champ saisi compris ; les objets reçoivent ensuite leurs valeurs comme lues en base. L'instruction
+  est synchronisée (`fetch`), pour qu'un point de sauvegarde annulé les fasse relire, comme après un
+  flush ;
+- *le plan* n'atteint que la partition du projet, générique ou non ; à 300 jeux, le plan générique en
+  écarte 299 au lancement. La garde est jouée une fois, et refuse toujours une révision marquée ;
+- *un test existant change* : `test_inert_writes.py` refusait toute instruction qui écrit une tâche
+  hors d'un flush, parce que l'arbre gardé en mémoire l'ignorerait. Il admet désormais celle-ci
+  seule, reconnue à la lettre ; il tient que `_write` est seul à l'envoyer, et
+  `test_redated_tasks.py` que les objets portent ce qu'elle écrit.
+
+Mesuré dans la nuit du 30 au 31 décembre 2026, poste pris seul, sur DA.2511-c01 (352 tâches) du
+profil standard restauré (`standard-0.4.0`, schéma `0083`) ; « avant » au commit `25117b640`,
+« après » à `d7d7c5d43`. La saisie est celle de `make measure-core` : trois jours de plus sur
+« Analyse du besoin opérationnel », qui redate 288 tâches et 62 récapitulatives. En millisecondes :
+
+| Saisie d'une durée qui redate le plan | Avant : médiane (étendue) | Après : médiane (étendue) | Cible |
+| --- | --- | --- | --- |
+| noyau, `make measure-core MEASURE_SET=standard ONLY=write RUNS=15` | 200 (192 à 276) | 114 (108 à 195) | 350 |
+| noyau, 53 jeux de partitions, codes alternés | 176 (158 à 230) | 116 (105 à 183) | — |
+| noyau, 300 jeux, codes alternés | 271 (253 à 417) | 121 (109 à 319) | +30 % |
+| utilisateur, `make measure`, sur cette tâche | 381 (361 à 543) | 256 (247 à 427) | 600 |
+| utilisateur, `make measure` tel quel, 23 tâches redatées | 244 (237 à 509) | 239 (229 à 294) | 600 |
+
+- **Les trois cibles sont tenues.** De 53 à 300 jeux, la saisie s'allonge de 4 %, contre 54 % avant.
+  Les deux premières l'étaient déjà au départ du lot : les 500 à 600 ms de l'investigation n'ont pas
+  été retrouvées, sans que la part de la garde de L1 y soit mesurée.
+- **Les instructions**, relevées à leur émission : 63 au lieu de 412. Les tâches en prennent 2 au lieu
+  de 351, la durée saisie puis les 350 redatées, soit 6 à 8 ms au lieu de 59 à 61 (à 300 jeux,
+  7 à 10 au lieu de 152 à 167). **Les lignes de devis réévaluées en prennent une**, pour 10 lignes, avant comme après :
+  elles s'écrivent déjà par lots de 2 000 (`_write_priced`). Le reste : 57 lectures, 21 à 26 ms,
+  deux écritures de la structure et une du nœud ; environ 80 ms sont hors de PostgreSQL.
+- **Protocole des jeux de partitions** : la même base, d'abord à ses 53 jeux, puis portée à 300 par
+  `create_project_partitions`, `VACUUM ANALYZE` avant chaque série ; six paires de processus neufs,
+  l'ordre des deux codes tournant, quinze saisies annulées par processus après une de chauffe. La
+  valeur est la médiane des six médianes, l'étendue celle des 90 saisies.
+- **Protocole de l'utilisateur** : `MEASURE_SET=standard MEASURE_USERS=1`, cinq passages. Le parcours
+  saisit la première tâche non démarrée après la vingtième ligne, qui ne redate que 23 tâches ; pour
+  la ligne qui redate le plan, la mesure a été jouée avec une modification locale, non versionnée, de
+  `frontend/e2e/measure/steps.ts` (départ à la ligne 61, tâche terminée).
+- **Limites** : les 247 jeux ajoutés sont vides, sans les lignes de trois cents projets ; un seul
+  utilisateur ; un seul projet, DA.2417 n'étant pas rejoué. Un lien dont le conflit change s'écrit
+  encore par son objet, un `UPDATE` par lien : le critère ne porte que sur les tâches.
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).

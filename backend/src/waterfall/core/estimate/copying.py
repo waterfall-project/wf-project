@@ -180,8 +180,7 @@ def copy_lines(copy: RevisionCopy) -> None:
     at, author = literal(copy.at, UtcDateTime()), literal(copy.author, Uuid())
     replaced: dict[str, ColumnElement[Any]] = {
         "node_id": node.c.copy,
-        # Not the source's: the base gives a line that of its node (migration 0081).
-        "revision_id": null(),
+        "revision_id": literal(copy.target, Uuid()),
         "lock_version": literal(1, Integer()),
         "created_at": at,
         "created_by": author,

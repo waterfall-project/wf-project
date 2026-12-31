@@ -31,6 +31,7 @@ import type { ComputedColumn } from "./computed-cell";
 import type { CellDraft, CellPosition, CellRefusal } from "./grid-keyboard";
 import type { useGridPaste } from "./paste";
 import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
+import type { CellWrites } from "./cell-writes";
 import type { MenuRows, UndoControl } from "./undo-commands";
 
 /** A spacer for the rows not rendered, before or after those in view. */
@@ -142,6 +143,25 @@ export interface CellStates<Row extends RowData, Sort extends string, Totals> {
   readonly handle: {
     readonly name: (number: number) => string;
     readonly hint: string;
+  };
+}
+
+/** The writes of a grid, keeping shown the rows they write (`keepShown`, by their keys). */
+export function keepingWrites<Row, Totals>(
+  writes: CellWrites<Row, Totals>,
+  rowKey: (row: Row) => string,
+  keepShown: (keys: readonly string[]) => void,
+): CellWrites<Row, Totals> {
+  return {
+    ...writes,
+    write: (write) => {
+      keepShown([rowKey(write.row)]);
+      writes.write(write);
+    },
+    applied: (written) => {
+      keepShown(written.rows.map(rowKey));
+      writes.applied(written);
+    },
   };
 }
 
