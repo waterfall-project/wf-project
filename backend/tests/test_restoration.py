@@ -649,6 +649,7 @@ def test_a_restoration_taken_up_after_an_interruption_writes_back_what_it_kept_t
 
 
 @pytest.mark.requirement("WF-ARC-0090-A")
+@pytest.mark.story("US-5310")
 def test_a_keeping_cut_short_before_the_replacement_is_made_again_whole(
     installation: Installation,
     take: Take,
@@ -658,12 +659,13 @@ def test_a_keeping_cut_short_before_the_replacement_is_made_again_whole(
 ) -> None:
     # A keeping committed on the way — the journal kept, nothing else — and cut short: the
     # database is not replaced yet, and the restoration taken up keeps all again. The backups,
-    # an inscription made after the backup and the rights of the role of the service come back.
+    # an inscription made after the backup and the rights of the role of the service come back,
+    # the inscription with the client its author acted through, which is not the front.
     subject = f"subject-{uuid4()}"
     held = role(installation.database, "Sauvegardes", permissions=("backups.read",))
     account(installation.database, "Martin", "Claire", roles=(held,), idp_subject=subject)
     backup_task = take()
-    after = inscribe(installation.database, "Après la sauvegarde")
+    after = inscribe(installation.database, "Après la sauvegarde", client="acme-erp")
     owner = create_database_engine(installation.owner["waterfall"])
     with owner.begin() as connection:
         begin_keeping(connection)
@@ -671,6 +673,8 @@ def test_a_keeping_cut_short_before_the_replacement_is_made_again_whole(
     owner.dispose()
     restore(installation, backup_task, tmp_path)
     assert count(installation.database, AuditEntry.id == after) == 1
+    with installation.database.transaction() as session:
+        assert session.get_one(AuditEntry, after).client_id == "acme-erp"
     listed = backups_api.get(BACKUPS, headers=bearer(realm.token(subject, KEY)))
     assert listed.status_code == 200
     assert listed.json()["meta"]["total"] == 1

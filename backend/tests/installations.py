@@ -27,10 +27,10 @@ from task_handlers import REQUEST, deposit
 
 from waterfall.core.backups.interface import keep_for_restoration, write_back_after_restoration
 from waterfall.migrations.runner import upgrade
-from waterfall.platform.audit import AuditEntry, AuditObject, Inscription, record
+from waterfall.platform.audit import AuditActor, AuditEntry, AuditObject, Inscription, record
 from waterfall.platform.database import Database, create_database_engine, engine_url, utc_now
 from waterfall.platform.keycloak import unavailable
-from waterfall.platform.logs import logging_context
+from waterfall.platform.logs import CLIENT, logging_context
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.restore.provider import RealmNotAppliedError
 from waterfall.worker import backup as backup_module
@@ -255,11 +255,16 @@ def written_task(database: Database, kind: str, status: str) -> UUID:
     return task_id
 
 
-def inscribe(database: Database, label: str) -> UUID:
-    """Inscribe the update of an account by the platform, committed; give the inscription."""
+def inscribe(database: Database, label: str, client: str | None = None) -> UUID:
+    """Inscribe the update of an account, committed; give the inscription.
+
+    By the platform, or by an account acting through ``client`` if one is given.
+    """
     audited = AuditObject("user", NAMED, label)
-    with logging_context(correlation_id=REQUEST), database.transaction() as session:
-        return record(session, Inscription("user_update", None, audited, utc_now()))
+    actor = None if client is None else AuditActor(NAMED, label)
+    context = {"correlation_id": REQUEST} | ({} if client is None else {CLIENT: client})
+    with logging_context(**context), database.transaction() as session:
+        return record(session, Inscription("user_update", actor, audited, utc_now()))
 
 
 def count(database: Database, *where: ColumnElement[bool]) -> int:

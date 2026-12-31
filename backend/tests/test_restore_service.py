@@ -482,13 +482,14 @@ def newer_backup(installation: Installation) -> tuple[UUID, str]:
 
 
 @pytest.mark.requirement("WF-ARC-0090-A")
+@pytest.mark.story("US-5310")
 def test_a_restoration_interrupted_in_maintenance_starts_again_and_lifts_it_at_its_end(
     installation: Installation, take: Take, service: Service
 ) -> None:
     # A restoration interrupted once the maintenance is held — the realm not applied again —
     # leaves the maintenance and its entry: taken over, it starts again from the beginning, its
     # attempt counted in the maintenance, and lifts it once it has ended. The journal names the
-    # restoration once.
+    # restoration once, under the client of its request, read again from the maintenance.
     service.provider.failing = 1
     take()
     backup = taken(installation)
@@ -502,7 +503,7 @@ def test_a_restoration_interrupted_in_maintenance_starts_again_and_lifts_it_at_i
     assert service.maintenance.current() is None
     with installation.database.transaction() as session:
         restored = session.scalars(select(AuditEntry).where(AuditEntry.action == "restore")).all()
-    assert len(restored) == 1
+    assert [each.client_id for each in restored] == ["waterfall-front"]
     assert service.provider.steps.count("keep_for_restoration") == 2
 
 
