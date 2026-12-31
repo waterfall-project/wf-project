@@ -104,9 +104,15 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
 - #7767 — `listSubprojects` lit les nœuds de toutes les révisions sur une partition jamais
   analysée, par le plan générique ;
 - #7780 — `milestone_forecasts` lit les tâches de tout le projet sur une partition jamais
-  analysée.
+  analysée ;
+- #7711 — la garde des calendriers lit les rôles de chaque projet, même pour un calendrier sans
+  rôle : 18 à 43 ms à un utilisateur ;
+- #7712 — le calendrier par défaut se lit en trois instructions hors du chemin court d'une
+  écriture inerte ;
+- #7713 — les calendriers nommés par les facettes se lisent un à un, effet non mesuré.
 
-Les trois premiers n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
+Les trois derniers sont à rejuger sous la charge avant toute correction. Les trois premiers
+n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
 0.4.1, qui nomme l'issue de chaque objectif dépassé (US-5480 d'EP-40, US-5850 d'EP-47).
 
 ## Conception
