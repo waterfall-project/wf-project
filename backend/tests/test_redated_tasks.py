@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from inert_support import read_of
+from inert_support import duration, read_of
 from nodes_support import Tree, opened
 from planning_support import node_row, task_row
 from projects_support import Scene
@@ -38,10 +38,13 @@ from test_witness_tasks import structure_of
 from waterfall.core.planning import dating
 from waterfall.core.planning.dating import Replay, dated, kept, replay_of, writing_of
 from waterfall.core.planning.interface import (
+    ENTRIES,
     Duration,
     Place,
     TaskEntry,
     Writer,
+    redo_last_undo,
+    undo_last_change,
     update_task_facet,
 )
 from waterfall.core.planning.interface.facets import calendars_of
@@ -56,6 +59,8 @@ from waterfall.platform.database import utc_now
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from inert_support import Read as WitnessRead
+    from inert_support import Writing
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
@@ -143,18 +148,43 @@ def digits(stored: Iterable[Mapping[UUID, tuple[Any, ...]]]) -> list[str]:
     return [repr(sorted(each.items())) for each in stored]
 
 
-# Writes of the whole path that write tasks, with whether the engine changes any on the witness: a
-# cell, a node created, deleted, moved, the structure itself, an undoing, a redoing.
+def _turned(session: Session, read: WitnessRead, writer: Writer, turn: Any) -> NodesWritten:
+    place = read.place
+    return turn(session, place.project_id, place.revision_id, writer, ENTRIES).written
+
+
+def undo_duration(session: Session, read: WitnessRead, writer: Writer) -> NodesWritten:
+    # The duration entered taken back: the tasks it redated are redated again.
+    duration(session, read, writer)
+    return _turned(session, read, writer, undo_last_change)
+
+
+def redo_duration(session: Session, read: WitnessRead, writer: Writer) -> NodesWritten:
+    undo_duration(session, read, writer)
+    return _turned(session, read, writer, redo_last_undo)
+
+
+TURNED: dict[str, Writing] = {
+    "undoLastChange duration": undo_duration,
+    "redoLastUndo duration": redo_duration,
+}
+
+# Writes of the whole path that write tasks, with how many times each sends the statement of the
+# replay on the witness, none where the engine changes no task: a cell, a node created, deleted,
+# moved, the structure itself, an undoing, a redoing. An undoing and a redoing send their own
+# after that of each write they follow.
 REPLAYED = {
-    "task.duration": True,
-    "createNode task": True,
-    "deleteNode": False,
-    "moveNodes": False,
-    "updateCostStructure": True,
-    "undoLastChange deletion": False,
-    "redoLastUndo deletion": False,
-    "moveNodes between two parents": True,
-    "deleteNode giving a leaf back": True,
+    "task.duration": 1,
+    "createNode task": 1,
+    "deleteNode": 0,
+    "moveNodes": 0,
+    "updateCostStructure": 1,
+    "undoLastChange deletion": 0,
+    "redoLastUndo deletion": 0,
+    "undoLastChange duration": 2,
+    "redoLastUndo duration": 3,
+    "moveNodes between two parents": 1,
+    "deleteNode giving a leaf back": 2,
 }
 
 
@@ -164,14 +194,14 @@ def test_the_rows_and_the_answer_are_those_the_objects_wrote_one_by_one(
 ) -> None:
     # « les réponses sont inchangées », and every column of every row of the structure with them, to
     # the digits of its decimals, which an equality alone would not tell.
-    write, _ = WHOLE[name]
+    write = TURNED[name] if name in TURNED else WHOLE[name][0]
     writer = stacked(witness, read_of(witness))
     _, together = write_counted(witness, monkeypatch, write, writer)
     monkeypatch.setattr(dating, "_write", by_objects)
     _, one_by_one = write_counted(witness, monkeypatch, write, writer)
     assert together.written == one_by_one.written
     assert digits(together.stored) == digits(one_by_one.stored)
-    assert any(replays(each.text) for each in together.statements) is REPLAYED[name]
+    assert sum(replays(each.text) for each in together.statements) == REPLAYED[name]
     assert not any(replays(each.text) for each in one_by_one.statements)
 
 

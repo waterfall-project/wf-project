@@ -2369,8 +2369,11 @@ ce que le moteur calcule à ce que portent les objets, puis écrit les tâches q
 - *Ce que l'ORM écrivait* se réduit aux colonnes changées : `task` n'a ni horodatage, ni compteur, ni
   `onupdate`, et aucun écouteur n'agit au flush. L'instruction écrit les neuf colonnes du rejeu ;
   une colonne que le moteur laisse égale y reprend la valeur de l'objet, aux chiffres près d'un
-  décimal. Les lignes et la réponse sont comparées à celles de l'écriture par objets sur neuf gestes
-  du témoin (`test_redated_tasks.py`). Une ligne disparue fait toujours échouer l'écriture ;
+  décimal. Les lignes et la réponse sont comparées à celles de l'écriture par objets sur onze gestes
+  du témoin (`test_redated_tasks.py`) : sept écrivent des tâches par l'instruction, l'annulation et le
+  rétablissement d'une durée compris ; la suppression et le déplacement d'un résumé, l'annulation et
+  le rétablissement de cette suppression n'en écrivent aucune. Une ligne disparue fait toujours
+  échouer l'écriture ;
 - *les objets de la session* : ce qu'elle porte de non écrit part d'abord, une tâche neuve ou un autre
   champ saisi compris ; les objets reçoivent ensuite leurs valeurs comme lues en base. L'instruction
   est synchronisée (`fetch`), pour qu'un point de sauvegarde annulé les fasse relire, comme après un
@@ -2379,8 +2382,8 @@ ce que le moteur calcule à ce que portent les objets, puis écrit les tâches q
   écarte 299 au lancement. La garde est jouée une fois, et refuse toujours une révision marquée ;
 - *un test existant change* : `test_inert_writes.py` refusait toute instruction qui écrit une tâche
   hors d'un flush, parce que l'arbre gardé en mémoire l'ignorerait. Il admet désormais celle-ci
-  seule, reconnue à la lettre, et `test_redated_tasks.py` tient que les objets portent ce qu'elle
-  écrit.
+  seule, reconnue à la lettre ; il tient que `_write` est seul à l'envoyer, et
+  `test_redated_tasks.py` que les objets portent ce qu'elle écrit.
 
 Mesuré dans la nuit du 30 au 31 décembre 2026, poste pris seul, sur DA.2511-c01 (352 tâches) du
 profil standard restauré (`standard-0.4.0`, schéma `0083`) ; « avant » au commit `25117b640`,

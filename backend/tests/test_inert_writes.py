@@ -25,11 +25,13 @@ of PRJ-001 (#3169):
   (``unkept``; the withdrawal of an element of the work breakdown, ``test_inert_reading.py``).
 """
 
+import ast
 import re
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from itertools import count
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -50,6 +52,7 @@ from sqlalchemy import Engine, event, select
 from sqlalchemy.dialects.postgresql.psycopg import dialect as psycopg_dialect
 from sqlalchemy.orm import Session
 
+import waterfall
 from waterfall.core.estimate.interface import (
     LineEntry,
 )
@@ -691,9 +694,36 @@ REPLAYING = str(writing_of(UUID(int=0), {}).compile(dialect=psycopg_dialect()))
 def replays(statement: str) -> bool:
     """Tell whether a statement is, to the letter, the one by which a replay writes its tasks.
 
-    What follows it is the ``RETURNING`` by which the session knows the objects it wrote.
+    What follows it is the ``RETURNING`` by which the session knows the objects it wrote. Its text
+    tells nothing of who sends it: ``_write`` alone does
+    (``test_the_statement_of_the_replay_is_sent_by_the_write_that_gives_it_to_the_objects``).
     """
     return statement.removeprefix(REPLAYING).startswith(" RETURNING ")
+
+
+def _uses(tree: ast.AST, name: str, within: str = "") -> Generator[str]:
+    """Give the function around each use of a name, ``""`` at the level of the module."""
+    for node in ast.iter_child_nodes(tree):
+        if (
+            (isinstance(node, ast.Name) and node.id == name)
+            or (isinstance(node, ast.Attribute) and node.attr == name)
+            or (isinstance(node, ast.alias) and node.name == name)
+        ):
+            yield within
+        inner = node.name if isinstance(node, ast.FunctionDef) else within
+        yield from _uses(node, name, inner)
+
+
+def test_the_statement_of_the_replay_is_sent_by_the_write_that_gives_it_to_the_objects() -> None:
+    # ``replays`` admits the statement on its text: sent from elsewhere, the objects would not hold
+    # what it wrote, and the tree ``reshaped`` keeps would ignore it (US-5760).
+    source = Path(waterfall.__file__).parent
+    users = [
+        (path.relative_to(source).as_posix(), function)
+        for path in sorted(source.rglob("*.py"))
+        for function in _uses(ast.parse(path.read_text(encoding="utf-8")), "writing_of")
+    ]
+    assert users == [("core/planning/dating.py", "_write")]
 
 
 def unkept(statements: Iterable[Statement]) -> list[str]:
