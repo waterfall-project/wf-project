@@ -3077,18 +3077,22 @@ La charge après est plus courte (401 s contre 513, 4 467 requêtes servies dans
 saisies sur 181, pour 1 tolérée, contre 4 sur 231, pour 2 : deux connexions coupées dans chacune, le
 reste des 503 pendant le marquage.
 
-**Les partitions de PRJ-001 étaient analysées pendant la fenêtre mesurée.** La restauration ne les
-analyse pas ; l'autovacuum a analysé celle des nœuds puis celle des lignes de devis avant la
-première écriture de la charge, dans les deux passages (heures UTC ; avant : 17:43:24 et 17:47:43,
-pour 17:48:50 ; après : 18:05:36 et 18:07:02, pour 18:08:18). La mesure ne dit donc rien d'une
-partition jamais analysée, que tiennent les tests de plan.
+**L'état des partitions de PRJ-001.** La restauration ne les analyse pas. L'autovacuum en a analysé
+douze sur seize avant la première écriture de la charge, dans les deux passages : nœuds, lignes de
+devis, structures, tâches, liens de tâches, abandons de devis propre, calendriers, catégories,
+indicateurs, taux, rôles et évaluations de risque ; la dernière à l'être a été celle des lignes de
+devis (heures UTC ; avant : 17:47:43, pour 17:48:50 ; après : 18:07:02, pour 18:08:18). Les quatre
+autres — `risk_review`, `risk_reference_share`, `structure_reading`, `task_link_conflict`, de 0 à 10
+lignes chacune — ne l'ont jamais été jusqu'à la fin des deux passages. La mesure ne dit donc rien
+d'une partition de nœuds ou de lignes de devis jamais analysée, que tiennent les tests de plan.
 
 **Réserve.** Le poste n'était pas tout à fait seul : la plateforme de service d'une autre session
-tournait, et des vidéos s'y enregistraient par un navigateur, environ un cœur sur 32 en tout. Ses
-conteneurs prennent en moyenne moins d'un cinquième de cœur pendant la charge des deux passages,
-avec des pointes à cinq cœurs pendant la préparation du premier, hors de la charge. L'« avant »
-retombe à 1,5 % de la remesure en temps par requête : aucun effet visible sur lui. Le `jit on` relevé
-à la fin de chaque passage est le réglage du serveur, que les sessions du service coupent.
+tournait. Ses conteneurs prennent en moyenne moins d'un cinquième de cœur pendant la charge des deux
+passages, avec des pointes à cinq cœurs pendant la préparation du premier, hors de la charge. Un
+navigateur y enregistrait des vidéos : observé au lancement, non relevé. L'« avant » s'écarte de
+1,5 % de la remesure en temps par requête (0,600 s contre 0,591), là où `after.md` relève 0,3 % entre
+ses deux passages de la plateforme. Le `jit on` relevé à la fin de chaque passage est le réglage du
+serveur, que les sessions du service coupent.
 
 **Hors périmètre.** Le ramasse-miettes de Python, la réserve de connexions, le nombre de
 processus de l'API : EP-50. Le réglage de PostgreSQL au serveur. L'analyse des partitions après
