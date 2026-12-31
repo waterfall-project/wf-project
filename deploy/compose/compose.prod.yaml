@@ -531,6 +531,8 @@ services:
   # name on the network contract-clients (US-5330). A network of Compose opens every port of the
   # services that join it: the port of the metrics listens at the address of api-metrics, a name the
   # API bears on the network of the platform alone, and nothing answers there from the clients'.
+  # From the API or the door, on both networks, `api` may be the address among the clients, as it is
+  # under an internal network of the platform: what reads the metrics there asks api-metrics.
   api:
     image: *waterfall-image
     networks:

@@ -15,7 +15,7 @@ import yaml
 from test_isolated import ISOLATED, LOCAL, NO_DOCKER, PRODUCTION, UNEXECUTED, compose
 from test_production import GIVEN, ClientSaid, Docker, FakePlatform, platform_sender, realm_routes
 
-from wftools import REPOSITORY, paths, production, productionclient
+from wftools import REPOSITORY, paths, production, productionclient, transport
 from wftools.production import ProductionError
 
 if TYPE_CHECKING:
@@ -61,6 +61,24 @@ def test_the_metrics_of_the_api_listen_off_the_network_of_the_clients() -> None:
     assert bearing == ["default"]
     # No service bears it as its own name, which every network it joins would know.
     assert name not in services()
+
+
+@pytest.mark.requirement("WF-SEC-0010-A")
+def test_the_probe_in_the_api_tries_no_point_by_a_name_borne_on_the_clients_network() -> None:
+    # Run in the API, on both networks, the probe of the transport gets from Docker the address of
+    # one alone for a name borne on both: of the clients' under an internal network of the
+    # platform, where the metrics do not listen, and where a closed port would pass for closed.
+    api = services()["api"]["environment"]
+    metrics = (api["WATERFALL_METRICS_HOST"], api["WATERFALL_METRICS_PORT"])
+    assert transport.COMPOSE.metrics == metrics
+    borne: set[str] = set()
+    for name, service in services().items():
+        joined = service.get("networks", {})
+        if CLIENTS in joined:
+            borne.add(name)
+            borne.update(joined[CLIENTS].get("aliases", []))
+    hosts = {host for host, _ in (*transport.COMPOSE.closed.values(), transport.COMPOSE.metrics)}
+    assert not hosts & borne, sorted(hosts & borne)
 
 
 @NO_DOCKER
