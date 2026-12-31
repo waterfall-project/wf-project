@@ -2397,11 +2397,11 @@ profil standard restauré (`standard-0.4.0`, schéma `0083`) ; « avant » au co
 
 - **Les trois cibles sont tenues.** De 53 à 300 jeux, la saisie s'allonge de 4 %, contre 54 % avant.
   Les deux premières l'étaient déjà au départ du lot : les 500 à 600 ms de l'investigation n'ont pas
-  été retrouvées, la garde de L1 et les lots voisins étant passés entre-temps.
+  été retrouvées, sans que la part de la garde de L1 y soit mesurée.
 - **Les instructions**, relevées à leur émission : 63 au lieu de 412. Les tâches en prennent 2 au lieu
-  de 351, la durée saisie puis les 350 redatées, soit 6 à 10 ms au lieu de 59 (à 300 jeux, 7 à 10 au
-  lieu de 152). **Les lignes de devis réévaluées en prennent une**, pour 10 lignes, avant comme après :
-  elles s'écrivent déjà par lots de 2 000 (`_write_priced`). Le reste : 57 lectures, 22 à 26 ms,
+  de 351, la durée saisie puis les 350 redatées, soit 6 à 8 ms au lieu de 59 à 61 (à 300 jeux,
+  7 à 10 au lieu de 152 à 167). **Les lignes de devis réévaluées en prennent une**, pour 10 lignes, avant comme après :
+  elles s'écrivent déjà par lots de 2 000 (`_write_priced`). Le reste : 57 lectures, 21 à 26 ms,
   deux écritures de la structure et une du nœud ; environ 80 ms sont hors de PostgreSQL.
 - **Protocole des jeux de partitions** : la même base, d'abord à ses 53 jeux, puis portée à 300 par
   `create_project_partitions`, `VACUUM ANALYZE` avant chaque série ; six paires de processus neufs,
