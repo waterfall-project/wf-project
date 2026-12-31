@@ -10,13 +10,15 @@ the service platform, whose realm federates an OpenLDAP. Run by ``make test-keyc
 
 import json
 import re
+import shlex
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
-from test_keycloak_authentication import service_admin, with_password
+from sqlalchemy import text
+from test_keycloak_authentication import FrontBrowser, service_admin, with_password
 from test_keycloak_contract_clients import (
     LIFESPAN,
     RETURN,
@@ -34,6 +36,7 @@ from test_keycloak_identity_sync import (
     directory_retaining,
 )
 from test_keycloak_mail_server import LEFT, notice
+from test_keycloak_master_admin import applied_again
 from test_keycloak_platform import (
     ADDRESS_VARIABLE,
     DIRECTORY_EMAIL,
@@ -45,7 +48,9 @@ from test_keycloak_platform import (
     required,
     served_settings,
 )
+from witness_template import TEST_DATABASE_VARIABLE
 
+from waterfall.platform.database import create_database_engine, engine_url
 from waterfall.platform.keycloak import Keycloak
 
 pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
@@ -434,3 +439,83 @@ def test_a_technical_account_declared_by_the_page_of_0_4_0_keeps_a_token_the_api
             assert keycloak.validate(given).client == account
     finally:
         typed(remove, client=client)
+
+
+POLICY = "waterfall-contract-client"
+# The executor of the policy under a name no extension has: what an image older than the policy
+# finds in the base of Keycloak.
+UNKNOWN_EXECUTOR = text(
+    "UPDATE realm_attribute SET value ="
+    ' replace(value, \'"executor":"waterfall-contract-client"\', \'"executor":"unknown"\')'
+    " FROM realm WHERE realm.id = realm_attribute.realm_id AND realm.name = 'waterfall'"
+    " AND realm_attribute.name = 'client-policies.profiles' AND value LIKE '%waterfall-contract%'"
+)
+
+
+def client_policies(realm: httpx2.Client) -> dict[str, list[dict[str, object]]]:
+    """Return the client policies of the realm and their profiles."""
+    return {
+        kind: realm.get(f"/client-policies/{kind}").json()[kind]
+        for kind in ("policies", "profiles")
+    }
+
+
+def executor_unknown() -> None:
+    """Leave the policy of the realm without its executor, as an image without the extension."""
+    url = engine_url(required(TEST_DATABASE_VARIABLE)).set(database="keycloak")
+    engine = create_database_engine(url.render_as_string(hide_password=False))
+    try:
+        with engine.begin() as connection:
+            assert connection.execute(UNKNOWN_EXECUTOR).rowcount == 1
+    finally:
+        engine.dispose()
+    with administering() as realm:
+        assert realm.post("/clear-realm-cache").status_code == 204
+
+
+@pytest.mark.heavy
+@pytest.mark.story("US-5270")
+def test_a_realm_whose_policy_has_no_executor_signs_in_again_by_the_command_of_the_page() -> None:
+    # #7815: gone back to the 0.4.0, whose image has not the executor of the policy, Keycloak
+    # answers 500 to each sign-in. The image of this platform has it: the base names another in its
+    # place. What the command does on the image of the 0.4.0 was tried by hand; the page says it.
+    written = (PAGES / "mise-a-jour.md").read_text(encoding="utf-8")
+    (command,) = re.findall(
+        rf"^```sh\n(docker compose [^\n]* bash -c '\n(?:(?!^```).)*{POLICY}.*?)^```$",
+        written,
+        re.MULTILINE | re.DOTALL,
+    )
+    *typing, script = shlex.split(command)
+    assert " ".join(typing) == "docker compose -f compose.prod.yaml exec keycloak-realm bash -c"
+    address, _ = FrontBrowser.authorization()
+    by_hand: dict[str, dict[str, object]] = {
+        "profiles": {"name": "by-hand", "executors": []},
+        "policies": {"name": "by-hand", "enabled": True, "conditions": [], "profiles": ["by-hand"]},
+    }
+    try:
+        with administering() as realm:
+            for kind, added in by_hand.items():
+                held = client_policies(realm)[kind]
+                put = realm.put(f"/client-policies/{kind}", json={kind: [*held, added]})
+                assert put.status_code == 204, put.text
+            before = client_policies(realm)
+            assert httpx2.get(address, timeout=30).status_code == 200
+            executor_unknown()
+            assert httpx2.get(address, timeout=30).status_code == 500
+            for _ in range(2):  # Typed again, it takes nothing more.
+                done = in_realm_container("bash", "-c", script)
+                assert done.returncode == 0, done.stderr
+                assert POLICY not in done.stdout
+                assert httpx2.get(address, timeout=30).status_code == 200
+                assert client_policies(realm) == {
+                    kind: [item for item in items if item["name"] != POLICY]
+                    for kind, items in before.items()
+                }
+        assert in_realm_container("sh", "-c", LEFT).stdout == ""
+    finally:
+        outcome = applied_again()
+    assert outcome == "done"
+    # « la remontée la repose en réappliquant le royaume »
+    with administering() as realm:
+        applied = client_policies(realm)
+    assert all(POLICY in {item["name"] for item in items} for items in applied.values())
