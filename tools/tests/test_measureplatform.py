@@ -5,18 +5,20 @@
 (US-5380.)
 
 The script that starts the PostgreSQL of the service platform is run for the settings it hands to
-the server. The file of Compose of the production and the Makefile are read for what they say: the
-production takes none of these settings, and the measure is told where the data of the report of a
-version come from.
+the server; the file that leaves them to the image for a measure is held to differ by them alone.
+The file of Compose of the production and the Makefile are read for what they say: the production
+takes none of these settings, and the measure is told where the data of the report of a version
+come from.
 """
 
+import os
 import subprocess
 from itertools import pairwise
 
 import pytest
 import yaml
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, slots
 
 COMPOSE = REPOSITORY / "deploy" / "compose"
 SETTINGS = ("shared_buffers=512MB", "work_mem=16MB", "effective_cache_size=4GB")
@@ -63,3 +65,45 @@ def test_the_production_takes_none_of_the_settings_of_the_measure() -> None:
 def test_the_measure_of_a_version_is_told_where_its_data_come_from() -> None:
     makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
     assert "\nmeasure-version: export E2E_MEASURE_FROM = $(MEASURE_FROM)\n" in makefile
+
+
+IMAGE_POSTGRES = "compose.measure-image-postgres.yaml"
+
+
+def service_up(*variables: str) -> subprocess.CompletedProcess[str]:
+    """Return what `make service-up` would play, with some variables."""
+    outer = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "MAKEOVERRIDES", "MEASURE_POSTGRES")
+    environment = {name: value for name, value in os.environ.items() if name not in outer}
+    return subprocess.run(
+        ["make", "-n", "--no-print-directory", "service-up", *variables],
+        cwd=REPOSITORY,
+        env=environment | slots.variables(0),  # the slot's variables: no register is asked
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.story("US-5380")
+def test_the_postgresql_of_the_image_differs_from_the_platform_by_the_three_settings_alone() -> (
+    None
+):
+    base = yaml.safe_load((COMPOSE / "compose.service.yaml").read_text(encoding="utf-8"))
+    override = yaml.safe_load((COMPOSE / IMAGE_POSTGRES).read_text(encoding="utf-8"))
+    shell, option, script = base["services"]["postgres"]["entrypoint"]
+    for setting in SETTINGS:
+        assert script.count(f" -c {setting}") == 1
+        script = script.replace(f" -c {setting}", "")
+    assert override == {"services": {"postgres": {"entrypoint": [shell, option, script]}}}
+
+
+@pytest.mark.story("US-5380")
+def test_the_platform_takes_the_postgresql_of_the_image_only_when_asked() -> None:
+    assert IMAGE_POSTGRES not in service_up().stdout
+    asked = service_up("MEASURE_POSTGRES=image")
+    commands = [line for line in asked.stdout.splitlines() if "compose.service.yaml" in line]
+    assert commands, asked.stderr
+    assert all(f"-f deploy/compose/{IMAGE_POSTGRES}" in line for line in commands)
+    refused = service_up("MEASURE_POSTGRES=imgae")
+    assert refused.returncode != 0
+    assert "unknown MEASURE_POSTGRES: imgae" in refused.stderr

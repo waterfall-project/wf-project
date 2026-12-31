@@ -27,8 +27,14 @@ COMPOSE_DEV := docker compose -f deploy/compose/compose.dev.yaml
 # WATERFALL_KEYCLOAK_LOADED=1 says the image of Keycloak was loaded (load-keycloak): the platform then
 # starts it as it is and never builds it again (ci.yml builds it, service.yml and keycloak.yml load it;
 # so do chart.yml and production.yml, for make images).
+# MEASURE_POSTGRES=image starts PostgreSQL with the memory of its image in place of that written in
+# compose.service.yaml, for a measure of what that setting does alone (US-5380, #7685): empty, the
+# default, changes nothing; anything else is refused rather than measured under a wrong name.
+MEASURE_POSTGRES ?=
+$(if $(filter-out image,$(MEASURE_POSTGRES)),$(error unknown MEASURE_POSTGRES: $(MEASURE_POSTGRES): image, or none for the settings of the service platform))
 COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/compose/compose.service.yaml \
-	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml)
+	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml) \
+	$(if $(MEASURE_POSTGRES),-f deploy/compose/compose.measure-image-postgres.yaml)
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
 # The profiles of the services of that file the platform starts: service-down stops them, and the
 # logs are read under them, Compose leaving out of its commands the services of a profile not given.
