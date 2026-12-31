@@ -12,6 +12,7 @@ readings of the universe itself do not change.
   left, the one attached, and the refusals;
 - the account among the others: read, listed (``origins=technical``), given another label, its
   name and its anonymisation refused, and what ``getMe`` answers it;
+- ``updateMyPreferences``: the language the technical account is refused;
 - ``listMyClientGrants`` and ``revokeMyClientGrant``: the clients accepted, none, one never
   accepted, the provider that does not answer;
 - the journal of audit read by client (``client``), and its facets.
@@ -232,6 +233,7 @@ def _attachment() -> dict[str, JsonObject]:
 def _among_accounts() -> dict[str, JsonObject]:
     """Return the technical account read and written as the other accounts are."""
     update, anonymization = "user_technical_update_refused", "user_technical_anonymization_refused"
+    language = "preferences_technical_account_language"
     return {
         "user_technical.json": mocktext.example(
             f"Le compte technique « {LABEL} », qui porte le rôle « {ROLE} » : son libellé tient "
@@ -260,6 +262,11 @@ def _among_accounts() -> dict[str, JsonObject]:
             "L'anonymisation d'un compte technique refusée : il ne désigne personne, "
             "is_person_account manquante ; rien n'est écrit (WF-ADM-0210, WF-ADM-0060).",
             state_refused("is_person_account", correlation(anonymization)),
+        ),
+        f"{language}.json": mocktext.example(
+            "La langue choisie par un compte technique, qui n'en a pas : refusée sur son champ ; "
+            "rien n'est enregistré (WF-ADM-0210, WF-INTF-0160).",
+            field_refused("/language", "FIELD_READ_ONLY", correlation(language)),
         ),
         "me_technical.json": mocktext.example(
             f"Le compte technique « {LABEL} », lu par son propre client : les permissions de son "

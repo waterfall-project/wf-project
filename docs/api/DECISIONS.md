@@ -16292,12 +16292,19 @@ dans le contrat, et entre lesquels une opération pourrait choisir.
   fixation et l'invitation sont refusés par `is_local_account`, l'anonymisation par une condition
   nouvelle, `is_person_account` : aucune des conditions existantes ne disait vrai d'un compte
   technique désactivé. Il ne compte jamais comme dernier administrateur.
+- Il n'a ni langue ni avatar, et les écritures des siens se refusent sous les formes en place,
+  sans code ni condition nouveaux : `putMyAvatar` par 403 `PERMISSION_MISSING` sans
+  `params.missing_permission`, comme pour le compte public ; `updateMyPreferences` par 422
+  `FIELD_READ_ONLY` sur `/language` pour `fr` ou `en`, `default`, qui est ce qu'il lit, passant
+  comme tout champ renvoyé inchangé, et ses autres préférences s'écrivant. `deleteMyAvatar` n'a
+  rien à retirer et répond comme pour tout compte sans avatar.
 
 **Les accords d'une personne (WF-ARC-0120, WF-SEC-0020).** `listMyClientGrants`
 (`GET /me/client-grants`) et `revokeMyClientGrant` (`DELETE /me/client-grants/{client_id}`), sans
 permission : chacun lit et retire les siens. Le front n'y figure pas. `ClientGrant.name` peut être
 nul, le fournisseur d'identité ne donnant pas toujours le nom d'un client. Le retrait passe d'abord
-par le fournisseur : injoignable, 503, rien n'est écrit. Le jeton du client reçoit ensuite 401
+par le fournisseur : injoignable, 503, rien n'est écrit. `revokeMyClientGrant` refuse le compte
+public par 403, comme les autres écritures de `/me`. Le jeton du client reçoit ensuite 401
 `SESSION_REVOKED`. L'identifiant du client est un texte, encodé dans le chemin, et non un UUID.
 
 **Le client au journal d'audit (WF-SEC-0030, #6815).** `AuditEvent.client` et

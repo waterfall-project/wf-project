@@ -8,7 +8,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -31,7 +31,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -54,7 +54,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -77,7 +77,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -100,7 +100,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -123,7 +123,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -146,7 +146,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -169,7 +169,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -192,7 +192,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -215,7 +215,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -229,7 +229,7 @@ export interface paths {
         head?: never;
         /**
          * Edit my display preferences
-         * @description Personal preferences, confined to presentation; no one edits those of someone else (WF-ADM-0040). The language is one of them and applies without signing in again (WF-INTF-0160), as do the number of rows per page of each flat table (`GridPreferences.page_size`, WF-IHM-0060), the layout of each timeline as a frieze (`timelines`, WF-PLA-0140), the colours of the task tree of each project (`task_trees`, WF-PLA-0110, WF-PLA-0120; US-4630), the collapsed or expanded state of each chart (`charts`, EP-15/US-0550) and the patterns of the series of every chart (`chart_series_patterns`, WF-IHM-0070). The front writes with a grid the columns it offered (`GridPreferences.known_columns`), so that a column received since takes what the grid gives it by default (EP-16/US-0650). It also writes there whether the filter panel of the grid is open (`GridPreferences.filters_open`, WF-IHM-0060, #2916), and the state and height of its "Details" panel (`GridPreferences.details_panel`, EP-37/US-3740). The choice of states of the project list of the home page, different from the screen's default — Created, Pricing and In progress —, is kept in the grid of that list, `projects`, like any filter of a grid: `filters.states`, the chosen states as the address writes them (`GridPreferences.filters`; #1401, #1747). The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+         * @description Personal preferences, confined to presentation; no one edits those of someone else (WF-ADM-0040). The language is one of them and applies without signing in again (WF-INTF-0160), as do the number of rows per page of each flat table (`GridPreferences.page_size`, WF-IHM-0060), the layout of each timeline as a frieze (`timelines`, WF-PLA-0140), the colours of the task tree of each project (`task_trees`, WF-PLA-0110, WF-PLA-0120; US-4630), the collapsed or expanded state of each chart (`charts`, EP-15/US-0550) and the patterns of the series of every chart (`chart_series_patterns`, WF-IHM-0070). The front writes with a grid the columns it offered (`GridPreferences.known_columns`), so that a column received since takes what the grid gives it by default (EP-16/US-0650). It also writes there whether the filter panel of the grid is open (`GridPreferences.filters_open`, WF-IHM-0060, #2916), and the state and height of its "Details" panel (`GridPreferences.details_panel`, EP-37/US-3740). The choice of states of the project list of the home page, different from the screen's default — Created, Pricing and In progress —, is kept in the grid of that list, `projects`, like any filter of a grid: `filters.states`, the chosen states as the address writes them (`GridPreferences.filters`; #1401, #1747). A technical account has no language (WF-ADM-0210): `fr` or `en` is refused to it by 422 `VALIDATION_FAILED`, `fields` on `/language` with `FIELD_READ_ONLY`, nothing being saved; `default`, which is what it reads, is not refused, and its other preferences are written as those of any account. The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         patch: operations["updateMyPreferences"];
         trace?: never;
@@ -238,7 +238,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -261,7 +261,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -284,7 +284,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -307,7 +307,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -316,13 +316,13 @@ export interface paths {
         get?: never;
         /**
          * Upload or replace my avatar
-         * @description The avatar belongs to the user, who alone manages it, and it is stored in the database with the account (WF-ADM-0080, §4.4.1). Its size is bounded by the installation: `Installation.avatar_max_bytes` (`getInstallation`, readable without a session) gives the bound, beyond which the image is refused with 413, `FILE_TOO_LARGE`; it never exceeds 8 MiB. A declared type (`Content-Type`) other than `image/png` or `image/jpeg`, or an empty body, is refused with 400 `MALFORMED_REQUEST`; a content that is neither a PNG nor a JPEG, with 422 `VALIDATION_FAILED` at the pointer `/body`, the whole body. The image is decoded, not only recognised by its signature: a content that carries the signature of a PNG or a JPEG but does not decode as one — an image whose size in pixels is beyond what the decoder accepts included — is refused by the same 422, and the avatar of the account is not touched. The image kept is the decoded one, reduced to 512 pixels on its longer side at most, its proportions kept, and rewritten in its format without its metadata — a position that a phone wrote in it is not served (WF-ADM-0080; author's decision of 2026-11-21, #4491, #5407); an avatar uploaded before is kept as it is until it is replaced. Only the decoded content determines the type kept: a JPEG declared as PNG is saved as `image/jpeg`. Before the bootstrap of the installation (WF-EXP-0020), the operation returns 503 `COMPONENT_UNAVAILABLE`, `component` at `database`. The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+         * @description The avatar belongs to the user, who alone manages it, and it is stored in the database with the account (WF-ADM-0080, §4.4.1). Its size is bounded by the installation: `Installation.avatar_max_bytes` (`getInstallation`, readable without a session) gives the bound, beyond which the image is refused with 413, `FILE_TOO_LARGE`; it never exceeds 8 MiB. A declared type (`Content-Type`) other than `image/png` or `image/jpeg`, or an empty body, is refused with 400 `MALFORMED_REQUEST`; a content that is neither a PNG nor a JPEG, with 422 `VALIDATION_FAILED` at the pointer `/body`, the whole body. The image is decoded, not only recognised by its signature: a content that carries the signature of a PNG or a JPEG but does not decode as one — an image whose size in pixels is beyond what the decoder accepts included — is refused by the same 422, and the avatar of the account is not touched. The image kept is the decoded one, reduced to 512 pixels on its longer side at most, its proportions kept, and rewritten in its format without its metadata — a position that a phone wrote in it is not served (WF-ADM-0080; author's decision of 2026-11-21, #4491, #5407); an avatar uploaded before is kept as it is until it is replaced. Only the decoded content determines the type kept: a JPEG declared as PNG is saved as `image/jpeg`. Before the bootstrap of the installation (WF-EXP-0020), the operation returns 503 `COMPONENT_UNAVAILABLE`, `component` at `database`. The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written. A technical account, which has no avatar (WF-ADM-0210), is refused likewise by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         put: operations["putMyAvatar"];
         post?: never;
         /**
          * Remove my avatar
-         * @description The account gets its default avatar back (WF-ADM-0080). The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+         * @description The account gets its default avatar back (WF-ADM-0080). A technical account has none to remove (WF-ADM-0210): it is answered like any account without one. The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         delete: operations["deleteMyAvatar"];
         options?: never;
@@ -334,7 +334,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -363,7 +363,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -390,7 +390,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -413,7 +413,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -436,7 +436,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -459,7 +459,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -482,7 +482,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -505,7 +505,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -528,7 +528,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -551,7 +551,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -574,7 +574,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -597,7 +597,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -620,7 +620,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -647,7 +647,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -670,7 +670,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -697,7 +697,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -728,7 +728,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -755,7 +755,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -782,7 +782,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -805,7 +805,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -832,7 +832,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -855,7 +855,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -878,7 +878,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -901,7 +901,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -924,7 +924,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -947,7 +947,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -970,7 +970,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -997,7 +997,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1024,7 +1024,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1047,7 +1047,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1070,7 +1070,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1097,7 +1097,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1120,7 +1120,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1143,7 +1143,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1170,7 +1170,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1197,7 +1197,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1220,7 +1220,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1243,7 +1243,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1266,7 +1266,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1293,7 +1293,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1316,7 +1316,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1339,7 +1339,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1366,7 +1366,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1389,7 +1389,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1412,7 +1412,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1435,7 +1435,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1458,7 +1458,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1485,7 +1485,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1512,7 +1512,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1535,7 +1535,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1558,7 +1558,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1585,7 +1585,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1612,7 +1612,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1639,7 +1639,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1662,7 +1662,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1685,7 +1685,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1708,7 +1708,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1735,7 +1735,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1762,7 +1762,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1789,7 +1789,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1816,7 +1816,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1839,7 +1839,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1862,7 +1862,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1889,7 +1889,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1912,7 +1912,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1939,7 +1939,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1970,7 +1970,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -1993,7 +1993,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2016,7 +2016,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2043,7 +2043,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2066,7 +2066,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2093,7 +2093,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2120,7 +2120,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2147,7 +2147,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2174,7 +2174,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2197,7 +2197,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2229,7 +2229,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2253,7 +2253,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2276,7 +2276,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2299,7 +2299,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2322,7 +2322,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2345,7 +2345,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2368,7 +2368,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2391,7 +2391,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2414,7 +2414,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2437,7 +2437,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2460,7 +2460,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2483,7 +2483,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2506,7 +2506,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2529,7 +2529,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2552,7 +2552,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2575,7 +2575,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2598,7 +2598,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2621,7 +2621,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2644,7 +2644,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2667,7 +2667,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2690,7 +2690,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2713,7 +2713,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2736,7 +2736,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2759,7 +2759,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2782,7 +2782,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2805,7 +2805,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2828,7 +2828,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2855,7 +2855,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2886,7 +2886,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2909,7 +2909,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2936,7 +2936,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2963,7 +2963,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -2986,7 +2986,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3009,7 +3009,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3032,7 +3032,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3055,7 +3055,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3078,7 +3078,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3101,7 +3101,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3124,7 +3124,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3147,7 +3147,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3170,7 +3170,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3197,7 +3197,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3224,7 +3224,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3247,7 +3247,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3270,7 +3270,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3293,7 +3293,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3316,7 +3316,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3339,7 +3339,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3362,7 +3362,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3385,7 +3385,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3408,7 +3408,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3431,7 +3431,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3454,7 +3454,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3477,7 +3477,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -3930,7 +3930,7 @@ export interface components {
         /** @description Personal preferences, confined to presentation (WF-ADM-0040). The grid settings are kept there per grid (WF-IHM-0060). A modification changes only the fields it carries; in `grids`, only the grids it names, each replaced whole, and a grid set to `null` returns to its default settings. The layout of each timeline is kept likewise in `timelines`, per timeline (WF-PLA-0140, EP-15/US-0530): a modification replaces only the timelines it names, each whole, and a timeline set to `null` returns to its automatic layout. The colours of the task tree of each project are kept likewise in `task_trees`, per project (WF-PLA-0110, WF-PLA-0120; US-4630): a modification replaces only the projects it names, each tree whole, and a tree set to `null` loses its colours. The state of each chart is kept likewise in `charts`, per chart (EP-15/US-0550): a modification replaces only the charts it names, and a chart set to `null` returns to the state its screen gives it initially. The preferences are read again with the account on each request: their size is bounded (#874) — a hundred grids, a hundred timelines and a hundred charts at most, grid, column, filter, timeline, task and chart names of 64 characters at most; per grid, 256 hidden, 256 known, 256 widened columns — a grid of a column per month, the detail of the workload, has some 185 for a plan of fifteen years (#3589) — and 20 filters at most, a filter value of 500 characters at most; per timeline, 64 placed tasks and 64 coloured tasks at most; a hundred task trees at most, and per tree 200 coloured tasks at most. A preference that exceeds a bound is refused with 422 `VALUE_TOO_LONG`, at the pointer of the faulty object, list or text; a name that is too long, at the pointer of the object that carries it. */
         DisplayPreferences: {
             /**
-             * @description Interface language. `default` — or, on read, the absence of the field — follows the browser, then the installation's default language; `fr` or `en` prevails as soon as it is chosen (WF-INTF-0160). It is the account's only language field: the front resolves the language on each request, the API localises none of its responses (WF-ARC-0110).
+             * @description Interface language. `default` — or, on read, the absence of the field — follows the browser, then the installation's default language; `fr` or `en` prevails as soon as it is chosen (WF-INTF-0160). It is the account's only language field: the front resolves the language on each request, the API localises none of its responses (WF-ARC-0110). A technical account has none: `fr` or `en` is refused to it (`updateMyPreferences`, WF-ADM-0210).
              * @enum {string}
              */
             language?: "default" | "fr" | "en";
@@ -7468,7 +7468,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Token absent or invalid (`SESSION_REQUIRED`), or expired (`SESSION_EXPIRED`), WF-SEC-0020; token from a login that precedes the last closing of the account's sessions, or falls within its second — logout, deactivation, removal of all its roles —, refreshed or not (`SESSION_REVOKED`, WF-SEC-0020): the next login asks for the credentials again, since the identity provider's session may still be alive if its closing failed, whereas a mere expiry does not ask for them again (#855); a token that is both expired and earlier than the closing first receives `SESSION_EXPIRED`, expiry taking precedence, and the refreshed token, if the identity provider missed the closing, receives `SESSION_REVOKED`; if it closed the session, the refresh itself is refused; token issued to a client of the contract before the person withdrew their agreement from it (`SESSION_REVOKED`, `revokeMyClientGrant`, WF-SEC-0020), which only that client's tokens receive; deactivated account (`ACCOUNT_DEACTIVATED`, WF-ADM-0060); or account that Waterfall does not admit (`ACCOUNT_NOT_ADMITTED`) — a local account of the provider that Waterfall did not create, without last name, without first name or without email address, or whose address is already taken; or a technical account declared at the provider that no one has attached (`attachTechnicalAccount`, WF-ADM-0210). The front tells the last two apart so as not to send back to a login that would loop. */
+        /** @description Token absent or invalid (`SESSION_REQUIRED`), or expired (`SESSION_EXPIRED`), WF-SEC-0020; token from a login that precedes the last closing of the account's sessions, or falls within its second — logout, deactivation, removal of all its roles —, refreshed or not (`SESSION_REVOKED`, WF-SEC-0020): the next login asks for the credentials again, since the identity provider's session may still be alive if its closing failed, whereas a mere expiry does not ask for them again (#855); a token that is both expired and earlier than the closing first receives `SESSION_EXPIRED`, expiry taking precedence, and the refreshed token, if the identity provider missed the closing, receives `SESSION_REVOKED`; if it closed the session, the refresh itself is refused; token issued to a client of the contract before the person withdrew their agreement from it (`SESSION_REVOKED`, `revokeMyClientGrant`, WF-SEC-0020), which only that client's tokens receive; deactivated account (`ACCOUNT_DEACTIVATED`, WF-ADM-0060); or account that Waterfall does not admit (`ACCOUNT_NOT_ADMITTED`) — a local account of the provider that Waterfall did not create, without last name, without first name or without email address, or whose address is already taken; or a technical account declared at the provider that no one has attached (`attachTechnicalAccount`, WF-ADM-0210). The front tells `ACCOUNT_DEACTIVATED` and `ACCOUNT_NOT_ADMITTED` apart so as not to send back to a login that would loop. */
         Unauthorized: {
             headers: {
                 "X-Correlation-ID": components["headers"]["CorrelationId"];
@@ -7560,7 +7560,7 @@ export interface components {
         };
     };
     parameters: {
-        /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+        /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
         ClientReference: string;
         /** @description Page size: 50 when absent, at most 500 (WF-IHM-0060). The screens offer 10, 25, 50 or 100 lines per page (`GridPreferences.page_size`); the larger pages serve the lists read as a choice, such as the categories and roles of an estimate line, which are read page after page up to `meta.total` with the largest page. */
         Limit: number;
@@ -7842,7 +7842,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -7879,7 +7879,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -7909,7 +7909,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -7944,7 +7944,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -7972,7 +7972,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8016,7 +8016,7 @@ export interface operations {
                 offset?: components["parameters"]["Offset"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8056,7 +8056,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8086,7 +8086,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8130,7 +8130,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8166,7 +8166,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8191,7 +8191,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description `VALIDATION_FAILED`, `fields` designating the faulty field. A column width narrower than the smallest allowed, twenty points (`GridPreferences`): `/grids/<grid>/column_widths/<column>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a write (WF-IHM-0060). A negative timeline lane (`TimelinePreferences`): `/timelines/<timeline>/lanes/<task>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0`. A colour of a timeline or of a task tree that is not `#rrggbb` in lower case (`TimelinePreferences`, `TaskTreePreferences`): `/timelines/<timeline>/colors/<task>` or `/task_trees/<project>/colors/<task>`, nothing being kept (#5978, #6348). A height of the "Details" panel of a grid out of 120 to 800 pixels (`GridPreferences`, EP-37/US-3740): `/grids/<grid>/details_panel/height` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `120` or `fields[].params.maximum` at `800`. A number of rows per page other than 10, 25, 50 or 100 (`GridPreferences`, C-351): `/grids/<grid>/page_size` by `VALUE_OUT_OF_RANGE`, without a parameter. A preference larger than its bounds — more than a hundred grids, a hundred timelines, a hundred task trees or a hundred charts, a name of a grid, column, filter, timeline, task or chart of more than 64 characters, more than 64 hidden or known columns, widths, placed or coloured tasks of a timeline, more than 200 coloured tasks of a task tree, more than 20 filters, a filter of more than 500 characters (`DisplayPreferences`, #874, #6348) —: `VALUE_TOO_LONG`, a name that is too long at the pointer of the object that carries it. The hundred grids, timelines, task trees and charts also bound what the preferences keep, once the change is merged with what they were: a change that would bring `grids`, `timelines`, `task_trees` or `charts` beyond a hundred entries is refused on `/grids`, `/timelines`, `/task_trees` or `/charts` by `VALUE_TOO_LONG` (#1235); a change that does not increase them never is for their size. Nothing is saved in Waterfall. One caveat: this refusal beyond a hundred entries, and that of more than 200 coloured tasks of a task tree (#7348), which are judged once the account is locked, come after the language sent has been passed on to the identity provider (WF-INTF-0160), which may have taken it; choosing the displayed language again repairs the mismatch. */
+            /** @description `VALIDATION_FAILED`, `fields` designating the faulty field. The language `fr` or `en` sent by a technical account, which has none: `/language` by `FIELD_READ_ONLY` (WF-ADM-0210). A column width narrower than the smallest allowed, twenty points (`GridPreferences`): `/grids/<grid>/column_widths/<column>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a write (WF-IHM-0060). A negative timeline lane (`TimelinePreferences`): `/timelines/<timeline>/lanes/<task>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0`. A colour of a timeline or of a task tree that is not `#rrggbb` in lower case (`TimelinePreferences`, `TaskTreePreferences`): `/timelines/<timeline>/colors/<task>` or `/task_trees/<project>/colors/<task>`, nothing being kept (#5978, #6348). A height of the "Details" panel of a grid out of 120 to 800 pixels (`GridPreferences`, EP-37/US-3740): `/grids/<grid>/details_panel/height` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `120` or `fields[].params.maximum` at `800`. A number of rows per page other than 10, 25, 50 or 100 (`GridPreferences`, C-351): `/grids/<grid>/page_size` by `VALUE_OUT_OF_RANGE`, without a parameter. A preference larger than its bounds — more than a hundred grids, a hundred timelines, a hundred task trees or a hundred charts, a name of a grid, column, filter, timeline, task or chart of more than 64 characters, more than 64 hidden or known columns, widths, placed or coloured tasks of a timeline, more than 200 coloured tasks of a task tree, more than 20 filters, a filter of more than 500 characters (`DisplayPreferences`, #874, #6348) —: `VALUE_TOO_LONG`, a name that is too long at the pointer of the object that carries it. The hundred grids, timelines, task trees and charts also bound what the preferences keep, once the change is merged with what they were: a change that would bring `grids`, `timelines`, `task_trees` or `charts` beyond a hundred entries is refused on `/grids`, `/timelines`, `/task_trees` or `/charts` by `VALUE_TOO_LONG` (#1235); a change that does not increase them never is for their size. Nothing is saved in Waterfall. One caveat: this refusal beyond a hundred entries, and that of more than 200 coloured tasks of a task tree (#7348), which are judged once the account is locked, come after the language sent has been passed on to the identity provider (WF-INTF-0160), which may have taken it; choosing the displayed language again repairs the mismatch. */
             422: {
                 headers: {
                     "X-Correlation-ID": components["headers"]["CorrelationId"];
@@ -8209,7 +8209,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8235,7 +8235,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8271,7 +8271,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8319,7 +8319,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8389,7 +8389,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8454,7 +8454,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8495,7 +8495,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -8548,7 +8548,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8578,7 +8578,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8644,7 +8644,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8692,7 +8692,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8749,7 +8749,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8806,7 +8806,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8856,7 +8856,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -8913,7 +8913,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
                 /** @description The validator of the image the reader holds, as a previous answer gave it (`ETag`): when it is that of the avatar as it is, the answer is 304, without a body; any other value, or a list of validators none of which is the current one, is answered with the image, 200. `*` is answered with 304 when the account carries an avatar (RFC 9110, §13.1.2). An account without an avatar is a 404, whatever the header. */
                 "If-None-Match"?: string;
@@ -8972,7 +8972,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9034,7 +9034,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9071,7 +9071,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9099,7 +9099,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9127,7 +9127,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9155,7 +9155,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9199,7 +9199,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9255,7 +9255,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9293,7 +9293,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9327,7 +9327,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9360,7 +9360,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9410,7 +9410,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9481,7 +9481,7 @@ export interface operations {
                 sort_order?: components["schemas"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9522,7 +9522,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9560,7 +9560,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9590,7 +9590,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9637,7 +9637,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9682,7 +9682,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9710,7 +9710,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9764,7 +9764,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9792,7 +9792,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -9848,7 +9848,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9951,7 +9951,7 @@ export interface operations {
                 sort_order?: components["schemas"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -9992,7 +9992,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10020,7 +10020,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10057,7 +10057,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10084,7 +10084,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10161,7 +10161,7 @@ export interface operations {
                 is_active?: components["parameters"]["IsActive"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10218,7 +10218,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10271,7 +10271,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -10337,7 +10337,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -10431,7 +10431,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10491,7 +10491,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10544,7 +10544,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -10610,7 +10610,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -10670,7 +10670,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10707,7 +10707,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10775,7 +10775,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10826,7 +10826,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -10879,7 +10879,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -10945,7 +10945,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11014,7 +11014,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11091,7 +11091,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11142,7 +11142,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11195,7 +11195,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11261,7 +11261,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11338,7 +11338,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11389,7 +11389,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11442,7 +11442,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11508,7 +11508,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11591,7 +11591,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11651,7 +11651,7 @@ export interface operations {
                 activity_id?: components["parameters"]["RateActivity"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11703,7 +11703,7 @@ export interface operations {
                 activity_id?: components["parameters"]["RateActivity"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11784,7 +11784,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -11858,7 +11858,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11909,7 +11909,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -11962,7 +11962,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12028,7 +12028,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12078,7 +12078,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -12106,7 +12106,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -12187,7 +12187,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -12237,7 +12237,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -12290,7 +12290,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12320,7 +12320,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12386,7 +12386,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12416,7 +12416,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12446,7 +12446,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12545,7 +12545,7 @@ export interface operations {
                 kinds?: components["schemas"]["WorkBreakdownKind"][];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12576,7 +12576,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12651,7 +12651,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12682,7 +12682,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12741,7 +12741,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12792,7 +12792,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12861,7 +12861,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12892,7 +12892,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12949,7 +12949,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -12982,7 +12982,7 @@ export interface operations {
                 search: string;
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13041,7 +13041,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13071,7 +13071,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13127,7 +13127,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13176,7 +13176,7 @@ export interface operations {
                 search?: string;
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13210,7 +13210,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13266,7 +13266,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13300,7 +13300,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13351,7 +13351,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13418,7 +13418,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13467,7 +13467,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13533,7 +13533,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13564,7 +13564,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13755,7 +13755,7 @@ export interface operations {
                 fields?: components["parameters"]["NodeFields"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13814,7 +13814,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13845,7 +13845,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13896,7 +13896,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -13948,7 +13948,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14016,7 +14016,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14058,7 +14058,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14117,7 +14117,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14159,7 +14159,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14227,7 +14227,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14397,7 +14397,7 @@ export interface operations {
                 fields?: components["parameters"]["NodeFields"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14443,7 +14443,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14501,7 +14501,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14548,7 +14548,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14606,7 +14606,7 @@ export interface operations {
                 field: components["schemas"]["ComputedValueField"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14649,7 +14649,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14709,7 +14709,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14769,7 +14769,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14829,7 +14829,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14889,7 +14889,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -14949,7 +14949,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15013,7 +15013,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15072,7 +15072,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15121,7 +15121,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15189,7 +15189,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15250,7 +15250,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15311,7 +15311,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15358,7 +15358,7 @@ export interface operations {
                 scope?: components["parameters"]["Scope"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15401,7 +15401,7 @@ export interface operations {
                 revision_id?: components["parameters"]["EstimateRevision"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15439,7 +15439,7 @@ export interface operations {
                 org_node_id?: components["schemas"]["Uuid"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15498,7 +15498,7 @@ export interface operations {
                 subproject_id?: components["parameters"]["SubprojectFilter"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15551,7 +15551,7 @@ export interface operations {
                 revision_id?: components["parameters"]["EstimateRevision"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15582,7 +15582,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15623,7 +15623,7 @@ export interface operations {
                 scope?: components["parameters"]["Scope"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15673,7 +15673,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15722,7 +15722,7 @@ export interface operations {
                 payment_delays?: boolean;
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15779,7 +15779,7 @@ export interface operations {
                 scope?: components["parameters"]["Scope"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15832,7 +15832,7 @@ export interface operations {
                 scope?: components["parameters"]["Scope"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15925,7 +15925,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -15979,7 +15979,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16038,7 +16038,7 @@ export interface operations {
                 revision_id?: components["parameters"]["RiskRevision"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16083,7 +16083,7 @@ export interface operations {
                 lock_version: components["schemas"]["LockVersion"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16134,7 +16134,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16192,7 +16192,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16253,7 +16253,7 @@ export interface operations {
                 revision_id?: components["parameters"]["RiskRevision"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16295,7 +16295,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16353,7 +16353,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16394,7 +16394,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16464,7 +16464,7 @@ export interface operations {
                 revision_id?: components["parameters"]["RiskRevision"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16508,7 +16508,7 @@ export interface operations {
                 revision_id?: components["parameters"]["RiskRevision"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16580,7 +16580,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16625,7 +16625,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16713,7 +16713,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16756,7 +16756,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -16823,7 +16823,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -16867,7 +16867,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16915,7 +16915,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -16985,7 +16985,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17028,7 +17028,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17084,7 +17084,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17115,7 +17115,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17155,7 +17155,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17203,7 +17203,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17261,7 +17261,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path: {
@@ -17382,7 +17382,7 @@ export interface operations {
                 sort_order?: components["parameters"]["SortOrder"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17435,7 +17435,7 @@ export interface operations {
                 org_node_id?: components["parameters"]["PortfolioOrgNode"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17475,7 +17475,7 @@ export interface operations {
                 under_load_threshold?: components["schemas"]["Percent"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17513,7 +17513,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17567,7 +17567,7 @@ export interface operations {
                 org_node_id?: components["parameters"]["PortfolioOrgNode"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17616,7 +17616,7 @@ export interface operations {
                 org_node_id?: components["parameters"]["PortfolioOrgNode"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17654,7 +17654,7 @@ export interface operations {
                 as_of?: components["parameters"]["AsOf"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17696,7 +17696,7 @@ export interface operations {
                 payment_delays?: boolean;
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;
@@ -17730,7 +17730,7 @@ export interface operations {
                 as_of?: components["parameters"]["AsOf"];
             };
             header?: {
-                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). */
+                /** @description The reference a client of the contract gives its own call, to find it again: written in the logs and in the entries of the audit log that the request produces (`AuditEvent.client_reference`), beside the correlation identifier, which the service always draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value that does not have it is ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool that enforces the schema would refuse what the service ignores. */
                 "X-Client-Reference"?: components["parameters"]["ClientReference"];
             };
             path?: never;

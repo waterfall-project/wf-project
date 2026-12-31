@@ -1080,6 +1080,7 @@ paths = [
     "fixtures/api/technical_accounts_declared.json",
     "fixtures/api/technical_accounts_declared_empty.json",
     "fixtures/api/technical_accounts_unavailable.json",
+    "fixtures/api/preferences_technical_account_language.json",
     "fixtures/api/user_technical.json",
     "fixtures/api/user_technical_anonymization_refused.json",
     "fixtures/api/user_technical_relabelled.json",

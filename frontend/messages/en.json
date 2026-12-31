@@ -1997,7 +1997,7 @@
         "help": "Email address of the account, at which it receives its invitation."
       },
       "origin": {
-        "help": "Where the account comes from: created in Waterfall, imported from the directory or created by the identity provider."
+        "help": "Where the account comes from: created in Waterfall, imported from the directory, created by the identity provider, or an attached technical account."
       },
       "attachment": {
         "help": "Node of the organisation the account is attached to."

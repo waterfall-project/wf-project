@@ -112,6 +112,10 @@
       default — Created, Pricing and In progress —, is kept in the grid of that list,
       `projects`, like any filter of a grid: `filters.states`, the chosen states as the address
       writes them (`GridPreferences.filters`; #1401, #1747).
+      A technical account has no language (WF-ADM-0210): `fr` or `en` is refused to it by 422
+      `VALIDATION_FAILED`, `fields` on `/language` with `FIELD_READ_ONLY`, nothing being saved;
+      `default`, which is what it reads, is not refused, and its other preferences are written as
+      those of any account.
       The public account of the installation
       (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
       `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
@@ -142,7 +146,9 @@
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '422':
         description: >-
-          `VALIDATION_FAILED`, `fields` designating the faulty field. A column width narrower
+          `VALIDATION_FAILED`, `fields` designating the faulty field. The language `fr` or `en`
+          sent by a technical account, which has none: `/language` by `FIELD_READ_ONLY`
+          (WF-ADM-0210). A column width narrower
           than the smallest allowed, twenty points (`GridPreferences`):
           `/grids/<grid>/column_widths/<column>` by `VALUE_OUT_OF_RANGE`,
           `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a
@@ -182,6 +188,7 @@
               lane_out_of_range: { $ref: ../../../fixtures/api/preferences_lane_out_of_range.json }
               page_size_out_of_range: { $ref: ../../../fixtures/api/preferences_page_size_out_of_range.json }
               too_many_grids: { $ref: ../../../fixtures/api/preferences_too_many_grids.json }
+              technical_account_language: { $ref: ../../../fixtures/api/preferences_technical_account_language.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -303,6 +310,8 @@
       The public account of the installation
       (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
       `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
+      A technical account, which has no avatar (WF-ADM-0210), is refused likewise by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     requestBody:
       required: true
       content:
@@ -364,7 +373,8 @@
     tags: [me]
     summary: Remove my avatar
     description: >-
-      The account gets its default avatar back (WF-ADM-0080).
+      The account gets its default avatar back (WF-ADM-0080). A technical account has none to
+      remove (WF-ADM-0210): it is answered like any account without one.
       The public account of the installation
       (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
       `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.

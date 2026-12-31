@@ -32,11 +32,11 @@ Le contrat cite **206 des 230 exigences** de la spécification.
 |---|---|---|---|
 | GET | `/me` | My account and my preferences | WF-ADM-0040, WF-ADM-0050, WF-ADM-0060, WF-ADM-0110, WF-ADM-0180, WF-ADM-0210, WF-ARC-0030, WF-ARC-0120, WF-IHM-0090, WF-SEC-0020 |
 | DELETE | `/me/sessions` | Sign me out | WF-ARC-0030, WF-SEC-0020 |
-| PATCH | `/me/preferences` | Edit my display preferences | WF-ADM-0040, WF-IHM-0060, WF-IHM-0070, WF-INTF-0160, WF-PLA-0110, WF-PLA-0120, WF-PLA-0140 |
+| PATCH | `/me/preferences` | Edit my display preferences | WF-ADM-0040, WF-ADM-0210, WF-IHM-0060, WF-IHM-0070, WF-INTF-0160, WF-PLA-0110, WF-PLA-0120, WF-PLA-0140 |
 | GET | `/me/client-grants` | The clients I have let act in my name | WF-ADM-0210, WF-ARC-0120 |
 | DELETE | `/me/client-grants/{client_id}` | Withdraw my agreement from a client | WF-ARC-0120, WF-SEC-0020 |
-| PUT | `/me/avatar` | Upload or replace my avatar | WF-ADM-0080, WF-EXP-0020 |
-| DELETE | `/me/avatar` | Remove my avatar | WF-ADM-0080 |
+| PUT | `/me/avatar` | Upload or replace my avatar | WF-ADM-0080, WF-ADM-0210, WF-EXP-0020 |
+| DELETE | `/me/avatar` | Remove my avatar | WF-ADM-0080, WF-ADM-0210 |
 
 ## Comptes, rôles et permissions
 

@@ -146,8 +146,10 @@ def test_every_path_takes_the_reference_of_a_client_every_response_gives_the_cor
     declared = _read("components/parameters.yaml")
     assert declared["ClientReference"]["required"] is False
     assert "X-Correlation-ID" not in {each["name"] for each in declared.values()}
-    # The three places give the reference of a client and the correlation one form.
-    form = declared["ClientReference"]["schema"]["pattern"]
+    # A reference without the form is ignored: no schema refuses it, its description says the form.
+    assert declared["ClientReference"]["schema"] == {"type": "string"}
+    form = "^[A-Za-z0-9._-]{1,64}$"
+    assert f"`{form}`" in declared["ClientReference"]["description"]
     event = _read("components/schemas/audit.yaml")["AuditEvent"]["properties"]
     assert event["client_reference"]["anyOf"][0]["pattern"] == form
     problem = _read("components/common.yaml")["Problem"]["properties"]["correlation_id"]
@@ -199,6 +201,22 @@ def test_the_refusals_of_a_technical_account_name_codes_and_conditions_the_contr
     ):
         [taken] = _value(name)["fields"]
         assert (taken["pointer"], taken["code"]) == (pointer, "ALREADY_EXISTS")
+
+
+def test_a_technical_account_is_refused_what_it_has_not_in_the_forms_in_place() -> None:
+    # [US-5290] « il n'a ni rattachement à un nœud d'organisation, ni langue, ni avatar »
+    operations = _operations()
+    avatar = operations["putMyAvatar"]
+    assert "A technical account, which has no avatar" in _flat(avatar["description"])
+    assert avatar["responses"]["403"] == {"$ref": "../components/responses.yaml#/Forbidden"}
+    preferences = operations["updateMyPreferences"]
+    assert "`/language` with `FIELD_READ_ONLY`" in _flat(preferences["description"])
+    content = preferences["responses"]["422"]["content"]["application/problem+json"]
+    cited = content["examples"]["technical_account_language"]["$ref"]
+    assert cited.endswith("/preferences_technical_account_language.json")
+    refused = _value("preferences_technical_account_language")
+    assert (refused["code"], refused["status"]) == ("VALIDATION_FAILED", 422)
+    assert refused["fields"] == [{"pointer": "/language", "code": "FIELD_READ_ONLY"}]
 
 
 def test_the_journal_names_the_client_and_restricts_itself_to_several() -> None:

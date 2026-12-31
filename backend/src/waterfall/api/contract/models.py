@@ -1214,7 +1214,7 @@ class DisplayPreferences(ContractModel):
     language: Annotated[
         Language1 | None,
         Field(
-            description="Interface language. `default` — or, on read, the absence of the field — follows the browser, then the installation's default language; `fr` or `en` prevails as soon as it is chosen (WF-INTF-0160). It is the account's only language field: the front resolves the language on each request, the API localises none of its responses (WF-ARC-0110)."
+            description="Interface language. `default` — or, on read, the absence of the field — follows the browser, then the installation's default language; `fr` or `en` prevails as soon as it is chosen (WF-INTF-0160). It is the account's only language field: the front resolves the language on each request, the API localises none of its responses (WF-ARC-0110). A technical account has none: `fr` or `en` is refused to it (`updateMyPreferences`, WF-ADM-0210)."
         ),
     ] = None
     theme: Annotated[

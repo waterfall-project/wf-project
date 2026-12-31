@@ -10,12 +10,11 @@ ClientReference:
     logs and in the entries of the audit log that the request produces
     (`AuditEvent.client_reference`), beside the correlation identifier, which the service always
     draws itself and which alone links the entries of an action (`X-Correlation-ID`, in the
-    responses). It has the form of `Problem.correlation_id`; a value that does not have it is
-    ignored, without a refusal, and the call is served as if it had been absent (WF-OBS-0020,
-    WF-ARC-0120; #6815).
-  schema:
-    type: string
-    pattern: '^[A-Za-z0-9._-]{1,64}$'
+    responses). It has the form of `Problem.correlation_id`, `^[A-Za-z0-9._-]{1,64}$`; a value
+    that does not have it is ignored, without a refusal, and the call is served as if it had
+    been absent (WF-OBS-0020, WF-ARC-0120; #6815). The schema does not carry the form: a tool
+    that enforces the schema would refuse what the service ignores.
+  schema: { type: string }
 
 ClientId:
   name: client_id
