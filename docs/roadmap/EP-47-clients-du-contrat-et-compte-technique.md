@@ -200,6 +200,21 @@ Relevé par la file sur US-5330/L2, le 2026-12-31, et tranché par l'auteur le m
   joue, par US-5270/L4. Un retour sans geste n'a pas de moyen : l'image de la 0.4.0 est figée, et
   la condition `any-client` de la politique est voulue.
 
+Relevés par US-5270/L2 et US-5270/L3, le 2026-12-31, et tranchés par l'auteur le même jour :
+
+- #7810 — le flux hybride rend un jeton d'accès par le navigateur à un client du contrat qui a
+  activé le flux implicite ; option 1, par US-5270/L5 ;
+- #7811 — un client du contrat déclaré sans le réglage PKCE obtient un jeton sans preuve de
+  possession ; option 1, la règle de l'extension l'exige, par US-5270/L5 ;
+- #7812 — aucun test ne cite l'exigence des clients du contrat ; les tests d'US-5270 la citent,
+  par US-5270/L5 ;
+- #7813 — le compte technique déclaré comme pour la 0.4.0, accepté une fois rattaché, n'était
+  porté par aucun lot ; US-5290/L1 le joue ;
+- #7805 — trois pages d'exploitation jouées contre Keycloak ne réveillent pas sa famille ; elles
+  y sont nommées, par US-5270/L4 ;
+- #7798 — la page d'exploitation renvoie à une page de la 0.4.0 qui n'existe pas ; la formule est
+  corrigée par US-5290/L3, et ici dans le critère d'US-5270.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -593,9 +608,11 @@ d'aller plus loin :
 - propre à l'US : un client déclaré survit à une nouvelle application de la configuration livrée du fournisseur d'identité, à une montée de version comme à une restauration.
 - propre à l'US (décision du 2026-12-19) : un client du contrat est déployé dans l'installation et joint le service par son réseau interne ; l'entrée publique ne route pas le service, et un client hébergé ailleurs ne l'atteint pas (US-5330).
 - propre à l'US : le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front.
-- propre à l'US (reprise du 2026-12-30) : la page d'exploitation déclare un client par le périmètre `waterfall-api`, et non par un mappeur d'audience propre, pour un compte technique comme pour un client qui agit au nom d'une personne ; elle dit qu'un client à qui l'audience est donnée autrement échappe à la demande d'accord ; le test des outils qui tient ses commandes suit. Un compte technique déclaré selon la page de la 0.4.0 reste accepté une fois rattaché.
+- propre à l'US (reprise du 2026-12-30) : la page d'exploitation déclare un client par le périmètre `waterfall-api`, et non par un mappeur d'audience propre, pour un compte technique comme pour un client qui agit au nom d'une personne ; elle dit qu'un client à qui l'audience est donnée autrement échappe à la demande d'accord ; le test des outils qui tient ses commandes suit. Un compte technique déclaré avec un mappeur d'audience à lui, sans le périmètre `waterfall-api`, comme il l'était pour la 0.4.0, reste accepté une fois rattaché (#7798 : la 0.4.0 n'a pas cette page) ; l'admission d'US-5290/L1 l'éprouve, rattachement compris (#7813).
 - propre à l'US (#7797, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` ne peut pas employer le flux implicite, quelle que soit la durée de jeton que le royaume donne à ce flux ; un test contre Keycloak le tient, le réglage du royaume abaissé.
 - propre à l'US (#7815, décision de l'auteur du 2026-12-31) : un retour à la 0.4.0 ne coupe pas la connexion — la page de mise à jour donne la commande qui retire du royaume la politique `waterfall-contract-client` avant le retour, et celle qui la retire après coup, quand Keycloak répond déjà 500 ; `make chart-upgrade` joue la première avant son retour, un essai joue la seconde sur un royaume bloqué ; la famille `chart` se réveille quand le royaume livré ou l'extension changent.
+- propre à l'US (#7810, décision de l'auteur du 2026-12-31) : aucun jeton d'accès n'est rendu par le navigateur à un client porteur du périmètre `waterfall-api` — la règle refuse aussi le flux hybride dont la réponse porte un jeton d'accès (`code token`, `code id_token token`), `code id_token` restant admis ; un test contre Keycloak joue les trois.
+- propre à l'US (#7811, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` n'obtient pas de code d'autorisation sans preuve de possession `S256`, quel que soit son réglage, public ou confidentiel ; un test contre Keycloak le tient, et la page de mise à jour dit qu'un client déjà déclaré sans elle est refusé après la montée.
 - écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 
