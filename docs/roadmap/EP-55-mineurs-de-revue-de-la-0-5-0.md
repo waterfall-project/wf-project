@@ -55,6 +55,8 @@ contrat corrige.
 
 ## Préalables
 
+- Sa branche, `epic/EP-55`, se tire de `develop` et s'y fusionne (README, « Branches ») :
+  l'EPIC appartient à la version 0.5.0.
 - EP-50 livré : la 0.4.2 a pris les constats qui lui reviennent, et ce qui reste est le stock.
 - La ventilation des constats sans destination, faite par l'auteur.
 

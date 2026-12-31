@@ -75,6 +75,8 @@ plusieurs risques d'un geste, sont à attendre comme des ajouts au contrat.
 
 ## Préalables
 
+- Sa branche, `epic/EP-53`, se tire de `develop` et s'y fusionne (README, « Branches ») :
+  l'EPIC appartient à la version 0.5.0.
 - Aucun EPIC à livrer d'abord : EP-42 et EP-45, qui portent le panneau, le graphe de l'historique
   et le lexique, sont livrés. À confirmer au cadrage.
 - La spécification révisée par l'auteur, s'il y inscrit le graphe et le geste groupé.

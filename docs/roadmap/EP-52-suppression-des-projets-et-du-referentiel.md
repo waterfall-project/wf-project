@@ -110,6 +110,8 @@ sorte d'objet du référentiel. Ce sont des ajouts au contrat.
 
 ## Préalables
 
+- Sa branche, `epic/EP-52`, se tire de `develop` et s'y fusionne (README, « Branches ») :
+  l'EPIC appartient à la version 0.5.0.
 - La spécification révisée par l'auteur, pour les exigences ci-dessus.
 - Ce qu'un exploitant doit conserver d'un projet perdu ou abandonné — obligation comptable ou
   contractuelle — établi par l'auteur : rien dans le dépôt ne le dit.

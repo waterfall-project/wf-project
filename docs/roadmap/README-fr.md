@@ -462,7 +462,9 @@ ce moment que se règlent leurs conflits, non à la livraison.
 Depuis le 2026-12-31 (décision de l'auteur), une version se prépare à part de la version publiée.
 `main` porte la version courante et ses corrections : les EPIC des 0.4.x s'y fusionnent
 directement. `develop`, branche permanente, porte la version suivante, la 0.5.0 : les branches de
-ses EPIC s'en tirent et s'y fusionnent, sous les mêmes règles de file de fusion que `main`. Elle
+ses EPIC s'en tirent, la reprennent après chacune de ses fusions et s'y fusionnent, sous les mêmes
+règles de file de fusion que `main`. Les « Préalables » d'un tel EPIC le disent, et c'est là qu'un
+agent le lit ; sans cette ligne, la branche d'un EPIC se tire de `main`. `develop`
 reprend `main` après chaque fusion, comme une branche d'EPIC, et la version se marque quand
 `develop` rejoint `main`. Les fichiers de la roadmap continuent d'aller dans `main`, ceux des EPIC
 de la 0.5.0 compris : leur cadrage s'y écrit, et `develop` le reçoit en la reprenant.

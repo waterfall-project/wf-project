@@ -465,7 +465,9 @@ when their conflicts are settled, not at delivery.
 Since 2026-12-31 (decision of the author), a version is prepared apart from the published version.
 `main` carries the current version and its corrections: the epics of the 0.4.x versions merge
 straight into it. `develop`, a permanent branch, carries the next version, 0.5.0: the branches of
-its epics are created from it and merge into it, under the same merge queue rules as `main`. It
+its epics are created from it, take it back in after each of its merges and merge into it, under
+the same merge queue rules as `main`. The « Préalables » of such an epic say so, and that is where
+an agent reads it; without that line, the branch of an epic is created from `main`. `develop`
 takes `main` back in after each merge, like an epic's branch, and the version is marked when
 `develop` joins `main`. The files of the roadmap still go into `main`, those of the epics of 0.5.0
 included: their framing is written there, and `develop` receives it by taking `main` back in.

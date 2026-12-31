@@ -73,6 +73,8 @@ Deux précédents lisent une grandeur à travers les révisions : `listRiskRevie
 
 ## Préalables
 
+- Sa branche, `epic/EP-54`, se tire de `develop` et s'y fusionne (README, « Branches ») :
+  l'EPIC appartient à la version 0.5.0.
 - EP-40 livré : il reprend la lecture de la grille comparée, que l'historique prolonge.
 - EP-46 livré : il réunit la grille de devis et celle du reste à engager en une page, d'où le
   panneau s'ouvre. À confirmer au cadrage.

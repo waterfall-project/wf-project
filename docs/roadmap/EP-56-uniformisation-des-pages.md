@@ -61,6 +61,8 @@ Aucune attendue : l'EPIC ne touche pas au contrat. À confirmer au cadrage.
 
 ## Préalables
 
+- Sa branche, `epic/EP-56`, se tire de `develop` et s'y fusionne (README, « Branches ») :
+  l'EPIC appartient à la version 0.5.0.
 - EP-46 livré : il refait les pages des coûts, et les aligner avant lui serait le faire deux
   fois. À confirmer au cadrage — l'auteur n'a pas d'ordre arrêté.
 - La première passe de l'auteur, sur la 0.4.1.

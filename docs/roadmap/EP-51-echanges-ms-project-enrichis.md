@@ -87,6 +87,8 @@ révision de référence —, qui sont des modifications du contrat.
 
 ## Préalables
 
+- Sa branche, `epic/EP-51`, se tire de `develop` et s'y fusionne (README, « Branches ») :
+  l'EPIC appartient à la version 0.5.0.
 - EP-46 livré : il change la demande d'un import — la structure visée, pour le planning
   MS Project d'un avenant — et les menus d'export ; cet EPIC écrit dans les mêmes fichiers. À
   confirmer au cadrage.
