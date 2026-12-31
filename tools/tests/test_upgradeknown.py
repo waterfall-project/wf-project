@@ -21,6 +21,7 @@ from wftools import (
     REPOSITORY,
     chartconsole,
     chartload,
+    chartpolicy,
     chartreplacement,
     charttrial,
     chartupgrade,
@@ -105,6 +106,7 @@ def signed(monkeypatch: pytest.MonkeyPatch) -> Signed:
     monkeypatch.setattr(chartconsole, "check_console_not_served", nothing)
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", nothing)
+    monkeypatch.setattr(chartpolicy, "check_sign_in", nothing)
     monkeypatch.setattr(upgradeknown, "sign_in_again", sign_in_again)
     return done
 
