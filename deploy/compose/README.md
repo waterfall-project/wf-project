@@ -920,7 +920,9 @@ L'API sert ses requêtes sur `WATERFALL_API_PROCESSES` processus (US-2230) : un 
 production ; quatre par défaut sur la plateforme de service — celle de `make e2e-service`,
 de `make measure` et de la chaîne —, où `WATERFALL_API_PROCESSES=1` revient à un processus ; et
 `production.env.example` en conseille quatre ; un réglage de `.env`, qui prend effet au prochain
-`up`. Ce `up` recrée aussi PostgreSQL, dont `max_connections` ne change pas à chaud : il interrompt
+`up`. Sous Compose, on règle ce nombre, on ne multiplie pas le service (`--scale api=2`) :
+`api-metrics` désignerait les deux conteneurs, et l'un pourrait échouer à écouter ses métriques
+(US-5330). Ce `up` recrée aussi PostgreSQL, dont `max_connections` ne change pas à chaud : il interrompt
 brièvement tout le service. Keycloak, lui, reste en place et répond en erreur quelques secondes, sur
 ses connexions coupées : `components` le redemande (#7524) — aucune tentative ne commence après
 60 s, et la commande peut finir quelques secondes plus tard, une trentaine environ si chaque requête
