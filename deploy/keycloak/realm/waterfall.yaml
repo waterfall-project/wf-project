@@ -99,6 +99,27 @@ roles:
         Asks the extension of Waterfall for the link of the installation, valid until it is used
         (password-setup-link, WF-EXP-0020). Held by the client of the bootstrap alone.
 
+# What a client of the contract is given to be declared for the API (US-5270, WF-ARC-0030): this
+# scope, by kcadm.sh, which puts the audience the API asks for in its tokens. It is neither a default
+# nor an optional scope of the realm: a client has it only once it is given. The front has its own
+# mapper, and not this scope.
+clientScopes:
+  - name: waterfall-api
+    description: Declares a client of the contract for the API of Waterfall
+    protocol: openid-connect
+    attributes:
+      include.in.token.scope: "true"
+      display.on.consent.screen: "true"
+    protocolMappers:
+      - name: waterfall-api-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.client.audience: waterfall-api
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"
+
 clients:
   # The front: the authorization code flow with PKCE, on the server of Next (#215); Keycloak
   # tells it of a closed session on the back channel (WF-SEC-0020).
