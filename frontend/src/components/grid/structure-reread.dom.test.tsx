@@ -459,7 +459,7 @@ function amendmentScope(grid: ReactNode) {
 }
 
 /** The screen of the estimate with its cards, as the page lays it out. */
-function estimateScreenWithCards(amendment: boolean) {
+function estimateScreenWithCards(amendment: boolean, filters: NodeFilters = {}) {
   const structure = amendment ? AMENDMENT_PATH : STRUCTURE;
   const source: CardsSource = {
     kind: "estimate",
@@ -478,7 +478,7 @@ function estimateScreenWithCards(amendment: boolean) {
       editable
       tasksEditable
       query={NO_QUERY}
-      filters={{}}
+      filters={filters}
       preferences={undefined}
       differential={amendment}
     />
@@ -514,6 +514,50 @@ describe("all that a gesture of structure asks the API, on the screen as the pag
     });
     expect(routes(client).slice(0, 2)).toEqual([MOVE, NODES]);
     expect(routes(client).slice(2).toSorted()).toEqual(CARDS.toSorted());
+  });
+
+  it("asks, on a filtered estimate, the write of an indentation, the nodes and the cards, not the totals the nodes bring [US-5740]", async () => {
+    const reading = held();
+    const client = serve(
+      { ...CARDS_ANSWERS, [MOVE]: "nodes_indented", [NODES]: "nodes_core" },
+      (route) => (route === NODES ? reading.until : Promise.resolve()),
+    );
+    await act(async () => {
+      render(estimateScreenWithCards(false, { search: "transport" }));
+      await Promise.resolve();
+    });
+    await choose("Transport exceptionnel", "Indenter");
+    await screen.findByText("« Transport exceptionnel » indentée.");
+    await act(async () => {
+      reading.release();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("treegrid")).not.toHaveAttribute("aria-busy", "true");
+      expect(routes(client).length).toBeGreaterThanOrEqual(CARDS.length + 2);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(routes(client).slice(0, 2)).toEqual([MOVE, NODES]);
+    expect(routes(client).slice(2).toSorted()).toEqual(CARDS.toSorted());
+  });
+
+  it("reads the page whole, its totals with it, when the nodes of a filtered estimate are refused after an indentation [US-5740]", async () => {
+    const client = serve({
+      ...CARDS_ANSWERS,
+      [MOVE]: "nodes_indented",
+      [NODES]: { problem: example("node_create_after_not_sibling") as Problem & { status: 422 } },
+    });
+    await act(async () => {
+      render(estimateScreenWithCards(false, { search: "transport" }));
+      await Promise.resolve();
+    });
+    await choose("Transport exceptionnel", "Indenter");
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(routes(client).filter((route) => route === NODES)).toHaveLength(1);
   });
 
   it.each([

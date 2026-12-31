@@ -238,6 +238,12 @@ READ_OTHERWISE = {
     ("tools", "tools/tests/test_buildsources.py"): ("frontend/pnpm-workspace.yaml",),
     # The image of Redis of the two workflows, by the variable of a loop.
     ("back", "backend/tests/test_platform_images.py"): (".github/workflows/front.yml",),
+    # The pages whose commands it types, by a function that takes the name of the page (#7805).
+    ("keycloak", "backend/tests/test_keycloak_notices.py"): (
+        "docs/exploitation/anonymisation.md",
+        "docs/exploitation/desactiver-une-personne-de-l-annuaire.md",
+        "docs/exploitation/rattacher-une-personne-de-l-annuaire.md",
+    ),
 }
 
 # The families whose tests take helpers that do not wake them, by choice: the helpers alone, not the
@@ -503,6 +509,9 @@ def test_each_family_wakes_on_what_its_checks_judge_by() -> None:
         ("keycloak", "backend/tests/test_keycloak_sign_in.py", "backend/tests/test_keycloak_*.py"),
         ("keycloak", "backend/tests/keycloak_support.py", None),
         ("keycloak", "backend/tests/realm.py", None),
+        ("keycloak", "docs/exploitation/anonymisation.md", None),
+        ("keycloak", "docs/exploitation/mise-a-jour.md", None),
+        ("keycloak", "docs/exploitation/rattacher-une-personne-de-l-annuaire.md", None),
         # The plugin the test of the earlier backup is played with, its helpers alone left asleep.
         ("migrations", "tools/src/wftools/unexecuted.py", None),
         ("migrations", "tools/src/wftools/marks.py", None),
@@ -599,6 +608,23 @@ def test_a_file_a_module_only_speaks_of_is_not_one_it_judges_by() -> None:
     module = TOOLS / "upgradeknown.py"
     assert "migrations-known.toml" in module.read_text(encoding="utf-8")
     assert named(module) == {"tools/upgrade-known.toml"}
+
+
+@pytest.mark.story("US-5270")
+@pytest.mark.parametrize(
+    "path",
+    [
+        "deploy/keycloak/realm/waterfall.yaml",
+        "deploy/keycloak/extension/pom.xml",
+        # The page whose command the upgrade plays before its rollback (`chartpolicy.PAGE`).
+        "docs/exploitation/mise-a-jour.md",
+    ],
+)
+def test_what_a_rollback_of_keycloak_depends_on_wakes_the_upgrade_of_the_chart(path: str) -> None:
+    # #7815: a policy of the realm that calls an executor the version N has not broke the rollback,
+    # which the family of the chart alone plays, and it slept.
+    assert path in tracked()
+    assert {"chart", "keycloak"} <= {family.name for family in paths.read().touched([path])}
 
 
 # The jobs of ci.yml that act on every family: one selects them, the other judges them.

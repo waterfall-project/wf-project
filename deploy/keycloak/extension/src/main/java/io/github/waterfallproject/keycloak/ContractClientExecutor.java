@@ -32,6 +32,8 @@ import org.keycloak.util.TokenUtil;
  *       the scope after it was made, or whose setting was changed since;
  *   <li>a grant that gives a token in the name of a person without showing her the page of the
  *       consent is refused;
+ *   <li>no implicit flow, whatever its token would live: the request for authorization that asks for
+ *       a token by it is refused;
  *   <li>an access token never lives longer than the realm says, a service account's included;
  *   <li>no offline token, where the policy of the realm that refuses them does not see the scopes:
  *       the device grant, and the refresh of one lent before the client had the scope.
@@ -67,6 +69,7 @@ public final class ContractClientExecutor
           TOKEN_EXCHANGE_REQUEST,
           DEVICE_AUTHORIZATION_REQUEST,
           DEVICE_TOKEN_REQUEST -> {
+        refuseImplicitFlow(context);
         refuseLongerToken(client, context);
         refuseOfflineToken(client, context);
         if (!client.isConsentRequired()) {
@@ -93,18 +96,21 @@ public final class ContractClientExecutor
         || client.getClientScopes(false).containsKey(SCOPE);
   }
 
+  private static void refuseImplicitFlow(ClientPolicyContext context) throws ClientPolicyException {
+    if (context instanceof AuthorizationRequestContext request
+        && request.getParsedResponseType().isImplicitFlow()) {
+      throw refused(
+          OAuthErrorException.UNAUTHORIZED_CLIENT,
+          "A client of the scope " + SCOPE + " does not use the implicit flow");
+    }
+  }
+
   private void refuseLongerToken(ClientModel client, ClientPolicyContext context)
       throws ClientPolicyException {
     RealmModel realm = session.getContext().getRealm();
-    // The token of the implicit flow lives by a setting of the realm of its own.
-    boolean longer =
-        context instanceof AuthorizationRequestContext request
-                && request.getParsedResponseType().isImplicitFlow()
-            ? realm.getAccessTokenLifespanForImplicitFlow() > realm.getAccessTokenLifespan()
-            : isLonger(
-                client.getAttribute(OIDCConfigAttributes.ACCESS_TOKEN_LIFESPAN),
-                realm.getAccessTokenLifespan());
-    if (longer) {
+    if (isLonger(
+        client.getAttribute(OIDCConfigAttributes.ACCESS_TOKEN_LIFESPAN),
+        realm.getAccessTokenLifespan())) {
       throw refused(
           OAuthErrorException.INVALID_REQUEST,
           "The access token of a client of the scope " + SCOPE + " outlives that of the realm");

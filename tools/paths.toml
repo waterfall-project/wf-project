@@ -178,6 +178,9 @@ paths = [
     # The script of the production that makes the owner NOSUPERUSER, which
     # backend/tests/test_migrations_as_owner.py reads to migrate a new base as that owner (#958).
     "deploy/compose/waterfall-database.sql",
+    # The realm delivered, whose clients backend/tests/test_technical_accounts.py compares to
+    # DELIVERED_CLIENTS, which the accounts of service are told from (US-5290).
+    "deploy/keycloak/realm/waterfall.yaml",
     # The script of the role of the exporter of PostgreSQL, which
     # backend/tests/test_monitor_role_script.py plays on the server of the tests (US-4410).
     "deploy/compose/monitor-database-role.sql",
@@ -262,6 +265,14 @@ paths = [
     # « Administrer Keycloak », whose commands test_keycloak_mail_server.py plays as they are written
     # (US-5620).
     "deploy/compose/README.md",
+    # The pages whose commands test_keycloak_notices.py plays as they are written (US-5620, US-5270,
+    # #7805); of raccorder-un-fournisseur.md, it declares the clients and reads the prose too
+    # (US-5680).
+    "docs/exploitation/anonymisation.md",
+    "docs/exploitation/desactiver-une-personne-de-l-annuaire.md",
+    "docs/exploitation/mise-a-jour.md",
+    "docs/exploitation/raccorder-un-fournisseur.md",
+    "docs/exploitation/rattacher-une-personne-de-l-annuaire.md",
     # The entrypoint of the directory, tried by make test-openldap, with its helpers and the guard of
     # the images it starts, which reads the manifest of the mirror.
     "tools/tests/test_openldap_entrypoint.py",
@@ -291,6 +302,7 @@ paths = [
     "backend/tests/project_rows.py",
     "backend/tests/projects_support.py",
     "backend/tests/realm.py",
+    "backend/tests/revision_given.py",
     "backend/tests/sharding.py",
     "backend/tests/task_handlers.py",
     "backend/tests/witness_template.py",
@@ -529,6 +541,12 @@ paths = [
     "backend/Dockerfile",
     "deploy/keycloak/Dockerfile",
     "frontend/Dockerfile",
+    # The realm and the extension of Keycloak: the realm outlives a rollback to a version whose image
+    # has not the same extension, which the upgrade alone sees (#7815); and the page whose command the
+    # upgrade plays before its rollback (US-5270).
+    "deploy/keycloak/realm/**",
+    "deploy/keycloak/extension/**",
+    "docs/exploitation/mise-a-jour.md",
     # The launcher the Makefile starts the slots by, and the turns of the heavy runs the trial waits for.
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
@@ -547,6 +565,7 @@ paths = [
     "tools/src/wftools/chartload.py",
     "tools/src/wftools/chartnetwork.py",
     "tools/src/wftools/chartplan.py",
+    "tools/src/wftools/chartpolicy.py",
     "tools/src/wftools/chartreplacement.py",
     "tools/src/wftools/chartreplay.py",
     "tools/src/wftools/chartrestoretest.py",

@@ -8,11 +8,26 @@ between angle brackets alone is given, and they are typed in the container of ``
 the service platform, whose realm federates an OpenLDAP. Run by ``make test-keycloak``.
 """
 
+import json
 import re
+import shlex
+from contextlib import closing
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
+from sqlalchemy import text
+from test_keycloak_authentication import FrontBrowser, service_admin, with_password
+from test_keycloak_contract_clients import (
+    LIFESPAN,
+    RETURN,
+    ConsentingBrowser,
+    code_exchanged,
+    lent,
+    received,
+    token,
+)
 from test_keycloak_door import in_realm_container
 from test_keycloak_identity_sync import (
     BIND_CREDENTIAL,
@@ -21,14 +36,22 @@ from test_keycloak_identity_sync import (
     directory_retaining,
 )
 from test_keycloak_mail_server import LEFT, notice
+from test_keycloak_master_admin import applied_again
 from test_keycloak_platform import (
     ADDRESS_VARIABLE,
     DIRECTORY_EMAIL,
+    PASSWORD,
     administering,
     claims,
     directory_unsynced,
+    lasts,
     required,
+    served_settings,
 )
+from witness_template import TEST_DATABASE_VARIABLE
+
+from waterfall.platform.database import create_database_engine, engine_url
+from waterfall.platform.keycloak import Keycloak
 
 pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
 
@@ -247,9 +270,9 @@ def test_an_external_provider_is_declared_suspended_and_removed_as_the_page_says
 
 @pytest.mark.story("US-5680")
 def test_a_technical_account_signs_in_for_the_api_by_the_secret_the_page_reads() -> None:
-    declare, read, find, renew, suspend, remove = gestures(CONNECTING)[16:]
+    declare, read, find, renew, suspend, remove = gestures(CONNECTING)[17:]
     account = "import-couts"
-    technical = documents(CONNECTING)[5]
+    technical = documents(CONNECTING)[6]
     client = made(typed(declare, document=technical, compte=account, nom="Import des coûts"))
     try:
         assert typed(find, compte=account) == f"{client},{account},true\n"
@@ -265,3 +288,243 @@ def test_a_technical_account_signs_in_for_the_api_by_the_secret_the_page_reads()
     finally:
         typed(remove, client=client)
     assert typed(find, compte=account) == ""
+
+
+@pytest.mark.story("US-5270")
+@pytest.mark.parametrize("confidential", [False, True], ids=["public", "with a secret"])
+def test_a_client_that_acts_for_a_person_declared_as_the_page_says_asks_for_her_consent(
+    confidential: bool,
+) -> None:
+    lines = gestures(CONNECTING)
+    declare, read, (find, _, suspend, remove) = lines[16], lines[18], lines[19:]
+    account = "assistant-planning"
+    written = json.loads(documents(CONNECTING)[5])
+    if confidential:
+        # What the page says of a program that can keep a secret.
+        written |= {"publicClient": False, "clientAuthenticatorType": "client-secret"}
+    said = json.dumps(written, indent=2) + "\n"
+    with service_admin(served_settings()) as admin:
+        person = with_password(admin, "Claude", "Locale")
+    client = made(typed(declare, document=said, compte=account, nom="Assistant", retour=RETURN))
+    try:
+        credentials: dict[str, str] = {}
+        if confidential:
+            (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
+            credentials["client_secret"] = secret
+        browser = ConsentingBrowser()
+        browser.sign_in(person.email, PASSWORD)
+        # The request of the page: what the browser of this test sends, parameter by parameter.
+        request = parse_qs(urlsplit(browser.authorization()[0]).query)
+        step = (PAGES / CONNECTING).read_text(encoding="utf-8")
+        step = step.split("openid-connect/auth`, avec", 1)[1].split("Elle se connecte", 1)[0]
+        assert set(re.findall(r"`(\w+)(?:=\w+)?`", step)) == set(request)
+        assert f"`scope={request['scope'][0]}`" in step
+        page, verifier = browser.asked(account)
+        refused = received(browser.answer(page, "cancel"))
+        assert refused["error"] == ["access_denied"]
+        assert "code" not in refused
+        page, verifier = browser.asked(account)
+        answer = browser.answer(page, "accept")
+        if confidential:
+            # The proof of possession stays required of a client that has a secret.
+            unproven = token(
+                account,
+                grant_type="authorization_code",
+                code=received(answer)["code"][0],
+                redirect_uri=RETURN,
+                **credentials,
+            )
+            assert unproven.status_code == 400
+            answer, verifier = browser.sent(account)
+        held = lent(account, answer, verifier, **credentials)
+        read_token = claims(held["access_token"])
+        assert (read_token["azp"], read_token["aud"]) == (account, "waterfall-api")
+        # The two hours the page says a token of refresh serves.
+        assert 0 < held["refresh_expires_in"] <= 7200
+        renewal = {"grant_type": "refresh_token", "refresh_token": held["refresh_token"]}
+        assert token(account, **renewal, **credentials).status_code == 200
+        assert token(account, **renewal, **credentials).status_code == 400
+        # The consent is kept: no page at the next request.
+        response, verifier = browser.sent(account)
+        assert code_exchanged(account, response, verifier, **credentials).status_code == 200
+        assert typed(find, compte=account) == f"{client},{account},true\n"
+        typed(suspend, client=client)
+        assert browser.sent(account)[0].status_code != 302
+    finally:
+        typed(remove, client=client)
+        with service_admin(served_settings()) as admin:
+            admin.delete(f"/users/{person.id}")
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_given_the_audience_by_a_mapper_of_its_own_escapes_the_consent() -> None:
+    # The limit the page states: the audience given otherwise than by the scope asks for nothing,
+    # and no rule of the scope holds the client, here the lifespan of its token.
+    declare, remove = gestures(CONNECTING)[16], gestures(CONNECTING)[-1]
+    account = "assistant-mappeur"
+    written = json.loads(documents(CONNECTING)[5])
+    mapper = {
+        "name": "waterfall-api-audience",
+        "protocol": "openid-connect",
+        "protocolMapper": "oidc-audience-mapper",
+        "config": {"included.client.audience": "waterfall-api", "access.token.claim": "true"},
+    }
+    written |= {"defaultClientScopes": ["basic"], "protocolMappers": [mapper]}
+    written["attributes"] |= {LIFESPAN: "3600"}
+    said = json.dumps(written) + "\n"
+    with service_admin(served_settings()) as admin:
+        person = with_password(admin, "Claude", "Locale")
+    client = made(typed(declare, document=said, compte=account, nom="Assistant", retour=RETURN))
+    try:
+        browser = ConsentingBrowser()
+        browser.sign_in(person.email, PASSWORD)
+        held = lent(account, *browser.sent(account))
+        read_token = claims(held["access_token"])
+        assert read_token["aud"] == "waterfall-api"
+        assert lasts(read_token, 3600)
+    finally:
+        typed(remove, client=client)
+        with service_admin(served_settings()) as admin:
+            admin.delete(f"/users/{person.id}")
+
+
+# The technical account as the page of the version 0.4.0 had it declared, with a mapper of its own
+# and without the scope of the API: an installation keeps it as it is.
+DECLARED_BY_THE_PAGE_OF_0_4_0 = """{
+  "clientId": "<compte>",
+  "name": "<nom>",
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "clientAuthenticatorType": "client-secret",
+  "serviceAccountsEnabled": true,
+  "standardFlowEnabled": false,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "fullScopeAllowed": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "defaultClientScopes": ["basic"],
+  "optionalClientScopes": [],
+  "protocolMappers": [
+    {
+      "name": "waterfall-api-audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {
+        "included.client.audience": "waterfall-api",
+        "access.token.claim": "true",
+        "id.token.claim": "false",
+        "introspection.token.claim": "true"
+      }
+    }
+  ]
+}
+"""
+
+
+@pytest.mark.story("US-5270")
+def test_a_technical_account_declared_by_the_page_of_0_4_0_keeps_a_token_the_api_reads() -> None:
+    # That it is admitted once attached is held by ``test_keycloak_technical_accounts.py``.
+    lines = gestures(CONNECTING)
+    declare, read, remove = lines[17], lines[18], lines[-1]
+    account = "import-ancien"
+    said = DECLARED_BY_THE_PAGE_OF_0_4_0
+    client = made(typed(declare, document=said, compte=account, nom="Import ancien"))
+    try:
+        (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
+        given = token_of("waterfall", account, secret)
+        assert given is not None
+        assert claims(given)["aud"] == "waterfall-api"
+        with closing(Keycloak(served_settings())) as keycloak:
+            assert keycloak.validate(given).client == account
+    finally:
+        typed(remove, client=client)
+
+
+POLICY = "waterfall-contract-client"
+# The executor of the policy under a name no extension has: what an image older than the policy
+# finds in the base of Keycloak. Each name as the attribute of the realm writes it.
+KNOWN = '"executor":"waterfall-contract-client"'
+UNKNOWN = '"executor":"unknown"'
+RENAMED_EXECUTOR = text(
+    "UPDATE realm_attribute SET value = replace(value, :found, :put)"
+    " FROM realm WHERE realm.id = realm_attribute.realm_id AND realm.name = 'waterfall'"
+    " AND realm_attribute.name = 'client-policies.profiles'"
+    " AND position(:found in value) > 0"
+)
+
+
+def client_policies(realm: httpx2.Client) -> dict[str, list[dict[str, object]]]:
+    """Return the client policies of the realm and their profiles."""
+    return {
+        kind: realm.get(f"/client-policies/{kind}").json()[kind]
+        for kind in ("policies", "profiles")
+    }
+
+
+def rename_executor(found: str, put: str) -> int:
+    """Rename the executor of the realm in the base of Keycloak; give how many profiles changed."""
+    url = engine_url(required(TEST_DATABASE_VARIABLE)).set(database="keycloak")
+    engine = create_database_engine(url.render_as_string(hide_password=False))
+    try:
+        with engine.begin() as connection:
+            renamed = connection.execute(RENAMED_EXECUTOR, {"found": found, "put": put}).rowcount
+    finally:
+        engine.dispose()
+    with administering() as realm:
+        assert realm.post("/clear-realm-cache").status_code == 204
+    return renamed
+
+
+@pytest.mark.heavy
+@pytest.mark.story("US-5270")
+def test_a_realm_whose_policy_has_no_executor_signs_in_again_by_the_command_of_the_page() -> None:
+    # #7815: gone back to the 0.4.0, whose image has not the executor of the policy, Keycloak
+    # answers 500 to each sign-in. The image of this platform has it: the base names another in its
+    # place. What the command does on the image of the 0.4.0 was tried by hand; the page says it.
+    written = (PAGES / "mise-a-jour.md").read_text(encoding="utf-8")
+    (command,) = re.findall(
+        rf"^```sh\n(docker compose [^\n]* bash -c '\n(?:(?!^```).)*{POLICY}.*?)^```$",
+        written,
+        re.MULTILINE | re.DOTALL,
+    )
+    *typing, script = shlex.split(command)
+    assert " ".join(typing) == "docker compose -f compose.prod.yaml exec keycloak-realm bash -c"
+    address, _ = FrontBrowser.authorization()
+    by_hand: dict[str, dict[str, object]] = {
+        "profiles": {"name": "by-hand", "executors": []},
+        "policies": {"name": "by-hand", "enabled": True, "conditions": [], "profiles": ["by-hand"]},
+    }
+    try:
+        with administering() as realm:
+            for kind, added in by_hand.items():
+                held = client_policies(realm)[kind]
+                put = realm.put(f"/client-policies/{kind}", json={kind: [*held, added]})
+                assert put.status_code == 204, put.text
+            before = client_policies(realm)
+            assert httpx2.get(address, timeout=30).status_code == 200
+            assert rename_executor(KNOWN, UNKNOWN) == 1
+            assert httpx2.get(address, timeout=30).status_code == 500
+            for _ in range(2):  # Typed again, it takes nothing more.
+                done = in_realm_container("bash", "-c", script)
+                assert done.returncode == 0, done.stderr
+                assert POLICY not in done.stdout
+                assert httpx2.get(address, timeout=30).status_code == 200
+                assert client_policies(realm) == {
+                    kind: [item for item in items if item["name"] != POLICY]
+                    for kind, items in before.items()
+                }
+        assert in_realm_container("sh", "-c", LEFT).stdout == ""
+    finally:
+        # A command that failed leaves the realm blocked, which no application gets past: the name
+        # first, or the tests that follow fail on their turn. After a success there is none to give
+        # back.
+        try:
+            rename_executor(UNKNOWN, KNOWN)
+        finally:
+            outcome = applied_again()
+    assert outcome == "done"
+    # « la remontée la repose en réappliquant le royaume »
+    with administering() as realm:
+        applied = client_policies(realm)
+    assert all(POLICY in {item["name"] for item in items} for items in applied.values())

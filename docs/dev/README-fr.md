@@ -2768,7 +2768,8 @@ n'écrit aucune ligne n'offre que l'abandon. La confirmation attend toute autre 
 en cours — une cellule saisie, un geste — et la relecture qui suit un geste : elle porterait la
 version de la structure que leur réponse va avancer, et serait refusée (412) ; « Appliquer le
 collage » reste offert, inactif, occupé et décrit par l'attente, jusqu'à leur réponse (`busy` de
-`useGridPaste`, #1224). Ce que la confirmation rend prend la place de ce qui était lu
+`useGridPaste`, #1224). Un collage demandé pendant une écriture ne demande son aperçu qu'à son tour :
+le plan est jugé sur la version de la structure (US-5740). Ce que la confirmation rend prend la place de ce qui était lu
 (`CellWrites.applied`), comme les lignes qu'écrit un choix du menu d'une cellule ; une écriture de
 cellule partie avant elles et répondue après se prend comme toute réponse, le compteur de la
 structure décidant laquelle des deux une ligne montre (`answers.ts`, #202, #421), et seul son refus
@@ -2831,7 +2832,8 @@ révision, par compte et par session de connexion, jamais une pile dans le navig
 le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison à lire. Une annulation
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
-la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
+la grille se dit occupée, et une commande donnée pendant une écriture attend son tour derrière les
+gestes demandés avant elle (`gesture-queue.tsx`, ci-dessous). La grille
 relit ses nœuds une fois le serveur répondu (US-5740) — les lignes rendues, créées ou supprimées,
 sont celles du serveur —, et l'annulation reste comptée jusqu'à ce que les nœuds relus soient
 montrés, non jusqu'à la réponse de l'action : un geste lancé entre les deux partirait des voisines
@@ -2958,6 +2960,38 @@ commandes de son écran (`RowCommands.writing`), qui les comptent avec les leurs
 (`useStructureVersion`), chacune pour la structure où elle est partie : une réponse arrivée quand la
 grille en montre une autre n'en avance pas la version et ne la relit pas.
 
+Au planning et au devis, un geste demandé pendant ce temps attend son tour au lieu d'être refusé
+(`gesture-queue.tsx`, US-5740) : gestes de structure, dépôt à la poignée, duplication, collage,
+annuler et rétablir partagent une seule file par grille, portée par le compte de la structure
+(`StructureAccount.queue`), dans l'ordre où ils sont demandés. Un geste part quand l'écriture
+d'avant a répondu et que la grille est relue (`TakeTurns`), sur les lignes alors montrées,
+retrouvées par l'identifiant du nœud, avec la version alors atteinte ; sa ligne disparue, il est
+abandonné, l'avis de la grille le dit et la file continue ; un geste qui n'est plus offert là ne
+fait rien et le dit. Un geste à dialogue ouvre le sien à son tour, et ceux qui le suivent attendent
+qu'il soit fermé, l'aperçu d'un collage aussi (`useHold`). La file attend aussi tant qu'une saisie
+est ouverte, dans une cellule ou dans la ligne vide (`useHoldEntering`, posé par l'éditeur lui-même
+: il disparaît, la file repart) : un dialogue ouvert par-dessus lui prendrait le focus et ferait
+écrire une valeur à moitié tapée. Un refus n'arrête pas la file ; celui d'une version périmée fait
+relire la page entière avant le geste suivant. Un annuler ou un rétablir qui attend est abandonné,
+et un avis le dit, quand l'écriture qu'il visait, la dernière demandée avant lui, n'écrit rien —
+refusée, abandonnée, plus offerte, son dialogue fermé sans valider, une cellule dont la valeur est
+déjà écrite à son tour — ou que son sort est inconnu : il déferait une modification que personne ne
+visait. Le refus d'une écriture antérieure à celle qu'il visait ne l'abandonne pas : la file garde
+les écritures envoyées dans l'ordre demandé (`sent`, `undo-aims.ts`). Les autres gestes continuent.
+Une touche maintenue ne s'empile pas. Ce qui attend est oublié quand la grille montre une autre
+structure ou disparaît, sauf une cellule validée, qui part alors aussitôt.
+
+Un libellé tapé dans la ligne vide prend sa place dans la même file ; refusé, il est gardé dans la
+ligne, les libellés suivants attendent qu'il soit ressaisi, et les autres gestes continuent. Une
+cellule validée part aussitôt, dans l'ordre de sa ligne, même si une écriture est en cours ; dès que
+quelque chose attend dans la file, geste, libellé, annuler ou autre cellule, elle attend derrière,
+montrée en cours d'ici là (`pending`) : partie avant, elle ne serait plus la dernière écriture, et
+l'annuler suivant déferait autre chose. Elle part à son tour de la ligne telle que la grille l'a
+alors ; un refus devant elle ne l'arrête pas, et une ligne supprimée entre-temps lui vaut le refus
+du service, que la grille dit. Les sous-menus « Chronologies » et « Sous-projet » n'entrent pas dans
+la file : ils sont inactifs pendant ce temps. Le reste à engager, la décomposition et l'organigramme
+n'ont pas de file : leurs gestes y sont refusés pendant une écriture.
+
 La poignée glisse la sélection — ou sa seule ligne, qui n'en est pas — à côté d'une autre ligne :
 avant elle ou après elle, à son niveau, par le quart haut ou bas de la ligne, ou sous elle, en
 dernière place de son genre, par son milieu ; entre deux lignes, c'est avant celle du bas, et au
@@ -2972,8 +3006,8 @@ rang 1 : le planning, qui ne lit aucune ligne, n'offre donc pas de dépôt avant
 sous-tâche d'une tâche qui porte des lignes, sa sœur de rang moins un étant une ligne qu'il ne rend
 pas ; la glisser sous la tâche la met en dernière place. L'indicateur — un trait entre les lignes,
 ou la ligne grisée — ne paraît qu'où le dépôt est accepté (`dropOf`) : jamais parmi les lignes
-glissées ni sous elles, ni à côté d'une ligne d'un autre genre, ni tant que la grille est occupée
-(`RowCommands.busy`, qu'exige `drag`). Le glisser ne porte que son type
+glissées ni sous elles, ni à côté d'une ligne d'un autre genre, ni, là où la grille n'a pas de file,
+tant qu'elle est occupée (`RowCommands.busy`, qu'exige `drag`). Le glisser ne porte que son type
 (`application/x-waterfall-rows`) : un dépôt venu d'ailleurs, un texte par exemple, ne déplace rien.
 Le glisser a son équivalent au clavier, Alt+Maj et les flèches sur la sélection ; mais une place
 éloignée, ou une sélection qui n'est pas faite de frères, y demandent plusieurs gestes, là où un
@@ -3027,14 +3061,16 @@ La page se relit encore entière pour les raisons d'une liste fermée, déclaré
 dit la lecture périmée (`stale`), comme un geste perdu une fois parti (`useReadAnew`) ; la lecture
 des nœuds refusée ou perdue (`lost`) ; le retour par l'historique (`returned`) ; la grille qui se
 vide ou reçoit sa première ligne (`emptied`) ; la structure mise à jour avant de s'écrire
-(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la lecture de ses nœuds
-(`otherScreen`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
+(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la
+lecture de ses nœuds (`otherScreen`) ; les sous-menus « Chronologies » et « Sous-projet »
+(`submenu`) ; l'annulation de la date de début ou du libellé d'une structure (`undoneStructure`),
+d'une saisie de risque (`undoneRisk`), ou d'un changement sur des nœuds que la grille n'a pas
+montrés (`undoneUnshown`) ; l'avenant en retard, mis à jour avant de s'écrire
+(`amendmentInArrears`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
 `noteUnlistedReading` (`src/api/actions/readings.ts`) l'écrit au journal du serveur du front par
-`console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. Ce sont un
-geste qui ne déclare rien (`undeclared`), les sous-menus « Chronologies » et « Sous-projet »
-(`submenu`), l'avenant en retard, mis à jour avant de s'écrire (`amendmentInArrears`), et les trois
-cas de l'annulation (`undoneStructure`, `undoneRisk`, `undoneUnshown`).
-Une raison ne s'ajoute à la liste que par une décision de conception.
+`console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. C'est le
+cas d'un geste qui ne déclare rien (`undeclared`). Une raison ne s'ajoute à la liste que par une
+décision de conception.
 
 Au devis, les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la
 grille servie, comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning
@@ -3791,7 +3827,7 @@ commande.
 | `make lint-chart` | contrôle le chart (`deploy/helm/waterfall`) par `helm lint --strict`, avec les valeurs de la chaîne (`wftools.chart`, US-2800) |
 | `make test-chart` | rend le chart par Helm et affirme ce que ses objets disent, contre le Compose de production : les déploiements distincts, la multiplication de l'API et du worker par une valeur, les services, l'ingress, le secret et les volumes, les crochets, les CronJobs, les mêmes images et les mêmes fichiers, `HOSTNAME` posé pour le front (#826) ; les tests du marqueur `chart`, que `make test-tools` écarte |
 | `make chart-trial` | installe le chart sur un cluster kind jetable, `WATERFALL_CHART_CLUSTER` (`waterfall-chart-s<créneau>`), avec Traefik pour l'ingress, à partir des images de l'étiquette `WATERFALL_IMAGE_TAG` — le commit par défaut, `make images` d'abord —, sous `waterfall.localhost` sur un port libre de la boucle locale ; affirme que l'installation aboutit, ses crochets compris — migrations, royaume, amorçage —, que la sonde de vie de l'API répond et que le premier administrateur se connecte, par les fonctions de `wftools.production`, puis supprime le cluster (`wftools.charttrial`) ; une exécution lourde, qui attend son tour |
-| `make chart-upgrade` | met à jour le chart sous charge, sur un cluster kind jetable à lui (`waterfall-upgrade-s<créneau>`) : installe la version N — la dernière version publiée qui porte le chart, à défaut `BASE` ou son plus proche premier parent dont les images sont publiées, son chart extrait du commit ; N doit avoir ses migrations pour préfixe de celles de la branche, sinon c'est le plus proche premier parent qui l'a, sinon l'essai est non exécuté —, la met à jour vers la branche (images de `WATERFALL_IMAGE_TAG`, `make images` d'abord), revient à N, puis remet à jour ; sous des requêtes du premier administrateur dont aucune ne doit échouer, hors les refus de PostgreSQL ou de Redis pendant le remplacement de son pod par un passage qui change son image (`wftools.chartreplacement`, US-4860) et ce qu'une entrée de `tools/upgrade-known.toml` admet pour la version qui l'annonce (`wftools.upgradeknown`, US-5110, US-5510 ; quand l'entrée de Redis vaut, elle seule juge les refus du cache), affirme les migrations avant les instances, aucun pod de PostgreSQL, de Redis ou du stockage redémarré, le retour arrière sur le schéma de N+1 et aucune migration rejouée ; sans base qui porte le chart, se déclare non exécuté (`wftools.chartupgrade`, US-2850) ; une exécution lourde |
+| `make chart-upgrade` | met à jour le chart sous charge, sur un cluster kind jetable à lui (`waterfall-upgrade-s<créneau>`) : installe la version N — la dernière version publiée qui porte le chart, à défaut `BASE` ou son plus proche premier parent dont les images sont publiées, son chart extrait du commit ; N doit avoir ses migrations pour préfixe de celles de la branche, sinon c'est le plus proche premier parent qui l'a, sinon l'essai est non exécuté —, la met à jour vers la branche (images de `WATERFALL_IMAGE_TAG`, `make images` d'abord), retire du royaume la politique des clients du contrat par la commande de `docs/exploitation/mise-a-jour.md`, telle qu'elle y est écrite, si le royaume de N ne l'avait pas (`wftools.chartpolicy`, US-5270), revient à N et y ouvre une session, puis remet à jour et retrouve la politique ; sous des requêtes du premier administrateur dont aucune ne doit échouer, hors les refus de PostgreSQL ou de Redis pendant le remplacement de son pod par un passage qui change son image (`wftools.chartreplacement`, US-4860) et ce qu'une entrée de `tools/upgrade-known.toml` admet pour la version qui l'annonce (`wftools.upgradeknown`, US-5110, US-5510 ; quand l'entrée de Redis vaut, elle seule juge les refus du cache), affirme les migrations avant les instances, aucun pod de PostgreSQL, de Redis ou du stockage redémarré, le retour arrière sur le schéma de N+1 et aucune migration rejouée ; sans base qui porte le chart, se déclare non exécuté (`wftools.chartupgrade`, US-2850) ; une exécution lourde |
 | `make check-chart` | la famille `chart` : `lint-chart` et `test-chart` à chaque palier ; au palier complet, `make images`, sans poussée, puis `make chart-trial` et `make chart-upgrade` ; la chaîne y charge l'image de Keycloak |
 | `make migrations-tests` | joue les tests du back de la dernière version publiée, extraits de son étiquette, sur le schéma des migrations de la branche, ses propres tests de migrations écartés (`wftools.migrationtests`, US-2850), jugés contre les échecs connus de `tools/migrations-known.toml` ; `SHARD=i/N` en joue un morceau ; une exécution lourde, sur les services des tests du back ; sans version publiée, se déclare non exécuté |
 | `make migrations-backup` | démarre le Compose de production de la dernière version publiée depuis ses images, sous un projet du créneau qui ne publie aucun port, l'amorce, charge son témoin et lui fait prendre une sauvegarde (`EARLIER_BACKUP`, `wftools.migrationbackup`) — les condensats de ses images se lisent dans l'asset `digests.env` de sa publication, par `gh`, installé et authentifié (ou `GH_TOKEN`) —, puis la restaure et la migre par la branche (`backend/tests/test_earlier_backup.py`) : aucune ligne perdue, les lignes de ses révisions marquées inchangées (US-2850), jugé contre les échecs connus ; une exécution lourde, sur les services des tests du back |

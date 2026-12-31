@@ -24,6 +24,7 @@ from wftools import (
     REPOSITORY,
     chartconsole,
     chartload,
+    chartpolicy,
     chartreplacement,
     charttrial,
     chartupgrade,
@@ -158,6 +159,7 @@ def play(
     monkeypatch.setattr(chartconsole, "check_console_not_served", nothing)
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", nothing)
+    monkeypatch.setattr(chartpolicy, "check_sign_in", nothing)
     monkeypatch.setattr(upgradeknown, "sign_in_again", sign_in_again)
     monkeypatch.setattr(upgradeknown, "fresh_session", opening or fresh_session)
     # Requests are sent while ``hold_after`` waits, once PostgreSQL is back, and only then.

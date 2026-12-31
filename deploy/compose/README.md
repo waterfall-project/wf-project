@@ -556,8 +556,9 @@ Un réglage que le fichier du royaume déclare (`deploy/keycloak/realm/waterfall
 mots de passe, le verrouillage, la durée des sessions, les clients de Waterfall) et la messagerie
 reviennent à leur valeur à la prochaine application, donc à chaque démarrage de `keycloak-realm` et
 après une restauration. Ceux qu'il ne déclare pas, un annuaire, un fournisseur d'identité externe ou
-un compte technique compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux
-de la sauvegarde. [`raccorder-un-fournisseur.md`](../../docs/exploitation/raccorder-un-fournisseur.md)
+un client du contrat compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux
+de la sauvegarde. Les profils et politiques de client ajoutés à la main sont remplacés par ceux du
+royaume. [`raccorder-un-fournisseur.md`](../../docs/exploitation/raccorder-un-fournisseur.md)
 donne les commandes de ces trois raccordements.
 
 ## Mettre à jour

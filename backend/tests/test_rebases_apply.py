@@ -227,6 +227,8 @@ def test_an_update_leaves_the_differential_out_of_date_again_by_the_next_write_o
 # --- The lines ------------------------------------------------------------------------------------
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.requirement("WF-REV-0100-A")
 def test_a_line_the_main_adds_enters_with_its_figures_and_a_figure_it_changes_is_taken(
     api: ContractClient, late: OutOfDate, costs: Costing

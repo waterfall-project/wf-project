@@ -2755,7 +2755,8 @@ plan that writes no row only offers abandoning. The confirmation waits for any o
 grid under way — an entered cell, a gesture — and the reload that follows a gesture: it would carry
 the version of the structure that their answer is going to advance, and would be refused (412);
 « Apply the paste » stays offered, inactive, busy and described by the wait, until their answer
-(`busy` of `useGridPaste`, #1224). What the confirmation returns takes the place of what was loaded
+(`busy` of `useGridPaste`, #1224). A paste asked during a write asks its preview only at its turn:
+the plan is judged on the version of the structure (US-5740). What the confirmation returns takes the place of what was loaded
 (`CellWrites.applied`), like the rows a choice of a cell's menu writes; a cell write that left
 before them and answered after is taken like any answer, the counter of the structure deciding
 which of the two a row shows (`answers.ts`, #202, #421), and only its refusal stays silent when
@@ -2819,7 +2820,8 @@ account and by sign-in session, never a stack in the browser. The buttons, the m
 then available — neither `aria-disabled`, nor a reason to read. An undo is a write of the structure
 like any other: it is counted in the account of the structure (`useStructureVersion`), the gestures
 and the confirmation of a paste wait for it and it waits for them, the grid says it is busy, and a
-command given during a write has no effect. The grid reloads its nodes once the server has
+command given during a write waits its turn behind the gestures asked before it
+(`gesture-queue.tsx`, below). The grid reloads its nodes once the server has
 answered (US-5740) — the rows returned, created or deleted are the server's —, and the undo stays
 counted until the nodes reloaded are shown, not until the action answered: a gesture started in
 between would go from the neighbours of before (US-3910). The version the structure reached
@@ -2939,6 +2941,37 @@ advanced. The grid says its own writes to the commands of its screen (`RowComman
 count them with their own (`useStructureVersion`), each for the structure where it left: an answer
 arrived when the grid shows another does not advance its version and does not reload it.
 
+In the planning and in the estimate, a gesture asked meanwhile waits its turn instead of being
+refused (`gesture-queue.tsx`, US-5740): gestures of structure, drop by the handle, duplication,
+paste, undo and redo share a single queue per grid, carried by the account of the structure
+(`StructureAccount.queue`), in the order they are asked. A gesture leaves when the write before it
+has answered and the grid is reloaded (`TakeTurns`), on the rows then shown, found again by the
+identifier of the node, with the version then reached; its row gone, it is given up, the notice of
+the grid says so and the queue goes on; a gesture no longer offered there does nothing and says so.
+A gesture with a dialog opens its own at its turn, and those that follow wait until it is closed,
+the preview of a paste too (`useHold`). The queue also waits as long as an entry is open, in a cell
+or in the empty row (`useHoldEntering`, set by the editor itself: it goes away, the queue goes on):
+a dialog opened over it would take its focus and have a half-typed value written. A refusal does not
+stop the queue; that of a stale version has the whole page reloaded before the next gesture. An undo
+or a redo that waits is given up, and a notice says so, when the write it was aimed at, the last one
+asked before it, writes nothing — refused, given up, no longer offered, its dialog closed without
+validating, a cell whose value is already written at its turn — or when its fate is unknown: it
+would undo a change nobody aimed at. The refusal of a write earlier than the one it was aimed at
+does not give it up: the queue keeps the writes sent in the order asked (`sent`, `undo-aims.ts`).
+The other gestures go on. A key held down does not pile up. What waits is forgotten when the grid
+shows another structure or goes away, except a validated cell, which then leaves at once.
+
+A label typed in the empty row takes its place in the same queue; refused, it is kept in the row,
+the labels after it wait until it is entered again, and the other gestures go on. A validated cell
+leaves at once, in the order of its row, even if a write is under way; as soon as anything waits in
+the queue, a gesture, a label, an undo or another cell, it waits behind, shown under way until then
+(`pending`): gone before, it would no longer be the last write, and the next undo would undo
+something else. At its turn it leaves from the row as the grid then has it; a refusal ahead of it
+does not stop it, and a row deleted meanwhile earns it the refusal of the service, which the grid
+tells. The submenus « Timelines » and « Subproject » do not enter the queue: they are inactive
+meanwhile. The remaining to commit, the work breakdown and the organisation chart have no queue:
+their gestures are refused there during a write.
+
 The handle drags the selection — or its single row, which does not belong to one — beside another
 row: before it or after it, at its level, by the top or bottom quarter of the row, or under it, in
 last place of its kind, by its middle; between two rows, it is before the lower one, and at the
@@ -2952,8 +2985,8 @@ or the head (`after_node_id` null) at rank 1: the planning, which reads no line,
 no drop before the first sub-task of a task that carries lines, its sibling of rank minus one being
 a line it does not render; dragging it under the task puts it in last place. The indicator — a
 stroke between the rows, or the greyed row — only appears where the drop is accepted (`dropOf`):
-never among the dragged rows nor under them, nor beside a row of another kind, nor as long as the
-grid is busy (`RowCommands.busy`, which `drag` requires). The drag only carries its type
+never among the dragged rows nor under them, nor beside a row of another kind, nor, where the grid
+has no queue, as long as it is busy (`RowCommands.busy`, which `drag` requires). The drag only carries its type
 (`application/x-waterfall-rows`): a drop come from elsewhere, a text for instance, moves nothing.
 The drag has its keyboard equivalent, Alt+Shift and the arrows on the selection; but a distant
 place, or a selection that is not made of siblings, require several gestures there, where a single
@@ -3006,14 +3039,16 @@ The page is still reloaded whole for the reasons of a closed list, declared in `
 (`stale`), like a gesture lost once sent (`useReadAnew`); the loading of the nodes refused or lost
 (`lost`); the return by the history (`returned`); the grid that empties or receives its first row
 (`emptied`); the own estimate in arrears, updated before it is written (`updatedFirst`,
-`updatedFirstReading`); a screen
-that does not carry the loading of its nodes (`otherScreen`). Out of that list, the page is reloaded
-whole too, and the server action `noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in
-the log of the server of the front by `console.warn`, with its reason and the path of the screen;
-the user sees nothing of it. These are a gesture that declares nothing (`undeclared`), the submenus
-« Timelines » and « Subproject » (`submenu`), the amendment in arrears, updated before it is written
-(`amendmentInArrears`), and the three cases of the undo (`undoneStructure`, `undoneRisk`,
-`undoneUnshown`). A reason joins the list by a decision of the design alone.
+`updatedFirstReading`); a screen that
+does not carry the loading of its nodes (`otherScreen`); the submenus « Timelines » and
+« Subproject » (`submenu`); the undo of the start date or of the label of a structure
+(`undoneStructure`), of an entry of a risk (`undoneRisk`), or of a change on nodes the grid has not
+shown (`undoneUnshown`); the amendment in arrears, updated before it is written
+(`amendmentInArrears`). Out of that list, the page is reloaded whole too, and the server action
+`noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in the log of the server of the
+front by `console.warn`, with its reason and the path of the screen; the user sees nothing of it.
+Such is a gesture that declares nothing (`undeclared`). A reason joins the list by a decision of the
+design alone.
 
 In the estimate, the cards of the indicators, which the page no longer brings, are asked again once
 the grid is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning
@@ -3761,7 +3796,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make lint-chart` | checks the chart (`deploy/helm/waterfall`) by `helm lint --strict`, with the values of the chain (`wftools.chart`, US-2800) |
 | `make test-chart` | renders the chart by Helm and asserts what its objects say, against the production Compose: the distinct deployments, the API and the worker multiplied by a value, the services, the ingress, the secret and the volumes, the hooks, the CronJobs, the same images and the same files, `HOSTNAME` set for the front (#826); the tests of the marker `chart`, which `make test-tools` leaves out |
 | `make chart-trial` | installs the chart on a throwaway kind cluster, `WATERFALL_CHART_CLUSTER` (`waterfall-chart-s<slot>`), with Traefik for the ingress, from the images of the tag `WATERFALL_IMAGE_TAG` — the commit by default, `make images` first —, under `waterfall.localhost` on a free port of the loopback; asserts that the installation succeeds, its hooks included — migrations, realm, bootstrap —, that the liveness probe of the API answers and that the first administrator signs in, by the functions of `wftools.production`, then deletes the cluster (`wftools.charttrial`); a heavy run, which waits for its turn |
-| `make chart-upgrade` | upgrades the chart under load, on a throwaway kind cluster of its own (`waterfall-upgrade-s<slot>`): installs the version N — the last published version that carries the chart, or else `BASE` or its nearest first parent whose images are published, its chart extracted from the commit; N must have its migrations as a prefix of the branch's, else the nearest first parent that does, else the trial is not executed —, upgrades it to the branch (images of `WATERFALL_IMAGE_TAG`, `make images` first), rolls back to N, then upgrades again; under requests of the first administrator none of which may fail, but the refusals of PostgreSQL or Redis while a passage that changes its image replaces its pod (`wftools.chartreplacement`, US-4860) and what an entry of `tools/upgrade-known.toml` admits for the version that announces it (`wftools.upgradeknown`, US-5110, US-5510; where the entry of Redis holds, it alone judges the refusals of the cache), asserts the migrations before the instances, no pod of PostgreSQL, Redis or the storage restarted, the rollback on the schema of N+1 and no migration run twice; without a base that carries the chart, declares itself not executed (`wftools.chartupgrade`, US-2850); a heavy run |
+| `make chart-upgrade` | upgrades the chart under load, on a throwaway kind cluster of its own (`waterfall-upgrade-s<slot>`): installs the version N — the last published version that carries the chart, or else `BASE` or its nearest first parent whose images are published, its chart extracted from the commit; N must have its migrations as a prefix of the branch's, else the nearest first parent that does, else the trial is not executed —, upgrades it to the branch (images of `WATERFALL_IMAGE_TAG`, `make images` first), takes the policy of the clients of the contract out of the realm by the command of `docs/exploitation/mise-a-jour.md`, as it is written there, when the realm of N had it not (`wftools.chartpolicy`, US-5270), rolls back to N and opens a session there, then upgrades again and finds the policy back; under requests of the first administrator none of which may fail, but the refusals of PostgreSQL or Redis while a passage that changes its image replaces its pod (`wftools.chartreplacement`, US-4860) and what an entry of `tools/upgrade-known.toml` admits for the version that announces it (`wftools.upgradeknown`, US-5110, US-5510; where the entry of Redis holds, it alone judges the refusals of the cache), asserts the migrations before the instances, no pod of PostgreSQL, Redis or the storage restarted, the rollback on the schema of N+1 and no migration run twice; without a base that carries the chart, declares itself not executed (`wftools.chartupgrade`, US-2850); a heavy run |
 | `make check-chart` | the `chart` family: `lint-chart` and `test-chart` at every tier; at the full tier, `make images`, without a push, then `make chart-trial` and `make chart-upgrade`; the chain loads the image of Keycloak there |
 | `make migrations-tests` | runs the tests of the back of the last published version, extracted from its tag, on the schema of the migrations of the branch, its own tests of migrations left out (`wftools.migrationtests`, US-2850), judged against the known failures of `tools/migrations-known.toml`; `SHARD=i/N` runs one part of them; a heavy run, on the services of the tests of the back; without a published version, declares itself not executed |
 | `make migrations-backup` | starts the production Compose of the last published version from its images, under a project of the slot that publishes no port, bootstraps it, loads its witness and has it take a backup (`EARLIER_BACKUP`, `wftools.migrationbackup`) — the digests of its images are read in the asset `digests.env` of its publication, by `gh`, installed and authenticated (or `GH_TOKEN`) —, then restores it and migrates it by the branch (`backend/tests/test_earlier_backup.py`): no row lost, the rows of its marked revisions unchanged (US-2850), judged against the known failures; a heavy run, on the services of the tests of the back |

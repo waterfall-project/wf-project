@@ -121,7 +121,9 @@ def test_a_light_request_opens_the_transactions_and_sends_the_statements_counted
             ["contributor"],
         ],
     ]
-    assert len(route) == 8
+    # The project has no current revision: which subprojects it bears is not asked (US-5750/L3).
+    assert stage.project["current_revision_id"] is None
+    assert len(route) == 7, route
     # As many for four subprojects as for two.
     assert [len(sent) for sent in few] == [len(sent) for sent in many]
 
@@ -268,6 +270,27 @@ def test_a_route_that_evaluates_no_permission_reads_none_with_the_account(
         MAINTENANCE,
         ACCOUNT,
     ]
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_a_technical_account_costs_no_more_than_a_person_its_first_request_included(
+    served: ContractClient, stage: Scene
+) -> None:
+    # Nothing is noted of its first sign-in, which it never makes: no transaction is opened for it.
+    _signed_in(served, stage)
+    known = _listed_by(served, stage)
+    names = dict.fromkeys(("last_name", "first_name", "email", "first_signed_in_at"))
+    _account(stage, stage.participant.user_id, **names, origin="technical", label="Import")
+    assert _listed_by(served, stage) == known
+    assert _listed_by(served, stage) == known
+
+
+def _listed_by(served: ContractClient, stage: Scene) -> list[list[str]]:
+    """Read the subprojects as the participant; give the statements of each transaction."""
+    path = f"{PROJECTS}/{stage.project['project_id']}/subprojects"
+    with transactions(stage.database.engine) as opened:
+        assert served.get(path, headers=stage.participant.headers).status_code == 200
+    return opened
 
 
 def test_a_person_admitted_by_the_request_is_judged_as_any_other(

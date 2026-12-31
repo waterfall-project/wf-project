@@ -134,6 +134,7 @@ def _new_task(rebasing: StructureRebasing, plan: RebasePlan, lineage: UUID) -> T
     return Task(
         project_id=rebasing.project_id,
         node_id=plan.nodes[lineage],
+        revision_id=rebasing.revision_id,
         structure_id=rebasing.structure_id,
         kind=TASK,
         label=taken.label,

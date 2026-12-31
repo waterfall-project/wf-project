@@ -171,6 +171,8 @@ class Node(Stamped):
         # The nodes of a revision are read by ``uq_node_revision_id``, of which ``revision_id`` is
         # the prefix: no index of their own (migration ``0036``, #3954).
         Index(None, "parent_id"),
+        # Whether a node of the project still holds a lineage, in any revision (``0085``, #4484).
+        Index(None, "project_id", "lineage_id"),
         Index(None, "origin_risk_id", postgresql_where=text("origin_risk_id IS NOT NULL")),
         counted(),
         {"postgresql_partition_by": BY_PROJECT},
@@ -252,7 +254,7 @@ class Task(Base):
 
     project_id: Mapped[UUID] = mapped_column(primary_key=True)
     node_id: Mapped[UUID] = mapped_column(primary_key=True)
-    revision_id: Mapped[UUID | None]
+    revision_id: Mapped[UUID]
     structure_id: Mapped[UUID]
     kind: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))

@@ -5,14 +5,15 @@
 Every account of the installation, active or deactivated (WF-ADM-0050, WF-ADM-0060), filtered on
 each column (WF-IHM-0130) and sorted on each in both directions (WF-IHM-0060): the texts in the
 order of the code points, their collation; the origins in the order of their enumeration —
-``local``, ``directory``, ``identity_provider`` —, as the journal of audit orders its own, the API
-giving no label that a language would order (``docs/api/DECISIONS.md``, #550); the active accounts
-before the deactivated in the ascending order; an account without a role after the others in the
-ascending order, before in the descending, where the contract puts a cell without a value — an
-account without attachment, a project without a code, a line of the actual costs without one.
-Equals keep the order of the table unsorted, the name then the first name, then come by identifier,
-ascending whatever the direction: no account is read twice nor skipped from one page to the next
-(contract, ``listUsers``, #741).
+``local``, ``directory``, ``identity_provider``, ``technical`` —, as the journal of audit orders its
+own, the API giving no label that a language would order (``docs/api/DECISIONS.md``, #550); the
+active accounts before the deactivated in the ascending order; an account without a role after the
+others in the ascending order, before in the descending, where the contract puts a cell without a
+value — an account without attachment, a project without a code, a line of the actual costs without
+one. Equals keep the order of the table unsorted, the name then the first name, then come by
+identifier, ascending whatever the direction: no account is read twice nor skipped from one page to
+the next (contract, ``listUsers``, #741). The label of a technical account stands for its last name
+in the sort and in the search (``naming``, WF-ADM-0210).
 
 The columns of audit are filtered and sorted as the others (#936): the dates by their instant, the
 authors as the journal of audit sorts its own — an account by its displayed name, the first name
@@ -35,6 +36,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, SQLColumnExpression, case, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
+from waterfall.core.users.naming import shown_name, sorted_name
 from waterfall.core.users.tables import ORIGINS, UserAccount
 from waterfall.platform.audit_columns import AuditColumnFilters, AuditColumns, audit_criteria
 from waterfall.platform.database import contains
@@ -114,8 +116,8 @@ def _criteria(filters: AccountFilters) -> list[ColumnElement[bool]]:
     criteria: list[ColumnElement[bool]] = [UserAccount.state.in_(filters.states)]
     if filters.search is not None:
         # The displayed name, the first name then the name, which no column holds whole.
-        shown = UserAccount.first_name + " " + UserAccount.last_name
-        texts = (UserAccount.last_name, UserAccount.first_name, UserAccount.email, shown)
+        # Or the label of a technical account, which has none of the others (WF-ADM-0210).
+        texts = (UserAccount.last_name, UserAccount.first_name, UserAccount.email, shown_name())
         criteria.append(or_(*(contains(text, filters.search) for text in texts)))
     if filters.origins is not None:
         criteria.append(UserAccount.origin.in_(filters.origins))
@@ -137,11 +139,7 @@ def author_order(author: SQLColumnExpression[UUID | None]) -> tuple[SQLColumnExp
     the name of an account anonymised, null, after the names.
     """
     writer = aliased(UserAccount)
-    name = (
-        select(writer.first_name + " " + writer.last_name)
-        .where(writer.id == author)
-        .scalar_subquery()
-    )
+    name = select(shown_name(writer)).where(writer.id == author).scalar_subquery()
     return (author.is_(None), name)
 
 
@@ -152,7 +150,7 @@ def _keys(
     if callable(key):
         return (key(UserAccount.id),)
     keys: dict[AccountColumn, tuple[SQLColumnExpression[Any], ...]] = {
-        "last_name": (UserAccount.last_name,),
+        "last_name": (sorted_name(),),
         "first_name": (UserAccount.first_name,),
         "email": (UserAccount.email,),
         "origin": (
@@ -186,7 +184,7 @@ def find_accounts(
     total = session.scalars(select(func.count()).select_from(UserAccount).where(*criteria)).one()
     keys = () if sort.key is None else _keys(sort.key, sort.node_label)
     order: list[SQLColumnExpression[Any]] = [key.desc() if sort.descending else key for key in keys]
-    order += [UserAccount.last_name, UserAccount.first_name, UserAccount.id]
+    order += [sorted_name(), UserAccount.first_name, UserAccount.id]
     rows = session.scalars(
         select(UserAccount).where(*criteria).order_by(*order).limit(page.limit).offset(page.offset)
     ).all()

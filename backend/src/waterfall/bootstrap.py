@@ -64,7 +64,6 @@ from waterfall.core.users.interface import (
     Account,
     Identity,
     create_local_account,
-    display_name,
     identity_faults,
     inscribe_password_link,
     no_judge,
@@ -323,7 +322,7 @@ def _bootstrap(
             for role in roles
         }
         account = create_local_account(session, identity, subject, act)
-        named = (account.user_id, display_name(account.first_name, account.last_name))
+        named = (account.user_id, account.display_name)
         give_first_roles(session, named, [created["administrator"].access_role_id], act)
         install_reference(session, chosen(settings, settings.default_language), act)
     logger.info("installation.installed", user_id=str(account.user_id))

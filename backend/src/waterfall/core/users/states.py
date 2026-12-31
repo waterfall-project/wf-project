@@ -9,9 +9,10 @@ caller runs it under (WF-ADM-0120).
 
 A deactivated account is anonymised at the request of its holder, for good: its names, its address
 and its avatar are removed, the journal of audit forgets its name, and it is never reactivated
-(WF-ADM-0060, WF-SEC-0030). Its row stays, its identifier, its roles and the subject the provider
-knows it by with it: its acts stay attributed to it. A restoration that brings back an account as
-the backup held it, before its anonymisation, anonymises it again (#988).
+(WF-ADM-0060, WF-SEC-0030); a technical account, which designates nobody, never is (WF-ADM-0210).
+Its row stays, its identifier, its roles and the subject the provider knows it by with it: its acts
+stay attributed to it. A restoration that brings back an account as the backup held it, before its
+anonymisation, anonymises it again (#988).
 
 A copy of the production is anonymised whole before it is opened elsewhere: every account at once,
 by the platform, out of any session, and the persons the reports of the readings of the accounts
@@ -25,10 +26,10 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import ColumnElement, case, func, literal, or_, select, update
 
 from waterfall.core.users.accounts import Stamp, change_columns, lock_account_at
-from waterfall.core.users.commands import DEACTIVATED_CONDITION, anonymized
+from waterfall.core.users.commands import DEACTIVATED_CONDITION, IS_PERSON_ACCOUNT, anonymized
 from waterfall.core.users.identity import LOCAL, inscribe, inscribed_actor
 from waterfall.core.users.provider import forget_reported_persons
-from waterfall.core.users.tables import UserAccount
+from waterfall.core.users.tables import TECHNICAL, UserAccount
 from waterfall.platform.audit import (
     Act,
     AuditEntry,
@@ -109,8 +110,8 @@ def set_state(
 def check_anonymization(session: Session, user_id: UUID, lock_version: int) -> UserAccount:
     """Read under its lock an account to anonymise, before the provider is asked; or refuse.
 
-    Refused if unknown (404), if its version is not the one read (412), if it is anonymised
-    already or active (409). The anonymisation itself reads it again under the lock: the
+    Refused if unknown (404), if its version is not the one read (412), if it is technical,
+    anonymised already or active (409). The anonymisation itself reads it again under the lock: the
     provider is asked between the two, out of any transaction (#669).
     """
     account = lock_account_at(session, user_id, lock_version)
@@ -119,7 +120,13 @@ def check_anonymization(session: Session, user_id: UUID, lock_version: int) -> U
 
 
 def refuse_anonymization(account: UserAccount) -> None:
-    """Refuse the anonymisation of an account anonymised already, or active (409, WF-ADM-0060)."""
+    """Refuse the anonymisation of an account anonymised already, or active (409, WF-ADM-0060).
+
+    And, before either, that of a technical account, active or not: it designates nobody, and has
+    nothing to forget (WF-ADM-0210).
+    """
+    if account.origin == TECHNICAL:
+        raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": IS_PERSON_ACCOUNT})
     if account.anonymized_at is not None:
         raise anonymized()
     if account.state != DEACTIVATED:
@@ -129,13 +136,13 @@ def refuse_anonymization(account: UserAccount) -> None:
 def anonymize(session: Session, user_id: UUID, lock_version: int, act: Act) -> UserAccount:
     """Anonymise a deactivated account whose version is the one read, and inscribe it.
 
-    The account is locked, then read under the lock: refused if unknown (404), if its version is
-    not the one read (412), or if it is anonymised already or active (409). Its names, its address
-    and its avatar become null, and the journal forgets its name, in the same transaction; the
-    anonymisation is then inscribed, naming the account by no label. Its author is named once
-    the names are emptied — an account anonymising itself is named by none — and before the lock
-    of the forgetting is taken: an anonymisation of that author holds its row, then waits for
-    that lock, which this one would hold while it waits for the row.
+    The account is locked, then read under the lock: refused if unknown (404), if its version is not
+    the one read (412), or if it is technical, anonymised already or active (409). Its names, its
+    address and its avatar become null, and the journal forgets its name, in the same transaction;
+    the anonymisation is then inscribed, naming the account by no label. Its author is named once
+    the names are emptied — an account anonymising itself is named by none — and before the lock of
+    the forgetting is taken: an anonymisation of that author holds its row, then waits for that
+    lock, which this one would hold while it waits for the row.
     """
     account = lock_account_at(session, user_id, lock_version)
     refuse_anonymization(account)
@@ -209,6 +216,11 @@ def anonymize_every_account(
     readings of the accounts forget what names a person: those the provider held and a reading
     left, and the addresses it removed (#918, #811). Every account is locked first, in the order of
     their identifiers, then the lock of the forgetting taken, as one anonymisation takes them.
+
+    A technical account designates nobody, and is never anonymised (WF-ADM-0210): it keeps its
+    label, in the journal too. It is deactivated all the same, whatever it holds, the
+    administrators alone staying active — a program that has its secret in the production must not
+    act on the copy —, and is reactivated by hand.
     """
     session.execute(select(UserAccount.id).order_by(UserAccount.id).with_for_update()).all()
     # GREATEST passes over a null: an account never signed out is closed as of ``at``.
@@ -216,7 +228,11 @@ def anonymize_every_account(
     closed = func.greatest(UserAccount.sessions_closed_at, moment)
     named = session.scalars(
         update(UserAccount)
-        .where(UserAccount.anonymized_at.is_(None), UserAccount.id.not_in(list(administrators)))
+        .where(
+            UserAccount.anonymized_at.is_(None),
+            UserAccount.origin != TECHNICAL,
+            UserAccount.id.not_in(list(administrators)),
+        )
         .values(
             **dict.fromkeys(FORGOTTEN),
             **AVATAR_WITHDRAWN,
@@ -230,8 +246,20 @@ def anonymize_every_account(
         .returning(UserAccount.id)
         .execution_options(synchronize_session=False)
     ).all()
+    session.execute(
+        update(UserAccount)
+        .where(UserAccount.origin == TECHNICAL, UserAccount.state != DEACTIVATED)
+        .values(
+            state=DEACTIVATED,
+            sessions_closed_at=closed,
+            lock_version=UserAccount.lock_version + 1,
+            updated_at=at,
+            updated_by=None,
+        )
+        .execution_options(synchronize_session=False)
+    )
     kept = _keep(session, administrators, at, closed)
-    forget_accounts(session, select(UserAccount.id))
+    forget_accounts(session, select(UserAccount.id).where(UserAccount.origin != TECHNICAL))
     forget_reported_persons(session)
     return CopyAnonymized(len(named), kept)
 
@@ -242,7 +270,7 @@ def _keep(
     """Give each administrator its identity in the reserved domain, unless it holds it already."""
     held = session.execute(
         select(UserAccount.id, UserAccount.idp_subject)
-        .where(UserAccount.id.in_(list(administrators)))
+        .where(UserAccount.id.in_(list(administrators)), UserAccount.origin != TECHNICAL)
         .order_by(UserAccount.id)
     ).all()
     kept: list[KeptAdministrator] = []

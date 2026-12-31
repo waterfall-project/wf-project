@@ -19,20 +19,26 @@ describe("the note of a page read whole out of the closed list", () => {
     );
   });
 
-  it.each(["compared", "anything a request says", ""])(
-    "writes nothing for %j, which is no reading out of the list [US-5740]",
-    async (why) => {
-      await noteUnlistedReading(why, "/projects");
-      expect(warn).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "compared",
+    "submenu",
+    "undoneStructure",
+    "undoneRisk",
+    "undoneUnshown",
+    "amendmentInArrears",
+    "anything a request says",
+    "",
+  ])("writes nothing for %j, which is no reading out of the list [US-5740]", async (why) => {
+    await noteUnlistedReading(why, "/projects");
+    expect(warn).not.toHaveBeenCalled();
+  });
 
   it.each(["/projects\nforged line", "https://elsewhere.example/", "/".padEnd(400, "a")])(
     "does not write an address that is not the path of a screen: %j [US-5740]",
     async (screen) => {
-      await noteUnlistedReading("submenu", screen);
+      await noteUnlistedReading("undeclared", screen);
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        "A gesture read its page whole, out of the closed list: submenu, on an unknown screen",
+        "A gesture read its page whole, out of the closed list: undeclared, on an unknown screen",
       );
     },
   );

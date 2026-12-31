@@ -288,6 +288,8 @@ export interface EstimateWrites {
   readonly paste: GridPaste<EstimateNode, NodeSortColumn, NodeTotals>;
   /** Read anew the totals of a reading the writes do not answer them for; none, they do. */
   readonly totals?: (() => Promise<Outcome<NodeTotals>>) | undefined;
+  /** Read anew the totals of the reading, narrowed or not (`GridConfig.totalsAnew`). */
+  readonly totalsAnew?: (() => Promise<Outcome<NodeTotals>>) | undefined;
 }
 
 /**
@@ -497,6 +499,7 @@ export function estimateGrid(
     ...ESTIMATE_GRID,
     paste: writes?.paste,
     retotal: writes?.totals,
+    totalsAnew: writes?.totalsAnew,
     columns: ESTIMATE_GRID.columns.map((column) =>
       entered(inflated(column, inflation), specs[column.key], writes),
     ),
