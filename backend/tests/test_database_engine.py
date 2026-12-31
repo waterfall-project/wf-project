@@ -8,17 +8,21 @@ out of reach, and stays what it was.
 """
 
 import dataclasses
+import re
 import time
+from datetime import timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg import errors
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
+import waterfall
 from waterfall.api.app import create_app
 from waterfall.platform import database as database_module
 from waterfall.platform.database import (
@@ -27,7 +31,10 @@ from waterfall.platform.database import (
     POOL_OVERFLOW,
     POOL_SIZE,
     POOL_TIMEOUT,
+    SessionBounds,
     create_database_engine,
+    create_observation_engine,
+    engine_url,
     is_unreachable,
 )
 from waterfall.platform.maintenance import Maintenance
@@ -155,6 +162,46 @@ def test_a_second_burst_of_requests_opens_no_connection_the_first_one_opened(
     event.listen(database.engine, "connect", record)
     burst()
     assert opened == []
+
+
+BOUNDS = SessionBounds(*(timedelta(seconds=30) for _ in range(3)))
+
+
+@pytest.mark.story("US-5860")
+def test_a_session_of_the_service_compiles_no_statement_and_keeps_universal_time(
+    service_database_url: str,
+) -> None:
+    # « toute session que le service ouvre sur sa base a `jit` à `off` […], à côté du fuseau
+    # horaire »: that of the worker, of the migrations and of the commands, that of the requests,
+    # bounded, and that of the observation.
+    engines = (
+        create_database_engine(service_database_url),
+        create_database_engine(service_database_url, BOUNDS),
+        create_observation_engine(engine_url(service_database_url)),
+    )
+    held: list[tuple[object, ...]] = []
+    for engine in engines:
+        with engine.connect() as connection:
+            held.append(
+                tuple(connection.scalar(text(f"SHOW {name}")) for name in ("jit", "timezone"))
+            )
+        engine.dispose()
+    assert held == [("off", "UTC")] * 3
+
+
+@pytest.mark.story("US-5860")
+def test_every_engine_of_the_service_is_opened_in_one_place() -> None:
+    # « API, worker, migrations, commandes » : none opens an engine without these settings. The
+    # backup and the restoration alone connect without one, to reach a database, read the revision
+    # of its schema or empty it: nothing PostgreSQL would compile.
+    source = Path(waterfall.__file__).parent
+    opening = re.compile(r"\b(?:create_engine|engine_from_config|psycopg\.connect)\(")
+    found = {
+        each.relative_to(source).as_posix()
+        for each in source.rglob("*.py")
+        if opening.search(each.read_text(encoding="utf-8"))
+    }
+    assert found == {"platform/database.py", "worker/backup.py"}
 
 
 def driver_failure(driver: psycopg.Error) -> OperationalError:

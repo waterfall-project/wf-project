@@ -2987,7 +2987,7 @@ un défaut du produit, qui revient au tri. L'attente précède le geste, hors de
 
 ## US-5860 — Le service coupe la compilation JIT dans ses sessions, et les totaux d'un avenant se lisent par leur index quel que soit le plan
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — deux causes établies par la remesure d'US-5380
   (`docs/measures/diagnostics/after.md`)
 - **opérations** : `listCostStructures`, `mergeCostStructure`, et celles du parcours de

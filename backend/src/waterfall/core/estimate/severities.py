@@ -10,7 +10,7 @@ relates a severity to (``risk_base``, WF-REF-0160).
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, select
+from sqlalchemy import any_, func, select, true
 
 from waterfall.core.cost_settings.interface import cost_type_codes
 from waterfall.core.estimate.indicating import PROVISION, Nature, natures_of
@@ -28,6 +28,7 @@ from waterfall.core.revisions.interface import (
     structure_facts,
     whole_base,
 )
+from waterfall.platform.database import unnested
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, MutableMapping
@@ -61,19 +62,29 @@ def _category_totals(
 
     The re-estimated amounts, inflation included, of the lines of a category, summed by the
     database. Every structure of the call is read in one statement: the structures hold the project
-    several times over.
+    several times over. Each is totalled apart, its lines read by their key from the array of its
+    nodes (``line_nodes_of``): what is read is the lines of the structures named, whatever the
+    number of revisions of the project, by the plan of the values and by the generic plan a
+    connection keeps alike (US-5860). Only a partition of a few pages is read in sequence.
     """
     session.flush()
-    held = line_nodes_of(project_id, structure_ids)
-    rows = session.execute(
+    asked = unnested("asked", {"structure_id": list(structure_ids)})
+    total = (
         select(
-            held.c.structure_id,
             EstimateLine.cost_category_id,
-            func.sum(EstimateLine.reestimated_amount),
+            func.sum(EstimateLine.reestimated_amount).label("amount"),
         )
-        .join(EstimateLine, EstimateLine.node_id == held.c.node_id)
-        .where(EstimateLine.project_id == project_id)
-        .group_by(held.c.structure_id, EstimateLine.cost_category_id)
+        .where(
+            EstimateLine.project_id == project_id,
+            EstimateLine.node_id == any_(line_nodes_of(project_id, asked.c.structure_id)),
+        )
+        .group_by(EstimateLine.cost_category_id)
+        .lateral("total")
+    )
+    rows = session.execute(
+        select(asked.c.structure_id, total.c.cost_category_id, total.c.amount)
+        .select_from(asked)
+        .join(total, true())
     )
     totals: dict[UUID, dict[UUID, Decimal]] = {}
     for structure_id, category_id, amount in rows:

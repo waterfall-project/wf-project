@@ -416,6 +416,14 @@ def connect_timeout_of(url: URL) -> int:
     return seconds if seconds > 0 else CONNECT_TIMEOUT
 
 
+# What every session of the service starts with, whichever engine opens it, as libpq's ``options``
+# say it: it keeps time in universal time, and compiles no statement (``jit``, US-5860). PostgreSQL
+# compiles, at each call, one whose cost it estimates high; over the partitions of the projects it
+# overestimates by orders of magnitude, and compiles for a tenth of a second what runs in ten
+# milliseconds (``docs/measures/diagnostics/after.md``).
+SESSION_OPTIONS = "-c timezone=UTC -c jit=off"
+
+
 @dataclass(frozen=True, slots=True)
 class SessionBounds:
     """How long a session of the API's requests lets a statement wait, run, or sit idle (US-5080).
@@ -449,7 +457,7 @@ class SessionBounds:
 
 
 def create_database_engine(address: str, bounds: SessionBounds | None = None) -> Engine:
-    """Open the engine on the database, whose sessions keep time in universal time.
+    """Open the engine on the database, whose sessions start with ``SESSION_OPTIONS``.
 
     Its reserve opens up to ``POOL_SIZE`` connections as they are needed, and keeps them: none
     beyond (``POOL_OVERFLOW``), which would be closed once given back (#7271). With the two of the
@@ -462,7 +470,7 @@ def create_database_engine(address: str, bounds: SessionBounds | None = None) ->
     (``create_observation_engine``), which does not inherit them.
     """
     url = engine_url(address)
-    options = "-c timezone=UTC"
+    options = SESSION_OPTIONS
     if bounds is not None and bounds.options():
         options = f"{options} {bounds.options()}"
     return create_engine(
@@ -485,7 +493,7 @@ def create_observation_engine(url: URL) -> Engine:
     """
     return create_engine(
         url,
-        connect_args={"options": "-c timezone=UTC", "connect_timeout": OBSERVATION_SECONDS},
+        connect_args={"options": SESSION_OPTIONS, "connect_timeout": OBSERVATION_SECONDS},
         pool_pre_ping=True,
         pool_size=OBSERVATION_CONNECTIONS,
         max_overflow=0,

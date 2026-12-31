@@ -8,7 +8,8 @@ cadrage décide"): the planning owns ``node``, and gives the estimate the lines 
 (``lineages_of``; ``lines_of_revision``, of the structures that hold their lineages alone), the
 nodes of a structure by their lineage (``nodes_of_lineages``, the loader of the witness), the
 lines of the structures of a revision, its bases' or not (``revision_lines``), those of structures
-named, as a subquery (``structure_line_nodes``, #5083), the nodes no base holds
+named, as a subquery (``structure_line_nodes``, #5083), those of the structure of a row, as an
+array (``line_nodes_of``, US-5860), the nodes no base holds
 (``outside_bases``, US-3050), the tasks of a structure that bear a line besides the provisions
 (``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and the
 revisions that bear a kind of node (``revisions_bearing``). It places a line it creates
@@ -51,7 +52,7 @@ node, and ``revisions_with_tasks`` answers the designation of a reference by it
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import ColumnElement, exists, select, true, update
+from sqlalchemy import ARRAY, ColumnElement, Uuid, exists, func, select, true, update
 
 from waterfall.core.planning.carrying import (
     bearing,
@@ -85,7 +86,7 @@ from waterfall.platform.errors import (
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Mapping
+    from collections.abc import Callable, Collection, Mapping, Sequence
     from uuid import UUID
 
     from sqlalchemy import ColumnElement, SQLColumnExpression, Subquery
@@ -495,20 +496,33 @@ def lines_of_structures(
     return {structure_id: tuple(nodes) for structure_id, nodes in held.items()}
 
 
-def line_nodes_of(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery:
-    """Give the lines of the structures named as a subquery: ``node_id``, ``structure_id``.
+def line_nodes_of(
+    project_id: UUID, structure: SQLColumnExpression[UUID]
+) -> ColumnElement[Sequence[UUID]]:
+    """Give the lines of the structure of a row, as one array of nodes, correlated on that row.
 
-    What the estimate joins to its own lines to total them by structure in one statement.
+    What the estimate compares its own lines to, to total them structure by structure in one
+    statement (US-5860). The index of the structures must answer, whatever the statistics of the
+    partition know, with no setting (``planned_with`` would add statements). The structure is
+    therefore equalled and bounded on both sides, and each condition is needed in a state of the
+    partition. Equalled alone, analysed with one structure, the planner expects every node to be of
+    the one asked, and reads the partition in sequence. Either alone, never analysed, it reads the
+    lines of the whole project by ``(project_id, id, kind)``. An array, not rows to join: joined to
+    a small structure, a partition analysed with one structure gives every line of the project, and
+    one never analysed its every node.
     """
-    return (
-        select(Node.id.label("node_id"), Node.structure_id.label("structure_id"))
+    held = (
+        select(Node.id)
         .where(
             Node.project_id == project_id,
-            Node.structure_id.in_(list(structure_ids)),
+            Node.structure_id == structure,
+            Node.structure_id.between(structure, structure),
             Node.kind == LINE,
         )
-        .subquery()
+        .correlate_except(Node)
+        .scalar_subquery()
     )
+    return func.array(held, type_=ARRAY(Uuid()))
 
 
 def revisions_bearing(
