@@ -15,7 +15,13 @@ from sqlalchemy import Text, func, literal, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
-from waterfall.core.users.tables import ADDRESS_INDEX, UserAccount
+from waterfall.core.users.tables import (
+    ADDRESS_INDEX,
+    LABEL_INDEX,
+    SUBJECT_KEY,
+    TECHNICAL,
+    UserAccount,
+)
 from waterfall.platform.database import EVERY_LETTER, unique_violated
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -157,8 +163,7 @@ def address_holder(session: Session, email: str) -> UUID | None:
 
 def address_taken(holder: UUID | None) -> ConflictError:
     """Refuse an address another account holds, naming that account when Waterfall has it (409)."""
-    params = {} if holder is None else {"conflicting_object_id": str(holder)}
-    return ConflictError(ALREADY_EXISTS, fields=(FieldError("/email", ALREADY_EXISTS, params),))
+    return already_borne({"/email": holder})
 
 
 @contextmanager
@@ -176,6 +181,117 @@ def unique_address(session: Session, email: str) -> Generator[None]:
         if unique_violated(error) != ADDRESS_INDEX:
             raise
         raise address_taken(address_holder(session, email)) from None
+
+
+def label_holder(session: Session, label: str) -> UUID | None:
+    """Give the technical account that bears a label, whatever its case (WF-ADM-0210), if one does.
+
+    Lowered as the unique index lowers it, as an address is (``address_holder``).
+    """
+    lowered = func.lower(literal(label, Text).collate(EVERY_LETTER))
+    return session.scalars(
+        select(UserAccount.id).where(
+            UserAccount.label.is_not(None),
+            func.lower(UserAccount.label.collate(EVERY_LETTER)) == lowered,
+        )
+    ).first()
+
+
+def subjects_held(session: Session, subjects: Collection[str]) -> frozenset[str]:
+    """Keep, of the subjects given, those an account is known by, whatever its state."""
+    if not subjects:
+        return frozenset()
+    return frozenset(
+        session.scalars(
+            select(UserAccount.idp_subject).where(UserAccount.idp_subject.in_(set(subjects)))
+        )
+    )
+
+
+def subject_holder(session: Session, subject: str) -> UUID | None:
+    """Give the account the identity provider knows by ``subject``, if there is one."""
+    return session.scalars(select(UserAccount.id).where(UserAccount.idp_subject == subject)).first()
+
+
+def already_borne(holders: Mapping[str, UUID | None]) -> ConflictError:
+    """Refuse the values other accounts bear, each by its pointer and the account that bears it."""
+    return ConflictError(
+        ALREADY_EXISTS,
+        fields=tuple(
+            FieldError(
+                pointer,
+                ALREADY_EXISTS,
+                {} if holder is None else {"conflicting_object_id": str(holder)},
+            )
+            for pointer, holder in holders.items()
+        ),
+    )
+
+
+@contextmanager
+def unique_label(session: Session, label: str) -> Generator[None]:
+    """Run a write that gives a technical account ``label``, refused if another bears it (409).
+
+    By the unique index, in a savepoint, as an address is (``unique_address``).
+    """
+    try:
+        with session.begin_nested():
+            yield
+    except IntegrityError as error:
+        if unique_violated(error) != LABEL_INDEX:
+            raise
+        raise already_borne({"/label": label_holder(session, label)}) from None
+
+
+@dataclass(frozen=True, slots=True)
+class NewTechnicalAccount:
+    """What a technical account is born with: its subject and its label, nothing of a person."""
+
+    idp_subject: str
+    label: str
+    # The identifier the witness imposes; the service draws its own otherwise (WF-DAT-0060).
+    account_id: UUID | None = None
+
+
+def add_technical_account(session: Session, new: NewTechnicalAccount, stamp: Stamp) -> UserAccount:
+    """Insert an active technical account, refused if its subject or its label is borne (409).
+
+    The two unique indexes decide, whatever wrote first, each value borne named by its field, both
+    when both are: the subject by ``/client_id``, the client it is of (WF-ADM-0210).
+    """
+    account = UserAccount(
+        id=new_id() if new.account_id is None else new.account_id,
+        idp_subject=new.idp_subject,
+        label=new.label,
+        origin=TECHNICAL,
+        created_at=stamp.at,
+        created_by=stamp.author,
+        updated_at=stamp.at,
+        updated_by=stamp.author,
+    )
+    try:
+        with session.begin_nested():
+            session.add(account)
+            session.flush()
+    except IntegrityError as error:
+        broken = unique_violated(error)
+        if broken not in {SUBJECT_KEY, LABEL_INDEX}:
+            raise
+        holders = {
+            "/client_id": subject_holder(session, new.idp_subject),
+            "/label": label_holder(session, new.label),
+        }
+        # The one the database named is refused even if its holder is gone since.
+        named = "/client_id" if broken == SUBJECT_KEY else "/label"
+        raise already_borne(
+            {
+                pointer: holder
+                for pointer, holder in holders.items()
+                if holder is not None or pointer == named
+            }
+        ) from None
+    session.refresh(account)
+    return account
 
 
 def lock_account(session: Session, user_id: UUID) -> UserAccount:
@@ -295,11 +411,15 @@ def note_first_sign_in(session: Session, user_id: UUID, at: datetime) -> None:
     request's included. Not a change of the account, like the closing of its sessions: neither its
     version nor its audit columns move. A row another transaction holds — a reading of the accounts
     that follows it — is skipped rather than waited for: the request goes on, and the next one
-    writes it.
+    writes it. Never of a technical account, which acts without signing in (WF-ADM-0210).
     """
     held = (
         select(UserAccount.id)
-        .where(UserAccount.id == user_id, UserAccount.first_signed_in_at.is_(None))
+        .where(
+            UserAccount.id == user_id,
+            UserAccount.first_signed_in_at.is_(None),
+            UserAccount.origin != TECHNICAL,
+        )
         .with_for_update(skip_locked=True)
         .scalar_subquery()
     )

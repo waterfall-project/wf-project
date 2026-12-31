@@ -10,10 +10,12 @@ of ``test_keycloak_anonymization.py``.
 from typing import TYPE_CHECKING
 
 import pytest
+from access_rows import technical_account
 from anonymization_copy import (
     ACCOUNT_LEFT,
     ADMINISTERING,
     ADMINISTRATORS,
+    AT,
     BINDING,
     CHANGED,
     DIRECTORY,
@@ -35,22 +37,30 @@ from anonymization_copy import (
     stand_in,
 )
 from anonymization_support import found, held_by_table
-from sqlalchemy import or_, select, text
+from sqlalchemy import insert, or_, select, text
 from sqlalchemy.orm import Session
 
 from waterfall.core.access_roles.interface import administrators
+from waterfall.core.access_roles.tables import AccessRole, UserAccessRole
 from waterfall.core.users.interface import latest_report, read_installation_administrator
 from waterfall.core.users.tables import UserAccount
-from waterfall.platform.audit import ACCOUNT_KINDS, AuditEntry
+from waterfall.platform.audit import (
+    ACCOUNT_KINDS,
+    AuditActor,
+    AuditEntry,
+    AuditObject,
+    Inscription,
+    record,
+)
+from waterfall.platform.database import Database
 from waterfall.platform.installation import THE_ROW, Installation
+from waterfall.platform.logs import logging_context
 from waterfall.restore import anonymization
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from sqlalchemy import Connection, Engine, TextClause
-
-    from waterfall.platform.database import Database
 
 
 @pytest.fixture
@@ -227,6 +237,49 @@ def _journal_but_labels(connection: Connection) -> list[tuple[object, ...]]:
         if column.name not in {"actor_display_name", "object_label"}
     ]
     return [tuple(row) for row in connection.execute(select(*columns).order_by(AuditEntry.id))]
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_a_technical_account_keeps_its_label_and_is_deactivated_even_an_administrator(
+    copy: list[Person],
+    owner: Engine,
+    database_url: str,
+    provider: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # « l'anonymisation ne s'y applique pas »: designating nobody, it keeps its label, in the
+    # journal too. Deactivated as every account but the administrators: its secret, the one of
+    # the production, opens nothing on the copy until someone reactivates it there.
+    assert copy
+    base = Database(owner)
+    plain = technical_account(base, "Import compta")
+    administering = technical_account(base, "Reprise")
+    with owner.begin() as connection:
+        held = connection.scalars(select(AccessRole.id).where(AccessRole.label == "Administration"))
+        connection.execute(
+            insert(UserAccessRole).values(user_account_id=administering, access_role_id=held.one())
+        )
+    with Session(owner) as session, logging_context(correlation_id="attachment"):
+        act = AuditActor(plain, "Import compta"), AuditObject("user", administering, "Reprise")
+        record(session, Inscription("user_update", *act, AT))
+        session.commit()
+    assert anonymize_copy(monkeypatch, database_url, provider) == 0
+    with Session(owner) as session:
+        rows_of = select(UserAccount).where(UserAccount.origin == "technical")
+        found_after = {
+            each.label: (each.id, each.state, each.anonymized_at, each.sessions_closed_at is None)
+            for each in session.scalars(rows_of)
+        }
+        named = session.execute(
+            select(AuditEntry.actor_display_name, AuditEntry.object_label).where(
+                AuditEntry.object_id == administering
+            )
+        ).all()
+    assert found_after == {
+        "Import compta": (plain, "deactivated", None, False),
+        "Reprise": (administering, "deactivated", None, False),
+    }
+    assert [tuple(each) for each in named] == [("Import compta", "Reprise")]
 
 
 @pytest.mark.story("US-2960")

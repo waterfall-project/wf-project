@@ -3,7 +3,8 @@
 """The avatars: the caller puts, replaces and withdraws its own; any caller reads any one.
 
 An avatar is the holder's alone (WF-ADM-0080): the family ``me`` changes the caller's, and no
-operation changes the avatar of another. It is kept in the base with the account (§4.4.1), within
+operation changes the avatar of another. A technical account, which designates nobody, has none
+(WF-ADM-0210). It is kept in the base with the account (§4.4.1), within
 the bound of the installation (``avatar_max_bytes``). An image is a PNG or a JPEG by its content,
 not by the type its request says: it is decoded, kept reduced and without its metadata, with the
 type its content shows, and served with it, to be kept by the caller's browser alone (US-3620).
@@ -23,7 +24,9 @@ from waterfall.api.authentication import (
     caller,
 )
 from waterfall.api.lengths import announced_length
+from waterfall.core.access_roles.interface import PERMISSION_MISSING
 from waterfall.core.users.interface import (
+    TECHNICAL,
     Avatar,
     kept_avatar,
     put_avatar,
@@ -37,6 +40,7 @@ from waterfall.platform.errors import (
     WHOLE_BODY,
     BadRequestError,
     FieldError,
+    ForbiddenError,
     NotFoundError,
     PayloadTooLargeError,
     UnprocessableError,
@@ -80,6 +84,15 @@ def avatar_bound(services: ServicesOf) -> int:
         return read_settings(session).avatar_max_bytes
 
 
+def holding_an_avatar(account: OwnAccountWriter) -> None:
+    """Admit a caller who may have an avatar: not a technical account (403, WF-ADM-0210).
+
+    No permission gives it one: the refusal names none.
+    """
+    if account.origin == TECHNICAL:
+        raise ForbiddenError(PERMISSION_MISSING)
+
+
 async def received_avatar(request: Request, bound: Annotated[int, Depends(avatar_bound)]) -> Avatar:
     """Read the image a request carries, within the bound of the installation.
 
@@ -109,7 +122,13 @@ async def received_avatar(request: Request, bound: Annotated[int, Depends(avatar
     return avatar
 
 
-@router.put("/me/avatar", operation_id="putMyAvatar", status_code=204, tags=["me"])
+@router.put(
+    "/me/avatar",
+    operation_id="putMyAvatar",
+    status_code=204,
+    tags=["me"],
+    dependencies=[Depends(holding_an_avatar)],
+)
 def put_my_avatar(
     account: OwnAccountWriter,
     avatar: Annotated[Avatar, Depends(received_avatar)],
@@ -117,7 +136,8 @@ def put_my_avatar(
 ) -> Response:
     """Put an avatar on the caller's account, or replace the one it had (WF-ADM-0080).
 
-    The caller is known before its image is read: a request without a session reads nothing.
+    The caller is known before its image is read: a request without a session reads nothing, nor
+    does one of a technical account.
     """
     put_avatar(session, account.user_id, avatar)
     return Response(status_code=204)

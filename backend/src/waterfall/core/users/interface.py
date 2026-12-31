@@ -7,7 +7,8 @@ The label of an account; the author of a row, named as it is shown, and sorted s
 the account the identity provider knows by a subject, as the account itself reads it; the account
 of a person the provider knows and Waterfall not yet, created without any role or attached by her
 address (WF-ADM-0180, #707), and the reading of the accounts of the provider and its report
-(``provider``, WF-ADM-0070); an
+(``provider``, WF-ADM-0070); a technical account attached among those the provider declares, and
+those not attached yet (``technical``, WF-ADM-0210); an
 account read, and the table of the accounts, filtered, sorted and read by pages, with the commands
 each one carries and the condition the deactivation of the last administrator lacks (WF-ADM-0050,
 WF-IHM-0090); a local account created, and the identity of an account changed (``identity``); an
@@ -25,7 +26,7 @@ displayed name (US-3590); what its holder sets alone, its preferences and its av
 written whole, when a reading is due, and kept through a restoration (``sync_schedule``,
 WF-ADM-0070, US-3040, WF-ADM-0160); and the administrator the bootstrap created (WF-EXP-0020). An
 anonymised account has no name nor address: what names it is ``None``, which the front shows as
-the neutral label of its catalogue.
+the neutral label of its catalogue. A technical one is named by its label (``naming``).
 """
 
 from dataclasses import dataclass
@@ -62,7 +63,6 @@ from waterfall.core.users.identity import (
     change,
     changed_identity,
     create_local,
-    display_name,
     identity_faults,
     inscribed_actor,
     inscribed_names,
@@ -81,6 +81,7 @@ from waterfall.core.users.listing import (
     author_order,
     find_accounts,
 )
+from waterfall.core.users.naming import display_name, shown_name, sorted_name, sorting_name
 from waterfall.core.users.password_link import (
     inscribe_link,
     lock_link_holder,
@@ -93,6 +94,7 @@ from waterfall.core.users.personal import (
     ServedAvatar,
     change_preferences,
     kept_avatar,
+    language_faults,
     put_avatar,
     read_avatar,
     read_avatar_version,
@@ -145,23 +147,25 @@ from waterfall.core.users.sync_schedule import (
     write_back_sync_schedule,
     write_sync_schedule,
 )
-from waterfall.core.users.tables import UserAccount
+from waterfall.core.users.tables import TECHNICAL, UserAccount
+from waterfall.core.users.technical import attach, unattached
 from waterfall.platform.database import contains
 from waterfall.platform.errors import NOT_FOUND, ConflictError, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from datetime import datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
 
     from waterfall.platform.audit import Act
-    from waterfall.platform.keycloak_admin import ProviderAccount
+    from waterfall.platform.keycloak_admin import ProviderAccount, ServiceAccount
 
 __all__ = [
     "LAST_ADMINISTRATOR_CONDITION",
     "NAME_MAX_LENGTH",
+    "TECHNICAL",
     "Account",
     "AccountColumn",
     "AccountExpression",
@@ -208,6 +212,7 @@ __all__ = [
     "anonymize_account",
     "anonymize_again",
     "anonymize_every_account",
+    "attach_technical_account",
     "attachment_faults",
     "author_order",
     "change_account",
@@ -219,7 +224,6 @@ __all__ = [
     "create_local_account",
     "deactivate_all_unheld",
     "deactivate_unheld",
-    "display_name",
     "follow",
     "holds_directory_accounts",
     "identity_faults",
@@ -232,6 +236,7 @@ __all__ = [
     "keep_sync_schedule",
     "kept_avatar",
     "known_subjects",
+    "language_faults",
     "latest_report",
     "list_accounts",
     "lock_account_for_change",
@@ -261,6 +266,7 @@ __all__ = [
     "set_account_activation",
     "shown_preferences",
     "sync_is_due",
+    "unattached_technical_accounts",
     "unheld_accounts",
     "withdraw_avatar",
     "write_back_sync_schedule",
@@ -272,7 +278,8 @@ __all__ = [
 class AccountLabel:
     """What another module needs to show an account: who it is, and whether it may sign in.
 
-    The names and the address of an anonymised account are ``None``.
+    The names and the address of an anonymised account are ``None``; so are those of a technical
+    one, which ``label`` names (WF-ADM-0210).
     """
 
     user_id: UUID
@@ -282,6 +289,17 @@ class AccountLabel:
     is_active: bool
     has_avatar: bool
     avatar_version: int
+    label: str | None = None
+
+    @property
+    def display_name(self) -> str | None:
+        """The name it is shown by (``naming``), ``None`` for an anonymised account."""
+        return display_name(self.first_name, self.last_name, self.label)
+
+    @property
+    def sorting_name(self) -> str | None:
+        """What stands for its last name in a sort: the label of a technical account."""
+        return sorting_name(self.last_name, self.label)
 
 
 @dataclass(frozen=True, slots=True)
@@ -343,6 +361,13 @@ class Account:
     # (WF-ADM-0030, WF-REF-0150); the attachment gives no right.
     org_node_id: UUID | None = None
     org_node_label: str | None = None
+    # What names a technical account, ``None`` for any other (WF-ADM-0210).
+    label: str | None = None
+
+    @property
+    def display_name(self) -> str | None:
+        """The name it is shown by (``naming``), ``None`` for an anonymised account."""
+        return display_name(self.first_name, self.last_name, self.label)
 
 
 def read_account_label(session: Session, user_id: UUID) -> AccountLabel | None:
@@ -379,6 +404,7 @@ def read_account_labels(session: Session, user_ids: Collection[UUID]) -> dict[UU
             UserAccount.state,
             UserAccount.avatar_media_type,
             UserAccount.avatar_version,
+            UserAccount.label,
         ).where(UserAccount.id.in_(set(user_ids)))
     )
     return {
@@ -390,8 +416,9 @@ def read_account_labels(session: Session, user_ids: Collection[UUID]) -> dict[UU
             state == "active",
             media_type is not None,
             version,
+            label,
         )
-        for user_id, last_name, first_name, email, state, media_type, version in found
+        for user_id, last_name, first_name, email, state, media_type, version, label in found
     }
 
 
@@ -404,20 +431,15 @@ def _label(account: UserAccount) -> AccountLabel:
         is_active=account.state == "active",
         has_avatar=account.avatar_media_type is not None,
         avatar_version=account.avatar_version,
+        label=account.label,
     )
 
 
-def _author(
-    user_id: UUID,
-    first_name: str | None,
-    last_name: str | None,
-    media_type: str | None,
-    version: int,
-) -> Author:
+def _author(user_id: UUID, name: str | None, media_type: str | None, version: int) -> Author:
     # The type of the image says whether there is one, without reading it (``_accounts``).
     return Author(
         user_id,
-        display_name(first_name, last_name),
+        name,
         has_avatar=media_type is not None,
         avatar_version=version,
     )
@@ -430,8 +452,7 @@ def read_author(session: Session, user_id: UUID | None) -> Author | None:
     author = session.get_one(UserAccount, user_id)
     return _author(
         user_id,
-        author.first_name,
-        author.last_name,
+        display_name(author.first_name, author.last_name, author.label),
         author.avatar_media_type,
         author.avatar_version,
     )
@@ -448,13 +469,14 @@ def read_authors(session: Session, user_ids: Collection[UUID]) -> dict[UUID, Aut
         UserAccount.id,
         UserAccount.first_name,
         UserAccount.last_name,
+        UserAccount.label,
         UserAccount.avatar_media_type,
         UserAccount.avatar_version,
     )
     found = session.execute(select(*named).where(UserAccount.id.in_(user_ids)))
     return {
-        user_id: _author(user_id, first_name, last_name, media_type, version)
-        for user_id, first_name, last_name, media_type, version in found
+        user_id: _author(user_id, display_name(first_name, last_name, label), media_type, version)
+        for user_id, first_name, last_name, label, media_type, version in found
     }
 
 
@@ -496,7 +518,7 @@ def active_accounts_in_nodes(
     """Give the active accounts attached to one of the nodes given, by name then identifier.
 
     Attached to the node itself, not to one of its descendants: a service is the node a role is
-    under (WF-PRJ-0070). An account attached to none is left out.
+    under (WF-PRJ-0070). An account attached to none is left out, as a technical one always is.
     """
     if not node_ids:
         return ()
@@ -508,7 +530,7 @@ def active_accounts_in_nodes(
         .order_by(UserAccount.last_name, UserAccount.first_name, UserAccount.id)
     )
     return tuple(
-        AttachedAccount(user_id, display_name(first_name, last_name), node_id)
+        AttachedAccount(user_id, display_name(first_name, last_name, None), node_id)
         for user_id, first_name, last_name, node_id in rows
         if node_id is not None
     )
@@ -519,28 +541,25 @@ def search_active_accounts(
 ) -> tuple[FoundAccount, ...]:
     """Find the active accounts whose displayed name holds the text, ``limit`` of them at most.
 
-    The displayed name is the first name then the name, compared whatever the case and the accents
-    as every search of the accounts is. An account that is deactivated, hence one that is
-    anonymised, is never found, nor is one of those ``excluding``. Sorted by name then first name,
-    as the table of the accounts is (US-3590); asking one more than needed says whether others
-    match.
+    The displayed name is the first name then the name, or the label of a technical account
+    (``shown_name``), compared whatever the case and the accents as every search of the accounts is.
+    An account that is deactivated, hence one that is anonymised, is never found, nor is one of
+    those ``excluding``. Sorted by name then first name, as the table of the accounts is (US-3590),
+    a label standing for the name; asking one more than needed says whether others match.
     """
-    shown = UserAccount.first_name + " " + UserAccount.last_name
+    shown = shown_name()
     found = session.execute(
-        select(UserAccount.id, UserAccount.first_name, UserAccount.last_name)
+        select(UserAccount.id, shown)
         .where(
             UserAccount.state == "active",
             UserAccount.anonymized_at.is_(None),
             UserAccount.id.not_in(set(excluding)),
             contains(shown, search),
         )
-        .order_by(UserAccount.last_name, UserAccount.first_name, UserAccount.id)
+        .order_by(sorted_name(), UserAccount.first_name, UserAccount.id)
         .limit(limit)
     )
-    return tuple(
-        FoundAccount(user_id, f"{first_name} {last_name}")
-        for user_id, first_name, last_name in found
-    )
+    return tuple(FoundAccount(user_id, name) for user_id, name in found if name is not None)
 
 
 def read_account_of_subject(session: Session, subject: str) -> Account | None:
@@ -577,6 +596,25 @@ def add_account_of_provider(
         return admitted
     account, followed = admitted
     return Admitted(_account(session, account), followed)
+
+
+def unattached_technical_accounts(
+    session: Session, declared: Sequence[ServiceAccount]
+) -> list[ServiceAccount]:
+    """Keep, of the technical accounts the provider declares, those not attached (``technical``)."""
+    return unattached(session, declared)
+
+
+def attach_technical_account(
+    session: Session, client_id: str, label: str, declared: Sequence[ServiceAccount], act: Act
+) -> Account:
+    """Attach the technical account of a client, active and without a role, and inscribe it.
+
+    ``declared`` is what the provider declares, asked out of any transaction (#669). Refused at a
+    client it does not declare or a label in fault (422), then at an account attached already or a
+    label another technical account bears (409), nothing written (WF-ADM-0210).
+    """
+    return _account(session, attach(session, client_id, label, declared, act))
 
 
 def create_local_account(
@@ -658,8 +696,8 @@ def check_account_anonymization(session: Session, user_id: UUID, lock_version: i
 def anonymize_account(session: Session, user_id: UUID, lock_version: int, act: Act) -> Account:
     """Anonymise a deactivated account whose version is the one read, for good (``states``).
 
-    Refused if unknown (404), at another version (412), anonymised already or active (409). The
-    journal of audit forgets its name in the same transaction (WF-SEC-0030).
+    Refused if unknown (404), at another version (412), technical, anonymised already or active
+    (409). The journal of audit forgets its name in the same transaction (WF-SEC-0030).
     """
     return _account(session, anonymize(session, user_id, lock_version, act))
 
@@ -744,6 +782,7 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
             first_signed_in_at=account.first_signed_in_at,
             org_node_id=account.org_node_id,
             org_node_label=None if account.org_node_id is None else labels[account.org_node_id],
+            label=account.label,
         )
         for account in accounts
     ]

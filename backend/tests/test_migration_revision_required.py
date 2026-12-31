@@ -105,7 +105,7 @@ def test_a_project_created_after_the_migrations_requires_the_revision_and_bears_
         connection.execute(select(func.create_project_partitions(before)))
         assert connection.scalar(select(func.reserve_project_partitions(reserved, 1))) is True
         assert connection.execute(NOT_NULL).all() == []
-    upgrade(empty_engine)
+    upgrade(empty_engine, REQUIRED)
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=after))
         connection.execute(select(func.create_project_partitions(after)))
@@ -342,7 +342,7 @@ def test_the_descent_of_the_requirement_puts_back_the_guard_by_the_node_and_free
     upgrade(empty_engine, KEYED)
     with empty_engine.connect() as connection:
         functions = connection.execute(FUNCTIONS).all()
-    upgrade(empty_engine)
+    upgrade(empty_engine, REQUIRED)
     created = uuid4()
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=created))
@@ -363,7 +363,7 @@ def test_the_descent_of_the_requirement_puts_back_the_guard_by_the_node_and_free
         unguarded(connection)
         for table in TABLES:
             connection.execute(text(FILL_ROWS.replace("<table>", table)))
-    upgrade(empty_engine)
+    upgrade(empty_engine, REQUIRED)
     refuses_a_write_of(empty_engine, marked)
     with empty_engine.connect() as connection:
         validated = {row[0] for row in connection.execute(NOT_NULL) if row[2]}
@@ -404,7 +404,7 @@ def test_after_each_step_of_the_requirement_a_write_of_a_marked_revision_is_refu
                 answers.append(tried(_deletion(table, through, marked)))
 
     if way == "up":
-        upgrade(empty_engine)
+        upgrade(empty_engine, REQUIRED)
     else:
         downgrade(empty_engine, KEYED)
     # Up: for each table, the pose, the function that fills it, a validation by partition and that

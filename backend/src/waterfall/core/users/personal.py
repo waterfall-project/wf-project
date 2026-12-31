@@ -6,6 +6,8 @@ Personal settings, cantoned to the presentation (WF-ADM-0040, WF-ADM-0080): each
 its own, and nobody those of another. They are no change of the account an administrator manages:
 neither its version nor its audit columns move, and a form opened on the account stays valid, as
 when its sessions are closed.
+
+A technical account designates nobody: it has neither language nor avatar (WF-ADM-0210).
 """
 
 import struct
@@ -19,13 +21,15 @@ from PIL.PngImagePlugin import PngImageFile
 from sqlalchemy import select, update
 
 from waterfall.core.users.accounts import lock_account
-from waterfall.core.users.tables import UserAccount
+from waterfall.core.users.identity import FIELD_READ_ONLY
+from waterfall.core.users.tables import TECHNICAL, UserAccount
 from waterfall.platform.errors import (
     VALIDATION_FAILED,
     FieldError,
     UnprocessableError,
     json_pointer,
 )
+from waterfall.platform.installation import FOLLOWED
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -118,6 +122,17 @@ def merged(current: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any
     if faults:
         raise UnprocessableError(VALIDATION_FAILED, fields=tuple(faults))
     return preferences
+
+
+def language_faults(origin: str, language: str | None) -> list[FieldError]:
+    """Refuse a language chosen by a technical account, which has none (WF-ADM-0210).
+
+    ``default``, which is what it reads, chooses none: it is no fault, nor is the absence of the
+    preference.
+    """
+    if origin != TECHNICAL or language is None or language == FOLLOWED:
+        return []
+    return [FieldError(json_pointer("language"), FIELD_READ_ONLY)]
 
 
 def shown_preferences(preferences: Mapping[str, Any]) -> dict[str, Any]:

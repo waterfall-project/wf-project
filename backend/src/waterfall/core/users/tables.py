@@ -5,7 +5,9 @@
 An account is never deleted: its state says whether it may sign in, and an anonymised one keeps its
 row, without its names, its address nor its avatar (WF-ADM-0060). Its address does not
 identify it for the rest of the database, its identifier does: every row that refers to an
-account holds the identifier, so changing the address changes nothing else (WF-DAT-0060). The
+account holds the identifier, so changing the address changes nothing else (WF-DAT-0060). A
+technical account, a program that acts by itself, is a row of this table like another: it designates
+nobody, and has a label where a person has her names and her address (WF-ADM-0210). The
 table of the accounts sorts on the name, the first name and the address, in the order of the code
 points: their collation is ``C``. The reports of the readings of the accounts, and their schedule,
 one row (EP-13), are the module's too.
@@ -37,16 +39,24 @@ from waterfall.platform.database import (
     SHIPPED_ROW,
     Base,
     UtcDateTime,
+    bounded,
 )
 from waterfall.platform.installation import AVATAR_MAX_BYTES
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.platform.uploads import FileUpload
 
-ORIGINS = ("local", "directory", "identity_provider")
+# The origin of an account that designates nobody, attached and never created (WF-ADM-0210).
+TECHNICAL = "technical"
+ORIGINS = ("local", "directory", "identity_provider", TECHNICAL)
 STATES = ("active", "deactivated")
 AVATAR_MEDIA_TYPES = ("image/png", "image/jpeg")
 # The unique index of the addresses, whatever their case: what refuses an address taken.
 ADDRESS_INDEX = "uq_user_account_email_lower"
+# The unique constraint of the subjects of the identity provider, named by the convention.
+SUBJECT_KEY = "uq_user_account_idp_subject"
+# The unique index of the labels, whatever their case: what refuses a label taken.
+LABEL_INDEX = "uq_user_account_label_lower"
+LABEL_MAX_LENGTH = 100
 IDENTITY = ("last_name", "first_name", "email")
 # The frequencies of the reading of the accounts (`IdentitySyncSchedule.frequency`), and the key of
 # its single row.
@@ -59,7 +69,7 @@ def _in(column: str, values: tuple[str, ...]) -> str:
 
 
 class UserAccount(Base):
-    """A person who may sign in to the platform."""
+    """A person who may sign in to the platform, or a program that acts by itself."""
 
     __tablename__ = "user_account"
     __table_args__ = (
@@ -80,15 +90,33 @@ class UserAccount(Base):
         ),
         CheckConstraint("lock_version >= 0", name="lock_version_not_negative"),
         CheckConstraint("avatar_version >= 0", name="avatar_version_not_negative"),
-        # The names and the address are null for an anonymised account, and for it alone; it stays
-        # deactivated, without its avatar (WF-ADM-0060).
+        # The names and the address are null for an anonymised account and for a technical one, and
+        # for them alone; an anonymised one stays deactivated, without its avatar (WF-ADM-0060).
         CheckConstraint(
-            " AND ".join(f"(anonymized_at IS NULL) = ({name} IS NOT NULL)" for name in IDENTITY),
+            " AND ".join(
+                f"(anonymized_at IS NULL AND origin <> '{TECHNICAL}') = ({name} IS NOT NULL)"
+                for name in IDENTITY
+            ),
             name="identity_unless_anonymized",
         ),
         CheckConstraint(
             "anonymized_at IS NULL OR (state = 'deactivated' AND avatar IS NULL)",
             name="anonymized_deactivated",
+        ),
+        # A label names a technical account, and it alone; it is never anonymised, designating
+        # nobody, and has neither avatar nor node of the organisation (WF-ADM-0210).
+        *bounded("label", LABEL_MAX_LENGTH),
+        CheckConstraint(
+            f"(origin = '{TECHNICAL}') = (label IS NOT NULL)", name="label_of_a_technical"
+        ),
+        CheckConstraint(
+            f"origin <> '{TECHNICAL}' OR anonymized_at IS NULL", name="technical_not_anonymized"
+        ),
+        CheckConstraint(
+            f"origin <> '{TECHNICAL}' OR avatar IS NULL", name="technical_without_avatar"
+        ),
+        CheckConstraint(
+            f"origin <> '{TECHNICAL}' OR org_node_id IS NULL", name="technical_without_org_node"
         ),
         # One address per person, whatever its case (WF-ADM-0050), declared here and not
         # left to a rule of the services; lowered in every letter, which ``C`` does not.
@@ -97,13 +125,23 @@ class UserAccount(Base):
             func.lower(text(f'email COLLATE "{EVERY_LETTER}"')),
             unique=True,
         ),
+        # One label per technical account, whatever its case, as an address (WF-ADM-0210).
+        Index(
+            LABEL_INDEX,
+            func.lower(text(f'label COLLATE "{EVERY_LETTER}"')),
+            unique=True,
+            postgresql_where=text("label IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    # Null for an anonymised account alone, as its address: the index admits several null ones.
+    # Null for an anonymised account and a technical one alone, as the address: its index admits
+    # several null ones.
     last_name: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     first_name: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     email: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
+    # What names a technical account, null for any other (WF-ADM-0210).
+    label: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     # When the account was anonymised; null while it is not (WF-ADM-0060).
     anonymized_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     idp_subject: Mapped[str] = mapped_column(Text, unique=True)
@@ -125,8 +163,9 @@ class UserAccount(Base):
     # account: neither its version nor its audit columns move.
     sessions_closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     # When the account first signed in, null until its first authenticated request: an
-    # administrator is counted once signed in (WF-ADM-0120, US-3550). Not a change of the account
-    # either: neither its version nor its audit columns move.
+    # administrator is counted once signed in (WF-ADM-0120, US-3550). Null for good for a technical
+    # account, which never signs in. Not a change of the account either: neither its version nor its
+    # audit columns move.
     first_signed_in_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     # The node of the organisation the account is attached to, null without one (WF-DAT-0090):
     # a node of the resource settings, named by its table, whose key is the database's (0019).

@@ -40,6 +40,7 @@ from waterfall.core.users.interface import (
     NotAdmitted,
     add_account_of_provider,
     anonymize_account,
+    attach_technical_account,
     change_account,
     create_local_account,
     deactivate_unheld,
@@ -50,7 +51,7 @@ from waterfall.core.users.interface import (
 )
 from waterfall.platform.audit import Act, AuditActor, AuditEntry, AuditObject
 from waterfall.platform.database import Database, utc_now
-from waterfall.platform.keycloak_admin import ProviderAccount
+from waterfall.platform.keycloak_admin import ProviderAccount, ServiceAccount
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
@@ -93,6 +94,7 @@ WRITERS = {
     "waterfall.core.users.password_link",
     "waterfall.core.users.provider",
     "waterfall.core.users.states",
+    "waterfall.core.users.technical",
 }
 
 
@@ -105,6 +107,16 @@ def inscribed_actions() -> frozenset[str]:
     """Give the actions the modules of the service inscribe, read from their sources."""
     written = writers_of(Path(waterfall.__file__).parent, contract_actions()).values()
     return frozenset(action for each in written for action in each.actions)
+
+
+def write_a_technical_account(database: Database, author: UUID) -> None:
+    """Attach a technical account, then change its label (WF-ADM-0210)."""
+    act = Act(author, utc_now())
+    declared = [ServiceAccount("kc-import", "import", "service-account-import")]
+    with logging_context(correlation_id=CORRELATION), database.transaction() as session:
+        program = attach_technical_account(session, "import", "Import", declared, act)
+        relabelled = IdentityChange(label="Import compta")
+        change_account(session, program.user_id, relabelled, program.lock_version, act)
 
 
 def write_every_action(database: Database, queue: TaskQueue) -> UUID:
@@ -198,6 +210,7 @@ def test_each_writer_of_the_journal_inscribes_parameters_the_contract_reads(
     assert inscribing_modules() == WRITERS
     before = utc_now()
     author = write_every_action(database, queue)
+    write_a_technical_account(database, author)
     after = utc_now()
     with database.transaction() as session:
         entries = list(session.scalars(select(AuditEntry)))
@@ -239,6 +252,8 @@ def test_each_writer_of_the_journal_inscribes_parameters_the_contract_reads(
     }
     # The attachment of a person of the directory to the account of her address says so (#707).
     assert ("user_update", {"fields": ["first_name"], "attached": True}) in written
+    assert ("user_create", {"origin": "technical"}) in written
+    assert ("user_update", {"fields": ["label"]}) in written
     for action, params in written:
         read = AuditParams.model_validate(params)
         assert read.model_dump(mode="json", exclude_unset=True) == params, action

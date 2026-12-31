@@ -178,6 +178,9 @@ paths = [
     # The script of the production that makes the owner NOSUPERUSER, which
     # backend/tests/test_migrations_as_owner.py reads to migrate a new base as that owner (#958).
     "deploy/compose/waterfall-database.sql",
+    # The realm delivered, whose clients backend/tests/test_technical_accounts.py compares to
+    # DELIVERED_CLIENTS, which the accounts of service are told from (US-5290).
+    "deploy/keycloak/realm/waterfall.yaml",
     # The script of the role of the exporter of PostgreSQL, which
     # backend/tests/test_monitor_role_script.py plays on the server of the tests (US-4410).
     "deploy/compose/monitor-database-role.sql",
