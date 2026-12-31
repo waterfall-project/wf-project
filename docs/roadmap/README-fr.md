@@ -242,6 +242,18 @@ le bloquant B5 compris, pour que le collage ne se réécrive qu'une fois ; il d�
 la saisie d'une suite de tâches en bas du planning (#4328) reste hors du MVP. Le 2026-12-09, EP-31
 livré, l'auteur la fait entrer dans EP-42 (US-4450).
 
+La ventilation du 2026-12-31 range la suite par version (décisions de l'auteur du même jour). La
+0.4.0 est publiée, et ses versions de correction vont directement dans `main` : la 0.4.1 porte
+EP-40 et EP-47 ; la 0.4.2, EP-50 et les corrections qui s'y ajoutent. La 0.5.0 se prépare à part,
+sur `develop` (« Branches »), sans toucher à la version courante. Elle porte EP-46, cadré le
+2026-12-18 et à relire contre le code d'EP-40 ; EP-41, dont la recette se tient sur une version
+candidate ; et six EPIC amorcés ce jour, « à planifier », sans US ni conception : EP-51, les
+échanges MS Project enrichis ; EP-52, la suppression des projets et des objets du référentiel ;
+EP-53, le graphe des risques à actualiser ; EP-54, l'historique d'une tâche ou d'une ligne ;
+EP-55, les mineurs de revue, gardé ouvert jusqu'au marquage de la version ; EP-56,
+l'uniformisation des pages. EP-46 ayant été cadré tôt, la conception d'un EPIC ne se pose plus
+qu'à l'approche de son tour.
+
 L'ordre de la liste n'est pas celui des numéros, et c'est voulu : un identifiant ne se
 renumérote pas. La répartition des exigences a fait passer le référentiel avant les projets —
 un projet ne se crée pas sans lui (WF-CYC-0120) —, l'import des coûts réels dans EP-09 — une
@@ -435,7 +447,8 @@ livraison.
 | Branche | Reçoit | Tirée de |
 |---|---|---|
 | `main` | la fusion d'une branche d'EPIC à sa livraison, et les modifications de la spécification, du contrat ou de la roadmap qui ne servent aucun EPIC en cours | — |
-| `epic/EP-nn` | les pull requests des lots de cet EPIC, et les modifications du contrat que sa conception prévoit | `main`, au premier lot, une fois livrés les EPIC dont il dépend ; par exception, la branche de l'EPIC dont il dépend (ci-dessous) |
+| `develop` | la fusion des branches des EPIC de la version en préparation, à leur livraison | `main` ; elle la reprend après chaque fusion dans `main`, et la rejoint au marquage de la version |
+| `epic/EP-nn` | les pull requests des lots de cet EPIC, et les modifications du contrat que sa conception prévoit | `main` — ou `develop`, pour un EPIC de la version en préparation —, au premier lot, une fois livrés les EPIC dont il dépend ; par exception, la branche de l'EPIC dont il dépend (ci-dessous) |
 | `lot/<identifiant du lot>` | le travail d'un lot, et lui seul | la branche de son EPIC |
 
 Un EPIC en cours a sa branche d'intégration dès son premier lot — entre l'ouverture de ses
@@ -445,6 +458,14 @@ la livraison de l'un emporte les lots à moitié faits d'un autre. `main` ne re�
 des EPIC livrés et des documents relus : elle n'est jamais dans un état intermédiaire. Après
 chaque fusion dans `main`, les branches des EPIC encore en cours la reprennent, et c'est à
 ce moment que se règlent leurs conflits, non à la livraison.
+
+Depuis le 2026-12-31 (décision de l'auteur), une version se prépare à part de la version publiée.
+`main` porte la version courante et ses corrections : les EPIC des 0.4.x s'y fusionnent
+directement. `develop`, branche permanente, porte la version suivante, la 0.5.0 : les branches de
+ses EPIC s'en tirent et s'y fusionnent, sous les mêmes règles de file de fusion que `main`. Elle
+reprend `main` après chaque fusion, comme une branche d'EPIC, et la version se marque quand
+`develop` rejoint `main`. Les fichiers de la roadmap continuent d'aller dans `main`, ceux des EPIC
+de la 0.5.0 compris : leur cadrage s'y écrit, et `develop` le reçoit en la reprenant.
 
 Par exception, décidée par l'auteur au cadrage et écrite dans les « Préalables » de l'EPIC, la
 branche d'un EPIC se tire de la branche de l'EPIC dont il dépend, dès le lot de celui-ci qui lui

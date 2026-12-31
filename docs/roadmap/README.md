@@ -245,6 +245,18 @@ rewritten only once; it depends on EP-08, and only entering a run of tasks at th
 planning (#4328) stays outside the MVP. On 2026-12-09, EP-31 delivered, the author brings it into
 EP-42 (US-4450).
 
+The distribution of 2026-12-31 arranges what follows by version (decisions of the author, the same
+day). Version 0.4.0 is published, and its corrective versions go straight into `main`: 0.4.1
+carries EP-40 and EP-47; 0.4.2, EP-50 and the corrections added to it. Version 0.5.0 is prepared
+apart, on `develop` (« Branches »), without touching the current version. It carries EP-46, framed
+on 2026-12-18 and to be read again against the code of EP-40; EP-41, whose acceptance is held on a
+release candidate; and six epics started that day, « à planifier », with neither stories nor
+design: EP-51, the enriched MS Project exchanges; EP-52, the deletion of projects and of the
+objects of the reference data; EP-53, the graph of the risks to update; EP-54, the history of a
+task or of a line; EP-55, the review minors, kept open until the version is marked; EP-56, making
+the pages uniform. EP-46 having been framed early, the design of an epic is now written only as
+its turn comes near.
+
 The order of the list is not that of the numbers, and that is deliberate: an identifier is not
 renumbered. The distribution of the requirements put the reference data before the projects —
 a project cannot be created without it (WF-CYC-0120) —, the import of actual costs in EP-09 — a
@@ -438,7 +450,8 @@ delivery.
 | Branch | Receives | Created from |
 |---|---|---|
 | `main` | the merge of an epic's branch at its delivery, and the changes to the specification, the contract or the roadmap that serve no epic in progress | — |
-| `epic/EP-nn` | the pull requests of the lots of that epic, and the changes to the contract that its design provides for | `main`, at the first lot, once the epics it depends on are delivered; by exception, the branch of the epic it depends on (below) |
+| `develop` | the merge of the branches of the epics of the version in preparation, at their delivery | `main`; it takes it back in after each merge into `main`, and joins it when the version is marked |
+| `epic/EP-nn` | the pull requests of the lots of that epic, and the changes to the contract that its design provides for | `main` — or `develop`, for an epic of the version in preparation —, at the first lot, once the epics it depends on are delivered; by exception, the branch of the epic it depends on (below) |
 | `lot/<identifiant du lot>` | the work of one lot, and it alone | the branch of its epic |
 
 An epic in progress has its integration branch from its first lot — between the opening of its
@@ -448,6 +461,14 @@ the delivery of one carrying the half-done lots of another. So `main` receives o
 delivered epics and reviewed documents: it is never in an intermediate state. After
 each merge into `main`, the branches of the epics still in progress take it back in, and that is
 when their conflicts are settled, not at delivery.
+
+Since 2026-12-31 (decision of the author), a version is prepared apart from the published version.
+`main` carries the current version and its corrections: the epics of the 0.4.x versions merge
+straight into it. `develop`, a permanent branch, carries the next version, 0.5.0: the branches of
+its epics are created from it and merge into it, under the same merge queue rules as `main`. It
+takes `main` back in after each merge, like an epic's branch, and the version is marked when
+`develop` joins `main`. The files of the roadmap still go into `main`, those of the epics of 0.5.0
+included: their framing is written there, and `develop` receives it by taking `main` back in.
 
 By exception, decided by the author at the framing and written in the epic's « Préalables », the
 branch of an epic is created from the branch of the epic it depends on, as soon as the lot of that
