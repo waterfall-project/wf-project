@@ -10,7 +10,8 @@ case, dots behind a prefix the door admits —, and each must answer 404 at the 
 point of metrics, served on a port of its own inside the network, answers 404 too, with the error
 of the contract (TFX-09). The metrics of Grafana, which the door relays under /grafana, are turned
 off (US-5650): without a session, their paths send to its form. Its health answers 404 (US-5700).
-``wftools.production`` runs the four; ``wftools.charttrial`` asks the ingress for the same paths,
+The API is not routed at all (US-5330, WF-ARC-0120): its paths are answered by the front.
+``wftools.production`` runs the five; ``wftools.charttrial`` asks the ingress for the same paths,
 the console under its own rule.
 """
 
@@ -23,6 +24,7 @@ from wftools.productionmetrics import ProductionError
 if TYPE_CHECKING:
     from wftools.production import Browser, Platform
 
+OK = 200
 FOUND = 302
 NOT_FOUND = 404
 NOT_FOUND_CODE = "NOT_FOUND"
@@ -73,6 +75,10 @@ GRAFANA_LOGIN = "/grafana/login"
 GRAFANA_HEALTH = ("/grafana/api/health", "/grafana/api/%68ealth")
 """The health of Grafana, which the healthchecks read inside the network, and a spelling of it that
 Grafana decodes: the public door answers 404 to both (US-5700, #7527)."""
+API = ("/api/v1/health", "/api/v1/me")
+"""Two operations of the contract, which the API answers in JSON without a token, 200 and 401: the
+public door sends them to the front, which has no such page (US-5330)."""
+FRONT_LOGIN = "/login"
 
 
 def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
@@ -98,6 +104,24 @@ def _code(body: str) -> object:
     if not isinstance(envelope, dict):
         return None
     return cast("dict[str, object]", envelope).get("code")
+
+
+def check_api_hidden(browser: Browser, platform: Platform) -> None:
+    """Hold that the front, not the API, answers the paths of the contract at the public door.
+
+    It must be seen to answer, by a page or by sending to its sign-in: a door that relays nothing
+    would prove nothing.
+    """
+    for path in API:
+        url = f"{platform.address}{path}"
+        answer = browser.request("GET", url)
+        location = urljoin(url, answer.header("Location") or "")
+        sent = location.partition("?")[0] == f"{platform.address}{FRONT_LOGIN}"
+        page = (answer.header("Content-Type") or "").startswith("text/html")
+        if not sent and not (page and answer.status in {OK, NOT_FOUND}):
+            said = f"{path} answered {answer.status}"
+            message = f"{said}, neither a page of the front nor its sign-in"
+            raise ProductionError(message)
 
 
 def check_metrics_hidden(browser: Browser, platform: Platform) -> None:

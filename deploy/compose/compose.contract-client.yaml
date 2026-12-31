@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# A client of the contract beside the production platform, as the chain tries it (US-5330,
+# wftools.productionclient): given after compose.prod.yaml and the files of the trial. Not for an
+# installation, whose operator writes their own (docs/exploitation/clients-du-contrat.md).
+#
+# Neither service is started by `up`: the trial runs each once, with the program it gives it, and
+# removes it (`run --rm`).
+#
+# - contract-client: what an operator deploys, on the network of the clients alone, with the root of
+#   the platform and no other volume, without any capability of Linux.
+# - contract-witness: on every other network of the platform where something listens. It reaches
+#   each listener the client must not, at the same address: what the client does not reach listens.
+x-python: &python
+  image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+  profiles: [contract-client]
+  user: "65534:65534"
+  read_only: true
+  cap_drop: [ALL]
+  # No search domain, as every service of compose.isolated.yaml.
+  dns_search: ["."]
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  restart: "no"
+
+services:
+  contract-client:
+    <<: *python
+    volumes:
+      - trust:/trust:ro
+    networks: [contract-clients]
+
+  contract-witness:
+    <<: *python
+    networks: [default, front, storage, keycloak-management, exporters]

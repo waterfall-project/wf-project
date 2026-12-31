@@ -180,13 +180,15 @@ def test_every_service_resolves_through_the_sink_and_waits_for_it(
     services = isolated["services"]
     sink = services[SINK]["networks"]
     addresses = {network: joined["ipv4_address"] for network, joined in sink.items()}
-    # Neither the network of the server of Next nor that of the management of Keycloak (US-4410):
-    # each joins two services alone, which resolve on the network of the platform.
+    # Neither the network of the server of Next nor that of the management of Keycloak (US-4410),
+    # nor that of the clients of the contract (US-5330): each joins two services alone, which
+    # resolve on the network of the platform.
     assert set(addresses) == set(isolated["networks"]) - {
         DOOR,
         "front",
         "keycloak-management",
         "exporters",
+        "contract-clients",
     }
     resolved: set[str] = set()
     for name, service in services.items():

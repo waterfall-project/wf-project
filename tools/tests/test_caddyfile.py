@@ -180,6 +180,25 @@ def test_the_caddyfile_of_production_is_adapted_and_sends_grafana_to_its_service
     assert {"/grafana", "/grafana/*"} <= sent
 
 
+def dialled(node: object) -> set[str]:
+    """Every server the configuration reaches, at any depth, by its name and its port."""
+    if isinstance(node, list):
+        return set[str]().union(*map(dialled, cast("list[object]", node)))
+    if not isinstance(node, dict):
+        return set()
+    found = cast("dict[str, object]", node)
+    here = {str(found["dial"])} if "dial" in found else set[str]()
+    return here.union(*map(dialled, found.values()))
+
+
+@pytest.mark.requirement("WF-ARC-0120-A")
+@pytest.mark.story("US-5330")
+def test_the_caddyfile_of_production_reaches_no_server_but_the_front_keycloak_and_grafana() -> None:
+    # « Le service ne répond pas par l’entrée publique. »: in the file as Caddy adapts it, whatever
+    # directive a route is written with, no route reaches the API.
+    assert dialled(adapted()) == {"front-proxy:3443", "keycloak:8443", "grafana:3000"}
+
+
 @pytest.mark.story("US-2880")
 def test_the_route_of_grafana_is_tried_before_that_of_keycloak_and_that_of_the_front() -> None:
     """Proper to US-2880: Caddy tries Grafana before Keycloak and before the route without matcher.

@@ -13,7 +13,7 @@ import json
 import re
 import subprocess
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -27,6 +27,7 @@ from wftools import (
     images,
     paths,
     production,
+    productionclient,
     productiondoor,
     productionmetrics,
     rediscommand,
@@ -550,6 +551,7 @@ def realm_routes(*, signed_in: bool = True, named: bool = True) -> dict[str, Rou
             303, Location="/", Set_Cookie=[SESSION, "wf_pending=; Path=/; Max-Age=0"]
         ),
         "/account": fixed(200, f"<p>{EMAIL if named else 'someone'}</p>"),
+        **dict.fromkeys(productiondoor.API, fixed(307, Location="/login")),
     }
 
 
@@ -688,6 +690,53 @@ EXPORTED = {
 }
 
 
+def places() -> list[tuple[str, str]]:
+    """Return each service a client of the contract is tried on, and its network (US-5330)."""
+    named = {**productionclient.OPENED, **productionclient.CLOSED}
+    return sorted({(service, network) for service, network, _ in named.values()})
+
+
+@dataclass
+class ClientSaid:
+    """What the client of the contract and its witness say, run beside the platform (US-5330).
+
+    Each place, a service on a network, has an address of its own.
+    """
+
+    placed: list[tuple[str, str]] = field(default_factory=places)
+    reached: set[str] = field(default_factory=lambda: set(productionclient.OPENED))
+    witnessed: set[str] = field(default_factory=lambda: set(productionclient.CLOSED))
+    statuses: tuple[int, ...] = (200, 404, 200, 404, 404)
+
+    def inspected(self) -> str:
+        """Say what ``docker inspect`` does of the containers, one for each service."""
+        networks: dict[str, dict[str, dict[str, str]]] = {}
+        for rank, (service, network) in enumerate(self.placed, start=2):
+            joined = networks.setdefault(service, {})
+            joined[f"trial-a3_{network}"] = {"IPAddress": f"10.0.0.{rank}"}
+        labelled = (productionclient.PROJECT_LABEL, productionclient.SERVICE_LABEL)
+        return json.dumps(
+            [
+                {
+                    "Config": {"Labels": dict(zip(labelled, ("trial-a3", name), strict=True))},
+                    "NetworkSettings": {"Networks": joined},
+                }
+                for name, joined in networks.items()
+            ]
+        )
+
+    def answer(self, command: list[str]) -> str | None:
+        """Answer a command of the trial of a client, None for any other."""
+        if command[:2] == ["docker", "inspect"]:
+            return self.inspected()
+        if productionclient.ASK in command:
+            return json.dumps(self.statuses)
+        if productionclient.PROBE in command:
+            witness = productionclient.WITNESS in command
+            return json.dumps(sorted(self.witnessed if witness else self.reached))
+        return None
+
+
 class Docker:
     """A Compose that answers as a test tells it, and records what it is asked."""
 
@@ -705,6 +754,8 @@ class Docker:
         self.events = EVENTS
         # What the exporters of PostgreSQL and Redis serve, each having read its component.
         self.exporters = dict(EXPORTED)
+        # What a client of the contract reaches and is answered, which a test may change (US-5330).
+        self.client = ClientSaid()
         self.rights = rights
         self.up = up
         self.installed = installed
@@ -719,8 +770,9 @@ class Docker:
         self.ran += [] if command[0] in ("ss", "sudo") or command[1:2] == ["ps"] else [command]
         if self.failing:
             return 1, ""
-        if "install" in command:
-            return 0, self.installed
+        beside = self.installed if "install" in command else self.client.answer(command)
+        if beside is not None:
+            return 0, beside
         if transport.PROBE in command:
             return 0, json.dumps(dict(REFUSED))
         if "--dbname=waterfall" in command:
@@ -769,8 +821,10 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec", "exec", "logs"]
-    assert docker.verbs() == [*verbs, "down"]
+    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec"]
+    # [US-5330] The containers of the platform, then the witness and the client run beside them.
+    client = ["other", "other", "run", "run", "run"]
+    assert docker.verbs() == [*verbs, *client, "exec", "logs", "down"]
     # [US-5110] The command line of Redis, read once the trial is done.
     assert docker.ran[-3][-5:] == ["exec", "-T", "redis", "cat", "/proc/1/cmdline"]
     assert docker.ran[-2][-2:] == ["--no-log-prefix", production.SINK]

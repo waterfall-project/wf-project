@@ -586,8 +586,8 @@ d'aller plus loin :
 - propre à l'US (décision du 2026-12-19) : un client du contrat est déployé dans l'installation et joint le service par son réseau interne ; l'entrée publique ne route pas le service, et un client hébergé ailleurs ne l'atteint pas (US-5330).
 - propre à l'US : le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front.
 - propre à l'US (reprise du 2026-12-30) : la page d'exploitation déclare un client par le périmètre `waterfall-api`, et non par un mappeur d'audience propre, pour un compte technique comme pour un client qui agit au nom d'une personne ; elle dit qu'un client à qui l'audience est donnée autrement échappe à la demande d'accord ; le test des outils qui tient ses commandes suit. Un compte technique déclaré selon la page de la 0.4.0 reste accepté une fois rattaché.
-- écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
-- écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
+- écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
+- écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
 
 **Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client par `kcadm.sh`. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
 
@@ -739,7 +739,7 @@ d'aller plus loin :
 
 ## US-5330 — Le service d'API reste hors de l'entrée publique, et un client du contrat ne joint que lui
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-SEC-0010-A`
 - **opérations** : aucune
 - **issue** : #7744
@@ -759,6 +759,8 @@ d'aller plus loin :
 - propre à l'US : les pages d'exploitation disent comment étiqueter un client, que les règles ne valent que sur un cluster qui les applique, et que l'entrée de l'installation peut être restreinte aux adresses d'un client par les annotations que le chart offre déjà.
 
 **Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité, le test de restauration et les exportateurs de métriques, ouverts à la seule collecte (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`, `_prometheus.tpl`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
+
+**Choix du lot L2 (2026-12-31), sous Compose.** Un réseau de Docker ouvre tous les ports de qui le rejoint. L'API et Caddy rejoignent donc seuls le réseau interne des clients, `contract-clients`, et l'API sert ses métriques à une adresse à part (`WATERFALL_METRICS_HOST`), celle d'un nom qu'elle ne porte que sur le réseau de la plateforme : le moyen des exportateurs et du port de gestion de Keycloak. Le client demande son jeton par Caddy, qui répond sur ce réseau au domaine de la plateforme : Keycloak le rejoignant ouvrirait sa console et le royaume `master`. Un mandataire devant l'API est écarté : un composant et un certificat de plus.
 
 **Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation.
 

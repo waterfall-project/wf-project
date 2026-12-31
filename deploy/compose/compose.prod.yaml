@@ -33,6 +33,9 @@
 # That service issues again the certificate of each server at each start, in a volume of its own,
 # and the root in the volume trust, which every client reads at /trust/root.crt. The metrics alone
 # stay in HTTP, on ports no door routes (TFX-09).
+#
+# A client of the contract, a program of the operator's beside the platform, joins the network
+# contract-clients, and no other of the platform (US-5330, docs/exploitation/clients-du-contrat.md).
 name: waterfall
 
 # Where the browser reaches the platform: the domain, and the port of HTTPS when it is not 443.
@@ -167,6 +170,9 @@ services:
   # the domain under its own name too, inside the network: the front reaches Keycloak there, in
   # HTTPS, at the address the browser knows. It reaches the front, Keycloak and Grafana in TLS,
   # trusting the root of the platform (Caddyfile.prod).
+  # It answers for the domain on the network of the clients of the contract too, where they ask
+  # Keycloak for their tokens: they are served there what the public door serves everyone, and no
+  # more. Keycloak itself does not join it: its port serves its console and its realm master.
   caddy:
     image: ${WATERFALL_MIRROR:-}caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.prod", "--adapter", "caddyfile"]
@@ -201,6 +207,9 @@ services:
         aliases:
           - ${WATERFALL_DOMAIN:?set WATERFALL_DOMAIN in .env}
       door: {}
+      contract-clients:
+        aliases:
+          - ${WATERFALL_DOMAIN:?set WATERFALL_DOMAIN in .env}
     restart: unless-stopped
 
   # Writes the roots the front checks the door against, then stops: the root of the platform, and
@@ -518,9 +527,16 @@ services:
   # The API in TLS alone, with the certificate of the authority (TFX-02): the front reaches it at
   # https://api:8443. Its metrics stay in HTTP, at /api/v1/metrics of port 8000, published nowhere,
   # where Prometheus collects them as the chart's does (prometheus.yml), and nothing else is served
-  # there: any other path is not found (TFX-09).
+  # there: any other path is not found (TFX-09). A client of the contract reaches it by the same
+  # name on the network contract-clients (US-5330). A network of Compose opens every port of the
+  # services that join it: the port of the metrics listens at the address of api-metrics, a name the
+  # API bears on the network of the platform alone, and nothing answers there from the clients'.
   api:
     image: *waterfall-image
+    networks:
+      default:
+        aliases: [api-metrics]
+      contract-clients: {}
     environment:
       <<: [*back-environment, *keycloak-client-environment, *storage-environment, *alert-thresholds, *external-locations]
       WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
@@ -541,6 +557,7 @@ services:
       WATERFALL_TLS_CERTIFICATE: /tls/tls.crt
       WATERFALL_TLS_KEY: /tls/tls.key
       WATERFALL_METRICS_PORT: 8000
+      WATERFALL_METRICS_HOST: api-metrics
       # The query API of Prometheus, in HTTPS, its certificate checked against the root (TFX-14).
       WATERFALL_PROMETHEUS_ADDRESS: https://prometheus:9090
       # What the status screen presents (WF-ADM-0130, #4636): the retention the purge of the worker
@@ -1111,6 +1128,12 @@ networks:
   # Where the exporters of PostgreSQL and Redis listen for their metrics, in HTTP (TFX-09): they and
   # Prometheus alone join it (US-4410).
   exporters:
+    internal: true
+  # Where the operator puts the clients of the contract (US-5330, WF-ARC-0120): the API and the door
+  # alone join it besides them, so that a client reaches neither PostgreSQL, nor Redis, nor the
+  # object storage, nor a point of metrics. Internal: a client that must go out joins a network of
+  # its own for it, and Docker never takes the way out of the API or of the door by this one.
+  contract-clients:
     internal: true
 
 volumes:

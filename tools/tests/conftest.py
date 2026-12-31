@@ -51,6 +51,7 @@ TRIAL_MODULES = (
     "test_isolated",
     "test_kubeversions",
     "test_production",
+    "test_production_client",
     "test_production_door",
     "test_production_events",
     "test_production_ipv6",

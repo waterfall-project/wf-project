@@ -21,10 +21,12 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import IPv4Address
 from typing import TYPE_CHECKING, override
 
 import httpx2
 import pytest
+from fastapi.testclient import TestClient
 from support import PLATFORM_ADDRESSES, PLATFORM_SECRETS, SECRETS
 
 from waterfall.api import main as api_main
@@ -301,6 +303,33 @@ def test_the_metrics_have_a_port_of_their_own_never_that_of_the_api(
     monkeypatch.setenv("WATERFALL_METRICS_PORT", "8000")
     with pytest.raises(SettingsError, match="WATERFALL_METRICS_PORT must not be WATERFALL_PORT"):
         load_api_settings()
+
+
+@pytest.mark.requirement("WF-SEC-0010-A")
+@pytest.mark.story("US-5330")
+@pytest.mark.usefixtures("platform_environment", "logs")
+def test_the_metrics_listen_at_an_address_of_their_own_when_one_is_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # « les points de métriques ne lui sont pas ouverts » : a network of Compose opens every port of
+    # the API to a client of the contract, so its metrics listen at an address of another network
+    # alone, given by its name. Here two addresses of the loopback stand for the two networks.
+    monkeypatch.setenv("WATERFALL_HOST", str(IPv4Address(0)))
+    for given, elsewhere in (("", 200), ("localhost", None)):
+        port = free_port()
+        monkeypatch.setenv("WATERFALL_METRICS_PORT", str(port))
+        monkeypatch.setenv("WATERFALL_METRICS_HOST", given)
+        with TestClient(api_main.application()):
+            assert exposed_at("127.0.0.1", port) == 200, given
+            assert exposed_at("127.0.0.2", port) == elsewhere, given
+
+
+def exposed_at(address: str, port: int) -> int | None:
+    """Return the status of the metrics at an address, None if nothing listens there."""
+    try:
+        return httpx2.get(f"http://{address}:{port}/api/v1/metrics", timeout=10).status_code
+    except httpx2.ConnectError:
+        return None
 
 
 @pytest.mark.usefixtures("platform_environment", "logs")

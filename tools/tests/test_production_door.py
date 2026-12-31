@@ -61,6 +61,48 @@ def test_caddy_is_the_only_door_and_serves_the_front_at_the_root_and_keycloak_un
     assert re.search(r"handle \{\s*import front\s*\}", caddyfile)
 
 
+@pytest.mark.requirement("WF-ARC-0120-A")
+@pytest.mark.story("US-5330")
+def test_the_public_door_routes_no_path_to_the_api() -> None:
+    # « Le service ne répond pas par l’entrée publique. » : the servers Caddy relays to, read in the
+    # file, which test_caddyfile.py reads again as Caddy adapts it, where a docker daemon answers.
+    directives = [
+        line.split()
+        for line in CADDYFILE.read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("#")
+    ]
+    relayed = {words[1] for words in directives if words and words[0] == "reverse_proxy"}
+    assert relayed == {"https://front-proxy:3443", "https://grafana:3000", "https://keycloak:8443"}
+
+
+@pytest.mark.requirement("WF-ARC-0120-A")
+@pytest.mark.story("US-5330")
+@pytest.mark.parametrize("path", productiondoor.API)
+@pytest.mark.parametrize(
+    ("served", "refused"),
+    [
+        (fixed(307, Location="/login?from=x"), False),
+        (fixed(404, "<html>", Content_Type="text/html; charset=utf-8"), False),
+        (fixed(200, "<html>", Content_Type="text/html; charset=utf-8"), False),
+        (fixed(200, '{"status":"ok"}', Content_Type="application/json"), True),
+        (fixed(401, "{}", Content_Type="application/problem+json"), True),
+        (fixed(502), True),
+        (fixed(307, Location="https://elsewhere.test/login"), True),
+    ],
+    ids=["sign-in", "not-found", "page", "liveness", "no-session", "nobody", "elsewhere"],
+)
+def test_the_front_must_answer_the_paths_of_the_api_at_the_public_door(
+    path: str, served: Route, refused: bool
+) -> None:
+    routes = {**dict.fromkeys(productiondoor.API, fixed(307, Location="/login")), path: served}
+    browser = Browser(FakePlatform(routes).send)
+    if refused:
+        with pytest.raises(ProductionError, match=f"{path} answered .*, neither a page of the"):
+            productiondoor.check_api_hidden(browser, PLATFORM)
+    else:
+        productiondoor.check_api_hidden(browser, PLATFORM)
+
+
 def site(caddyfile: str, address: str) -> str:
     """Return the body of the block of a site of the Caddyfile, without its comments."""
     block = rf"^{re.escape(address)} \{{\n(.*?)^\}}$"

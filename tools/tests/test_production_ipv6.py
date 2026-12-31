@@ -53,7 +53,7 @@ class Restarted(Docker):
         return self.again if "up" in command and str(IPV6) in command else 0
 
     def read(self, command: list[str]) -> tuple[int, str]:
-        if command[:2] == ["docker", "inspect"]:
+        if "{{.State.Pid}}" in command:
             self.ran.append(command)
             return 0, "4242\n"
         if command[-1] == "keycloak" and "logs" in command:
@@ -118,7 +118,7 @@ def test_an_older_docker_turns_the_ipv6_of_the_door_off_by_a_setting(
 @UNEXECUTED
 def test_the_isolated_trial_keeps_caddy_off_the_network_of_the_door() -> None:
     caddy = compose(PRODUCTION, LOCAL, ISOLATED)["services"]["caddy"]
-    assert set(caddy["networks"]) == {"default"}
+    assert set(caddy["networks"]) == {"default", "contract-clients"}
     assert caddy["networks"]["default"]["aliases"]
 
 
