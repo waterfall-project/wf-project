@@ -198,6 +198,7 @@ closes. Four rules, which each slice follows:
 | [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | en cours | EP-39, EP-40 |
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | livré | EP-45 |
 | [EP-50](EP-50-cibles-sous-la-charge.md) | Targets under load and sizing profiles | à planifier | EP-40, EP-47 |
+| [EP-51](EP-51-echanges-ms-project-enrichis.md) | Enriched MS Project exchanges | à planifier | EP-46 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
