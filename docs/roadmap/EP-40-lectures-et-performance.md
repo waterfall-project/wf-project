@@ -1158,7 +1158,11 @@ PostgreSQL : aucune étape non atteinte, la grille du devis s'ouvre, trois cents
 des onze opérations restent au-delà de leur objectif. Causes isolées, toutes « à cadrer » : le
 ramasse-miettes de Python dans l'API, le plan générique des totaux d'un avenant, la compilation JIT.
 Au profil standard, la réserve de connexions s'épuise encore par intermittence. Aucun réglage de la
-seule plateforme de mesure n'a été trouvé à corriger.
+seule plateforme de mesure n'a été trouvé à corriger. Des trois points conditionnels : la saisie
+inerte tient sa cible ; le geste de structure est tenu à un utilisateur, non au p95 à vingt-cinq
+pour l'insertion et la désindentation ; le tri, le filtre et la recherche ne passent aucun seuil à la
+médiane, le filtre passant au p95 à vingt-cinq le double de la cible d'ouverture ; la suite des deux
+derniers revient à l'auteur, à la reprise du cadrage.
 
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 

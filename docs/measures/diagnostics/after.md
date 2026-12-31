@@ -113,20 +113,21 @@ montré.
 | les processus de l'API tués par leur contrôle de vie | **non retrouvé** | 0 `Child process [n] died` dans les dix passages ; quatre `Started server process` (huit à huit processus), tous au démarrage. Un processus occupe 64 à 70 % d'un cœur en moyenne, 84 % au plus sur une minute |
 | `GET /portfolio/projects`, jusqu'à 207 s | **subsiste, plus à cette échelle** | sous charge, médiane 7,9 s, pire 11,4 s (6 requêtes) ; `GET /portfolio/value`, que la page demande aussi, 8,5 et 11,2 s. Avec un seul utilisateur de charge : 4,2 et 4,1 s. Hors charge et à chaud, la page fait 1,8 à 2,4 s selon le passage, pour un objectif de 2 s |
 | le `PATCH` d'une tâche, `SELECT … FROM cost_structure … FOR UPDATE` annulé à 30 s | **l'annulation : non retrouvée ; l'attente : subsiste** | aucun `canceling statement due to statement timeout` au journal de PostgreSQL ; aucune requête de 30 s. Avant le marquage, `PATCH` : médiane 1,3 s, p95 3,6 s, pire 5,0 s (209 saisies). Le `FOR UPDATE` lui-même attend 0,61 s en moyenne, 5,5 s au pire (166 appels) |
-| `GET …/structures` refusé après 5,2 s | **non retrouvé** | 0 refus sur les 1 783 lectures du premier passage, pire 2,3 s ; un statut 503 l'aurait montré |
+| `GET …/structures` refusé après 5,2 s | **non retrouvé** | 0 refus sur les 1 786 lectures du premier passage (au journal de l'API, `GET` dont le chemin finit par `/structures`), pire 2,3 s ; un statut 503 l'aurait montré |
 | les 503 `lock_not_obtained` sans marquage en cours | **non retrouvé** | 0 réponse 5xx avant la première demande de marquage, dans les dix passages. Pendant le premier marquage, qui dure 19 à 24 s, 4 à 9 saisies par passage attendent dix secondes le `FOR SHARE` de la révision, puis sont refusées ; aucune à un seul utilisateur de charge, qui n'a peut-être rien saisi à ce moment |
 | `GET …/subprojects`, médiane 52,6 s | **non retrouvé** | médiane 64 ms, pire 0,6 s (49 requêtes) |
 
-**La grille du devis s'ouvre** : la cause de « no grid (Grille de devis usable) » n'est donc plus à
-établir. Le volume de PRJ-001 et la mesure elle-même sont écartés, puisque ni l'un ni l'autre n'a
-diminué et que la grille s'ouvre ; reste le service d'alors. Quelle US l'a corrigée n'est pas
-établi : aucun passage ne rejoue l'ancien code. Le même message reparaît en revanche au profil
+**La grille du devis s'ouvre** : « no grid (Grille de devis usable) » ne subsiste pas sur le jeu de
+référence. Ce qui est écarté : que le volume de PRJ-001 suffise à empêcher la grille de s'ouvrir,
+puisqu'il n'a pas diminué. Ce qui ne l'est pas : la part de la mesure, dont les outils ont changé
+depuis 0.4.0, et celle du service d'alors. Aucun passage ne rejoue l'ancien code ni les anciens
+outils, et ce qui a corrigé n'est donc pas établi. Le même message reparaît en revanche au profil
 standard, par une autre cause : la réserve de connexions (plus bas).
 
 **Deux connexions coupées** (« refused … : 0 » au rapport, 0 à 3 par passage) : k6 reçoit
 `connection reset by peer` sur un `PATCH`, sans processus tué ni requête au journal de l'API.
 L'API ferme une connexion après cinq secondes sans requête, et chaque utilisateur de k6 attend de
-cinq à quinze secondes entre deux gestes. Éprouvé à part, vingt connexions par délai, deux séries :
+cinq à quinze secondes entre deux gestes. Éprouvé à part, vingt connexions par délai :
 toutes servies à 4,99 s, toutes fermées à 5,01 s, partagées à 5,00 s. Une requête partie à cet
 instant peut donc trouver sa connexion coupée. Que ce soit le cas de ces deux-là est une supposition.
 
@@ -148,6 +149,10 @@ requêtes varie avec la durée du parcours, ce quotient non. Médianes en second
 | ramasse-miettes de Python arrêté dans l'API | 0,341 (−42 %) | 0,98 | 2,32 | 3,37 | 4,77 | 0,74 |
 | ses collectes écrites au journal, rien d'autre | 0,584 (−1 %) | 1,66 | 3,77 | 5,51 | 8,20 | 1,62 |
 | un utilisateur de charge, non cinquante | 0,254 (−57 %) | 0,83 | 2,30 | 3,25 | 4,31 | 0,72 |
+
+**Dans ce tableau, seul le temps par requête soutient un effet**, non les colonnes par opération :
+entre les deux passages de la plateforme, il varie de 0,3 %, tandis que le filtre varie de −19 % et
+le recalcul comparé de +17 %.
 
 - **Le ramasse-miettes de Python**, la cause la plus forte. Les processus de l'API gardent les seuils
   de Python (`gc.get_threshold()` : 2 000, 10, 10) et le service n'y touche pas. Du début de la charge
@@ -173,7 +178,8 @@ requêtes varie avec la durée du parcours, ce quotient non. Médianes en second
   `jit` est à la valeur de PostgreSQL, sur la plateforme comme dans le Compose de production : ce
   n'est pas un réglage de la seule plateforme de mesure, et rien n'est corrigé ici.
 - **Le calcul de l'API.** Python n'occupe qu'un cœur par processus. À quatre processus, chacun est
-  occupé aux deux tiers et les requêtes s'attendent ; à huit, 22 à 41 % chacun, et le temps par
+  occupé aux deux tiers et les requêtes s'attendent ; à huit, 25 à 44 % chacun (temps de processeur
+  de `api-processes.txt`, de la première saisie à la première demande de marquage), et le temps par
   requête baisse de 27 %. Ce n'est pas un défaut isolé mais une capacité : le poste a 32 cœurs.
   Mémoire de l'API : 2,2 Go à quatre processus, 3,1 à huit.
 - **Une mesure forcée n'est pas une correction** : `force_custom_plan` pour tout le serveur allonge
@@ -211,14 +217,34 @@ utilisateur.
 | trier le devis (`estimate.sort`) | 232 → 219 | aucune | — | 3 493 → 1 944 | — | — | 14 / 19 → 14 / 15 |
 | chercher dans le devis (`estimate.search`) | 228 → 172 | aucune | — | 3 432 → 1 944 | — | — | 14 / 18 → 14 / 14 |
 
+Les six autres étapes du parcours, les retours et les grilles comparées, n'ont pas de cible au
+tableau des cibles :
+
+| Étape | Médiane, 1 : départ → après | Médiane, 25 : départ → après | p95, 25 : départ → après | Requêtes : départ → après |
+|---|---|---|---|---|
+| revenir au planning (`planning.from-remaining`) | 355 → 362 | 586 → 656 | 2 461 → 1 561 | 10 / 10 → 10 / 10 |
+| ouvrir le planning comparé (`planning.compared`) | 344 → 325 | 2 019 → 1 232 | 3 351 → 3 991 | 10 / 14 → 10 / 10 |
+| ouvrir le devis comparé (`estimate.compared-from-planning`) | 491 → 357 | 3 166 → 2 883 | 5 006 → 5 182 | 14 / 14 → 14 / 14 |
+| ouvrir le reste comparé (`remaining.compared-from-estimate`) | 729 → 651 | 4 911 → 3 183 | 7 314 → 5 669 | 14 / 14 → 14 / 14 |
+| revenir au planning comparé (`planning.compared-from-remaining`) | 353 → 356 | 2 017 → 1 329 | 3 708 → 3 336 | 10 / 10 → 10 / 10 |
+| saisir une durée au planning comparé (`planning.compared-duration`) | 530 → 716 | 1 708 → 1 399 | 5 291 → 3 686 | 50 / 50 → 13 / 13 |
+
+- **Des étapes sont plus lentes qu'au départ.** L'« étendue » est l'écart entre la plus haute et la
+  plus basse des médianes des cinq passes (`spread` des rapports), au départ puis après.
+  À un utilisateur, à la médiane : `planning.by-address` 457 → 472 ms (étendue 42 puis 47),
+  `planning.label` 117 → 144 (32 puis 275), `planning.duration` 250 → 288 (224 puis 303),
+  `planning.from-remaining` 355 → 362 (14 puis 5), `planning.compared-from-remaining` 353 → 356
+  (8 puis 307), `planning.compared-duration` 530 → 716 (289 puis 250). À vingt-cinq, à la médiane :
+  `planning.from-remaining` 586 → 656 (254 puis 292). Chacun de ces écarts de médiane est inférieur
+  à l'étendue de l'une au moins des deux mesures. Au 95ᵉ centile à vingt-cinq, que l'étendue ne
+  borne pas : `planning.compared` 3 351 → 3 991 (étendue des médianes 1 425 puis 1 007) et
+  `estimate.compared-from-planning` 5 006 → 5 182 (1 535 puis 1 303).
 - **À un utilisateur, toutes les cibles sont tenues** ; à vingt-cinq, cinq gestes ou ouvertures
-  dépassent encore le double, tous divisés par 1,3 à 2,4 depuis le départ. Le libellé et la durée ont
-  des médianes plus hautes qu'au départ à un utilisateur : c'est dans leur dispersion (dernier point
-  de « Les paliers »).
+  dépassent encore le double, tous divisés par 1,3 à 2,4 depuis le départ.
 - **Le passage du planning au devis**, allongé d'environ 0,2 s par US-5730 et accepté : 457 → 358 ms
   à un utilisateur, 3 510 → 1 545 ms à vingt-cinq (p95 4 607 → 2 626). **Au devis comparé** : 491 →
   357 ms, et 3 166 → 2 883 ms (p95 5 006 → 5 182). L'allongement n'apparaît plus dans la somme des
-  corrections ; il n'est pas isolé. Le devis comparé, à vingt-cinq, est l'étape qui a le moins gagné.
+  corrections ; il n'est pas isolé.
 - **Les deux saisies d'une durée.** `planning.duration` redate 23 tâches : gardée telle quelle, elle
   se compare au départ mais ne dit rien de la cible. `planning.redating-duration`, sur « Analyse du
   besoin opérationnel », de 15 à 7 jours, en redate 288 et en écrit 350 : c'est elle qui se compare
@@ -227,9 +253,11 @@ utilisateur.
   256 ms après ; **il n'y a pas d'« avant » à vingt-cinq utilisateurs**.
 - **Les 503 de la réserve de connexions subsistent, par intermittence** (`QueuePool limit of size
   13`, deux secondes d'attente, au journal `request.database_unreachable`). Aucun dans le passage de
-  ce tableau, sur 47 856 requêtes, ni étape inachevée ; mais vingt-trois dans le passage suivant, avec
-  `jit=off` pour seul changement, en deux rafales d'une seconde, onze dans un essai du matin aux mêmes
-  réglages, cinq au départ. Une page qui en reçoit un est refusée : dans le passage à `jit=off`, des
+  ce tableau, sur 61 142 requêtes (`request.completed` au journal de l'API du passage entier, sondes
+  comprises ; 55 314 à partir de la première écriture du niveau à vingt-cinq), ni étape inachevée ;
+  mais vingt-trois dans le passage suivant, avec `jit=off` pour seul changement, en deux rafales,
+  onze dans un essai du matin à deux passes au lieu de cinq, avant le commit de la mesure (journaux
+  dans le dossier `essai-matin`), cinq au départ. Une page qui en reçoit un est refusée : dans le passage à `jit=off`, des
   devis restent sans grille, avec le message même de #7161 (« no grid (Grille de devis usable) », neuf
   fois), et 26 mesures d'étape sont inachevées. Une page fait douze à quatorze requêtes à la fois, et
   les quatre processus tiennent 52 connexions : vingt-cinq pages ouvertes ensemble en demandent quelque trois
@@ -264,46 +292,54 @@ cinq passages, millisecondes, médianes.
 ### Les paliers
 
 À un utilisateur, une écriture fait d'ordinaire 100 à 250 ms à l'API, et parfois 300 ms de plus. Au
-journal de l'API, écritures de plus de 350 ms, un passage de la commande par ligne :
+journal de l'API, un passage de la commande par ligne. Sont comptées les `request.completed` en
+`PATCH`, `POST`, `PUT` ou `DELETE` dont le chemin contient `/structures/`, de la première jusqu'à
+celle qui précède la première d'un second utilisateur ; « lente » dit `duration_ms` au-delà de 350.
 
 | Passage à un utilisateur | Écritures | Au-delà de 350 ms |
 |---|---|---|
-| la plateforme | 74 | 14 |
-| `jit=off` | 75 | 9 |
+| la plateforme | 72 | 13 |
+| `jit=off` | 72 | 8 |
 | `auto_explain` au-delà de 100 ms | 72 | 10 |
 | collectes de Python au journal | 72 | 17 |
-| ramasse-miettes arrêté | 66 | 4 |
+| ramasse-miettes arrêté | 72 | 5 |
 
 - **L'hypothèse du JIT est écartée** pour ces paliers : ils restent sans lui, et aucune instruction
   de plus de 100 ms n'est au journal de PostgreSQL depuis la première écriture.
 - **Le ramasse-miettes en explique une part** : une collecte complète fait 248 ms à la médiane, 267 au
   pire, et 10 des 17 écritures lentes en ont une dans leur durée, contre 3 des 55 autres (journal à la
   seconde, sans le numéro du processus : une coïncidence est possible). L'arrêter ramène les écritures
-  lentes de 50 sur 293, les quatre premiers passages réunis, à 4 sur 66. **Le reste n'est pas
+  lentes de 48 sur 288, les quatre premiers passages réunis, à 5 sur 72. **Le reste n'est pas
   expliqué.**
 - **Les médianes à un utilisateur en dépendent** : sur cinq mesures par étape, quelques-unes
   tombent sur un palier. Le libellé fait 140 à 175 ms selon les cinq passages, la durée 207 à 288, celle qui
   redate le plan 265 à 450 ; toutes sous leur cible.
-- **À vingt-cinq utilisateurs, sans JIT**, 17 des 19 médianes baissent ; le p95 de l'insertion (1 229
+- **À vingt-cinq utilisateurs, sans JIT**, 18 des 19 médianes baissent (seule l'indentation monte,
+  476 → 508 ms ; celle de l'ouverture du reste à engager ne baisse que de 0,2 ms) ; le p95 de l'insertion (1 229
   ms) et de la désindentation (994) repasse sous 1 400 ms, celui des trois ouvertures reste au-delà de
   2 000 (2 896, 2 515, 2 373). Un seul passage, avec 26 mesures inachevées : une indication, non une
   preuve. L'arrêt du ramasse-miettes n'a pas été joué à vingt-cinq.
 
 ## Les trois points conditionnels
 
-- **Le tri, le filtre et la recherche** (US-5740/L4) : sur le jeu de référence, sous cinquante
-  utilisateurs, 1,56, 1,27 et 1,43 s à la médiane pour un objectif de 2 s ; sur le projet des cibles,
-  159 à 219 ms à un utilisateur pour la cible d'ouverture de 1 s. **Aucun des deux seuils du critère
-  n'est dépassé.** Hors du critère, à noter : le p95 du filtre à vingt-cinq, 2 335 ms, passe le double
-  de cette cible.
-- **La réponse d'un geste de structure** (US-5740) : à un utilisateur, 292 à 312 ms pour 700, **cible
-  tenue**. À vingt-cinq, le p95 de l'insertion (1 551 ms) et de la désindentation (1 776 ms) passe
-  1 400 ms. Le geste ne fait plus que deux requêtes, et l'écriture y domine : à vingt-cinq, pour
-  l'insertion, 466 ms (p95 1 207) contre 91 (p95 452) pour la relecture ; pour la désindentation, 273
-  (p95 1 506) contre 60 (p95 250). Une réponse qui porterait le changement n'épargnerait que la
-  seconde part.
-- **La réponse d'une saisie inerte** (US-5770) : 144 ms à un utilisateur pour 250, p95 418 ms à
-  vingt-cinq pour 500. **Cible tenue.**
+- **Le tri, le filtre et la recherche** (US-5740/L4). Sur le jeu de référence, sous cinquante
+  utilisateurs, la mesure les compte en une seule opération, contre 2 s au tableau 15 : médiane
+  1,56 et 1,27 s aux deux passages de la plateforme, 1,43 s à 128 Mo. Sur le projet des cibles, à un
+  utilisateur, 159 à 219 ms à la médiane pour la cible d'ouverture de 1 s. **À la médiane, aucun des
+  deux seuils du critère n'est dépassé.** Au 95ᵉ centile à vingt-cinq, que la cible de l'EPIC borne
+  au double au profil standard, **le filtre la dépasse** (2 335 ms pour 2 000), non le tri ni la
+  recherche (1 944). Le critère renvoie à « la cible d'ouverture d'une grille » sans dire si ce
+  centile en fait partie : la suite revient à l'auteur, à la reprise du cadrage.
+- **La réponse d'un geste de structure** (US-5740) : **tenue à un utilisateur, non tenue au p95 à
+  vingt-cinq** pour l'insertion (1 551 ms) et la désindentation (1 776 ms), pour 1 400 ; la
+  suppression la tient (928 ms). À un utilisateur, les médianes sont de 292 à 312 ms pour 700. La
+  réponse qui porterait le changement n'est cadrée que si la mesure montre la cible non tenue : la
+  suite revient à l'auteur, à la reprise du cadrage. Le geste ne fait plus que deux requêtes, et
+  l'écriture y domine : à vingt-cinq, pour l'insertion, 466 ms (p95 1 207) contre 91 (p95 452) pour
+  la relecture ; pour la désindentation, 273 (p95 1 506) contre 60 (p95 250). Une réponse qui
+  porterait le changement n'épargnerait que la seconde part, la plus petite.
+- **La réponse d'une saisie inerte** (US-5770) : 144 ms à la médiane à un utilisateur pour 250,
+  p95 418 ms à vingt-cinq pour 500. **Cible tenue.**
 
 ## Les causes restantes
 
@@ -321,7 +357,7 @@ ses routes pèsent dans ce temps, sur le jeu de référence sous cinquante utili
 | le verrou que le marquage tient | 4 à 9 saisies refusées à dix secondes, au premier marquage de 19 à 24 s | hors de la fenêtre | oui, au journal de PostgreSQL | US-5410 |
 | les saisies d'une même révision s'attendent (`FOR UPDATE` de sa structure) | 0,61 s en moyenne, 5,5 s au pire | 3 % | l'attente oui ; son effet n'est pas isolé seul | à cadrer |
 | une durée qui redate PRJ-001 | 1,1 s à l'API et 1,23 s pour l'utilisateur, presque sans charge | — | l'écart oui, son détail non | à cadrer |
-| la réserve de treize connexions par processus | au profil standard : 0, 23, 11 et 5 refus selon le passage | hors du jeu de référence | le refus oui, sa cause non | à cadrer |
+| la réserve de treize connexions par processus | au profil standard : 0, 23, 11 (essai à deux passes) et 5 refus selon le passage | hors du jeu de référence | le refus oui, sa cause non | à cadrer |
 | la fusion d'un différentiel | 5,6 s dans le noyau | hors du parcours | l'écart oui | US-5780 |
 
 US-5420 (déplacement d'un rôle, application d'un reste) n'est pas mesurée par ce parcours.
@@ -335,8 +371,10 @@ US-5420 (déplacement d'un rôle, application d'un reste) n'est pas mesurée par
 - Ce qui retient les connexions quand leur réserve s'épuise, et la cause de l'allongement des passages.
 - Les paliers d'écriture qui restent sans ramasse-miettes, et l'effet de celui-ci à vingt-cinq
   utilisateurs au profil standard.
-- Un écart entre deux passages de moins de 15 % environ : la configuration de la plateforme, jouée
-  deux fois, varie davantage sur plusieurs opérations (recalcul après une saisie : 1,50 puis 2,31 s).
+- Un effet lu sur une seule opération : la configuration de la plateforme, jouée deux fois, varie de
+  +54 % sur le recalcul après une saisie (1,50 puis 2,31 s), de −25 % sur les indicateurs (5,83 puis
+  4,38 s) et de −19 % sur le filtre (1,56 puis 1,27 s). Le temps par requête, lui, ne varie que de
+  0,3 % (0,593 puis 0,591 s) ; deux passages ne disent pas son bruit dans les autres configurations.
 
 ## Pour rejouer
 
