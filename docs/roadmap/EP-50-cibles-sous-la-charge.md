@@ -1,0 +1,114 @@
+---
+id: EP-50
+titre: Tenir les cibles sous la charge, dans les ressources de l'exploitant — le ramasse-miettes de l'API, la réserve de connexions, les profils de dimensionnement mesurés, et la version 0.4.2
+statut: à planifier
+depend_de: EP-40, EP-47
+famille: back
+issue:
+---
+
+# EP-50 — Cibles sous la charge et profils de dimensionnement
+
+## Objet
+
+EP-40 met fin à la saturation du jeu de référence et tient, à un utilisateur, chaque cible de
+fluidité. Sous la charge, il en reste hors cible : la remesure du 2026-12-31
+(`docs/measures/diagnostics/after.md`, US-5380) relève six opérations du tableau 15 sur onze
+au-delà de leur objectif sous cinquante utilisateurs, et, au profil d'usage standard, le 95ᵉ
+centile de l'insertion, de la désindentation et de l'ouverture des trois grilles au-delà du
+double de leur cible. Elle en isole les causes. Deux d'entre elles tiennent en un lot au gain
+mesuré, et restent à EP-40 (US-5860) : la compilation JIT et le plan des totaux d'un avenant.
+Les autres demandent des essais ou un diagnostic avant toute correction : cet EPIC les porte,
+pour ne pas retarder la version 0.4.1 (décision de l'auteur du 2026-12-31).
+
+Il porte aussi ce qu'aucune mesure ne dit encore : ce que le service tient dans les ressources
+d'un exploitant. Toutes les mesures d'EP-40 sont prises sur un poste de trente-deux cœurs ; la
+chaîne prouve que la plateforme démarre dans quatre cœurs et huit gigaoctets (`WF-CMP-0020-A`),
+non qu'elle y répond dans ses objectifs. L'EPIC vient après EP-40 et EP-47, dont la fusion publie
+la 0.4.1, et sa propre fusion publie la 0.4.2.
+
+## Ce qui en fait partie
+
+- le ramasse-miettes de Python dans les processus de l'API : ses seuils, ou ce qu'il ne parcourt
+  plus après le démarrage, choisis sur la mesure, la mémoire de l'API comprise — l'arrêter baisse
+  le temps par requête de 42 % et porte la mémoire de 2,2 à 4,4 Go, et aucun réglage n'a été
+  essayé ;
+- la réserve de connexions d'un processus de l'API : la cause des pages refusées par intermittence
+  au profil standard (`QueuePool limit of size 13`, 0 à 23 refus selon le passage), puis sa
+  correction ;
+- deux profils de dimensionnement, quatre cœurs et huit gigaoctets, huit cœurs et seize
+  gigaoctets : chacun un fichier d'exemple de réglages du Compose de production — le nombre de
+  processus de l'API, la limite de mémoire de l'API, et ce que la mesure désigne —, mesuré dans
+  ses ressources bornées ;
+- le tri, le filtre et la recherche d'une grille, rejugés sur la mesure : le filtre fait 2 335 ms
+  au 95ᵉ centile à vingt-cinq utilisateurs pour 2 000 (US-5740 d'EP-40, son lot conditionnel clos
+  sans code) ;
+- la réponse d'un geste de structure qui porterait ce que le geste a changé, rejugée de même :
+  une modification du contrat figé, que la remesure d'EP-40 ne justifie pas — la relecture ne
+  pèse que 91 ms à la médiane, contre 466 pour l'écriture, dans une insertion à vingt-cinq
+  utilisateurs ;
+- les objectifs que le rapport de mesures de la 0.4.1 dit encore dépassés, chacun par son issue ;
+- les lectures qui sortent de leur index sur une partition jamais analysée (#7767, #7780) ;
+- la version 0.4.2 : la montée de version, le rapport de ses mesures, sa note.
+
+## Ce qui n'en fait pas partie
+
+- plusieurs fichiers Compose, un par profil — un seul `compose.prod.yaml`, que ses réglages
+  dimensionnent (décision de l'auteur du 2026-12-31) ;
+- la compilation JIT et le plan des totaux d'un avenant — EP-40, US-5860 ;
+- changer un objectif du tableau 15 ou les conditions de WF-QUA-0060 ;
+- le verrou qui fait s'attendre les saisies d'une même révision (`FOR UPDATE` de sa structure,
+  3 % du temps par requête) — voulu par la conception, chiffré au rapport d'EP-40.
+
+## Exigences réalisées
+
+À établir au cadrage. Aucune exigence n'est close ni amorcée par ce qui est connu aujourd'hui.
+`WF-CMP-0020-A`, close par EP-13, dit la plateforme tenue sur quatre cœurs et huit gigaoctets :
+un profil de huit cœurs et de seize gigaoctets peut demander une révision de la spécification,
+qui revient à l'auteur.
+
+| Exigence | Titre | Portée | US |
+|---|---|---|---|
+
+## Opérations du contrat
+
+À établir au cadrage. Une seule modification est envisagée, et non décidée : la réponse d'un
+geste de structure (`createNode`, `deleteNode`, `moveNodes`).
+
+## Préalables
+
+- EP-40 et EP-47 dans `main` : la version 0.4.1 publiée.
+- Le poste libre pour les mesures : une mesure prend le poste pour elle seule (US-2210).
+- Une mesure bornée aux ressources d'un profil : la chaîne borne déjà le démarrage de la
+  plateforme (`wftools.bounded`) ; le cadrage dit si cet outil suffit à une mesure sous charge.
+
+## Conduite
+
+À établir au cadrage. Les trois premiers sujets se règlent ensemble : le réglage du
+ramasse-miettes échange de la mémoire contre du temps, le nombre de processus fixe le nombre de
+connexions, et l'un comme l'autre se choisissent dans les ressources d'un profil.
+
+## Définition de fini
+
+À établir au cadrage ; au moins : chaque profil a son fichier de réglages et sa mesure
+versionnée, prise dans ses ressources ; aucune page n'est refusée par la réserve de connexions au
+profil d'usage standard ; le rapport de mesures de la 0.4.2 est versionné.
+
+## Constats reçus
+
+Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la remesure d'US-5380 :
+
+- le ramasse-miettes de Python, aux seuils par défaut, dans l'API ;
+- la réserve de treize connexions par processus, épuisée par intermittence au profil standard ;
+- le tri, le filtre et la recherche d'une grille, au 95ᵉ centile à vingt-cinq utilisateurs ;
+- #7767 — `listSubprojects` lit les nœuds de toutes les révisions sur une partition jamais
+  analysée, par le plan générique ;
+- #7780 — `milestone_forecasts` lit les tâches de tout le projet sur une partition jamais
+  analysée.
+
+Les trois premiers n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
+0.4.1, qui nomme l'issue de chaque objectif dépassé (US-5480 d'EP-40, US-5850 d'EP-47).
+
+## Conception
+
+À établir au cadrage.
