@@ -126,7 +126,13 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7773, au reste à engager, l'aperçu d'une duplication refusée en partie qui propose un plan
   périmé après une cellule validée — le service refuse, rien de faux n'est écrit : reporté à un
-  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31).
+  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
+- #7780, `milestone_forecasts` qui lit les tâches de tout le projet sur une partition jamais
+  analysée, état passager, sans durée mesurée : reporté à un EPIC que l'auteur désignera (décision
+  de l'auteur du 2026-12-31) ;
+- #7781, la sonde de vie à 3,029 s pour une borne de 3 s, vue une fois sur un poste chargé :
+  reporté, sous surveillance — une seconde occurrence, dans la file, ouvre un lot (décision de
+  l'auteur du 2026-12-31).
 
 ## Exigences réalisées
 
@@ -1201,7 +1207,7 @@ portefeuille.
 
 ## US-5400 — Aucune lecture d'une révision ne sort de la partition de son projet
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — WF-DAT-0050, close par US-2970 (EP-13) ; le reste de #4484 et de #4485,
   #5747
 - **opérations** : `listRevisions`, `listNodes`
@@ -1227,9 +1233,10 @@ projet, **afin que** sa durée ne dépende pas du nombre de projets de la platef
   un test le porte.
 - propre à l'US : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) n'écrivent
   qu'une fois les critères des lignes d'une révision (#5747).
-- propre à l'US (#7710, décision de l'auteur du 2026-12-30) : le plan générique de
-  `revision_bears` est lu sur une révision vide ; s'il lit la partition en séquence, la lecture
-  passe par un index, et un test du plan le tient.
+- propre à l'US (#7710, décisions de l'auteur du 2026-12-30 et du 2026-12-31) : le plan générique
+  de `revisions_bearing`, qui remplace `revision_bears` retirée par L1, est lu sur une révision
+  vide ; s'il lit la partition en séquence, la lecture passe par un index, et un test du plan le
+  tient.
 - propre à l'US (#7714, décision de l'auteur du 2026-12-30) : `docs/dev/sql.md` décrit la forme
   qui tient l'index par l'écriture de la requête, quand l'employer et sa preuve.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
@@ -1423,7 +1430,10 @@ jamais analysée, lit les tâches de tout le projet par la clé des genres.
 *Le guide* (#7714) : `docs/dev/sql.md` décrit la forme de `revisions_bearing` et celle de la garde des
 sous-projets. Chaque condition a été retirée à l'essai : la révision égalée fait échouer l'état
 « analysée à une révision », le genre nu et le sous-projet borné seul l'état « jamais analysée », le
-sous-projet égalé seul les trois. Le critère de #7710 reste ouvert (question posée dans #7592).
+sous-projet égalé seul les trois. Le critère de #7710 est tenu sans code (décision de l'auteur du 2026-12-31) : L1 a lu le plan de
+`revisions_bearing` sur 24 révisions et 230 000 nœuds, révision vide et plan générique compris ;
+il prend l'index dans tous les états de l'analyse, en 0,1 à 2,0 ms. Aucun test ne force le plan
+générique sur une révision vide : ce cas n'est tenu que par cette mesure, ce qui est accepté.
 
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.
