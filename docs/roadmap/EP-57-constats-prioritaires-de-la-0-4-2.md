@@ -35,7 +35,7 @@ dans `main`.
 ## Ce qui n'en fait pas partie
 
 - les cibles sous la charge, leurs mesures et la montée de version en 0.4.2 — EP-50, qui reçoit
-  aussi les trois constats de son code (#7693, #7688, #7702) ;
+  aussi les quatre constats de son code (#7693, #7688, #7702, #7682) ;
 - les mineurs de revue qui ne sont pas prioritaires — EP-55, dans la 0.5.0 ;
 - les défauts d'affichage — EP-56 ;
 - #7781, la sonde de vie qui dépasse sa borne sur un poste chargé — il reste sous surveillance

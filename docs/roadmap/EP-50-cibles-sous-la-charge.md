@@ -126,7 +126,12 @@ service :
 - #7688 — le réglage de PostgreSQL de la plateforme de service : un commentaire trop exclusif, et
   un test qui ne lit que la forme `-c` ;
 - #7702 — deux commentaires de `playwright.config.ts` disent que la mesure n'enregistre aucune
-  trace, ce qui n'est plus exact.
+  trace, ce qui n'est plus exact ;
+- #7682 — `make measure-reference` peut prendre le rapport complet d'un passage antérieur, resté
+  en place après une mesure en échec. EP-40 l'a contourné pour sa mesure de départ (décision de
+  l'auteur du 2026-12-29) ; la correction de l'outil vient ici (décision du 2026-12-31). À placer
+  au cadrage avant la première mesure de l'EPIC : l'issue note qu'un outil changé entre deux
+  mesures les rend incomparables.
 
 ## Conception
 
