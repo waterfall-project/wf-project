@@ -79,7 +79,7 @@ def test_the_trial_runs_the_probe_in_the_container_of_the_api_on_the_plan_of_the
     for command in cluster.read[:-1]:
         assert "status.phase=Running" in command
     said = capsys.readouterr().out
-    assert "postgres, redis, api, keycloak, storage, storage-metrics" in said
+    assert "postgres, redis, api, keycloak, storage, prometheus" in said
     assert "keycloak-http, keycloak-management, keycloak-cluster" in said
     assert "refuse a connection in the clear, and serve in TLS" in said
 
@@ -95,7 +95,7 @@ def test_the_trial_runs_the_probe_in_the_container_of_the_api_on_the_plan_of_the
         ("keycloak-http", "accepted"),
         ("garage", "accepted"),
         ("garage-admin", "accepted"),
-        ("storage-metrics", "no tls"),
+        ("storage-metrics", "accepted"),
         ("front-http", "accepted"),
         ("api-metrics", "accepted"),
     ],

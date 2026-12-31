@@ -4566,8 +4566,11 @@ déploie la même plateforme sur Kubernetes. Aux deux paliers, `make lint-chart`
 et `make test-chart` le rend par Helm et tient ses objets contre `compose.prod.yaml` ; au palier
 complet seulement, `make check-chart` construit les trois images comme `images.yml`, sans les
 pousser, puis installe le chart sur un cluster de kind fait pour l'essai, l'amorce, affirme la sonde
-de vie de l'API, que la console de Keycloak et le royaume `master` ne sont pas servis, et laisse
-entrer le premier administrateur (`make chart-trial`, `wftools.charttrial`) ; puis, sur un cluster à
+de vie de l'API, que la console de Keycloak et le royaume `master` ne sont pas servis, laisse
+entrer le premier administrateur, et affirme qu'un pod étiqueté client du contrat joint l'API et ni
+la base, ni Redis, ni le stockage, ni les métriques, et qu'un pod sans étiquette ne joint rien de
+tout cela (`wftools.chartnetwork`, US-5330 ; déclaré non exécuté là où le cluster n'applique pas les
+NetworkPolicy, ce qui fait échouer l'essai de kind) (`make chart-trial`, `wftools.charttrial`) ; puis, sur un cluster à
 lui, met à jour sous charge la version N vers ces images, revient en arrière et remet à jour
 (`make chart-upgrade`, `wftools.chartupgrade`, US-2850), à partir de la base de la pull request ou
 de la file, que `chart.yml` lui passe (`BASE`). Helm, kind et kubectl

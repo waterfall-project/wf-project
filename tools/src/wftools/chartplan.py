@@ -26,7 +26,9 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
     each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
     for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
     it is tried at its Service, where Prometheus reaches it, and the API must not. So are the ports
-    of the metrics of the exporters, by theirs (#6103).
+    of the metrics of the exporters, by theirs (#6103), and that of the storage (US-5330), whose
+    proxy in TLS the trial of the Compose tries, on the same Caddyfile. The API reaches the port of
+    its own metrics by the address of its own pod, which no policy closes to itself.
     """
 
     def service(component: str) -> str:
@@ -39,7 +41,6 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
             "api": (service("api"), 8443),
             "keycloak": (service("keycloak"), 8443),
             "storage": (service("storage"), 3900),
-            "storage-metrics": (service("storage"), 3903),
             "prometheus": (service("prometheus"), 9090),
             "alertmanager": (service("alertmanager"), 9093),
             "grafana": (service("grafana"), 3000),
@@ -53,6 +54,7 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
             "garage": (pods["storage"], 3902),
             "garage-rpc": (pods["storage"], 3901),
             "garage-admin": (pods["storage"], 3904),
+            "storage-metrics": (service("storage"), 3903),
             "front-http": (pods["front"], 3000),
             "postgres-exporter": (service("postgres-exporter"), 9187),
             "redis-exporter": (service("redis-exporter"), 9121),

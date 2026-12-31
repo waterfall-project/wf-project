@@ -37,6 +37,7 @@ spec:
           restartPolicy: Never
           initContainers:
             {{- include "waterfall.transportInit" (list .) | nindent 12 }}
+            {{- include "waterfall.waitToBeAdmitted" (list . (include "waterfall.postgresAddress" .) (include "waterfall.redisAddress" .)) | nindent 12 }}
           containers:
             - name: schedule
               image: {{ include "waterfall.image" (list . "waterfall") }}

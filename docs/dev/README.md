@@ -4524,8 +4524,12 @@ deploys the same platform on Kubernetes, to the proof. At both tiers, `make lint
 strictly and `make test-chart` renders it by Helm and holds its objects against `compose.prod.yaml`;
 at the full tier only, `make check-chart` builds the three images like `images.yml`, without pushing
 them, then installs the chart on a cluster of kind made for the trial, bootstraps it, asserts the
-liveness probe of the API, that Keycloak's console and the `master` realm are not served, and lets
-the first administrator in (`make chart-trial`, `wftools.charttrial`); then, on a cluster of its
+liveness probe of the API, that Keycloak's console and the `master` realm are not served, lets the
+first administrator in, and asserts that a pod labelled as a client of the contract reaches the API
+and neither the database, nor Redis, nor the storage, nor the metrics, and that a pod without the
+label reaches none of them (`wftools.chartnetwork`, US-5330; declared not executed where the cluster
+does not apply the NetworkPolicies, which fails the trial of kind) (`make chart-trial`,
+`wftools.charttrial`); then, on a cluster of its
 own, upgrades the version N to these images under load, rolls back and upgrades again (`make
 chart-upgrade`, `wftools.chartupgrade`, US-2850), from the base of the pull request or of the
 queue, which `chart.yml` passes it (`BASE`). Helm, kind and kubectl are

@@ -10,6 +10,9 @@
 # chart in HTTPS for the status screen (TFX-14) — that of the operator, prometheus.enabled false, is
 # not given it: the screen says the metrics unavailable —, and presents the operating parameters the
 # worker and the rules of the alerts are given (#4636).
+# Its NetworkPolicy opens 8443 to the front and to the clients of the contract the operator labels,
+# and 8000 to the collection alone (US-5330): 8443 answers 404 where 8000 serves the metrics, which
+# ask no token, so that a client labelled does not read them.
 {{- $name := include "waterfall.name" (list . "api") }}
 {{- $thresholds := .Values.prometheus.thresholds }}
 apiVersion: v1
@@ -25,6 +28,8 @@ spec:
     - name: https
       port: 8443
       targetPort: https
+---
+{{ include "waterfall.networkPolicy" (list . "api" (list (dict "port" 8443 "components" (list "front") "clients" true) (dict "port" 8000 "collectors" true))) }}
 ---
 apiVersion: apps/v1
 kind: Deployment

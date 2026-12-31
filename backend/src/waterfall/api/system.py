@@ -27,7 +27,7 @@ from waterfall.api.status import StatusSources, system_status
 from waterfall.core.backups import interface as backups_interface
 from waterfall.platform.correlation import SCOPE_KEY
 from waterfall.platform.database import Database, create_observation_engine, utc_now
-from waterfall.platform.errors import UnavailableError
+from waterfall.platform.errors import NotFoundError, UnavailableError
 from waterfall.platform.installation import read_settings
 from waterfall.platform.metrics import (
     CONTENT_TYPE,
@@ -45,6 +45,7 @@ from waterfall.platform.tasks import Outcome, last_ended
 router = APIRouter(tags=["system"])
 
 COMPONENT_UNAVAILABLE = "COMPONENT_UNAVAILABLE"
+NOT_FOUND = "NOT_FOUND"
 # The components without which an instance serves nothing (§4.5.4, table 12).
 NEEDED = ("database",)
 
@@ -155,7 +156,12 @@ def get_metrics(request: Request) -> Response:
     """Give the metrics in the format of Prometheus, whatever answers (WF-OBS-0010, TFX-09).
 
     The counters of every process of the API, and what is read of the platform at this collection.
+    Not found here when they are served on a port of their own (``serve_metrics``): this port is
+    also that of the clients of the contract, whom no network rule can tell the paths apart for,
+    and the metrics ask no token (US-5330).
     """
+    if request.app.state.metrics_apart:
+        raise NotFoundError(NOT_FOUND)
     return Response(observed_of(request).registry.expose(), media_type=CONTENT_TYPE)
 
 

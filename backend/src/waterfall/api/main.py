@@ -155,7 +155,8 @@ def application() -> FastAPI:
     address = settings.prometheus_address
     prometheus = None if address is None else Prometheus(address, settings.tls_authority)
     sources = StatusSources(settings.operating_parameters(), prometheus)
-    app = create_app(services, lifespan, capacities, sources)
+    apart = settings.metrics_port is not None
+    app = create_app(services, lifespan, capacities, sources, metrics_apart=apart)
     if settings.drain_file is not None:
         # Outermost: an answer the other middlewares make closes its connection as well.
         app.add_middleware(DrainMiddleware, flag=Path(settings.drain_file))
@@ -167,6 +168,8 @@ def serve_metrics(app: FastAPI, host: str, port: int) -> Callable[[], None]:
 
     The API serving in TLS (US-2840), its metrics stay in HTTP, on a port neither the door nor the
     ingress routes (TFX-09), at the path of the operation: the same exposition, and nothing else.
+    The port of the API no longer serves them then (``create_app``), so that a rule by port opens
+    them to their collection alone (US-5330).
     """
     observed = cast("Observed", app.state.observed)
     return observed.registry.serve_shared(host, port, f"{PREFIX}/metrics")

@@ -26,6 +26,11 @@ spec:
       port: 6379
       targetPort: redis
 ---
+{{- /* The components of the platform that use it, the hook that reads its version included, and no
+client of the contract (US-5330). */}}
+{{- $users := list "front" "api" "worker" "scheduler" "restore" "redis-exporter" "components" }}
+{{ include "waterfall.networkPolicy" (list . "redis" (list (dict "port" 6379 "components" $users))) }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -157,5 +162,6 @@ spec:
       volumes:
         {{- include "waterfall.exporterTrustVolume" . | nindent 8 }}
 ---
-{{ include "waterfall.exporterPolicy" (list . "redis-exporter" 9121) }}
+{{- /* Its metrics are the collection's alone (#6103). */}}
+{{ include "waterfall.networkPolicy" (list . "redis-exporter" (list (dict "port" 9121 "collectors" true))) }}
 {{- end }}

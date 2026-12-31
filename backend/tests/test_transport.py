@@ -390,6 +390,7 @@ def stop(process: subprocess.Popen[bytes]) -> None:
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
+@pytest.mark.story("US-5330")
 def test_the_api_serves_in_tls_alone_and_its_metrics_in_http_on_a_port_of_their_own(
     database: Database, service_environment: dict[str, str], tmp_path: Path
 ) -> None:
@@ -437,6 +438,11 @@ def test_the_api_serves_in_tls_alone_and_its_metrics_in_http_on_a_port_of_their_
         assert "waterfall_component_up" in exposed.text
         other = httpx2.get(f"http://127.0.0.1:{metrics}/api/v1/health", timeout=10)
         assert other.status_code == 404
+        # Nor on the port of the contract, which a client of it reaches (US-5330).
+        refused = httpx2.get(f"https://localhost:{port}/api/v1/metrics", verify=root, timeout=10)
+        assert refused.status_code == 404
+        assert refused.json()["code"] == "NOT_FOUND"
+        assert "waterfall_" not in refused.text
     finally:
         stop(process)
     events = [

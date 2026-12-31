@@ -23,6 +23,10 @@ data components of the operator, whose root the platform is given apart
 - the installation ends, its hooks included: the migrations, the realm applied, and the bootstrap,
   whose Job wrote the link of the first administrator;
 - the API answers its liveness probe, ``status`` ``ok``;
+- where the cluster applies the NetworkPolicies, which is observed, a pod labelled as a client of
+  the contract reaches the API, none of the data components and no metrics, and a pod without the
+  label reaches none of them (``wftools.chartnetwork``, US-5330); not executed, and said so, where
+  it applies none, which fails the trial of kind: the chain would hold it nowhere;
 - inside the cluster, every server refuses a connection in the clear and serves in TLS, and nothing
   else answers but the metrics of the API, as ``wftools.production`` holds it of the Compose, by the
   probe of ``wftools.transport`` run in the container of the API (WF-SEC-0010-A, US-2840); on the
@@ -52,7 +56,7 @@ and, once more:
 
 Given ``WATERFALL_CHART_DISTRIBUTION=k3s`` (``make chart-trial-k3s``), the cluster is one of k3s
 (``wftools.chartk3s``), a Kubernetes of another make, and the chart is installed on it by the same
-values, then holds the first three of these, the installation, the sign-in and the transport: the
+values, then holds these, the installation, the sign-in, the network and the transport: the
 chart installs on two distributions without modification (WF-CMP-0020-A, US-2810). The rest holds
 the chart and the platform, not the cluster, and is held once, on kind — but that a pod which runs
 the wait of the test of a restoration, under its labels, reaches no decoy from its first second,
@@ -86,6 +90,7 @@ from wftools import (
     chartimages,
     chartk3s,
     chartload,
+    chartnetwork,
     chartreplay,
     chartrestoretest,
     chartstateless,
@@ -685,6 +690,18 @@ class Trial:
         ask = self.ask or _ask
         chartstateless.Stateless(self.kubectl, self.read, ask, chartstateless.started).hold(token)
 
+    def hold_network(self, tag: str) -> None:
+        """Hold what a client of the contract reaches, by pods that run the image of the tag.
+
+        Not executed where the cluster applies no NetworkPolicy, but on kind, whose plugin does:
+        the trial would otherwise be green without the chain having held it anywhere.
+        """
+        image = reference(image_of("waterfall"), tag)
+        network = chartnetwork.NetworkTrial(self.kubectl, self.read, image, self.folder)
+        if not network.hold() and self.distribution == KIND:
+            message = "the cluster of kind applies no NetworkPolicy, where its plugin must"
+            raise TrialError(message)
+
     def hold_confined_at_start(self, tag: str) -> None:
         """Hold that a pod which runs the wait of the test reaches no decoy at its first second.
 
@@ -883,6 +900,7 @@ def main(environment: Mapping[str, str] | None = None) -> int:
             trial.install(values)
             browser = trial.hold(ADMIN)
             trial.hold_grafana_metrics()
+            trial.hold_network(tag)
             trial.hold_transport()
             rediscommand.hold_cluster(_read, trial.kubectl, drawn)
             trial.hold_confined_at_start(tag)

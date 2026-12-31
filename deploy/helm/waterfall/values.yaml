@@ -91,6 +91,9 @@ front:
 
 # The API: its replicas (WF-ARC-0050), and the processes of each (WATERFALL_API_PROCESSES), which
 # PostgreSQL counts fifteen connections for.
+# Its NetworkPolicy lets in the front and the clients of the contract, the pods of the namespace the
+# operator labels waterfall/contract-client: "true" (docs/exploitation/clients-du-contrat.md); no
+# value opens it otherwise (US-5330).
 api:
   replicas: 1
   processes: 1
@@ -343,10 +346,11 @@ prometheus:
     limits:
       memory: 512Mi
   # The Prometheus of the operator (`enabled: false`), as the peers of a NetworkPolicy — a
-  # namespaceSelector and a podSelector of its pods —: the only pods that reach the exporters of
-  # PostgreSQL and Redis, at 9187 and 9121, and collect their metrics there (#6103), as
-  # keycloak.metricsFrom names them for Keycloak. Empty, no pod reaches them. With the Prometheus of
-  # the chart, its pods alone reach them, and this is not read.
+  # namespaceSelector and a podSelector of its pods —: the only pods that reach the metrics of the
+  # API, at 8000, of the front and the worker, at metrics.port, of the storage, at 3903 (US-5330),
+  # and the exporters of PostgreSQL and Redis, at 9187 and 9121 (#6103), as keycloak.metricsFrom
+  # names them for Keycloak. Empty, no pod reaches them, and none of these is collected. With the
+  # Prometheus of the chart, its pods alone reach them, and this is not read.
   exportersFrom: []
 
 # Alertmanager, which notifies each alert of Prometheus by e-mail (US-2880, WF-OBS-0030), through the

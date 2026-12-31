@@ -264,13 +264,15 @@ def test_garage_and_its_proxy_listen_on_ports_of_their_own_in_the_pod_of_the_cha
     assert proxy == {3900, 3903}
     assert not garage & proxy, garage & proxy
     # The trial of the chart holds that no port of Garage is reached by the address of its pod,
-    # and tries those of the proxy as servers in TLS, at its Service.
+    # tries the S3 of the proxy as a server in TLS, at its Service, and holds that the API does not
+    # reach its metrics there, Prometheus's alone (US-5330).
     plan = chartplan.chart_plan(dict.fromkeys(chartplan.PODS, "10.244.0.9"))
     closed = {port for host, port in plan.closed.values() if host == "10.244.0.9"}
     assert garage <= closed
     assert not proxy & closed
     served = {port for host, port in plan.served.values() if host == "waterfall-storage"}
-    assert served == proxy
+    assert served == {3900}
+    assert plan.closed["storage-metrics"] == ("waterfall-storage", 3903)
 
 
 def test_garage_and_its_proxy_listen_on_ports_of_their_own_in_the_pod_of_the_operator() -> None:
