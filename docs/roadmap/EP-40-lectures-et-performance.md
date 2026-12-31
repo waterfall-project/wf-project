@@ -1384,6 +1384,12 @@ avant, 4,5 après). Lectures : médiane de 45, en trois tours, par les fonctions
 Sans l'index, les orphelines et `lineages_held` lisent toute la partition en séquence, avec leurs
 valeurs comme par le plan générique. Les pages sont celles du plan établi avec les valeurs.
 
+Trois lectures qui nomment aussi la structure lisent pourtant plus de pages avec l'index, qui ne porte
+que le projet et la lignée : le plan qui le prend lit les nœuds de la lignée dans toutes les
+révisions. Ce sont `task_of_lineage` et `_inscriptions_of` (table ci-dessus) et, par le plan générique
+seulement, `milestone_forecasts`, de 198 à 1 086 pages par révision. Leurs durées n'augmentent pas
+au-delà du bruit : la fonction entière, pour `milestone_forecasts`, 300 puis 306 ms.
+
 | Écriture, six ouvertures de révision par état, annulées | Sans index | Avec | Écart |
 |---|---|---|---|
 | insertion des 24 005 nœuds, médiane (étendue) | 1 154 ms (1 145 à 1 181) | 1 200 ms (1 175 à 1 240) | + 4,0 % |
