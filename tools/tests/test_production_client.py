@@ -81,6 +81,20 @@ def test_the_probe_in_the_api_tries_no_point_by_a_name_borne_on_the_clients_netw
     assert not hosts & borne, sorted(hosts & borne)
 
 
+@pytest.mark.parametrize("name", ["prometheus", "alertmanager"])
+def test_neither_prometheus_nor_alertmanager_is_reached_by_a_client_added_as_the_page_says(
+    name: str,
+) -> None:
+    # #7790: they ask no account. Off the network of the clients, and publishing no port, so that
+    # nothing but that network and the door leads a client to them; the trial tries each from there.
+    service = services()[name]
+    assert CLIENTS not in service.get("networks", {})
+    assert "ports" not in service
+    door = (COMPOSE / "Caddyfile.prod").read_text(encoding="utf-8")
+    assert f"{name}:" not in door
+    assert productionclient.CLOSED[name][0] == name
+
+
 @NO_DOCKER
 @UNEXECUTED
 @pytest.mark.parametrize(
@@ -171,6 +185,10 @@ def test_the_trial_holds_a_client_on_the_platform_it_started(
             "reaches api, door, door-http, postgres, not api, door, door-http",
         ),
         (
+            ClientSaid(reached={*productionclient.OPENED, "alertmanager", "prometheus"}),
+            "reaches alertmanager, api, door, door-http, prometheus, not api, door",
+        ),
+        (
             ClientSaid(reached={*productionclient.OPENED, productionclient.METRICS_THERE}),
             "reaches api, api-metrics-there, door, door-http, not",
         ),
@@ -196,7 +214,17 @@ def test_the_trial_holds_a_client_on_the_platform_it_started(
             "/auth/realms/master/.well-known/openid-configuration answered 200, not 404",
         ),
     ],
-    ids=["base", "metrics", "nothing", "deaf", "joined", "absent", "served", "master"],
+    ids=[
+        "base",
+        "supervision",
+        "metrics",
+        "nothing",
+        "deaf",
+        "joined",
+        "absent",
+        "served",
+        "master",
+    ],
 )
 def test_a_platform_that_opens_more_to_a_client_or_proves_nothing_fails_the_trial(
     said: ClientSaid, why: str, capsys: pytest.CaptureFixture[str]

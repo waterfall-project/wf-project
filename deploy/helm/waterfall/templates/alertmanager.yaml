@@ -39,6 +39,10 @@ spec:
       port: 9093
       targetPort: https
 ---
+{{- /* It asks no account: the Prometheus that sends it the alerts alone, the chart's or, with
+prometheus.enabled false, the operator's, which prometheus.exportersFrom names (US-5330, #7790). */}}
+{{ include "waterfall.networkPolicy" (list . "alertmanager" (list (dict "port" 9093 "collectors" true))) }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:

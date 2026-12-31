@@ -349,8 +349,10 @@ prometheus:
   # namespaceSelector and a podSelector of its pods —: the only pods that reach the metrics of the
   # API, at 8000, of the front and the worker, at metrics.port, of the storage, at 3903 (US-5330),
   # and the exporters of PostgreSQL and Redis, at 9187 and 9121 (#6103), as keycloak.metricsFrom
-  # names them for Keycloak. Empty, no pod reaches them, and none of these is collected. With the
-  # Prometheus of the chart, its pods alone reach them, and this is not read.
+  # names them for Keycloak; and that reach the Alertmanager of the chart, at 9093, to send it their
+  # alerts (US-5330, #7790). Empty, no pod reaches them: none of these is collected, and Alertmanager
+  # receives no alert. With the Prometheus of the chart, its pods alone reach them, and this is not
+  # read.
   exportersFrom: []
 
 # Alertmanager, which notifies each alert of Prometheus by e-mail (US-2880, WF-OBS-0030), through the
