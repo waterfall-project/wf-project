@@ -110,19 +110,24 @@ def test_every_partition_bears_the_index_those_made_before_in_reserve_and_after(
 def test_over_the_indexes_a_stopped_run_left_the_migration_runs_again_whole(
     empty_engine: Engine, written: tuple[Branch, Branch]
 ) -> None:
-    # Stopped, a run leaves the index of the table invalid, that of a partition created and not
-    # attached, or invalid itself: a unique index over a lineage two revisions hold fails so.
+    # Stopped, a run leaves the index of the table invalid, that of a partition attached, created
+    # and not attached, or invalid itself: a unique index over a lineage two revisions hold fails
+    # so.
     marked, current = written
-    lineage = uuid4()
+    lineage, third = uuid4(), uuid4()
     with empty_engine.begin() as connection:
+        create(connection, third)
         for rank in (60, 61):
             row = node_row(current.project, current.revision, current.structure, rank=rank)
             connection.execute(insert(Node).values(**(row | {"lineage_id": lineage})))
     held_by, repeated = (partition_of(each.project) for each in written)
+    attached = partition_of(third)
     columns = "(project_id, lineage_id)"
     with empty_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
         connection.execute(text(f"CREATE INDEX {INDEX} ON ONLY node {columns}"))
         connection.execute(text(f"CREATE INDEX {held_by}_lineage_id_idx ON {held_by} {columns}"))
+        connection.execute(text(f"CREATE INDEX {attached}_lineage_id_idx ON {attached} {columns}"))
+        connection.execute(text(f"ALTER INDEX {INDEX} ATTACH PARTITION {attached}_lineage_id_idx"))
         with pytest.raises(DBAPIError, match="unique"):
             connection.execute(
                 text(
@@ -131,9 +136,14 @@ def test_over_the_indexes_a_stopped_run_left_the_migration_runs_again_whole(
                 )
             )
         left = {row[0]: tuple(row[1:]) for row in connection.execute(INDEXES)}
-    assert left == {"node": (False, None), held_by: (True, None), repeated: (False, None)}
+    assert left == {
+        "node": (False, None),
+        attached: (True, INDEX),
+        held_by: (True, None),
+        repeated: (False, None),
+    }
     upgrade(empty_engine, INDEXED)
-    whole(empty_engine, marked.project, current.project)
+    whole(empty_engine, marked.project, current.project, third)
 
 
 def test_behind_a_write_of_the_table_that_lasts_the_other_writes_go_on(
