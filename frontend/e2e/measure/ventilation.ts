@@ -46,7 +46,8 @@ export function routeOf(method: string, path: string): string {
 
 /**
  * The calls of a step: those the front started from the start of the step to the end of its
- * settling, the API's duration joined by their identifier of correlation.
+ * settling, the API's duration joined by their identifier of correlation. A request that failed
+ * stays, its route saying so.
  */
 export function callsOf(
   step: Interval,
@@ -61,7 +62,7 @@ export function callsOf(
     .map((call) => {
       const own = served.get(call.correlation);
       return {
-        route: routeOf(call.method, call.path),
+        route: `${routeOf(call.method, call.path)}${call.failed === true ? " (failed)" : ""}`,
         start: call.start - step.start,
         end: call.end - step.start,
         ...(own === undefined ? {} : { api: own.end - own.start }),

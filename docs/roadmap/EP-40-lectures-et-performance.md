@@ -1632,51 +1632,103 @@ du seuil ; les chiffres du témoin ne la remplacent pas.
 
 **Enchaînement et chemin critique**, médianes en ms, sans charge puis sous cinquante. Le chemin
 critique se lit à rebours de la fin de l'étape : un appel mené en parallèle d'un plus long n'en est
-pas. Les appels d'une ligne s'enchaînent dans l'ordre écrit ; « à côté » ne pèse pas sur la durée.
-Sous charge, la chaîne varie d'un passage à l'autre : le relevé dit, par appel, dans combien il en est
-(`on_chain`).
+pas. Les appels d'une ligne s'enchaînent dans l'ordre écrit, ceux dits « ensemble » partent ensemble
+et le plus long décide ; « à côté » ne pèse pas sur la durée. Sous charge, la chaîne varie d'un passage
+à l'autre : le relevé dit, par appel, dans combien il en est (`on_chain`).
+
+`compareRevisions` attend deux lectures menées ensemble : `structures`, et `GET /me`, la session, dont
+les réglages gardent le tri de la grille (`grid-screen.ts`, `readStructureNodes`). Sans charge,
+`structures` décide (le relevé compte `me` une fois au devis, par les catégories de coût qui le suivent
+et finissent juste avant la comparaison, qui ne les attend pas). Sous charge, `me` est sur la chaîne
+dans 2 passages sur 5 à chacune des deux ouvertures de planning et dans 3 sur 5 à la saisie
+(`structures` dans 2), dans aucun au devis ni au reste à engager.
 
 | Étape | Sur le chemin critique | À côté, en parallèle | Hors API |
 |---|---|---|---|
-| planning comparé (base choisie) | `GET …/structures` 52 / 71, puis `compareRevisions?kinds=task` 1 767 / 2 033 | `risks` 274 / 379, 7 lectures courtes | 92 / 97 |
-| devis comparé, trié | `structures` 76 / 215, puis `compareRevisions?sort_by` 2 119 / 2 589 | `estimate-indicators` 272 / 802, `risks` 626 / 903, 10 autres | 183 / 198 |
-| reste à engager comparé | `structures` 54 / 153, puis `compareRevisions?include_differences&progress` 2 005 / 2 482, puis les référentiels (`cost-categories` 47 / 115, `cost-types`, `resource-roles`, `org-nodes`, `subprojects`) | `remaining-indicators` 1 273 / 1 353, 6 autres | 212 / 210 |
-| planning comparé, depuis le reste à engager | `structures` 59 / 114, puis `compareRevisions?kinds=task` 1 785 / 2 067 | `risks` 287 / 770, 7 autres | 113 / 129 |
-| saisie comparée | `PATCH …/nodes/{id}/task` 1 221 / 2 438, puis `structures` 66 / 164, puis `compareRevisions?kinds=task` 1 425 / 2 145 | 11 relectures de l'écran, dont `risks` 518 / 489 | 136 / 163 |
+| planning comparé (base choisie) | `GET …/structures` 52 / 71 et `GET /me` 13 / 53, ensemble, puis `compareRevisions?kinds=task` 1 767 / 2 033 | `risks` 274 / 379, 6 lectures courtes | 92 / 97 |
+| devis comparé, trié | `structures` 76 / 215 et `me` 18 / 29, ensemble, puis `compareRevisions?sort_by` 2 119 / 2 589 | `estimate-indicators` 272 / 802, `risks` 626 / 903, 9 autres | 183 / 198 |
+| reste à engager comparé | `structures` 54 / 153 et `me` 16 / 28, ensemble, puis `compareRevisions?include_differences&progress` 2 005 / 2 482, puis, ensemble, les référentiels (`cost-categories` 47 / 115, `cost-types` 27 / 89, `resource-roles` 14 / 49, `org-nodes` 11 / 53, `subprojects` 41 / 112) | `remaining-indicators` 1 273 / 1 353, 5 autres | 212 / 210 |
+| planning comparé, depuis le reste à engager | `structures` 59 / 114 et `me` 7 / 76, ensemble, puis `compareRevisions?kinds=task` 1 785 / 2 067 | `risks` 287 / 770, 6 autres | 113 / 129 |
+| saisie comparée | `PATCH …/nodes/{id}/task` 1 221 / 2 438, puis `structures` 66 / 164 et `me` 15 / 82, ensemble, puis `compareRevisions?kinds=task` 1 425 / 2 145 | 10 autres relectures de l'écran, dont `risks` 518 / 489 | 136 / 163 |
 | indicateurs | `GET …/indicators` 929 / 1 412, puis `…/indicators/index-history` 959 / 1 266 | `cost-curve`, `earned-value-curves`, `milestone-tracking`, 5 lectures courtes | 63 / 76 |
+
+**Appel par appel**, médiane de la durée vue par le front, sur les cinq passages ; `…` est le
+projet, et la révision ou la structure :
+
+| Appel, ms (sans charge / cinquante) | Planning | Devis | Reste à engager | Planning, depuis le reste à engager | Saisie | Indicateurs |
+|---|---|---|---|---|---|---|
+| `GET /me` | 13 / 53 | 18 / 29 | 16 / 28 | 7 / 76 | 15 / 82 | 13 / 39 |
+| `GET …/revisions` | 44 / 58 | 49 / 99 | 46 / 146 | 42 / 210 | 45 / 105 | 52 / 208 |
+| `GET …` | 28 / 30 | 20 / 105 | 13 / 46 | 25 / 73 | 26 / 70 | 15 / 140 |
+| `GET …/revisions/{id}` | 46 / 61 | 55 / 77 | 39 / 83 | 44 / 106 | 45 / 98 | 39 / 215 |
+| `GET …/risks` | 274 / 379 | 626 / 903 | — | 287 / 769 | 517 / 490 | — |
+| `GET …/revisions/{id}/structures` | 52 / 71 | 77 / 216 | 54 / 153 | 59 / 114 | 66 / 165 | — |
+| `GET …/work-breakdown` | 24 / 35 | 17 / 9 | 18 / 42 | 19 / 62 | 25 / 65 | — |
+| `GET …/timelines` | 24 / 26 | — | — | 17 / 64 | 17 / 60 | — |
+| `GET /reference/duration-units` | 14 / 28 | — | — | 18 / 29 | 26 / 56 | — |
+| `compareRevisions` | 1 767 / 2 033 | 2 120 / 2 590 | 2 005 / 2 482 | 1 784 / 2 067 | 1 425 / 2 145 | — |
+| `GET …/estimate-indicators` | — | 272 / 802 | — | — | — | — |
+| `GET …/estimate-indicators/missing-rates` | — | 42 / 145 | — | — | — | — |
+| `GET /reference/settings` | — | 18 / 43 | 15 / 35 | — | 10 / 19 | 15 / 41 |
+| `GET /reference/cost-categories?include_inactive` | — | 64 / 405 | — | — | — | — |
+| `GET /reference/resource-roles?include_inactive` | — | 19 / 20 | — | — | — | — |
+| `GET …/subprojects` | — | 46 / 47 | 41 / 112 | — | — | — |
+| `GET …/remaining-indicators` | — | — | 1 272 / 1 352 | — | — | — |
+| `GET /reference/cost-categories` | — | — | 47 / 115 | — | — | — |
+| `GET /reference/resource-roles` | — | — | 14 / 49 | — | — | — |
+| `GET /reference/cost-types` | — | — | 27 / 89 | — | — | — |
+| `GET /reference/org-nodes` | — | — | 11 / 53 | — | — | — |
+| `PATCH …/nodes/{id}/task` | — | — | — | — | 1 221 / 2 439 | — |
+| `GET /installation` | — | — | — | — | 9 / 28 | — |
+| `GET /tasks` | — | — | — | — | 8 / 86 | — |
+| `GET …/indicators` | — | — | — | — | — | 929 / 1 412 |
+| `GET …/indicators/milestone-tracking` | — | — | — | — | — | 66 / 297 |
+| `GET …/indicators/index-history` | — | — | — | — | — | 959 / 1 266 |
+| `GET …/indicators/cost-curve` | — | — | — | — | — | 47 / 252 |
+| `GET …/indicators/earned-value-curves` | — | — | — | — | — | 49 / 61 |
 
 - *Nombre d'appels par passage* : 10, 14, 14, 10, 14 et 10 dans l'ordre des lignes, les mêmes aux
   deux niveaux ; aucun appel n'est fait deux fois dans une étape.
-- *`compareRevisions`* fait de 84 à 90 % de la durée d'une ouverture (médiane des 20), et 49 à 50 %
-  de la saisie, où l'écriture en fait la plus grande part du reste.
+- *`compareRevisions`* fait 90 % de la durée d'une ouverture sans charge et 84 % sous charge
+  (médiane, sur les 20 ouvertures de chaque niveau, de la durée de l'appel rapportée à celle de son
+  étape ; par étape, de 87 à 92 % et de 82 à 91 %), et 49 à 50 % de la saisie, où l'écriture fait la
+  plus grande part du reste.
 - *Hors API* (rendu de Next, transfert, navigateur) : 10 ms environ avant le premier appel (40 pour
   la saisie), le reste après le dernier ; de 0,06 à 0,21 s par étape, presque inchangé sous la
   charge.
 - *Front et API* : l'écart entre la durée vue par le front et celle du journal de l'API — l'attente
   avant que l'API prenne la requête, et la fin de l'envoi — a une médiane de 1 à 2 ms aux deux
-  niveaux ; au 95ᵉ centile 130 ms au plus sous charge, 0,41 s au pire. Ce que l'API attend **dans**
+  niveaux ; au 95ᵉ centile, sur les 360 appels de chaque niveau, 3 ms sans charge et 107 ms sous
+  charge (196 ms à l'étape la plus haute, le reste à engager comparé), 0,41 s au pire. Ce que l'API attend **dans**
   la durée qu'elle journalise (fil, connexion, base) n'est pas séparé.
 
 **Ce que les chiffres montrent évitable**, en observations pour US-5430/L2, sans correction ici :
 
 - `index-history` attend `indicators` (`indicators/page.tsx`, `readIndicators`, qui lit d'abord les
   indicateurs pour leur refus) alors que les deux autres courbes et lui partent ensemble ensuite :
-  0,96 s sans charge et 1,27 s sous charge en série, le second appel le plus long de l'écran.
-- `compareRevisions` attend `structures` (`grid-screen.ts`) : 0,05 à 0,2 s en série à chaque grille
-  comparée.
+  0,96 s sans charge et 1,27 s sous charge en série ; c'est le plus long appel de l'écran sans charge,
+  le second sous charge, après `indicators` (1,41 s).
+- `compareRevisions` attend `structures` et `me` (`grid-screen.ts`, `readStructureNodes`) : de leur
+  départ au sien, 0,05 à 0,08 s sans charge et 0,07 à 0,24 s sous charge (médianes par étape).
+- Au reste à engager, les référentiels et les sous-projets ne partent qu'après la grille
+  (`remaining/page.tsx`, `readEntry` et `readSubprojects`, enchaînés à `readGridScreen`), alors qu'ils
+  ne demandent d'elle que les commandes de la structure : de la fin de la comparaison à celle du
+  dernier, 0,09 s sans charge et 0,19 s sous charge.
 - La comparaison est recalculée depuis les lignes des deux structures à chaque ouverture et à chaque
   saisie : les quatre ouvertures du parcours portent un filtre ou un tri (`kinds`, `sort_by`,
   `progress`), et `get_comparison` ne sert la lecture gardée de la base, marquée donc immuable, qu'à
   une comparaison sans aucun filtre.
 - Après la saisie, l'écran est relu en entier (treize lectures après le `PATCH`) ; seules
-  `structures` et `compareRevisions` sont sur le chemin critique. Sous charge, les autres disputent
+  `structures`, `me` et `compareRevisions` sont sur le chemin critique. Sous charge, les autres disputent
   l'API : leur coût sur les appels critiques n'est pas mesuré.
 
 **#3532** (lecture gardée projetée par `fields`) : elle ne pèse dans aucune des trois opérations du
 parcours. Aucune étape n'appelle `listNodes`, et aucune de ses comparaisons ne prend la branche des
-lectures gardées, toutes étant filtrées ou triées. Une grille de devis comparée sans tri ni filtre,
-qui la prendrait et relirait le document de la base, n'est pas dans le parcours et n'est pas
-mesurée.
+lectures gardées, toutes étant filtrées ou triées. Or une grille de devis comparée sans tri ni filtre
+est ce qu'ouvre un utilisateur qui n'a pas de tri gardé : elle ne demande ni `kinds` ni `progress`,
+prend la branche des lectures gardées (`get_comparison`) et relit le document de la base. Elle n'est
+pas dans le parcours et n'est pas mesurée : US-5430/L2 la mesure avant de fermer #3532 sur un
+chiffre.
 
 **#3168, option 3 écartée** (décision de l'auteur du 2026-12-23) : 43 nœuds différents sur 5 999,
 mais union et corps à 44 % d'une comparaison qui ne pesait que 0,5 à 0,9 s des 2,8 s de l'étape.

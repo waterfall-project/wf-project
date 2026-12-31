@@ -35,7 +35,8 @@
  * With `E2E_MEASURE_VENTILATION` (`make measure-version MEASURE_VENTILATION=<file>`, US-5430), no
  * report of a version is taken: the journey is played without load, then under it, and each request
  * of the API of the steps of a compared grid and of the indicators is written to that file
- * (`ventilation.ts`).
+ * (`ventilation.ts`): the second test plays then, and the first, the report's, is skipped; without
+ * it, the reverse.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -43,6 +44,7 @@ import { dirname } from "node:path";
 import { type APIRequestContext, type Browser, test } from "@playwright/test";
 
 import { LOADED } from "../bounds";
+import { inService } from "../mode";
 import { type LocalPerson, resetGridPreferences } from "../service/realm";
 import { settle } from "../usable";
 import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
@@ -374,6 +376,9 @@ async function ventilation(
   origin: string,
   file: string,
 ): Promise<void> {
+  // The front appends to it: what an earlier measure left is not of this one.
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.calls`, "");
   const { measurer, users, volumes } = await prepared(browser, calls, origin);
   const alone = await ventilated(browser, calls, measurer, file);
   let summary: LoadSummary | undefined;
@@ -405,7 +410,6 @@ async function ventilation(
     passes: PASSES,
     load: { ...summary, duration_s: Math.round(durationSeconds), refusals },
   };
-  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, ventilationText(conditions, { alone, loaded }));
   console.log(`The ventilation: ${file}`);
 }
@@ -416,17 +420,10 @@ test(
   "measures each operation of table 15 the service serves under the load of fifty " +
     "users, and writes the report of the version [WF-QUA-0060-A]",
   async ({ browser, playwright }, testInfo) => {
-    if (VENTILATION !== "") {
-      test.setTimeout(60 * 60_000);
-      const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
-      try {
-        const origin = new URL(String(testInfo.project.use.baseURL)).origin;
-        await ventilation(browser, calls, origin, VENTILATION);
-      } finally {
-        await calls.dispose();
-      }
-      return;
-    }
+    test.skip(
+      !inService || VENTILATION !== "",
+      "a ventilation is asked: no report of a version is taken",
+    );
     // A bound of its working alone: an hour to prepare and to play the screens, and twenty minutes
     // for each background task of each pass.
     test.setTimeout(60 * 60_000 + 3 * TASK_PASSES * 20 * 60_000);
@@ -509,6 +506,25 @@ test(
           scale: scaleRead(process.env.E2E_MEASURE_SCALE ?? ""),
         }),
       );
+    } finally {
+      await calls.dispose();
+    }
+  },
+);
+
+test(
+  "ventilates the requests of the API of the compared grids and of the indicators, without load " +
+    "then under it [US-5430]",
+  async ({ browser, playwright }, testInfo) => {
+    test.skip(
+      !inService || VENTILATION === "",
+      "asked by make measure-version MEASURE_VENTILATION=<file>",
+    );
+    test.setTimeout(60 * 60_000);
+    const origin = new URL(String(testInfo.project.use.baseURL)).origin;
+    const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+    try {
+      await ventilation(browser, calls, origin, VENTILATION);
     } finally {
       await calls.dispose();
     }

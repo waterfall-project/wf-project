@@ -4,7 +4,8 @@
  * The requests the server of Next makes of the API, as it sees them (US-5430): loaded into that
  * server by `--import` for the ventilation of `make measure-version` alone
  * (`playwright.config.ts`),
- * it writes one line of JSON for each request answered, to the file `E2E_FRONT_CALLS` names. The
+ * it writes one line of JSON for each request answered or failed, to the file `E2E_FRONT_CALLS`
+ * names, which the measure empties as it starts. The
  * log of the API times a request from the moment the API takes it up: the front sees it from the
  * moment it asks, its wait for the API included. Node's own `fetch` tells them on the diagnostics
  * channels of undici, which change nothing of what the server does.
@@ -32,6 +33,8 @@ export interface FrontCall {
   readonly start: number;
   readonly end: number;
   readonly correlation: string;
+  /** The request ended in an error, not in an answer: `end` is when it failed. */
+  readonly failed?: true;
 }
 
 /** The value of a header among names and values in turn; empty when it is absent. */
@@ -44,9 +47,18 @@ function headerOf(headers: readonly Buffer[], name: string): string {
   return "";
 }
 
-/** Keep each request of the API from its creation to the end of its answer: given to `keep`. */
+/** Keep each request of the API from its creation to the end of its answer, or to its failure. */
 export function recorder(keep: (call: FrontCall) => void, now: () => number) {
   const started = new WeakMap<Asked, { start: number; correlation: string }>();
+  const ended = ({ request }: { request: Asked }, failed: boolean): void => {
+    const one = started.get(request);
+    if (one !== undefined) {
+      started.delete(request);
+      const { method, path } = request;
+      const { start, correlation } = one;
+      keep({ method, path, start, end: now(), correlation, ...(failed ? { failed } : {}) });
+    }
+  };
   return {
     create: ({ request }: { request: Asked }): void => {
       if (request.path.startsWith("/api/v1/")) {
@@ -59,12 +71,11 @@ export function recorder(keep: (call: FrontCall) => void, now: () => number) {
         one.correlation = headerOf(response.headers, "x-correlation-id");
       }
     },
-    trailers: ({ request }: { request: Asked }): void => {
-      const one = started.get(request);
-      if (one !== undefined) {
-        const { method, path } = request;
-        keep({ method, path, start: one.start, end: now(), correlation: one.correlation });
-      }
+    trailers: (message: { request: Asked }): void => {
+      ended(message, false);
+    },
+    error: (message: { request: Asked }): void => {
+      ended(message, true);
     },
   };
 }
@@ -86,5 +97,8 @@ if (file !== undefined && file !== "") {
   });
   subscribe("undici:request:trailers", (message) => {
     on.trailers(message as { request: Asked });
+  });
+  subscribe("undici:request:error", (message) => {
+    on.error(message as { request: Asked });
   });
 }

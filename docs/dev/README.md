@@ -4021,10 +4021,11 @@ each step of a compared grid and of the indicators, its requests of the API one 
 end within the step, duration seen by the front and by the API (their gap is the wait before the
 API), the call that precedes it, and its place on the critical path, read backwards from the end of
 the step —, with the rest of the step outside the API and each pass raw. The server of Next loads
-`front-calls.ts` there (`--import`), which writes its calls beside the file (`<file>.calls`, not to
-be versioned); the log of the API gives their durations, joined by their correlation identifier.
-It does not require
-`MEASURE_CACHE`.
+`front-calls.ts` there (`--import`), which writes its calls beside the file (`<file>.calls`, emptied
+as the measure starts, ignored by git), the failed ones included, marked "(failed)" in the report;
+the log of the API gives their durations, joined by their correlation identifier. It does not require
+`MEASURE_CACHE`. The ventilation and the report of a version are two tests of one file, of which one
+alone runs.
 
 `make measure-scale` (US-2970/L2, WF-DAT-0050-A, second sentence:
 `frontend/e2e/measure/scale.measure.ts`, Playwright project `measure-scale`) reads the same marked

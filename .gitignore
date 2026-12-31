@@ -47,6 +47,8 @@ deploy/compose/authority/
 deploy/compose/door/
 # Le fichier des emplacements de copie externe que l'exploitant écrit : il porte les clés d'un S3 (#4655)
 deploy/compose/external-locations.json
+# Les appels du front d'une ventilation, `<fichier>.calls` à côté de son relevé (US-5430)
+*.calls
 # Ce qu'un agent écrit dans son worktree, le journal de `make check` (US-1100)
 .waterfall/
 # Les réglages de l'éditeur, propres à chaque poste

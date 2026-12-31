@@ -46,6 +46,15 @@ describe("the ventilation of a step [US-5430]", () => {
     ]);
   });
 
+  it("keeps a request that failed, its route saying so", () => {
+    const front: FrontCall[] = [
+      { method: "GET", path: "/api/v1/me", start: 10, end: 20, correlation: "", failed: true },
+    ];
+    expect(callsOf({ start: 0, end: 100 }, 100, front, [])).toEqual([
+      { route: "GET /me (failed)", start: 10, end: 20 },
+    ]);
+  });
+
   it("reads the chain backwards from the end: a call beside it and a later one are off it", () => {
     expect(chainOf(PASS).map(({ route, end }) => [route, end])).toEqual([
       ["GET /me", 200],
@@ -81,7 +90,7 @@ describe("the ventilation of a step [US-5430]", () => {
 });
 
 describe("the requests the front makes of the API [US-5430]", () => {
-  it("keeps those of the API, from their creation to the end of their answer", () => {
+  it("keeps those of the API, from their creation to the end of their answer or failure", () => {
     const kept: FrontCall[] = [];
     let now = 10;
     const on = recorder(
@@ -98,8 +107,20 @@ describe("the requests the front makes of the API [US-5430]", () => {
     });
     on.trailers({ request: other });
     on.trailers({ request });
+    const broken = { method: "GET", path: "/api/v1/installation" };
+    on.create({ request: broken });
+    on.error({ request: broken });
+    on.error({ request: broken });
     expect(kept).toEqual([
       { method: "GET", path: "/api/v1/me", start: 20, end: 30, correlation: "abc" },
+      {
+        method: "GET",
+        path: "/api/v1/installation",
+        start: 40,
+        end: 50,
+        correlation: "",
+        failed: true,
+      },
     ]);
   });
 });
