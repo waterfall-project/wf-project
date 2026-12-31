@@ -71,6 +71,13 @@ def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     for row in lectures.rows:
         assert int(row["projects"]) > 0, row
         assert float(row["statements_per_project"]) > 0, row
+    # The report says the count of each view, and which durations hold for the whole scope.
+    said = views.notes[-1]
+    for row in (*views.rows, *lectures.rows):
+        assert f"{row.get('view') or row['lecture']} {row['projects']}" in said
+    scope = rows["getPortfolioProjects"]["projects"]
+    assert "getPortfolioPerformance" in said.split("; ")[-1]
+    assert f"count fewer than {scope}: their durations do not hold for {scope} projects" in said
     # The entries of the indicators are deleted at the end, and no other key of the Redis.
     assert not list(cast("_Keyed", cache.client).scan_iter(match=f"{PREFIX}*"))
     assert cache.client.get(_OTHER_KEY) is not None

@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from wftools import release
+
 REPOSITORY = Path(__file__).resolve().parents[2]
 LOADING = REPOSITORY / "backend" / "src" / "waterfall" / "witness" / "main.py"
 # Given, so that no worktree asks for a slot: nothing is started on any of these.
@@ -242,10 +244,12 @@ def test_a_measure_prepares_the_data_of_the_set_it_is_asked(
 
 def reference_archive() -> str:
     """Name the archive of the reference set of this version, at its default volumes."""
-    draw = REPOSITORY / "backend" / "src" / "waterfall" / "witness" / "reference_draw.py"
-    seed = re.search(r"^SEED = (\d+)$", draw.read_text("utf-8"), re.MULTILINE)
-    assert seed is not None
-    return f"reference-{current_version()}-{seed[1]}-300-180-18000"
+    return release.archive_key(current_version(), release.seed(), release.Volumes.of({}))
+
+
+# The sets of make measure-core, given to measure-set, which the test plays alone: its guard and the
+# sub-make that restores.
+REFERENCE_SETS = "MEASURE_SETS=standard reference"
 
 
 @pytest.mark.story("US-5390")
@@ -261,12 +265,37 @@ def test_a_measure_without_the_reference_archive_of_the_version_names_it(tmp_pat
 def test_a_measure_of_the_reference_set_kept_at_this_version_restores_it(tmp_path: Path) -> None:
     (tmp_path / f"{reference_archive()}.tar").touch()
     (tmp_path / f"{reference_archive()}.manifest.json").touch()
-    # -n prints the recipe of the measure and, MAKE=echo, plays its sub-make alone.
     kept = f"REFERENCE_ARCHIVES={tmp_path}"
-    run = measure_set(tmp_path, "-n", "measure-core-run", "MEASURE_SET=reference", kept)
+    run = measure_set(tmp_path, "measure-set", "MEASURE_SET=reference", REFERENCE_SETS, kept)
     assert run.returncode == 0, run.stderr
-    assert "service-reference-restore" in run.stdout
-    assert "--set reference" in run.stdout
+    assert run.stdout.split()[-1] == "service-reference-restore"
+
+
+@pytest.mark.story("US-5390")
+@pytest.mark.parametrize("linked", [".tar", ".manifest.json"])
+def test_a_reference_archive_given_by_a_symbolic_link_is_refused_and_drops_nothing(
+    tmp_path: Path, linked: str
+) -> None:
+    elsewhere, folder = tmp_path / "elsewhere", tmp_path / "linked"
+    elsewhere.mkdir()
+    folder.mkdir()
+    for suffix in (".tar", ".manifest.json"):
+        held = elsewhere / f"held{suffix}"
+        held.touch()
+        given = folder / f"{reference_archive()}{suffix}"
+        if suffix == linked:
+            given.symlink_to(held)
+        else:
+            given.hardlink_to(held)
+
+    kept = f"REFERENCE_ARCHIVES={folder}"
+    run = measure_set(tmp_path, "measure-set", "MEASURE_SET=reference", REFERENCE_SETS, kept)
+
+    assert run.returncode != 0
+    assert "is a symbolic link" in run.stderr
+    assert "nothing is dropped: give it by a hard link" in run.stderr
+    assert "service-reference-restore" not in run.stdout
+    assert not (tmp_path / "asked").exists()
 
 
 @pytest.mark.story("US-5720")

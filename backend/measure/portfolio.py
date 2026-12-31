@@ -15,7 +15,8 @@ left out, and its statements are counted on the engine.
 The three lectures made project by project that L3 judges by the rule of the threshold are read
 apart, hot, on the same scope, with the statements each costs per project: the fingerprint of the
 day of the contributions (#4165), the indicators of the day of the performance (#4177) and the
-coverage of the risks, which no cache holds (#4313).
+coverage of the risks, which no cache holds (#4313). The first is timed with the read of the entry
+it names: the exchange with Redis and the parsing of its JSON are in its duration.
 """
 
 from collections.abc import Callable
@@ -236,7 +237,7 @@ def _contributing(project_states: Sequence[str], resolved: ResolvedScope) -> lis
 
 
 LECTURES: tuple[tuple[str, Lecture, tuple[str, ...]], ...] = (
-    ("fingerprint of the contributions (#4165)", _fingerprints, STATES),
+    ("fingerprint and cached documents of the contributions (#4165)", _fingerprints, STATES),
     ("indicators of the performance (#4177)", _indicators, ("in_progress",)),
     ("coverage of the risks (#4313)", _coverage, ("in_progress",)),
 )
@@ -287,6 +288,26 @@ _LECTURE_NOTE = (
     "each lecture alone, hot, the scope resolved apart; its statements include those a reading "
     "makes once, whatever its projects"
 )
+_FINGERPRINT_NOTE = (
+    "the duration of #4165 holds the fingerprint, the exchange with Redis and the parsing of the "
+    "JSON of the documents it reads"
+)
+
+
+def _counts_note(views: Sequence[dict[str, Scalar]], lectures: Sequence[dict[str, Scalar]]) -> str:
+    """Say how many projects each view and lecture counts, which its duration holds for."""
+    counts = [(str(row["view"]), int(row["projects"] or 0)) for row in views]
+    counts += [(str(row["lecture"]), int(row["projects"] or 0)) for row in lectures]
+    scope = max(count for _, count in counts)
+    said = ", ".join(f"{name} {count}" for name, count in counts)
+    short = [name for name, count in counts if count < scope]
+    held = (
+        f"those of {', '.join(short)} count fewer than {scope}: their durations do not hold for "
+        f"{scope} projects"
+        if short
+        else f"all count {scope}"
+    )
+    return f"projects counted: {said}; {held}"
 
 
 def measure_portfolio(
@@ -305,7 +326,14 @@ def measure_portfolio(
     finally:
         _clear(cache)
     facts: dict[str, Scalar] = {"states": ",".join(STATES), "runs": runs}
+    counts = _counts_note(views, lectures)
     return (
-        Measure("portfolio views", facts=facts, rows=views, notes=(_VIEW_NOTE, _CACHE_NOTE)),
-        Measure("portfolio lectures by project", rows=lectures, notes=(_LECTURE_NOTE,)),
+        Measure(
+            "portfolio views", facts=facts, rows=views, notes=(_VIEW_NOTE, _CACHE_NOTE, counts)
+        ),
+        Measure(
+            "portfolio lectures by project",
+            rows=lectures,
+            notes=(_LECTURE_NOTE, _FINGERPRINT_NOTE),
+        ),
     )

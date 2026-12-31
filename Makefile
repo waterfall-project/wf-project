@@ -507,11 +507,15 @@ service-standard-backup: ## Verify the set of the standard profile the service p
 # suffix: asked with its manifest before anything is dropped.
 STANDARD_ARCHIVE = $(REFERENCE_ARCHIVES)/standard-$(shell sed -n 's/^version = "\(.*\)"$$/\1/p' $(BACK)/pyproject.toml)
 standard-kept = test -f "$(STANDARD_ARCHIVE).tar" && test -f "$(STANDARD_ARCHIVE).manifest.json" || { echo 'make $(1): no $(notdir $(STANDARD_ARCHIVE)).tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
-# The archive of the reference set restore-reference will look for, under the version of this branch,
-# the seed of its draw and the REFERENCE_* volumes: that of another version is given under this name
-# (a link in a folder of its own, REFERENCE_ARCHIVES), and the restoration migrates it.
-REFERENCE_ARCHIVE = $(REFERENCE_ARCHIVES)/reference-$(shell sed -n 's/^version = "\(.*\)"$$/\1/p' $(BACK)/pyproject.toml)-$(shell sed -n 's/^SEED = \([0-9]*\)$$/\1/p' $(BACK)/src/waterfall/witness/reference_draw.py)-$(REFERENCE_PROJECTS)-$(REFERENCE_REVISIONS)-$(REFERENCE_COST_LINES)
-reference-kept = test -f "$(REFERENCE_ARCHIVE).tar" && test -f "$(REFERENCE_ARCHIVE).manifest.json" || { echo 'make $(1): no $(notdir $(REFERENCE_ARCHIVE)).tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-reference-backup first.' >&2; exit 1; }
+# The archive of the reference set restore-reference will look for, under the key that names it
+# (make release-reference-key: the version of this branch, the seed of its draw and the REFERENCE_*
+# volumes): that of another version is given under this name, by a hard link (ln, not ln -s) in a
+# folder of its own, REFERENCE_ARCHIVES, and the restoration migrates it. A symbolic link is refused:
+# the container of the restoration mounts that folder alone, and cannot follow one that leaves it.
+reference-kept = key="$$(REFERENCE_PROJECTS='$(REFERENCE_PROJECTS)' REFERENCE_REVISIONS='$(REFERENCE_REVISIONS)' REFERENCE_COST_LINES='$(REFERENCE_COST_LINES)' $(WFTOOLS).release key)" || exit 1; \
+	name="$${key\#key=}"; archive="$(REFERENCE_ARCHIVES)/$$name"; \
+	test -f "$$archive.tar" && test -f "$$archive.manifest.json" || { echo "make $(1): no $$name.tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-reference-backup first." >&2; exit 1; }; \
+	test ! -L "$$archive.tar" && test ! -L "$$archive.manifest.json" || { echo "make $(1): $$name.tar or its manifest in $(REFERENCE_ARCHIVES) is a symbolic link, which the restoration cannot follow, nothing is dropped: give it by a hard link (ln, not ln -s)." >&2; exit 1; }
 service-standard-restore: ## Drop the data of the service platform, restore on it the set of the standard profile kept in REFERENCE_ARCHIVES (make service-standard-backup) before it starts, then start it
 	@$(call standard-kept,service-standard-restore)
 	@$(MAKE) --no-print-directory service-reference-restore KEPT_SET='--set standard'
