@@ -215,6 +215,17 @@ Relevés par US-5270/L2 et US-5270/L3, le 2026-12-31, et tranchés par l'auteur 
 - #7798 — la page d'exploitation renvoie à une page de la 0.4.0 qui n'existe pas ; la formule est
   corrigée par US-5290/L3, et ici dans le critère d'US-5270.
 
+Relevés par US-5270/L4 et par la revue d'US-5310/L1, le 2026-12-31, et tranchés par l'auteur le même
+jour :
+
+- #7826 — sous Compose, un retour à la 0.4.0 s'arrête sur `migrate`, qui refuse le schéma migré ;
+  option 1, la page donne la suite de commandes du retour, jouée une fois, la sauvegarde en repli
+  écrit, par US-5880 ; un `migrate` qui accepte un schéma plus récent est reporté ;
+- #7831 — la page de mise à jour n'explique pas l'attente de verrou des migrations `0081` et
+  suivantes ; option 1, l'avertissement décrit une fois, par US-5880 ;
+- #7829 — le témoin du back n'a aucune inscription faite par le client du compte technique ;
+  option 1, par US-5290/L2.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -674,6 +685,7 @@ d'aller plus loin :
 - propre à l'US (#6014) : son libellé est obligatoire, unique parmi les comptes techniques, et modifiable ; il tient lieu de nom partout où un compte s'affiche — listes, contributeurs, auteur d'une révision, journal.
 - propre à l'US (décision du 2026-12-19) : il n'a ni rattachement à un nœud d'organisation, ni langue, ni avatar ; ses refus lui sont rendus dans la langue par défaut de l'installation.
 - propre à l'US (#6014) : son origine, « compte technique », se lit à l'écran des comptes et se filtre comme les trois autres.
+- propre à l'US (#7829, décision de l'auteur du 2026-12-31) : le compte technique des données témoins du back a une inscription au journal d'audit faite sous son propre client ; un essai l'affirme.
 - propre à l'US (#6014) : il se désactive et se réactive comme tout compte, et ses actes lui restent attribués ; l'anonymisation lui est refusée, et l'écran ne la propose pas ; aucun lien de fixation de mot de passe ne lui est proposé.
 - propre à l'US (#6014) : la lecture des comptes du fournisseur d'identité ne le crée pas, ne le modifie pas et ne le désactive pas.
 - propre à l'US (#6014) : il s'inscrit parmi les contributeurs d'un projet, et y est proposé, comme tout compte actif.
@@ -795,6 +807,28 @@ d'aller plus loin :
 **Choix du lot L2 (2026-12-31), sous Compose.** Un réseau de Docker ouvre tous les ports de qui le rejoint. L'API et Caddy rejoignent donc seuls le réseau interne des clients, `contract-clients`, et l'API sert ses métriques à une adresse à part (`WATERFALL_METRICS_HOST`), celle d'un nom qu'elle ne porte que sur le réseau de la plateforme : le moyen des exportateurs et du port de gestion de Keycloak. Le client demande son jeton par Caddy, qui répond sur ce réseau au domaine de la plateforme : Keycloak le rejoignant ouvrirait sa console et le royaume `master`. Un mandataire devant l'API est écarté : un composant et un certificat de plus.
 
 **Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation, hors Prometheus et Alertmanager, qu'un client du contrat lisait sans compte (#7790, US-5330/L3).
+
+---
+
+## US-5880 — La page de mise à jour dit un retour à la 0.4.0 qui aboutit sous Compose, et ce que veut dire un avertissement de verrou
+
+- **statut** : à faire
+- **exigences** : aucune — #7826, #7831
+- **opérations** : aucune
+- **issue** : #7836
+
+**En tant qu'** exploitant d'une installation sous Compose, **je veux** savoir comment revenir à la 0.4.0 après une montée et ce que dit un avertissement de verrou pendant elle, **afin de** monter en 0.4.1 avec un filet.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7826, décision de l'auteur du 2026-12-31) : `docs/exploitation/mise-a-jour.md` donne la suite de commandes qui ramène un Compose de production à la 0.4.0 sans rejouer `migrate`, le retrait de la politique des clients du contrat à sa place, et la remontée.
+- propre à l'US (#7826) : le lot joue cette suite une fois, de la 0.4.0 publiée aux images de la branche puis retour — la connexion, un projet et une grille ouverts, une cellule écrite et relue sous la 0.4.0 revenue — ; la page dit ce qui a été joué et à quel commit. Aucun essai nouveau n'entre dans la chaîne.
+- propre à l'US (#7826) : si la 0.4.0 ne tient pas sur le schéma migré, la page dit que le retour sous Compose passe par la restauration de la sauvegarde prise avant la montée, et ne promet plus de retour en place.
+- propre à l'US (#7831, décision de l'auteur du 2026-12-31) : la page décrit une fois l'avertissement d'attente d'un verrou d'une migration, pour toute table — sa cause, et que la montée reprend seule.
+
+**Notes de réalisation.** Sous Compose, `docker compose up` de la 0.4.0 relance `migrate`, qui refuse le schéma migré, et l'API et le front ne démarrent pas (US-5270/L4, 2026-12-31) ; lancés par `up --no-deps`, les services de la 0.4.0 laissent l'administrateur se connecter, rien d'autre n'ayant été éprouvé. Sous Helm, le retour ne rejoue pas les migrations, et `make chart-upgrade` l'éprouve.
+
+**Hors périmètre.** Un `migrate` qui accepte un schéma plus récent que le sien (option 3 de #7826) : reporté à un EPIC que l'auteur désignera. Le Compose, les images et les migrations.
 
 ---
 
