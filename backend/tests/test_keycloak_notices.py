@@ -519,8 +519,10 @@ def test_a_realm_whose_policy_has_no_executor_signs_in_again_by_the_command_of_t
         # A command that failed leaves the realm blocked, which no application gets past: the name
         # first, or the tests that follow fail on their turn. After a success there is none to give
         # back.
-        rename_executor(UNKNOWN, KNOWN)
-        outcome = applied_again()
+        try:
+            rename_executor(UNKNOWN, KNOWN)
+        finally:
+            outcome = applied_again()
     assert outcome == "done"
     # « la remontée la repose en réappliquant le royaume »
     with administering() as realm:
