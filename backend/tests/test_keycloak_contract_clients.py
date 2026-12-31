@@ -53,6 +53,8 @@ CONSENT = "Agir en votre nom dans Waterfall"
 SERVICE_ACCOUNT = "service-account-"
 CONFIDENTIAL = "test-only-program"
 LIFESPAN = "access.token.lifespan"
+DEVICE = {"oauth2.device.authorization.grant.enabled": "true"}
+EXCHANGE = {"standard.token.exchange.enabled": "true"}
 # A client declared by hand with the tools of Keycloak, in the container that applies the realm.
 KCADM = """
 exec /opt/keycloak/bin/kcadm.sh create clients -r waterfall -f - --no-config \
@@ -399,7 +401,7 @@ def test_a_device_obtains_its_token_once_the_person_consented_and_never_an_offli
     browser: ConsentingBrowser,
 ) -> None:
     settings = acting_client(
-        attributes={"oauth2.device.authorization.grant.enabled": "true"},
+        attributes=DEVICE,
         optionalClientScopes=["offline_access"],
     )
     with declared(settings) as (_, client_id):
@@ -430,7 +432,7 @@ def test_an_exchange_of_tokens_gives_none_for_the_api_without_the_consent(
         publicClient=False,
         secret=CONFIDENTIAL,
         defaultClientScopes=["basic"],
-        attributes={"standard.token.exchange.enabled": "true"},
+        attributes=EXCHANGE,
     )
     with declared(settings) as (key, client_id):
         first = lent(client_id, *browser.sent(client_id), client_secret=CONFIDENTIAL)
@@ -446,6 +448,8 @@ def test_an_exchange_of_tokens_gives_none_for_the_api_without_the_consent(
         given = token(client_id, **exchange)
         assert given.status_code == 200, given.text
         assert claims(given.json()["access_token"])["aud"] == SCOPE
+        changed(key, attributes={**EXCHANGE, LIFESPAN: "36000"})
+        assert_refused_for_its_lifespan(token(client_id, **exchange))
 
 
 # --- How long a token lives -----------------------------------------------------------------------
@@ -479,6 +483,34 @@ def test_a_lifespan_lengthened_after_the_consent_stops_the_code_and_the_renewal(
         assert lasts(claims(shorter["access_token"]), 60)
 
 
+def assert_refused_for_its_lifespan(
+    response: httpx2.Response, error: str = "invalid_request"
+) -> None:
+    """Check that the rule refuses a token for its lifespan, and not the realm for another cause."""
+    assert refusal(response) == (400, error)
+    assert "outlives that of the realm" in response.json()["error_description"], response.text
+
+
+@pytest.mark.story("US-5270")
+def test_a_lifespan_lengthened_after_the_consent_stops_the_token_of_a_device(
+    browser: ConsentingBrowser,
+) -> None:
+    with declared(acting_client(attributes=DEVICE)) as (key, client_id):
+        asked = device_request(client_id, "openid")
+        assert asked.status_code == 200, asked.text
+        page = browser.get(asked.json()["verification_uri_complete"])
+        assert_consent_asked(page)
+        assert browser.answer(page, "accept").status_code == 200
+        changed(key, attributes={**DEVICE, LIFESPAN: "36000"})
+        refused = token(
+            client_id,
+            grant_type="urn:ietf:params:oauth:grant-type:device_code",
+            device_code=asked.json()["device_code"],
+        )
+        # The device grant of Keycloak answers invalid_grant, with what the rule says.
+        assert_refused_for_its_lifespan(refused, "invalid_grant")
+
+
 @pytest.mark.story("US-5270")
 def test_the_implicit_flow_whose_token_lives_longer_gives_none(browser: ConsentingBrowser) -> None:
     with declared(acting_client(implicitFlowEnabled=True)) as (_, client_id):
@@ -505,9 +537,19 @@ def test_a_service_account_obtains_its_token_without_a_consent_and_none_that_liv
 
 
 @pytest.mark.story("US-5270")
-def test_a_client_of_the_contract_obtains_no_offline_token(browser: ConsentingBrowser) -> None:
-    with declared(acting_client(optionalClientScopes=["offline_access"])) as (_, client_id):
-        refused = received(browser.sent(client_id, scope="openid offline_access")[0])
+@pytest.mark.parametrize(
+    ("settings", "asked"),
+    [
+        ({"optionalClientScopes": ["offline_access"]}, {"scope": "openid offline_access"}),
+        ({"defaultClientScopes": ["basic", SCOPE, "offline_access"]}, {}),
+    ],
+    ids=["asked for by its name", "given by default"],
+)
+def test_a_client_of_the_contract_obtains_no_offline_token(
+    settings: dict[str, object], asked: dict[str, str], browser: ConsentingBrowser
+) -> None:
+    with declared(acting_client(**settings)) as (_, client_id):
+        refused = received(browser.sent(client_id, **asked)[0])
         assert refused["error"] == ["invalid_request"]
         assert "code" not in refused
 
