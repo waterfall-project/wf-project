@@ -307,7 +307,8 @@ d'instructions, ne peut pas le payer : essayé sur les trois sondages de l'état
 portait `getRevision` de 22 à 50 instructions et le Kanban de 40 à 67 (#7714). Une telle lecture
 tient alors son index par la façon dont elle est écrite ; ailleurs, `planned_with` reste le remède,
 plus simple à lire et à vérifier. Les valeurs demandées viennent d'un `unnest`, et chacune sonde sa
-partition pour une ligne (`JOIN LATERAL … LIMIT 1`). Deux précédents, dont les conditions diffèrent :
+partition pour une ligne (`JOIN LATERAL … LIMIT 1`), ou pour toutes les siennes (la troisième).
+Trois précédents, dont les conditions diffèrent :
 
 - **`revisions_bearing`** (`core/planning/interface/lines.py`) : la révision est **bornée des deux
   côtés** (`BETWEEN` la valeur et elle-même) **au lieu d'être égalée**, et le genre, que sert un index
@@ -320,8 +321,16 @@ partition pour une ligne (`JOIN LATERAL … LIMIT 1`). Deux précédents, dont l
   fois**. Égalé seul, ce qu'elle lit croît avec le nombre des révisions dans chaque état, et une
   partition analysée se lit entière pour un sous-projet qu'aucune ligne ne porte. Borné seul, une
   partition jamais analysée fait lister en plus toute sa clé primaire.
+- **`line_nodes_of`** (`core/planning/interface/lines.py`, employée par `_category_totals`,
+  US-5860) : elle ne cherche pas une ligne, elle les veut toutes. La structure est **égalée et bornée
+  à la fois**, et ses nœuds sont donnés **en un tableau** (`node_id = ANY (ARRAY(SELECT …))`), que
+  sert la clé des lignes, au lieu d'être joints : jointe, une petite structure fait encore lire toute
+  la partition, analysée à une seule valeur ou jamais. Une sonde par nœud (`LIMIT 1`) tient les mêmes
+  états, mais pas le plan qu'une connexion garde d'une partition analysée minuscule, lue en séquence,
+  et qui grossit depuis : le tableau la lit une fois par structure, la sonde une fois par nœud —
+  16 000 lignes contre 32 millions, pour deux structures de 4 000 lignes.
 
-La borne remplace donc l'égalité dans la première et s'y ajoute dans la seconde : aucune des deux
+La borne remplace donc l'égalité dans la première et s'y ajoute dans les deux autres : aucune de ces
 formes ne se recopie sans être vérifiée. Une condition qui ne sert que dans un état paraît de trop
 dans les autres ; la docstring dit l'état qui la demande.
 
@@ -339,14 +348,17 @@ l'instruction du service sous `EXPLAIN (ANALYZE)` et compte ce qu'elle lit de la
 emprunté et un nombre de lignes qui ne suit pas le contenu des révisions
 (`tests/test_revision_facts_plans.py`), ou autant de lignes quand les révisions doublent
 (`tests/test_subproject_guard_plans.py`, qui planifie aussi chaque instruction avec ses valeurs,
-puis par son plan générique). Il échoue quand on retire l'une ou l'autre condition. Un état que la
-requête ne tient pas se dit dans sa docstring et dans le test (`subproject_is_estimated`).
+puis par son plan générique ; `tests/test_category_totals_plans.py`, à deux tailles de structure,
+parce qu'une condition peut ne servir qu'à la petite). Il échoue quand on retire l'une ou l'autre
+condition. Un état que la requête ne tient pas se dit dans sa docstring et dans le test
+(`subproject_is_estimated`).
 
 *Pourquoi* : une requête dont la durée dépend du tirage d'`ANALYZE` passe en test et échoue en
 service. *Contrôle* : `tests/test_plans_by_the_index.py`, `tests/test_category_employment.py`,
-`tests/test_revision_facts_plans.py` et `tests/test_subproject_guard_plans.py` pour les requêtes
-tenues ; pour une requête nouvelle, la revue. Le recensement de décembre 2026 est dans les notes
-d'US-5520 (`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
+`tests/test_revision_facts_plans.py`, `tests/test_subproject_guard_plans.py` et
+`tests/test_category_totals_plans.py` pour les requêtes tenues ; pour une requête
+nouvelle, la revue. Le recensement de décembre 2026 est dans les notes d'US-5520
+(`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
 
 ### Une copie vérifie ses clés étrangères sans leurs valeurs
 

@@ -3024,7 +3024,7 @@ un défaut du produit, qui revient au tri. L'attente précède le geste, hors de
 
 ## US-5860 — Le service coupe la compilation JIT dans ses sessions, et les totaux d'un avenant se lisent par leur index quel que soit le plan
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — deux causes établies par la remesure d'US-5380
   (`docs/measures/diagnostics/after.md`)
 - **opérations** : `listCostStructures`, `mergeCostStructure`, et celles du parcours de
@@ -3074,6 +3074,62 @@ remesure ne dit pas l'état de celles de PRJ-001 : d'où le critère qui le dema
 `planned_with` ajoute trois instructions par réglage (`docs/dev/sql.md`, « Sans réglage, par
 l'écriture de la requête ») : la requête tient son index par sa forme. Les réglages `jit` posés
 requête par requête (`BY_THE_INDEX`, `platform/database.py`) restent.
+
+US-5860, lot unique (2026-12-31). Les moteurs du service ouvrent leurs sessions avec `jit=off`, à
+côté du fuseau horaire ; la restauration le fait pour ses connexions directes, et la sauvegarde
+comme la restauration pour `pg_dump` et `pg_restore` sur la base du service, non sur celle de
+Keycloak. Les totaux d'un avenant se lisent structure par structure, par leur index. **Un état n'est
+pas tenu** : le plan générique gardé d'une partition analysée minuscule la lit en séquence, une fois
+par structure, même grossie, jusqu'à sa prochaine analyse.
+
+La mesure : `make measure-version` avant (`f1b610c49`, le même service et les mêmes outils qu'à la
+remesure d'US-5380) puis après (`4b1c5c0ec`), dans la même séance, le jeu de référence restauré
+avant chacune, `pg_stat_statements` chargé comme à la référence. Un passage par configuration : comme
+le dit `after.md`, seul le temps par requête soutient un effet. Les rapports et leur résumé sont sous
+`docs/measures/diagnostics/` (`jit-before-version.json`, `jit-after-version.json`,
+`jit-summary.json`). **Ces chiffres remplacent ceux d'US-5380 pour la règle du seuil.**
+
+| Sous cinquante utilisateurs | Objectif (s) | Avant | Après |
+|---|---|---|---|
+| temps de l'API par requête (s) | — | 0,600 | 0,374 (−38 %) |
+| `GET …/structures`, médiane / p95 (ms) | — | 404 / 1 009 | 48 / 676 |
+| instruction des totaux, moyenne (ms) | — | 282,9 | 9,0 |
+| exécution PostgreSQL, dont compilation (s) | — | 620, dont 200 | 112, dont 0 |
+| ouvrir une grille (médiane, s) | 1 | 1,70 | 1,11 |
+| recalcul après une saisie | 1 | 2,39 | 1,45 |
+| indicateurs | 1 | 5,58 | 3,18 |
+| vue de portefeuille | 2 | 10,27 | 7,23 |
+| ouvrir une grille comparée | 2 | 3,88 | 2,70 |
+| filtrer, trier, chercher | 2 | 1,34 | 1,02 |
+| recalcul d'une grille comparée | 2 | 5,55 | 5,16 |
+| plan de charge ou projection | 2 | 1,47 | 1,14 |
+| marquer une révision | 60 | 7,66 | 5,52 |
+| importer des coûts | 300 | 5,30 | 4,85 |
+| exporter le planning | 30 | 0,51 | 0,40 |
+
+Face à la remesure d'US-5380 : 0,591 s par requête et 402 ms à `GET …/structures` ; 0,356 s avec les
+deux réglages forcés sur tout le serveur. Aucune étape non atteinte, aucun 503 hors d'un marquage.
+La charge après est plus courte (401 s contre 513, 4 467 requêtes servies dans la fenêtre contre
+5 258, les temps d'exécution de PostgreSQL ne se comparent donc qu'à cette réserve près) et refuse 6
+saisies sur 181, pour 1 tolérée, contre 4 sur 231, pour 2 : deux connexions coupées dans chacune, le
+reste des 503 pendant le marquage.
+
+**L'état des partitions de PRJ-001.** La restauration ne les analyse pas. L'autovacuum en a analysé
+douze sur seize avant la première écriture de la charge, dans les deux passages : nœuds, lignes de
+devis, structures, tâches, liens de tâches, abandons de devis propre, calendriers, catégories,
+indicateurs, taux, rôles et évaluations de risque ; la dernière à l'être a été celle des lignes de
+devis (heures UTC ; avant : 17:47:43, pour 17:48:50 ; après : 18:07:02, pour 18:08:18). Les quatre
+autres — `risk_review`, `risk_reference_share`, `structure_reading`, `task_link_conflict`, de 0 à 10
+lignes chacune — ne l'ont jamais été jusqu'à la fin des deux passages. La mesure ne dit donc rien
+d'une partition de nœuds ou de lignes de devis jamais analysée, que tiennent les tests de plan.
+
+**Réserve.** Le poste n'était pas tout à fait seul : la plateforme de service d'une autre session
+tournait. Ses conteneurs prennent en moyenne moins d'un cinquième de cœur pendant la charge des deux
+passages, avec des pointes à cinq cœurs pendant la préparation du premier, hors de la charge. Un
+navigateur y enregistrait des vidéos : observé au lancement, non relevé. L'« avant » s'écarte de
+1,5 % de la remesure en temps par requête (0,600 s contre 0,591), là où `after.md` relève 0,3 % entre
+ses deux passages de la plateforme. Le `jit on` relevé à la fin de chaque passage est le réglage du
+serveur, que les sessions du service coupent.
 
 **Hors périmètre.** Le ramasse-miettes de Python, la réserve de connexions, le nombre de
 processus de l'API : EP-50. Le réglage de PostgreSQL au serveur. L'analyse des partitions après

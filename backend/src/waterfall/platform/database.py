@@ -372,7 +372,8 @@ def planned_with(session: Session, settings: Mapping[str, str]) -> Generator[Non
 
     What a statement that reads every partition of a table — one by project — asks when the plan
     the estimates give is not the one it needs (#7339): its plan of thousands of nodes passes the
-    thresholds of the compilation (``jit``), or the estimate of a partition, an average over the
+    thresholds of the compilation (``jit``, which the sessions of the service already turn off,
+    ``SESSION_OPTIONS``), or the estimate of a partition, an average over the
     values of a column, makes it read the whole partition where its index answers at once
     (``enable_seqscan``). Each setting is local to the transaction, read before the block and
     given back after it; a block that raises leaves the transaction to its rollback, which undoes
@@ -416,6 +417,17 @@ def connect_timeout_of(url: URL) -> int:
     return seconds if seconds > 0 else CONNECT_TIMEOUT
 
 
+# No session of the service compiles a statement (``jit``, US-5860). PostgreSQL compiles, at each
+# call, one whose cost it estimates high; over the partitions of the projects it overestimates by
+# orders of magnitude, and compiles for a tenth of a second what runs in ten milliseconds
+# (``docs/measures/diagnostics/after.md``).
+NO_COMPILATION = "-c jit=off"
+# What every session of the service starts with, whichever engine opens it, as libpq's ``options``
+# say it: it keeps time in universal time, and compiles no statement. The backup and the
+# restoration, which reach the database without an engine, take ``NO_COMPILATION`` alone.
+SESSION_OPTIONS = f"-c timezone=UTC {NO_COMPILATION}"
+
+
 @dataclass(frozen=True, slots=True)
 class SessionBounds:
     """How long a session of the API's requests lets a statement wait, run, or sit idle (US-5080).
@@ -449,7 +461,7 @@ class SessionBounds:
 
 
 def create_database_engine(address: str, bounds: SessionBounds | None = None) -> Engine:
-    """Open the engine on the database, whose sessions keep time in universal time.
+    """Open the engine on the database, whose sessions start with ``SESSION_OPTIONS``.
 
     Its reserve opens up to ``POOL_SIZE`` connections as they are needed, and keeps them: none
     beyond (``POOL_OVERFLOW``), which would be closed once given back (#7271). With the two of the
@@ -462,7 +474,7 @@ def create_database_engine(address: str, bounds: SessionBounds | None = None) ->
     (``create_observation_engine``), which does not inherit them.
     """
     url = engine_url(address)
-    options = "-c timezone=UTC"
+    options = SESSION_OPTIONS
     if bounds is not None and bounds.options():
         options = f"{options} {bounds.options()}"
     return create_engine(
@@ -485,7 +497,7 @@ def create_observation_engine(url: URL) -> Engine:
     """
     return create_engine(
         url,
-        connect_args={"options": "-c timezone=UTC", "connect_timeout": OBSERVATION_SECONDS},
+        connect_args={"options": SESSION_OPTIONS, "connect_timeout": OBSERVATION_SECONDS},
         pool_pre_ping=True,
         pool_size=OBSERVATION_CONNECTIONS,
         max_overflow=0,

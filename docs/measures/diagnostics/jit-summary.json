@@ -1,0 +1,493 @@
+{
+ "measure": "make measure-version on the reference set, before and after US-5860, in the same session",
+ "runs": [
+  {
+   "run": "jit-before-version",
+   "change": "the base of US-5860, the platform as written, pg_stat_statements loaded (jit-before-version.json)",
+   "commit": "f1b610c4970e6c96f13ccedbb4ac9b0678638878",
+   "started": "2026-12-31T18:38:41+01:00",
+   "exit": 0,
+   "seconds": 1116,
+   "operations": [
+    {
+     "id": "open-grid",
+     "objective_s": 1,
+     "median_s": 1.697,
+     "worst_s": 2.61,
+     "unreached": 0
+    },
+    {
+     "id": "recompute-after-entry",
+     "objective_s": 1,
+     "median_s": 2.389,
+     "worst_s": 2.646,
+     "unreached": 0
+    },
+    {
+     "id": "indicators",
+     "objective_s": 1,
+     "median_s": 5.575,
+     "worst_s": 8.849,
+     "unreached": 0
+    },
+    {
+     "id": "portfolio-view",
+     "objective_s": 2,
+     "median_s": 10.266,
+     "worst_s": 11.875,
+     "unreached": 0
+    },
+    {
+     "id": "open-compared-grid",
+     "objective_s": 2,
+     "median_s": 3.88,
+     "worst_s": 7.154,
+     "unreached": 0
+    },
+    {
+     "id": "filter-sort-search",
+     "objective_s": 2,
+     "median_s": 1.335,
+     "worst_s": 2.549,
+     "unreached": 0
+    },
+    {
+     "id": "recompute-compared",
+     "objective_s": 2,
+     "median_s": 5.549,
+     "worst_s": 7.009,
+     "unreached": 0
+    },
+    {
+     "id": "workload-or-projection",
+     "objective_s": 2,
+     "median_s": 1.474,
+     "worst_s": 2.313,
+     "unreached": 0
+    },
+    {
+     "id": "mark-revision",
+     "objective_s": 60,
+     "median_s": 7.664,
+     "worst_s": 23.961,
+     "unreached": 0
+    },
+    {
+     "id": "import-costs",
+     "objective_s": 300,
+     "median_s": 5.295,
+     "worst_s": 5.384,
+     "unreached": 0
+    },
+    {
+     "id": "export-planning",
+     "objective_s": 30,
+     "median_s": 0.505,
+     "worst_s": 0.56,
+     "unreached": 0
+    }
+   ],
+   "portfolio": {
+    "projects": 300,
+    "cold_s": 19.131,
+    "hot_median_s": 2.313,
+    "hot_worst_s": 2.358
+   },
+   "load": {
+    "users": 50,
+    "gestures": 2267,
+    "writes": 231,
+    "writes_refused": 4,
+    "reads_refused": 0,
+    "duration_s": 513,
+    "refused_status_0": 2
+   },
+   "api": {
+    "window": "from the first write of the load to the asking of the first marking",
+    "requests": 5258,
+    "seconds_per_request": 0.6,
+    "status_5xx": 0,
+    "status_5xx_while_marking": 2,
+    "processes_died": 0,
+    "worst_s": 11.7,
+    "routes": [
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/{id}/structures/{id}/nodes",
+      "requests": 1554,
+      "share": 0.376,
+      "median_ms": 628,
+      "p95_ms": 1846
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/{id}/structures",
+      "requests": 1586,
+      "share": 0.242,
+      "median_ms": 404,
+      "p95_ms": 1009
+     },
+     {
+      "route": "PATCH /api/v1/projects/{id}/revisions/{id}/structures/{id}/nodes/{id}/task",
+      "requests": 215,
+      "share": 0.098,
+      "median_ms": 1258,
+      "p95_ms": 3392
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/workload",
+      "requests": 238,
+      "share": 0.085,
+      "median_ms": 1022,
+      "p95_ms": 1997
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions",
+      "requests": 329,
+      "share": 0.03,
+      "median_ms": 188,
+      "p95_ms": 901
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/comparison",
+      "requests": 30,
+      "share": 0.027,
+      "median_ms": 2698,
+      "p95_ms": 4806
+     },
+     {
+      "route": "GET /api/v1/portfolio/projects",
+      "requests": 6,
+      "share": 0.018,
+      "median_ms": 9664,
+      "p95_ms": 11530
+     },
+     {
+      "route": "GET /api/v1/portfolio/value",
+      "requests": 6,
+      "share": 0.018,
+      "median_ms": 9816,
+      "p95_ms": 11724
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/risks",
+      "requests": 55,
+      "share": 0.018,
+      "median_ms": 992,
+      "p95_ms": 1903
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/remaining-indicators",
+      "requests": 12,
+      "share": 0.011,
+      "median_ms": 2449,
+      "p95_ms": 5901
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/estimate-indicators",
+      "requests": 27,
+      "share": 0.01,
+      "median_ms": 1109,
+      "p95_ms": 2503
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/indicators/cost-curve",
+      "requests": 6,
+      "share": 0.007,
+      "median_ms": 3368,
+      "p95_ms": 6356
+     }
+    ]
+   },
+   "statements": {
+    "window": "from the first measured pass to the first export",
+    "total_s": 620,
+    "jit_s": 200,
+    "first": [
+     {
+      "calls": 1302,
+      "mean_ms": 282.9,
+      "worst_ms": 729.0,
+      "jit_ms_a_call": 82.3,
+      "blocks_a_call": 132837,
+      "statement": "SELECT anon_1.structure_id, estimate_line.cost_category_id, sum(estimate_line.reestimated_amount) AS sum_1 FROM (SELECT node.id AS node_id, node.struc"
+     },
+     {
+      "calls": 757,
+      "mean_ms": 104.6,
+      "worst_ms": 150.0,
+      "jit_ms_a_call": 95.6,
+      "blocks_a_call": 25238,
+      "statement": "SELECT anon_1.task_id, count(*) AS count_1, bool_or((estimate_line.cost_category_id NOT IN ($1::UUID, $2::UUID))) AS bool_or_1, coalesce(sum(estimate_"
+     },
+     {
+      "calls": 168,
+      "mean_ms": 388.1,
+      "worst_ms": 3905.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 5,
+      "statement": "SELECT cost_structure.project_id, cost_structure.id, cost_structure.revision_id, cost_structure.kind, cost_structure.label, cost_structure.is_merged, "
+     },
+     {
+      "calls": 1570,
+      "mean_ms": 28.0,
+      "worst_ms": 42.0,
+      "jit_ms_a_call": 9.0,
+      "blocks_a_call": 51276,
+      "statement": "SELECT DISTINCT estimate_line.cost_category_id FROM estimate_line JOIN (SELECT node.id AS node_id FROM node WHERE node.project_id = $1::UUID AND node."
+     },
+     {
+      "calls": 1200,
+      "mean_ms": 12.2,
+      "worst_ms": 132.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 19773,
+      "statement": "SELECT node.id, node.revision_id, node.lineage_id, node.kind, node.parent_id, node.rank, node.origin_risk_id, node.lock_version, task.label, task.desc"
+     }
+    ]
+   }
+  },
+  {
+   "run": "jit-after-version",
+   "change": "US-5860: the sessions of the service with jit=off, the totals of an amendment read by their index (jit-after-version.json)",
+   "commit": "4b1c5c0ec75e5f008cd9ca95248542d882444c8b",
+   "started": "2026-12-31T19:01:14+01:00",
+   "exit": 0,
+   "seconds": 819,
+   "operations": [
+    {
+     "id": "open-grid",
+     "objective_s": 1,
+     "median_s": 1.11,
+     "worst_s": 2.195,
+     "unreached": 0
+    },
+    {
+     "id": "recompute-after-entry",
+     "objective_s": 1,
+     "median_s": 1.449,
+     "worst_s": 2.606,
+     "unreached": 0
+    },
+    {
+     "id": "indicators",
+     "objective_s": 1,
+     "median_s": 3.177,
+     "worst_s": 5.242,
+     "unreached": 0
+    },
+    {
+     "id": "portfolio-view",
+     "objective_s": 2,
+     "median_s": 7.228,
+     "worst_s": 8.724,
+     "unreached": 0
+    },
+    {
+     "id": "open-compared-grid",
+     "objective_s": 2,
+     "median_s": 2.695,
+     "worst_s": 4.123,
+     "unreached": 0
+    },
+    {
+     "id": "filter-sort-search",
+     "objective_s": 2,
+     "median_s": 1.022,
+     "worst_s": 1.52,
+     "unreached": 0
+    },
+    {
+     "id": "recompute-compared",
+     "objective_s": 2,
+     "median_s": 5.158,
+     "worst_s": 5.909,
+     "unreached": 0
+    },
+    {
+     "id": "workload-or-projection",
+     "objective_s": 2,
+     "median_s": 1.135,
+     "worst_s": 1.597,
+     "unreached": 0
+    },
+    {
+     "id": "mark-revision",
+     "objective_s": 60,
+     "median_s": 5.522,
+     "worst_s": 19.78,
+     "unreached": 0
+    },
+    {
+     "id": "import-costs",
+     "objective_s": 300,
+     "median_s": 4.853,
+     "worst_s": 4.916,
+     "unreached": 0
+    },
+    {
+     "id": "export-planning",
+     "objective_s": 30,
+     "median_s": 0.397,
+     "worst_s": 0.417,
+     "unreached": 0
+    }
+   ],
+   "portfolio": {
+    "projects": 300,
+    "cold_s": 18.486,
+    "hot_median_s": 1.692,
+    "hot_worst_s": 2.348
+   },
+   "load": {
+    "users": 50,
+    "gestures": 1843,
+    "writes": 181,
+    "writes_refused": 6,
+    "reads_refused": 0,
+    "duration_s": 401,
+    "refused_status_0": 2
+   },
+   "api": {
+    "window": "from the first write of the load to the asking of the first marking",
+    "requests": 4467,
+    "seconds_per_request": 0.374,
+    "status_5xx": 0,
+    "status_5xx_while_marking": 4,
+    "processes_died": 0,
+    "worst_s": 8.6,
+    "routes": [
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/{id}/structures/{id}/nodes",
+      "requests": 1275,
+      "share": 0.415,
+      "median_ms": 487,
+      "p95_ms": 1244
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/{id}/structures",
+      "requests": 1303,
+      "share": 0.117,
+      "median_ms": 48,
+      "p95_ms": 676
+     },
+     {
+      "route": "PATCH /api/v1/projects/{id}/revisions/{id}/structures/{id}/nodes/{id}/task",
+      "requests": 174,
+      "share": 0.112,
+      "median_ms": 977,
+      "p95_ms": 2468
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/workload",
+      "requests": 191,
+      "share": 0.104,
+      "median_ms": 842,
+      "p95_ms": 1460
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/comparison",
+      "requests": 30,
+      "share": 0.038,
+      "median_ms": 2128,
+      "p95_ms": 2974
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions",
+      "requests": 282,
+      "share": 0.034,
+      "median_ms": 124,
+      "p95_ms": 607
+     },
+     {
+      "route": "GET /api/v1/portfolio/value",
+      "requests": 6,
+      "share": 0.025,
+      "median_ms": 6747,
+      "p95_ms": 8631
+     },
+     {
+      "route": "GET /api/v1/portfolio/projects",
+      "requests": 6,
+      "share": 0.024,
+      "median_ms": 6514,
+      "p95_ms": 7937
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/risks",
+      "requests": 55,
+      "share": 0.021,
+      "median_ms": 652,
+      "p95_ms": 1386
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/estimate-indicators",
+      "requests": 27,
+      "share": 0.014,
+      "median_ms": 884,
+      "p95_ms": 1679
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/remaining-indicators",
+      "requests": 12,
+      "share": 0.013,
+      "median_ms": 1750,
+      "p95_ms": 2521
+     },
+     {
+      "route": "GET /api/v1/projects/{id}/revisions/{id}",
+      "requests": 86,
+      "share": 0.01,
+      "median_ms": 105,
+      "p95_ms": 497
+     }
+    ]
+   },
+   "statements": {
+    "window": "from the first measured pass to the first export",
+    "total_s": 112,
+    "jit_s": 0,
+    "first": [
+     {
+      "calls": 139,
+      "mean_ms": 281.0,
+      "worst_ms": 2990.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 5,
+      "statement": "SELECT cost_structure.project_id, cost_structure.id, cost_structure.revision_id, cost_structure.kind, cost_structure.label, cost_structure.is_merged, "
+     },
+     {
+      "calls": 1310,
+      "mean_ms": 12.5,
+      "worst_ms": 20.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 51376,
+      "statement": "SELECT DISTINCT estimate_line.cost_category_id FROM estimate_line JOIN (SELECT node.id AS node_id FROM node WHERE node.project_id = $1::UUID AND node."
+     },
+     {
+      "calls": 1044,
+      "mean_ms": 9.0,
+      "worst_ms": 13.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 14861,
+      "statement": "SELECT asked.structure_id, total.cost_category_id, total.amount FROM unnest($1::UUID[]) AS asked(structure_id) JOIN LATERAL (SELECT estimate_line.cost"
+     },
+     {
+      "calls": 974,
+      "mean_ms": 9.1,
+      "worst_ms": 106.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 19483,
+      "statement": "SELECT node.id, node.revision_id, node.lineage_id, node.kind, node.parent_id, node.rank, node.origin_risk_id, node.lock_version, task.label, task.desc"
+     },
+     {
+      "calls": 625,
+      "mean_ms": 10.6,
+      "worst_ms": 16.0,
+      "jit_ms_a_call": 0.0,
+      "blocks_a_call": 25236,
+      "statement": "SELECT anon_1.task_id, count(*) AS count_1, bool_or((estimate_line.cost_category_id NOT IN ($1::UUID, $2::UUID))) AS bool_or_1, coalesce(sum(estimate_"
+     }
+    ]
+   }
+  }
+ ]
+}
