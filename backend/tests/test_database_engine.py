@@ -192,9 +192,9 @@ def test_a_session_of_the_service_compiles_no_statement_and_keeps_universal_time
 
 @pytest.mark.story("US-5860")
 def test_every_engine_of_the_service_is_opened_in_one_place() -> None:
-    # « API, worker, migrations, commandes » : none opens a session without these settings but
-    # through the engines, and the backup and the restoration, which connect by the driver and
-    # turn the compilation off themselves (the test below).
+    # « API, worker, migrations, commandes » : every session is opened by the engines, with these
+    # settings, or by the backup and the restoration, which connect by the driver and turn the
+    # compilation off themselves (the test below).
     source = Path(waterfall.__file__).parent
     opening = re.compile(
         r"\b(?:create_engine|create_async_engine|engine_from_config|async_engine_from_config"

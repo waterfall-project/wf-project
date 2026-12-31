@@ -157,8 +157,8 @@ def connection(address: str, service_file: Path, database: str = DATABASES[0]) -
 
     A session on the database of the service compiles no statement (``NO_COMPILATION``, US-5860),
     which ``PGOPTIONS`` says: the ``options`` of the address, which libpq would take over it, are
-    left out, as the engines of the service leave them. That of the identity provider, ``database``,
-    keeps its own.
+    left out, as the engines of the service leave them. A session on the database of the identity
+    provider (``database``) keeps its own setting.
     """
     url = engine_url(address)
     given = url.password if url.password is not None else url.query.get("password")

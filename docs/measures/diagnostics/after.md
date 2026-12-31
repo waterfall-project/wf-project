@@ -19,6 +19,10 @@ avec la compilation JIT de PostgreSQL (−40 % à elles deux). Au profil standar
 sont tenues à un utilisateur, cinq ne le sont pas au p95 à vingt-cinq, et la réserve de connexions
 s'épuise encore par intermittence, ce qui refuse des pages.
 
+Depuis, US-5860 a coupé la compilation JIT dans les sessions du service et fait lire les totaux d'un
+avenant par leur index : sa mesure est aux notes de l'US
+([EP-40](../../roadmap/EP-40-lectures-et-performance.md)) et dans `jit-summary.json`.
+
 ## Ce qui a été mesuré
 
 Poste de 32 cœurs pris seul, quatre conteneurs étrangers au repos, et le Redis de test du créneau.
