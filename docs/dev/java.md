@@ -6,8 +6,9 @@ point d'entrée `password-setup-link`, les règles de politique `not-last-name` 
 (EP-03, « Conception », « L'extension Keycloak »), le formulaire du nouveau mot de passe,
 `UPDATE_PASSWORD`, qui refuse celui qu'un lien oublié a ouvert une fois le mot de passe fixé
 autrement, le gestionnaire des liens `execute-actions` de la console, qui les refuse tous
-(US-3020, #970), et le point d'entrée `server-version`, qui rend la version de Keycloak au seul
-compte de service (US-2890, #4641). Ce fichier complète le
+(US-3020, #970), le point d'entrée `server-version`, qui rend la version de Keycloak au seul
+compte de service (US-2890, #4641), et la règle de client `waterfall-contract-client`, qui impose à
+un client du contrat l'accord de la personne et la durée de jeton du royaume (US-5270). Ce fichier complète le
 [guide](README-fr.md) et les règles de [Python](python.md), dont il reprend la forme ; il ne
 recopie ni la conception d'EP-03, ni la documentation de Keycloak.
 

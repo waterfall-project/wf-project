@@ -2,16 +2,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """What Keycloak does of a client of the contract, a program other than the front (US-5270).
 
-Two behaviours of Keycloak the conception of EP-47 rests on, tried on the realm of the service
-platform by ``make test-keycloak``: the withdrawal of a consent through the administration API ends
-the tokens of that client alone, and the service accounts of the realm are read with
-``manage-users`` alone. Each client is made by its test, as an administrator makes one, and removed
-after. The one that acts in the name of a person says itself that it asks for her consent: nothing
-of the realm makes it do so yet.
+Run by ``make test-keycloak``. A client that has the scope ``waterfall-api`` is held by the rule
+``waterfall-contract-client`` of the extension, which the realm delivered puts in its client
+policies: whoever declared it, and however, it asks the person for her consent, and its access
+tokens live no longer than those of the realm. Each way by which such a client obtains a token in
+the name of a person is tried here, but one: the grant by the assertion of another provider, which
+the rule refuses as well, and which no provider of the realm offers. Each client is made by its
+test, as an administrator makes one, and says nothing of the consent; what the API does of their
+tokens is in ``test_keycloak_contract_access.py``.
 """
 
 import html
+import json
 import re
+import time
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import parse_qs, urljoin, urlsplit
@@ -21,14 +25,15 @@ import httpx2
 import pytest
 from test_keycloak_authentication import (
     FrontBrowser,
-    callback,
     exchanged,
     realm_address,
     refreshed,
     service_admin,
     with_password,
 )
-from test_keycloak_platform import PASSWORD, administering, claims, served_settings
+from test_keycloak_door import in_realm_container
+from test_keycloak_master_admin import applied_again
+from test_keycloak_platform import PASSWORD, administering, claims, lasts, served_settings
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
@@ -39,30 +44,55 @@ pytestmark = pytest.mark.keycloak
 
 # The scope that declares a client for the API (deploy/keycloak/realm/waterfall.yaml).
 SCOPE = "waterfall-api"
+# Where a program of the tests receives the code: the loopback, where nothing has to listen.
+RETURN = "http://127.0.0.1/callback"
+# What the page of the consent says of the scope, in the login theme, in French by default.
+CONSENT = "Agir en votre nom dans Waterfall"
 # What Keycloak names the service account of a client: this, then the identifier of the client in
 # lower case.
 SERVICE_ACCOUNT = "service-account-"
+CONFIDENTIAL = "test-only-program"
+LIFESPAN = "access.token.lifespan"
+# A client declared by hand with the tools of Keycloak, in the container that applies the realm.
+KCADM = """
+exec /opt/keycloak/bin/kcadm.sh create clients -r waterfall -f - --no-config \
+    --server "$KEYCLOAK_URL" --realm master --user "$KEYCLOAK_USER" --password "$KEYCLOAK_PASSWORD"
+"""
 
 
-@contextmanager
-def declared(**settings: object) -> Generator[tuple[str, str]]:
-    """Declare a client with ``settings``, then remove it; give its two identifiers.
-
-    The one Keycloak gives it, then the one it signs in under.
-    """
-    client_id = f"test-{uuid4().hex[:12]}"
-    client = {
-        "clientId": client_id,
+def acting_client(**settings: object) -> dict[str, object]:
+    """Give a public client that acts in the name of a person, as an administrator declares it."""
+    return {
         "protocol": "openid-connect",
-        "standardFlowEnabled": False,
+        "publicClient": True,
+        "standardFlowEnabled": True,
         "directAccessGrantsEnabled": False,
         "fullScopeAllowed": False,
+        "redirectUris": [RETURN],
         "defaultClientScopes": ["basic", SCOPE],
         "optionalClientScopes": [],
         **settings,
     }
+
+
+def service_client(**settings: object) -> dict[str, object]:
+    """Give a confidential client that acts by its service account alone."""
+    own: dict[str, object] = {
+        "publicClient": False,
+        "secret": CONFIDENTIAL,
+        "standardFlowEnabled": False,
+        "serviceAccountsEnabled": True,
+        "redirectUris": [],
+    }
+    return acting_client(**{**own, **settings})
+
+
+@contextmanager
+def declared(client: dict[str, object]) -> Generator[tuple[str, str]]:
+    """Declare a client, then remove it; give the identifier of Keycloak, then its own."""
+    client_id = f"test-{uuid4().hex[:12]}"
     with administering() as realm:
-        made = realm.post("/clients", json=client)
+        made = realm.post("/clients", json={"clientId": client_id, **client})
         assert made.status_code == 201, made.text
         key = made.headers["Location"].rsplit("/", 1)[-1]
     try:
@@ -70,6 +100,29 @@ def declared(**settings: object) -> Generator[tuple[str, str]]:
     finally:
         with administering() as realm:
             realm.delete(f"/clients/{key}")
+
+
+def read_client(client_id: str) -> dict[str, Any]:
+    """Read a client as the administrator does."""
+    with administering() as realm:
+        (client,) = realm.get("/clients", params={"clientId": client_id}).json()
+    return cast("dict[str, Any]", client)
+
+
+def changed(key: str, **settings: object) -> None:
+    """Change the settings of a client, as the administrator does."""
+    with administering() as realm:
+        held = realm.get(f"/clients/{key}").json()
+        answer = realm.put(f"/clients/{key}", json={**held, **settings})
+    assert answer.status_code == 204, answer.text
+
+
+def given_the_scope(key: str) -> None:
+    """Give a client already declared the scope of the API, and nothing else."""
+    with administering() as realm:
+        scopes = {scope["name"]: scope["id"] for scope in realm.get("/client-scopes").json()}
+        answer = realm.put(f"/clients/{key}/default-client-scopes/{scopes[SCOPE]}")
+    assert answer.status_code == 204, answer.text
 
 
 @pytest.fixture
@@ -89,14 +142,8 @@ def person(admin: httpx2.Client) -> Iterator[Account]:
 
 @pytest.fixture
 def program() -> Iterator[str]:
-    """Declare a public client that acts in the name of the person who consents to it."""
-    with declared(
-        publicClient=True,
-        standardFlowEnabled=True,
-        consentRequired=True,
-        redirectUris=[callback()],
-        attributes={"pkce.code.challenge.method": "S256"},
-    ) as (_, client_id):
+    """Declare a public client that acts in the name of a person."""
+    with declared(acting_client()) as (_, client_id):
         yield client_id
 
 
@@ -109,56 +156,392 @@ def token(client_id: str, **fields: str) -> httpx2.Response:
     )
 
 
+def refusal(response: httpx2.Response) -> tuple[int, str]:
+    """Give the status and the error by which the realm refuses a token."""
+    assert "access_token" not in response.text
+    return response.status_code, response.json()["error"]
+
+
+def received(response: httpx2.Response) -> dict[str, list[str]]:
+    """Give what a program receives on its return address, in the query or the fragment."""
+    address = response.headers.get("Location", "")
+    assert address.startswith(RETURN), (response.status_code, address, response.text)
+    parts = urlsplit(address)
+    return parse_qs(parts.query or parts.fragment)
+
+
 class ConsentingBrowser(FrontBrowser):
     """The browser of a person whom a program other than the front sends to the realm."""
 
-    def asked(self, client_id: str) -> tuple[httpx2.Response, str]:
-        """Open the page by which the realm asks for her consent; give it and the verifier."""
-        address, verifier = self.authorization(client_id=client_id)
-        page = self.get(address)
-        assert page.status_code == 200, page.text
-        assert 'name="accept"' in page.text, page.text
+    def followed(self, response: httpx2.Response) -> httpx2.Response:
+        """Follow the realm up to a page, or to what it sends back to the program."""
+        while response.status_code in {302, 303}:
+            if response.headers["Location"].startswith(RETURN):
+                return response
+            response = self._send("GET", response.headers["Location"])
+        return response
+
+    def sent(self, client_id: str, **parameters: str) -> tuple[httpx2.Response, str]:
+        """Go where the program sends her; give the answer of the realm and the PKCE verifier."""
+        hints = {"client_id": client_id, "redirect_uri": RETURN, **parameters}
+        address, verifier = self.authorization(**hints)
+        return self.followed(self._send("GET", address)), verifier
+
+    def asked(self, client_id: str, **parameters: str) -> tuple[httpx2.Response, str]:
+        """Go where the program sends her, and be asked for her consent."""
+        page, verifier = self.sent(client_id, **parameters)
+        assert_consent_asked(page)
         return page, verifier
 
-    def answer(self, page: httpx2.Response, choice: str) -> dict[str, list[str]]:
-        """Answer that page, ``accept`` or ``cancel``; give what the program receives."""
+    def answer(self, page: httpx2.Response, choice: str) -> httpx2.Response:
+        """Answer the page of the consent, ``accept`` or ``cancel``; give what comes next."""
         action = re.search(r'<form[^>]*\baction="([^"]*)"', page.text)
         code = re.search(r'name="code" value="([^"]*)"', page.text)
         assert action is not None, page.text
         assert code is not None, page.text
-        response = self._send(
-            "POST",
-            urljoin(realm_address(), html.unescape(action.group(1))),
-            {"code": html.unescape(code.group(1)), choice: "yes"},
-        )
-        while not response.headers.get("Location", "").startswith(callback()):
-            assert response.status_code in {302, 303}, response.text
-            response = self._send("GET", response.headers["Location"])
-        return parse_qs(urlsplit(response.headers["Location"]).query)
+        address = urljoin(realm_address(), html.unescape(action.group(1)))
+        fields = {"code": html.unescape(code.group(1)), choice: "yes"}
+        return self.followed(self._send("POST", address, fields))
 
-    def consented(self, client_id: str) -> dict[str, Any]:
+    def consented(self, client_id: str, **parameters: str) -> dict[str, Any]:
         """Consent to the program; give the tokens it obtains."""
-        page, verifier = self.asked(client_id)
-        given = token(
-            client_id,
-            grant_type="authorization_code",
-            code=self.answer(page, "accept")["code"][0],
-            redirect_uri=callback(),
-            code_verifier=verifier,
+        page, verifier = self.asked(client_id, **parameters)
+        return lent(client_id, self.answer(page, "accept"), verifier)
+
+
+def assert_consent_asked(page: httpx2.Response) -> None:
+    """Check that a page asks a person for her consent to act in Waterfall in her name."""
+    assert page.status_code == 200, (page.status_code, page.headers, page.text)
+    assert 'name="accept"' in page.text, page.text
+    assert CONSENT in page.text, page.text
+
+
+def code_exchanged(
+    client_id: str, response: httpx2.Response, verifier: str, **credentials: str
+) -> httpx2.Response:
+    """Exchange the code a program received for tokens; give the answer of the realm."""
+    return token(
+        client_id,
+        grant_type="authorization_code",
+        code=received(response)["code"][0],
+        redirect_uri=RETURN,
+        code_verifier=verifier,
+        **credentials,
+    )
+
+
+def lent(
+    client_id: str, response: httpx2.Response, verifier: str, **credentials: str
+) -> dict[str, Any]:
+    """Give the tokens a program obtains by the code it received."""
+    given = code_exchanged(client_id, response, verifier, **credentials)
+    assert given.status_code == 200, given.text
+    return cast("dict[str, Any]", given.json())
+
+
+@pytest.fixture
+def browser(person: Account) -> ConsentingBrowser:
+    """Give the browser of a person signed in to the front: the realm asks no password again."""
+    made = ConsentingBrowser()
+    exchanged(*made.sign_in(person.email, PASSWORD))
+    return made
+
+
+# --- The consent, whatever the administrator wrote ------------------------------------------------
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_declared_without_a_word_of_the_consent_asks_for_it_and_the_front_does_not(
+    person: Account, program: str
+) -> None:
+    # « le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans
+    # que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front »
+    assert read_client(program)["consentRequired"] is False
+    browser = ConsentingBrowser()
+    # The front obtains its code from the sign-in alone: ``returned`` meets no page.
+    exchanged(*browser.sign_in(person.email, PASSWORD))
+    page, _ = browser.asked(program)
+    # « si elle le refuse, le client n'obtient aucun jeton »
+    refused = received(browser.answer(page, "cancel"))
+    assert refused["error"] == ["access_denied"]
+    assert "code" not in refused
+    # Refused, it is asked again; accepted, the program has its token, and is not asked again.
+    held = browser.consented(program)
+    read = claims(held["access_token"])
+    assert (read["azp"], read["aud"], read["sub"]) == (program, SCOPE, person.id)
+    assert lasts(read, 300)
+    lent(program, *browser.sent(program))
+    # The rule wrote the setting itself, and the front still has none.
+    assert read_client(program)["consentRequired"] is True
+    exchanged(*browser.signed_in_again())
+    assert read_client("waterfall-front")["consentRequired"] is False
+
+
+@pytest.mark.story("US-5270")
+def test_the_page_of_the_consent_says_what_is_asked_in_english_too(
+    browser: ConsentingBrowser, program: str
+) -> None:
+    page, _ = browser.sent(program, ui_locales="en")
+    assert "Act on your behalf in Waterfall, with your roles and permissions" in page.text
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_given_the_scope_afterwards_asks_for_the_consent_and_renews_nothing_before_it(
+    browser: ConsentingBrowser,
+) -> None:
+    with declared(acting_client(defaultClientScopes=["basic"])) as (key, client_id):
+        # Without the scope: neither a page, nor a token for the API.
+        before = lent(client_id, *browser.sent(client_id))
+        assert "aud" not in claims(before["access_token"])
+        given_the_scope(key)
+        assert read_client(client_id)["consentRequired"] is False
+        # The session it had gives it no token of the API without her consent.
+        renewal = {"grant_type": "refresh_token", "refresh_token": before["refresh_token"]}
+        assert refusal(token(client_id, **renewal)) == (400, "invalid_scope")
+        held = browser.consented(client_id)
+        assert claims(held["access_token"])["aud"] == SCOPE
+
+
+@pytest.mark.story("US-5270")
+def test_a_consent_turned_off_by_hand_is_asked_for_again(
+    admin: httpx2.Client, person: Account, browser: ConsentingBrowser
+) -> None:
+    with declared(acting_client()) as (key, client_id):
+        browser.consented(client_id)
+        # Asked for and given, then withdrawn and turned off between the code and its token.
+        response, verifier = browser.sent(client_id)
+        withdrawn = admin.delete(f"/users/{person.id}/consents/{client_id}")
+        assert withdrawn.status_code == 204, withdrawn.text
+        changed(key, consentRequired=False)
+        refused = code_exchanged(client_id, response, verifier)
+        assert "access_token" not in refused.text
+        assert refused.status_code == 400
+        # And turned off before the request.
+        changed(key, consentRequired=False)
+        browser.asked(client_id)
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_that_asks_for_the_scope_by_its_name_asks_for_the_consent(
+    browser: ConsentingBrowser,
+) -> None:
+    optional = acting_client(defaultClientScopes=["basic"], optionalClientScopes=[SCOPE])
+    with declared(optional) as (_, client_id):
+        held = browser.consented(client_id, scope=f"openid {SCOPE}")
+        assert claims(held["access_token"])["aud"] == SCOPE
+
+
+@pytest.mark.story("US-5270")
+def test_a_silent_request_obtains_nothing_before_the_consent(
+    browser: ConsentingBrowser, program: str
+) -> None:
+    silent = received(browser.sent(program, prompt="none")[0])
+    assert silent["error"] == ["interaction_required"]
+    assert "code" not in silent
+    browser.consented(program)
+    lent(program, *browser.sent(program, prompt="none"))
+
+
+@pytest.mark.story("US-5270")
+def test_a_request_pushed_beforehand_asks_for_the_consent(
+    browser: ConsentingBrowser, program: str
+) -> None:
+    protocol = f"{realm_address()}/protocol/openid-connect"
+    address, verifier = browser.authorization(client_id=program, redirect_uri=RETURN)
+    parameters = {name: values[0] for name, values in parse_qs(urlsplit(address).query).items()}
+    pushed = httpx2.post(f"{protocol}/ext/par/request", data=parameters, timeout=30)
+    assert pushed.status_code == 201, pushed.text
+    reference = pushed.json()["request_uri"]
+    page = browser.get(f"{protocol}/auth?client_id={program}&request_uri={reference}")
+    assert_consent_asked(page)
+    lent(program, browser.answer(page, "accept"), verifier)
+
+
+# --- The other grants -----------------------------------------------------------------------------
+
+
+@pytest.mark.story("US-5270")
+def test_a_password_gives_a_client_of_the_contract_no_token(person: Account) -> None:
+    with declared(acting_client(directAccessGrantsEnabled=True)) as (_, client_id):
+        refused = token(client_id, grant_type="password", username=person.email, password=PASSWORD)
+        assert refusal(refused) == (400, "unauthorized_client")
+
+
+@pytest.mark.story("US-5270")
+def test_a_request_from_another_device_that_shows_no_page_gives_no_token(person: Account) -> None:
+    # CIBA: Keycloak writes the consent itself, on the word of the device.
+    settings = service_client(attributes={"oidc.ciba.grant.enabled": "true"})
+    with declared(settings) as (_, client_id):
+        refused = httpx2.post(
+            f"{realm_address()}/protocol/openid-connect/ext/ciba/auth",
+            data={
+                "client_id": client_id,
+                "client_secret": CONFIDENTIAL,
+                "scope": "openid",
+                "login_hint": person.email,
+            },
+            timeout=30,
         )
+        assert refusal(refused) == (400, "unauthorized_client")
+
+
+def device_request(client_id: str, scope: str) -> httpx2.Response:
+    """Ask the realm for the code of a device, as a program without a browser does."""
+    return httpx2.post(
+        f"{realm_address()}/protocol/openid-connect/auth/device",
+        data={"client_id": client_id, "scope": scope},
+        timeout=30,
+    )
+
+
+@pytest.mark.story("US-5270")
+def test_a_device_obtains_its_token_once_the_person_consented_and_never_an_offline_one(
+    browser: ConsentingBrowser,
+) -> None:
+    settings = acting_client(
+        attributes={"oauth2.device.authorization.grant.enabled": "true"},
+        optionalClientScopes=["offline_access"],
+    )
+    with declared(settings) as (_, client_id):
+        offline = device_request(client_id, "openid offline_access")
+        assert (offline.status_code, offline.json()["error"]) == (400, "invalid_request")
+        asked = device_request(client_id, "openid")
+        assert asked.status_code == 200, asked.text
+        grant = {
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+            "device_code": asked.json()["device_code"],
+        }
+        assert refusal(token(client_id, **grant)) == (400, "authorization_pending")
+        page = browser.get(asked.json()["verification_uri_complete"])
+        assert_consent_asked(page)
+        assert browser.answer(page, "accept").status_code == 200
+        # A device asks again after the interval the realm gives.
+        time.sleep(asked.json()["interval"] + 1)
+        given = token(client_id, **grant)
         assert given.status_code == 200, given.text
-        return cast("dict[str, Any]", given.json())
+        assert claims(given.json()["access_token"])["aud"] == SCOPE
+
+
+@pytest.mark.story("US-5270")
+def test_an_exchange_of_tokens_gives_none_for_the_api_without_the_consent(
+    browser: ConsentingBrowser,
+) -> None:
+    settings = acting_client(
+        publicClient=False,
+        secret=CONFIDENTIAL,
+        defaultClientScopes=["basic"],
+        attributes={"standard.token.exchange.enabled": "true"},
+    )
+    with declared(settings) as (key, client_id):
+        first = lent(client_id, *browser.sent(client_id), client_secret=CONFIDENTIAL)
+        given_the_scope(key)
+        exchange = {
+            "client_secret": CONFIDENTIAL,
+            "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+            "subject_token": first["access_token"],
+            "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
+        }
+        assert refusal(token(client_id, **exchange)) == (400, "invalid_scope")
+        browser.answer(browser.asked(client_id)[0], "accept")
+        given = token(client_id, **exchange)
+        assert given.status_code == 200, given.text
+        assert claims(given.json()["access_token"])["aud"] == SCOPE
+
+
+# --- How long a token lives -----------------------------------------------------------------------
+
+
+@pytest.mark.story("US-5270")
+@pytest.mark.parametrize("lifespan", ["36000", "-1"], ids=["ten hours", "the whole session"])
+def test_a_client_whose_token_would_outlive_that_of_the_realm_obtains_none(
+    lifespan: str, browser: ConsentingBrowser
+) -> None:
+    with declared(acting_client(attributes={LIFESPAN: lifespan})) as (_, client_id):
+        refused = received(browser.sent(client_id)[0])
+        assert refused["error"] == ["invalid_request"]
+        assert "code" not in refused
+
+
+@pytest.mark.story("US-5270")
+def test_a_lifespan_lengthened_after_the_consent_stops_the_code_and_the_renewal(
+    browser: ConsentingBrowser,
+) -> None:
+    with declared(acting_client()) as (key, client_id):
+        held = browser.consented(client_id)
+        response, verifier = browser.sent(client_id)
+        changed(key, attributes={LIFESPAN: "36000"})
+        assert refusal(code_exchanged(client_id, response, verifier)) == (400, "invalid_grant")
+        renewal = {"grant_type": "refresh_token", "refresh_token": held["refresh_token"]}
+        assert refusal(token(client_id, **renewal)) == (400, "invalid_request")
+        # Shorter than that of the realm, it is the client's own.
+        changed(key, attributes={LIFESPAN: "60"})
+        shorter = lent(client_id, *browser.sent(client_id))
+        assert lasts(claims(shorter["access_token"]), 60)
+
+
+@pytest.mark.story("US-5270")
+def test_the_implicit_flow_whose_token_lives_longer_gives_none(browser: ConsentingBrowser) -> None:
+    with declared(acting_client(implicitFlowEnabled=True)) as (_, client_id):
+        refused = received(browser.sent(client_id, response_type="token")[0])
+        assert refused["error"] == ["invalid_request"]
+        assert "access_token" not in refused
+
+
+@pytest.mark.story("US-5270")
+def test_a_service_account_obtains_its_token_without_a_consent_and_none_that_lives_longer() -> None:
+    grant = {"grant_type": "client_credentials", "client_secret": CONFIDENTIAL}
+    settings = service_client(optionalClientScopes=["offline_access"])
+    with declared(settings) as (key, client_id):
+        given = token(client_id, **grant)
+        assert given.status_code == 200, given.text
+        assert "refresh_token" not in given.json()
+        read = claims(given.json()["access_token"])
+        assert (read["azp"], read["aud"]) == (client_id, SCOPE)
+        assert lasts(read, 300)
+        offline = token(client_id, **grant, scope="offline_access")
+        assert refusal(offline) == (400, "invalid_request")
+        changed(key, attributes={LIFESPAN: "36000"})
+        assert refusal(token(client_id, **grant)) == (400, "invalid_request")
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_of_the_contract_obtains_no_offline_token(browser: ConsentingBrowser) -> None:
+    with declared(acting_client(optionalClientScopes=["offline_access"])) as (_, client_id):
+        refused = received(browser.sent(client_id, scope="openid offline_access")[0])
+        assert refused["error"] == ["invalid_request"]
+        assert "code" not in refused
+
+
+@pytest.mark.story("US-5270")
+def test_an_offline_token_lent_before_the_scope_serves_no_more_even_after_the_consent(
+    browser: ConsentingBrowser,
+) -> None:
+    settings = acting_client(
+        defaultClientScopes=["basic"],
+        optionalClientScopes=["offline_access"],
+        fullScopeAllowed=True,
+    )
+    with declared(settings) as (key, client_id):
+        sent = browser.sent(client_id, scope="openid offline_access")
+        old = lent(client_id, *sent)["refresh_token"]
+        assert claims(old)["typ"] == "Offline"
+        given_the_scope(key)
+        browser.consented(client_id)
+        renewed = token(client_id, grant_type="refresh_token", refresh_token=old)
+        assert refusal(renewed) == (400, "invalid_request")
+
+
+# --- The withdrawal, the application of the realm -------------------------------------------------
 
 
 @pytest.mark.story("US-5270")
 def test_a_withdrawn_consent_ends_the_tokens_of_its_client_and_leaves_the_front_signed_in(
     admin: httpx2.Client, person: Account, program: str
 ) -> None:
+    # « L'accord retiré, le client n'agit plus en son nom tant qu'elle ne l'a pas redonné. »
     browser = ConsentingBrowser()
     front = exchanged(*browser.sign_in(person.email, PASSWORD))
     held = browser.consented(program)
-    read = claims(held["access_token"])
-    assert (read["azp"], read["aud"]) == (program, "waterfall-api")
     # Renewed while the consent holds: what is refused below is refused for its withdrawal.
     renewed = token(program, grant_type="refresh_token", refresh_token=held["refresh_token"])
     assert renewed.status_code == 200, renewed.text
@@ -170,34 +553,57 @@ def test_a_withdrawn_consent_ends_the_tokens_of_its_client_and_leaves_the_front_
     refused = token(
         program, grant_type="refresh_token", refresh_token=renewed.json()["refresh_token"]
     )
-    assert (refused.status_code, refused.json()["error"]) == (400, "invalid_grant")
+    assert refusal(refused) == (400, "invalid_grant")
     # The front renews its own token, and the session of the realm still gives it a code without a
     # page; the program has to ask again.
     kept = refreshed(front["refresh_token"])
     assert kept.status_code == 200, kept.text
     exchanged(*browser.signed_in_again())
-    browser.asked(program)
+    browser.consented(program)
 
 
 @pytest.mark.story("US-5270")
-def test_a_refused_consent_gives_the_client_no_code(person: Account, program: str) -> None:
-    browser = ConsentingBrowser()
-    exchanged(*browser.sign_in(person.email, PASSWORD))
-    page, _ = browser.asked(program)
-    received = browser.answer(page, "cancel")
-    assert received["error"] == ["access_denied"]
-    assert "code" not in received
+@pytest.mark.heavy
+def test_a_client_declared_by_kcadm_survives_the_realm_applied_again_and_the_rule_comes_back(
+    browser: ConsentingBrowser,
+) -> None:
+    # « un client déclaré survit à une nouvelle application de la configuration livrée du
+    # fournisseur d'identité, à une montée de version comme à une restauration » : each applies the
+    # realm by the service asked here, which gives back what was changed by hand of what it says.
+    client_id = f"test-{uuid4().hex[:12]}"
+    written = json.dumps({"clientId": client_id, **acting_client()})
+    made = in_realm_container("sh", "-c", KCADM, given=written)
+    assert made.returncode == 0, made.stderr
+    key = read_client(client_id)["id"]
+    try:
+        changed(read_client("waterfall-front")["id"], consentRequired=True)
+        with administering() as realm:
+            emptied = realm.put("/client-policies/policies", json={"policies": []})
+        assert emptied.status_code == 204, emptied.text
+        # Without the policy of the realm, nothing asks for the consent: it is what holds.
+        assert "code" in received(browser.sent(client_id)[0])
+    finally:
+        outcome = applied_again()
+    try:
+        assert outcome == "done"
+        assert read_client("waterfall-front")["consentRequired"] is False
+        held = read_client(client_id)
+        assert (held["id"], held["redirectUris"]) == (key, [RETURN])
+        assert sorted(held["defaultClientScopes"]) == ["basic", SCOPE]
+        assert claims(browser.consented(client_id)["access_token"])["aud"] == SCOPE
+    finally:
+        with administering() as realm:
+            realm.delete(f"/clients/{key}")
 
 
 @pytest.mark.story("US-5270")
 def test_the_service_accounts_of_the_realm_are_read_with_manage_users_alone() -> None:
     with (
-        declared(publicClient=False, serviceAccountsEnabled=True) as (_, technical),
+        declared(service_client()) as (_, technical),
         declared(
-            publicClient=False,
-            serviceAccountsEnabled=True,
-            fullScopeAllowed=True,
-            defaultClientScopes=["basic", "roles", "kc-admin-api"],
+            service_client(
+                fullScopeAllowed=True, defaultClientScopes=["basic", "roles", "kc-admin-api"]
+            )
         ) as (key, reader),
     ):
         with administering() as realm:
@@ -208,8 +614,7 @@ def test_the_service_accounts_of_the_realm_are_read_with_manage_users_alone() ->
                 f"/users/{account}/role-mappings/clients/{management['id']}", json=[role]
             )
             assert given.status_code == 204, given.text
-            secret = realm.get(f"/clients/{key}/client-secret").json()["value"]
-        lent = token(reader, grant_type="client_credentials", client_secret=secret)
+        lent = token(reader, grant_type="client_credentials", client_secret=CONFIDENTIAL)
         assert lent.status_code == 200, lent.text
         access = lent.json()["access_token"]
         assert claims(access)["resource_access"]["realm-management"]["roles"] == ["manage-users"]

@@ -531,8 +531,9 @@ services:
 
   # Applies the realm of Waterfall, then what the development platform adds to it: `make service-up`
   # starts it again, anew, once Keycloak answers. Each under a remote state of its own:
-  # keycloak-config-cli deletes the clients its state names that the files it applies do not
-  # declare, and the development files declare a client of test the realm does not (#644). Then
+  # keycloak-config-cli deletes what its state names that the files it applies do not declare —
+  # but for the kinds apply-realm keeps, the clients among them —, and the development files declare
+  # what the realm does not (#644). Then
   # stays, and applies both again when the service of the restoration asks (#955, realm-service).
   keycloak-realm:
     <<: *keycloak

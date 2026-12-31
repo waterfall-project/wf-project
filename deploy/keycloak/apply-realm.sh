@@ -8,9 +8,9 @@
 # KEYCLOAK_USER and KEYCLOAK_PASSWORD; the files take their secrets from `$(env:…)`.
 #
 # Only what the files declare is managed: the kinds of resources added by hand (``kcadm.sh``)
-# — the directory federated, the external providers and their mappers — are never removed, even
-# by a file that declares some, so that the development files do not undo what an administrator
-# added.
+# — the directory federated, the external providers and their mappers, the clients of the contract
+# (US-5270) — are never removed, even by a file that declares some, so that the development files do
+# not undo what an administrator added. A client taken out of the files thus stays in the realm.
 set -eu
 
 # Keycloak in TLS (US-2840): its certificate checked against the root of the platform,
@@ -25,6 +25,7 @@ exec java -jar /opt/keycloak-config-cli/keycloak-config-cli.jar \
     --import.files.locations="${WATERFALL_REALM_FILES:-file:/opt/keycloak/realm/*.yaml}" \
     --import.cache.enabled=false \
     --import.var-substitution.enabled=true \
+    --import.managed.client=no-delete \
     --import.managed.component=no-delete \
     --import.managed.sub-component=no-delete \
     --import.managed.identity-provider=no-delete \
