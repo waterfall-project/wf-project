@@ -4,13 +4,17 @@
 
 The metrics of Keycloak, whose events of the users must count the sign-ins, and those of the
 exporters of PostgreSQL and Redis, which must say their components up, are read by
-``wftools.production`` from the container of Prometheus, on the networks it collects them on. The
-failure of the trial, and the way it runs a command that must succeed, live here so that both
-modules raise and read alike; ``wftools.production`` gives them under their names.
+``wftools.production`` from the container of Prometheus, on the networks it collects them on. So is
+what Prometheus itself says of the API, whose metrics it must collect (#7800). The failure of the
+trial, and the way it runs a command that must succeed, live here so that both modules raise and
+read alike; ``wftools.production`` gives them under their names.
 """
 
+import json
 import re
 from collections.abc import Callable
+
+from wftools.restoration_trial import PAUSE, Clock
 
 USER_EVENTS = "keycloak_user_events_total"
 """The counter of the events of the users of Keycloak, by realm, event and error (US-4410)."""
@@ -24,6 +28,12 @@ EXPORTERS = {
 }
 """Where Prometheus collects the exporters of PostgreSQL and Redis, and the gauge each sets to 1
 once it has read its component (US-4410)."""
+API_UP = 'up{job="api"}'
+"""What Prometheus says of the collection of the metrics of the API: 1 each instance it reads."""
+PROMETHEUS = "https://localhost:9090"
+"""Where ``promtool`` asks Prometheus from its own container, by the name its certificate bears."""
+COLLECTION = 120.0
+"""How long, in seconds, Prometheus is waited to say the API up: it collects every fifteen."""
 _SAMPLE = re.compile(r"^(\w+)\{([^}]*)\} (\S+)$", re.MULTILINE)
 _LABEL = re.compile(r'(\w+)="([^"]*)"')
 
@@ -82,3 +92,30 @@ def check_exporters(compose: list[str], read: Read) -> None:
     if down:
         message = f"{' and '.join(down)} not 1: an exporter does not read its component"
         raise ProductionError(message)
+
+
+def up_command(compose: list[str]) -> list[str]:
+    """Return the command that asks Prometheus, in its container, whether it collects the API."""
+    asked = ["promtool", "query", "instant", "--format=json"]
+    trusted = "--http.config.file=/etc/waterfall/prometheus-client.yml"
+    return [*compose, "exec", "-T", "prometheus", *asked, trusted, PROMETHEUS, API_UP]
+
+
+def check_collected(compose: list[str], read: Read, clock: Clock | None = None) -> None:
+    """Hold that Prometheus collects the metrics of each instance of the API it knows, one at least.
+
+    A network of Prometheus that leaves the API out keeps every exporter read: the query is of what
+    Prometheus stored, empty until its first collection, which is waited for.
+    """
+    clock = clock or Clock()
+    deadline = clock.now() + COLLECTION
+    while True:
+        said = json.loads(output_of(read, up_command(compose)))
+        values = [each["value"][1] for each in said]
+        if values and set(values) == {"1"}:
+            return
+        if clock.now() >= deadline:
+            break
+        clock.pause(PAUSE)
+    message = f"{API_UP} not 1: Prometheus does not collect the API"
+    raise ProductionError(message)

@@ -64,6 +64,10 @@ spec:
       port: 9090
       targetPort: https
 ---
+{{- /* It asks no account: Grafana and the API, which read it, and no client of the contract
+(US-5330, #7790). */}}
+{{ include "waterfall.networkPolicy" (list . "prometheus" (list (dict "port" 9090 "components" (list "grafana" "api")))) }}
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

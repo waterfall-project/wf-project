@@ -754,6 +754,8 @@ class Docker:
         self.events = EVENTS
         # What the exporters of PostgreSQL and Redis serve, each having read its component.
         self.exporters = dict(EXPORTED)
+        # What Prometheus says of the collection of the API (#7800).
+        self.collected = '[{"metric": {"job": "api"}, "value": [1, "1"]}]'
         # What a client of the contract reaches and is answered, which a test may change (US-5330).
         self.client = ClientSaid()
         self.rights = rights
@@ -782,6 +784,7 @@ class Docker:
             said = {
                 rediscommand.COMMAND_LINE: "redis-server *:6379\0",
                 productionmetrics.EVENTS_ADDRESS: self.events,
+                productionmetrics.API_UP: self.collected,
                 "postgres": self.rights,
                 **self.exporters,
             }
@@ -821,7 +824,7 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec"]
+    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "exec", "cp", "exec"]
     # [US-5330] The containers of the platform, then the witness and the client run beside them.
     client = ["other", "other", "run", "run", "run"]
     assert docker.verbs() == [*verbs, *client, "exec", "logs", "down"]
@@ -832,9 +835,11 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     assert [command[-1] for command in docker.ran[4:6]] == list(EXPORTED)
     for command in docker.ran[4:6]:
         assert command[-6:-1] == ["exec", "-T", "prometheus", "wget", "-qO-"]
-    assert docker.ran[6][-4:] == transport.COMPOSE.command()
+    # [US-5330] #7800: then Prometheus is asked whether it collects the API.
+    assert docker.ran[6] == productionmetrics.up_command(docker.ran[0][:-4])
+    assert docker.ran[7][-4:] == transport.COMPOSE.command()
     # The metrics of Keycloak, read where Prometheus collects them, after the two sign-ins.
-    assert docker.ran[8][-6:] == [
+    assert docker.ran[9][-6:] == [
         "exec",
         "-T",
         "prometheus",

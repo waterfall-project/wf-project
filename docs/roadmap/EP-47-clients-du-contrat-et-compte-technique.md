@@ -770,7 +770,7 @@ d'aller plus loin :
 
 ## US-5330 — Le service d'API reste hors de l'entrée publique, et un client du contrat ne joint que lui
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-SEC-0010-A`
 - **opérations** : aucune
 - **issue** : #7744
@@ -793,6 +793,8 @@ d'aller plus loin :
 **Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité, le test de restauration et les exportateurs de métriques, ouverts à la seule collecte (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`, `_prometheus.tpl`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
 
 **Choix du lot L2 (2026-12-31), sous Compose.** Un réseau de Docker ouvre tous les ports de qui le rejoint. L'API et Caddy rejoignent donc seuls le réseau interne des clients, `contract-clients`, et l'API sert ses métriques à une adresse à part (`WATERFALL_METRICS_HOST`), celle d'un nom qu'elle ne porte que sur le réseau de la plateforme : le moyen des exportateurs et du port de gestion de Keycloak. Le client demande son jeton par Caddy, qui répond sur ce réseau au domaine de la plateforme : Keycloak le rejoignant ouvrirait sa console et le royaume `master`. Un mandataire devant l'API est écarté : un composant et un certificat de plus.
+
+**Choix du lot L3 (2026-12-31).** La règle de chaque composant nomme ceux qui l'emploient, comme celles de L1 : Prometheus prend Grafana et l'API, qui le lisent ; Alertmanager le seul Prometheus qui lui envoie les alertes, celui du chart ou les pods de `prometheus.exportersFrom`. Ni Grafana ni l'API ne lisent Alertmanager, qui ne lit pas Prometheus.
 
 **Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation, hors Prometheus et Alertmanager, qu'un client du contrat lisait sans compte (#7790, US-5330/L3).
 
