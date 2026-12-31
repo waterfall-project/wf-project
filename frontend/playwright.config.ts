@@ -95,6 +95,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { availableParallelism } from "node:os";
+import { resolve } from "node:path";
 
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test";
 
@@ -219,6 +220,16 @@ const FRONT_ENV = {
 // What the front of the measure against the service is told: the users' front, whose connections
 // to the API are kept alive, as in production — no proxy closes them there (US-2210).
 const USERS_FRONT_ENV = { WATERFALL_API_ADDRESS: API, ...AUTHENTICATION };
+// For the ventilation of `make measure-version` (US-5430) alone: the front writes the requests it
+// makes of the API beside the report (`e2e/measure/front-calls.ts`).
+const VENTILATION = process.env.E2E_MEASURE_VENTILATION ?? "";
+const FRONT_CALLS_ENV: Record<string, string> =
+  VENTILATION === ""
+    ? {}
+    : {
+        E2E_FRONT_CALLS: `${VENTILATION}.calls`,
+        NODE_OPTIONS: `--import ${resolve("e2e/measure/front-calls.ts")}`,
+      };
 const PARTS = [
   "paths",
   "measure",
@@ -673,7 +684,7 @@ function fronts(): WebServer[] {
         ? `${keeping}pnpm dev ${listening}${kept}`
         : `${build}${keeping}pnpm start ${listening}${kept}`,
       url: frontAt(index),
-      env: MEASURES_SERVICE ? USERS_FRONT_ENV : FRONT_ENV,
+      env: MEASURES_SERVICE ? { ...USERS_FRONT_ENV, ...FRONT_CALLS_ENV } : FRONT_ENV,
       reuseExistingServer: false,
       timeout: DEVELOPMENT || build === "" ? 120_000 : 300_000,
       // Signal the whole process group: make and pnpm start the servers as children.
