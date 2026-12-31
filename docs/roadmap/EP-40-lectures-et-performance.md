@@ -2163,7 +2163,7 @@ deux requêtes.
 
 ## US-5760 — Une durée saisie redate ses tâches en une écriture, sans dépendre du nombre de projets
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
 - **issue** : #7581
