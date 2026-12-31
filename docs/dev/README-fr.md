@@ -6306,11 +6306,15 @@ grilles.
 **La durée qui redate le plan** (US-5380, `redating.ts`). `planning.duration` ne redate que 23
 tâches de DA.2511. `planning.redating-duration` est la même étape, au même endroit du parcours et
 sous la même charge, sur la tâche que saisit `make measure-core` (« Analyse du besoin
-opérationnel », 288 tâches redatées) : le parcours est rejoué sur elle, et cette seule durée gardée.
-Elle se joue une fois tous les passages du niveau finis, en autant de passages à elle, la durée
-rendue hors mesure après chacun : les autres étapes gardent ce qu'elles mesurent. Sur DA.2511 et ses
-clones seulement : la tâche introuvable y fait échouer la préparation ; ailleurs, témoin compris, le
-rapport n'a pas l'étape.
+opérationnel ») : le parcours est rejoué sur elle, et cette seule durée gardée. La saisie du
+parcours, de 15 à 7 jours, écrit 350 tâches en une transaction — la tâche, 288 redatées et 61
+récapitulatives —, relevées en base à un essai de cette étape ; `make measure-core`, qui ajoute
+trois jours, ne donne pas ce chiffre. Elle se joue une fois tous les passages du niveau finis, en
+autant de passages à elle, la durée rendue hors mesure après chacun : les autres étapes du niveau
+gardent ce qu'elles mesurent. Les lignes écrites restent (historique, lignes mortes) : le niveau à
+vingt-cinq utilisateurs se joue après les saisies qui redatent du niveau à un, sur le premier
+projet. Sur DA.2511 et ses clones seulement : la tâche introuvable y fait échouer la préparation ;
+ailleurs, témoin compris, le rapport n'a pas l'étape.
 
 **Le profil standard** (US-5720). `MEASURE_SET=standard make measure` restaure, à la place du
 témoin, l'archive du jeu du profil standard (`make service-standard-restore`) ; un jeu inconnu, une

@@ -9,8 +9,9 @@
  * It is the same gesture at the same place under the same load: the journey played again, on that
  * task, of which this duration alone is kept — as US-5760 measured it, whose figures are its point
  * of comparison. It is played in passes of its own, once a level has played all of its own, so that
- * no step measured before runs on a plan it moved, on rows it wrote or beside it. After each pass,
- * the task is given its duration back outside the measure: the next one redates the same plan.
+ * no step of that level runs on a plan it moved or beside it. After each pass, the task gets its
+ * duration back outside the measure: the next one redates the same plan. The rows its entries wrote
+ * stay: a level played after another runs on them, on a project both play on.
  *
  * It is played on DA.2511 and its clones alone, where a task not found fails the measure before any
  * level: the witness and the other projects have no such task, and their reports no such step.
@@ -25,7 +26,11 @@ import { scrollToPosition } from "./watched-scroll";
 /** The name the report gives the step. */
 export const REDATING_STEP = "planning.redating-duration";
 
-/** The task whose duration redates the plan of DA.2511: 288 tasks and the summaries above them. */
+/**
+ * The task whose duration redates the plan of DA.2511. The entry of the journey, from 15 days to 7,
+ * writes 350 tasks in one transaction: itself, 288 redated and 61 summaries, as read in the
+ * database on a trial of this step; not a figure of `make measure-core`, which adds three days.
+ */
 export const REDATING_LABEL = "Analyse du besoin opérationnel";
 
 /** How many rows apart the planning is looked at: fewer than its window renders. */

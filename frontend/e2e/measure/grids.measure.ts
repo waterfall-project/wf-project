@@ -232,11 +232,6 @@ test(
   "measures the journey of the grids against the service, at one, four and eight " +
     "users at once, in three parts",
   async ({ browser, playwright }, testInfo) => {
-    // A bound of its working alone: five minutes a pass, a quarter of an hour to prepare.
-    test.setTimeout(
-      LEVELS.reduce((sum, users) => sum + crowding(users) * (PASSES + 1) * 5 * 60_000, 0) +
-        crowding(USERS) * 15 * 60_000,
-    );
     const report = process.env.E2E_MEASURE_REPORT;
     const api = process.env.WATERFALL_API_ADDRESS;
     if (report === undefined || report === "" || api === undefined) {
@@ -247,6 +242,13 @@ test(
     // Refused before anything is prepared: a level the standard set has not the projects for.
     const setting = measureSetting(process.env);
     const codes = projectCodes(setting, USERS);
+    // A bound of its working alone: five minutes a pass, a quarter of an hour to prepare; a level
+    // plays its passes twice where the duration that redates the plan is played.
+    const passes = (PASSES + 1) * (redatingPlayed(codes) ? 2 : 1);
+    test.setTimeout(
+      LEVELS.reduce((sum, users) => sum + crowding(users) * passes * 5 * 60_000, 0) +
+        crowding(USERS) * 15 * 60_000,
+    );
     // That of an earlier run must not pass for this one's.
     rmSync(partialReportPath(report), { force: true });
     const origin = new URL(String(testInfo.project.use.baseURL)).origin;

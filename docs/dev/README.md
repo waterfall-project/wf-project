@@ -6226,12 +6226,16 @@ page settled, prefetches included, to be told apart from `api_requests`, those t
 
 **The duration that redates the plan** (US-5380, `redating.ts`). `planning.duration` redates only 23
 tasks of DA.2511. `planning.redating-duration` is the same step, at the same place of the journey
-and under the same load, on the task `make measure-core` enters (« Analyse du besoin opérationnel »,
-288 tasks redated): the journey is played again on it, and this duration alone kept. It is played
-once every pass of the level has ended, in as many passes of its own, the duration given back
-outside the measure after each: the other steps keep what they measure. On DA.2511 and its clones
-only: the task not found fails the preparation there; elsewhere, the witness included, the report
-has no such step.
+and under the same load, on the task `make measure-core` enters (« Analyse du besoin opérationnel »):
+the journey is played again on it, and this duration alone kept. The entry of the journey, from 15
+days to 7, writes 350 tasks in one transaction — the task, 288 redated and 61 summaries —, as read
+in the database on a trial of this step; `make measure-core`, which adds three days, does not give
+this figure. It is played once every pass of the level has ended, in as many passes of its own, the
+duration given back outside the measure after each: the other steps of the level keep what they
+measure. The rows written stay (history, dead rows): the level of twenty-five users is played after
+the redating entries of the level of one, on the first project. On DA.2511 and its clones only: the
+task not found fails the preparation there; elsewhere, the witness included, the report has no such
+step.
 
 **The standard profile** (US-5720). `MEASURE_SET=standard make measure` restores, in place of the
 witness, the archive of the set of the standard profile (`make service-standard-restore`); an unknown

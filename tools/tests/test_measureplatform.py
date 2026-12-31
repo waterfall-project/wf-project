@@ -70,12 +70,12 @@ def test_the_measure_of_a_version_is_told_where_its_data_come_from() -> None:
 IMAGE_POSTGRES = "compose.measure-image-postgres.yaml"
 
 
-def service_up(*variables: str) -> subprocess.CompletedProcess[str]:
-    """Return what `make service-up` would play, with some variables."""
+def played(target: str, *variables: str) -> subprocess.CompletedProcess[str]:
+    """Return what `make` would play for a target, with some variables."""
     outer = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "MAKEOVERRIDES", "MEASURE_POSTGRES")
     environment = {name: value for name, value in os.environ.items() if name not in outer}
     return subprocess.run(
-        ["make", "-n", "--no-print-directory", "service-up", *variables],
+        ["make", "-n", "--no-print-directory", target, *variables],
         cwd=REPOSITORY,
         env=environment | slots.variables(0),  # the slot's variables: no register is asked
         capture_output=True,
@@ -98,12 +98,13 @@ def test_the_postgresql_of_the_image_differs_from_the_platform_by_the_three_sett
 
 
 @pytest.mark.story("US-5380")
-def test_the_platform_takes_the_postgresql_of_the_image_only_when_asked() -> None:
-    assert IMAGE_POSTGRES not in service_up().stdout
-    asked = service_up("MEASURE_POSTGRES=image")
+@pytest.mark.parametrize("target", ["service-up", "service-reference-restore"])
+def test_the_platform_takes_the_postgresql_of_the_image_only_when_asked(target: str) -> None:
+    assert IMAGE_POSTGRES not in played(target).stdout
+    asked = played(target, "MEASURE_POSTGRES=image")
     commands = [line for line in asked.stdout.splitlines() if "compose.service.yaml" in line]
     assert commands, asked.stderr
     assert all(f"-f deploy/compose/{IMAGE_POSTGRES}" in line for line in commands)
-    refused = service_up("MEASURE_POSTGRES=imgae")
+    refused = played(target, "MEASURE_POSTGRES=imgae")
     assert refused.returncode != 0
     assert "unknown MEASURE_POSTGRES: imgae" in refused.stderr
