@@ -14,27 +14,35 @@ and the judgement under the lock, for a task submitted once the entry has read t
 
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import partial
 from threading import Event
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
 from actual_costs_import_support import analysed, declare, extraction, in_progress, line, subproject
+from estimate_import_support import opening as open_estimate
+from estimate_import_support import workbook as estimate_workbook
 from estimate_support import Lines, costing
 from fastapi.testclient import TestClient
 from history_support import counter, link, undo
-from imports_trial import apply, deposited, import_worker, open_import
-from nodes_support import Tree, refusal, signed_in
+from imports_trial import apply, deposited, import_worker, open_import, run
+from nodes_support import Tree, opened, refusal, signed_in
 from occurrence_support import Occurring, occurring
 from paste_support import apply as confirm_paste
 from paste_support import block
+from project_activity_support import activity, own_rate
 from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
-from risks_support import concurrently, costed, material
+from remaining_import_support import opening as open_remaining
+from remaining_import_support import workbook as remaining_workbook
+from risks_support import concurrently, costed, material, recompose
 from sqlalchemy import delete, event, func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from support import ContractClient
+from test_msproject_import import opening as open_planning
+from test_msproject_import import planning, task
 from test_revision_mark import ask_marking
 
 from waterfall.api.app import create_app
@@ -71,6 +79,8 @@ type Entry = Callable[[], Any]
 
 PACKAGE: dict[str, Any] = {"label": "Lot", "order_items": []}
 RUNNING = "no_background_task_running"
+# The SQLSTATE of a lock not obtained within ``lock_timeout``.
+LOCK_NOT_AVAILABLE = "55P03"
 # What the reading of the background tasks of a project asks of their payload, and no other does.
 TASK_READ = "background_task.payload ->>"
 # The clauses and the functions by which a statement asks for a lock.
@@ -174,10 +184,31 @@ def revision_entries(ready: Occurring) -> dict[str, Entry]:
     api, stage = ready.api, ready.project.stage
     headers = stage.manager.headers
     base = f"{PROJECTS}/{stage.project['project_id']}"
-    structures = f"{base}/revisions/{ready.revision['revision_id']}/structures"
-    opened = api.post(structures, headers=headers, json={"kind": "amendment", "label": "Un"})
-    assert opened.status_code == 201, opened.text
-    amendment = f"{structures}/{opened.json()['structure_id']}"
+    revision = f"{base}/revisions/{ready.revision['revision_id']}"
+    structures = f"{revision}/structures"
+    made = api.post(structures, headers=headers, json={"kind": "amendment", "label": "Un"})
+    assert made.status_code == 201, made.text
+    amendment = f"{structures}/{made.json()['structure_id']}"
+    other = activity(stage.database, "ACT", "Essais en usine")
+    # The project takes an activity rated apart: the revision keeps the rates it was priced at, and
+    # its proposal presents them, to be applied.
+    taken = activity(stage.database, "MES", "Mise en service")
+    year = current_revision(ready)["reference_year"]
+    own_rate(stage.database, ready.project.costs.labour, taken, "91.00", year)
+    tree = current(ready)
+    Lines(tree).made(
+        tree.made("Pose"), quantity="1", resource_role_id=str(ready.project.costs.role), hours="1"
+    )
+    before = api.get(base, headers=headers).json()["lock_version"]
+    changed = api.patch(
+        base, headers=headers, json={"activity_id": str(taken), "lock_version": before}
+    )
+    assert changed.status_code == 200, changed.text
+    settings = api.get(base, headers=headers).json()["lock_version"]
+    read = current_revision(ready)["lock_version"]
+    rates = {"cost_category_ids": [str(ready.project.costs.labour)], "lock_version": read}
+    merge = {"confirmed": True, "version_name": "v3.0", "amendment_lock_version": 1}
+    own = (ready.revision["revision_id"], ready.read()["structure_id"])
     main = ready.main_path()
     broken = api.get(f"{base}/work-breakdown", headers=headers).json()
     counters = {"main_structure_lock_version": 1, "structure_lock_version": 1}
@@ -197,7 +228,60 @@ def revision_entries(ready: Occurring) -> dict[str, Entry]:
             headers=headers,
             json={"work_packages": [PACKAGE], "lock_version": broken["lock_version"]},
         ),
+        "merge an amendment": lambda: api.post(
+            f"{amendment}/merge",
+            headers=headers,
+            json={**merge, "main_structure_lock_version": 1},
+        ),
+        "apply a rate update": lambda: api.post(
+            f"{revision}/rate-update", headers=headers, json=rates
+        ),
+        "recompose an own estimate": lambda: recompose(api, ready.project, own),
+        "change the inflation rate": lambda: api.patch(
+            base, headers=headers, json={"inflation_rate": "0.03", "lock_version": settings}
+        ),
+        "change the activity": lambda: api.patch(
+            base, headers=headers, json={"activity_id": str(other), "lock_version": settings}
+        ),
     }
+
+
+def structure_import_entries(ready: Occurring, worker: Worker) -> dict[str, Entry]:
+    """Prepare the openings and the applications of the imports of a structure, of each kind.
+
+    After every write of the structures: an application is refused for a structure written since
+    its analysis. The estimate aims at the amendment, the main structure of a project In progress
+    taking none.
+    """
+    api, stage = ready.api, ready.project.stage
+    headers = stage.manager.headers
+    project_id = stage.project["project_id"]
+    revision = f"{PROJECTS}/{project_id}/revisions/{ready.revision['revision_id']}"
+    listed = api.get(f"{revision}/structures", headers=headers).json()
+    amendment = next(each["structure_id"] for each in listed if each["kind"] == "amendment")
+    contents: dict[str, tuple[str, bytes, Callable[..., Any], str | None]] = {
+        "an estimate": ("estimate", estimate_workbook([]), open_estimate, amendment),
+        "a remaining to commit": ("remaining", remaining_workbook({}), open_remaining, None),
+        "a planning of MS Project": (
+            "ms_project_schedule",
+            planning(task(1, "Étude")),
+            open_planning,
+            None,
+        ),
+    }
+    entries: dict[str, Entry] = {}
+    for name, (kind, content, opening, aimed_at) in contents.items():
+        upload = deposited(api, stage.manager, content)
+        body: dict[str, Any] = {"kind": kind}
+        if aimed_at is not None:
+            body["structure_id"] = aimed_at
+        answer = open_import(api, stage.manager, project_id, upload, **body)
+        assert answer.status_code == 202, answer.text
+        import_id = answer.json()["import_id"]
+        run(worker)
+        entries[f"apply {name}"] = partial(apply, api, stage, import_id)
+        entries[f"open {name}"] = partial(opening, api, stage, content)
+    return entries
 
 
 def tree_entries(ready: Occurring, realm: TestRealm) -> tuple[Tree, dict[str, Entry]]:
@@ -258,7 +342,8 @@ def asked(ready: Occurring, realm: TestRealm, worker: Worker) -> Asked:
     """Prepare the entries of every family, before any marking runs."""
     beside = {**revision_entries(ready), **risk_entries(ready), **cost_entries(ready, worker)}
     tree, written = tree_entries(ready, realm)
-    return Asked(ready, tree, {**written, **beside})
+    imported = structure_import_entries(ready, worker)
+    return Asked(ready, tree, {**written, **beside, **imported})
 
 
 @contextmanager
@@ -285,14 +370,16 @@ def current_revision(ready: Occurring) -> dict[str, Any]:
 
 
 @contextmanager
-def marking(ready: Occurring) -> Generator[None]:
+def marking(api: ContractClient, stage: Scene, revision_id: str) -> Generator[None]:
     """Hold the current revision being marked: the marking has run, and does not commit.
 
     A change of a nature of cost waits behind it, or holds the natures if the marking does not
     share them: either way a share of them, the first lock an entry asks for, would wait too.
     """
-    stage = ready.project.stage
-    answer = ask_marking(ready.api, stage, current_revision(ready), version_name="v2.0")
+    path = f"{PROJECTS}/{stage.project['project_id']}/revisions/{revision_id}"
+    read = api.get(path, headers=stage.manager.headers)
+    assert read.status_code == 200, read.text
+    answer = ask_marking(api, stage, read.json(), version_name="v2.0")
     assert answer.status_code == 202, answer.text
     released = Event()
 
@@ -320,20 +407,27 @@ def marking(ready: Occurring) -> Generator[None]:
             session.rollback()
 
 
-def held(ready: Occurring) -> list[str]:
+def held(stage: Scene, revision_id: str) -> list[str]:
     """Name what a transaction holds against a share of it: the revision, its project."""
     found: list[str] = []
     for table, key in (
-        (Revision, ready.revision["revision_id"]),
-        (Project, str(ready.project.project_id)),
+        (Revision, revision_id),
+        (Project, stage.project["project_id"]),
     ):
         row = select(table.id).where(table.id == UUID(key)).with_for_update(read=True, nowait=True)
-        with ready.project.stage.owner.connect() as connection:
+        with stage.owner.connect() as connection:
             try:
                 connection.execute(row)
             except OperationalError:
                 found.append(table.__tablename__)
     return found
+
+
+@contextmanager
+def marked(ready: Occurring) -> Generator[None]:
+    """Hold the current revision of the project made ready being marked."""
+    with marking(ready.api, ready.project.stage, ready.revision["revision_id"]):
+        yield
 
 
 def missing(answer: Any) -> str:
@@ -351,20 +445,40 @@ def test_every_entry_asked_while_a_revision_is_marked_is_refused_at_once_naming_
     # « une saisie concurrente du marquage, sur le même projet, est refusée aussitôt en nommant le
     # traitement en cours […], sans attendre le verrou que le marquage tient, et jamais par un 503 »
     engine = asked.ready.project.stage.database.engine
-    with marking(asked.ready):
-        assert held(asked.ready) == ["revision", "project"]
+    with marked(asked.ready):
+        assert held(asked.ready.project.stage, asked.ready.revision["revision_id"]) == [
+            "revision",
+            "project",
+        ]
         with impatient(engine):
             answers = {name: missing(entry()) for name, entry in asked.entries.items()}
     assert answers == dict.fromkeys(asked.entries, RUNNING)
 
 
-def test_an_entry_that_judges_no_background_task_does_wait_for_the_marking(asked: Asked) -> None:
-    # The proof of the test above: the identity of a risk, which the contract does not refuse for a
-    # background task (#7609), asks for a lock the marking holds, and is refused by the delay.
+def test_a_lock_the_marking_holds_is_given_up_at_once_by_a_session_of_the_service(
+    asked: Asked,
+) -> None:
+    # The proof of the test above: a transaction of the engine of the service waits one millisecond,
+    # and the row of the project, held by the marking, is refused to it for that delay.
     ready = asked.ready
-    with marking(ready), impatient(ready.project.stage.database.engine):
-        answer = ready.risks.update(ready.risk, description="Grue louée.")
-    assert answer.status_code == 503, answer.text
+    engine = ready.project.stage.database.engine
+    row = select(Project.id).where(Project.id == ready.project.project_id).with_for_update()
+    with marked(ready), impatient(engine), engine.begin() as connection:
+        assert connection.scalar(text("SHOW lock_timeout")) == "1ms"
+        with pytest.raises(OperationalError) as given_up:
+            connection.execute(row)
+    assert getattr(given_up.value.orig, "sqlstate", None) == LOCK_NOT_AVAILABLE
+
+
+@pytest.mark.requirement("WF-IHM-0090-A")
+def test_the_skeleton_asked_while_a_revision_without_task_is_marked_is_refused_at_once(
+    api: ContractClient, stage: Scene
+) -> None:
+    revision_id = opened(api, stage)["revision_id"]
+    path = f"{PROJECTS}/{stage.project['project_id']}/revisions/{revision_id}/skeleton"
+    with marking(api, stage, revision_id), impatient(stage.database.engine):
+        answer = api.post(path, headers=stage.manager.headers)
+    assert missing(answer) == RUNNING
 
 
 def test_an_import_refused_while_a_revision_is_marked_is_applied_once_it_is_not(
@@ -372,7 +486,7 @@ def test_an_import_refused_while_a_revision_is_marked_is_applied_once_it_is_not(
 ) -> None:
     # The refusal passes with the task: it does not spoil the import, which keeps its file.
     entry = asked.entries["apply an import of actual costs"]
-    with marking(asked.ready), impatient(asked.ready.project.stage.database.engine):
+    with marked(asked.ready), impatient(asked.ready.project.stage.database.engine):
         assert missing(entry()) == RUNNING
     withdrawn(asked.ready)
     assert entry().status_code == 202
@@ -439,6 +553,8 @@ def test_a_task_submitted_between_the_reading_and_the_lock_is_judged_under_the_l
         "open an import of actual costs",
         "apply an import of actual costs",
         "write the work breakdown",
+        "change the inflation rate",
+        "change the activity",
     )
     for name in families:
         with task_after_the_first_reading(ready, queue) as sent:
@@ -474,6 +590,7 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
     task = {"kind": "task", "parent_id": None, "task": {"label": "Revue"}}
     rates = {"cost_category_ids": [str(ready.project.costs.labour)], "lock_version": 99}
     broken: dict[str, Any] = {"work_packages": [PACKAGE], "lock_version": 1}
+    settings = api.get(base, headers=headers).json()["lock_version"]
 
     def create(revision: str, structure: object) -> Any:
         path = f"{revision}/structures/{structure}/nodes"
@@ -482,6 +599,10 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
     def rate(lock_version: int) -> Any:
         sent = {**rates, "lock_version": lock_version}
         return api.post(f"{marked}/rate-update", headers=headers, json=sent)
+
+    def change(who: Any = stage.manager, **sent: Any) -> Any:
+        body = {"inflation_rate": "0.03", "lock_version": settings, **sent}
+        return api.patch(base, headers=who.headers, json=body)
 
     def refused() -> dict[str, str]:
         current_path = f"{base}/revisions/{ready.revision['revision_id']}"
@@ -502,6 +623,12 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
             "an import of actual costs": missing(asked.entries["open an import of actual costs"]()),
             "a risk": missing(asked.entries["review a risk"]()),
             "the work breakdown": missing(asked.entries["write the work breakdown"]()),
+            "a participant who changes the rate": missing(change(stage.participant)),
+            "the rate at another counter": missing(change(lock_version=settings + 1)),
+            "the rate and the probability": missing(change(win_probability="0.5")),
+            "the rate and no code": missing(change(code=None)),
+            "an unknown activity": missing(change(activity_id=str(uuid4()))),
+            "the rate": missing(change()),
         }
 
     submitted(ready, queue)
@@ -516,12 +643,18 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
         "rates of a marked revision": "revision_draft",
         "a contributor who writes the work breakdown": "is_project_manager",
         "a deposit unknown": "404 NOT_FOUND",
+        "a participant who changes the rate": "is_project_manager",
+        "the rate at another counter": "412 STALE_LOCK_VERSION",
+        "the rate and the probability": "project_before_in_progress",
+        "the rate and no code": "project_before_in_progress",
+        "an unknown activity": "422 VALIDATION_FAILED",
     }
     assert in_progress_now == {
         **before,
         "an import of actual costs": RUNNING,
         "a risk": RUNNING,
         "the work breakdown": RUNNING,
+        "the rate": RUNNING,
     }
     put_in_state(stage.owner, project_id, "pricing")
     with rows_locked(ready), impatient(engine):
@@ -535,6 +668,9 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
         "an import of actual costs",
         "a risk",
         "the work breakdown",
+        "the rate",
+        "the rate and no code",
+        "an unknown activity",
     }
     assert tree.items()
 
