@@ -96,8 +96,7 @@ public final class ContractClientExecutor
         || client.getClientScopes(false).containsKey(SCOPE);
   }
 
-  private static void refuseImplicitFlow(ClientPolicyContext context)
-      throws ClientPolicyException {
+  private static void refuseImplicitFlow(ClientPolicyContext context) throws ClientPolicyException {
     if (context instanceof AuthorizationRequestContext request
         && request.getParsedResponseType().isImplicitFlow()) {
       throw refused(
