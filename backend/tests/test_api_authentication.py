@@ -24,8 +24,13 @@ from sqlalchemy import insert
 from support import ContractClient, Logs, Watching, bearer, nowhere, raw_account
 
 from waterfall.api.app import create_app
-from waterfall.api.authentication import Services, admit, signed_in_before_sessions_closed
-from waterfall.core.users.interface import NotAdmitted
+from waterfall.api.authentication import (
+    Services,
+    admit,
+    calling,
+    signed_in_before_sessions_closed,
+)
+from waterfall.core.users.interface import NotAdmitted, read_account_of_subject
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.errors import UnauthenticatedError, UnavailableError
 from waterfall.platform.keycloak import (
@@ -185,15 +190,71 @@ def test_a_key_the_realm_adds_is_read_when_a_token_first_names_it(
         {"aud": "account"},
         {"iss": "http://127.0.0.1:9/auth/realms/waterfall"},
         {"sub": ""},
+        # The API says by which client its caller acts (US-5270): a token that does not is none.
+        {"azp": ""},
+        {"azp": None},
+        {"azp": ["waterfall-front"]},
     ],
-    ids=["another audience", "another issuer", "no subject"],
+    ids=[
+        "another audience",
+        "another issuer",
+        "no subject",
+        "an empty client",
+        "no client",
+        "a client that is no text",
+    ],
 )
 def test_a_token_that_is_not_for_the_api_of_this_realm_is_refused(
-    claims: dict[str, str], api: ContractClient, database: Database, realm: TestRealm
+    claims: dict[str, object], api: ContractClient, database: Database, realm: TestRealm
 ) -> None:
     account(database)
     token = realm.token(SUBJECT, KEY, claims=claims)
     assert refusal(api.get(ME, headers=bearer(token))) == (401, "SESSION_REQUIRED")
+
+
+@pytest.mark.requirement("WF-ARC-0030-A")
+def test_a_token_expired_or_signed_by_another_key_is_refused_whichever_client_presents_it(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # « Un jeton d’accès expiré, ou signé par une autre clé, est refusé. »
+    account(database)
+    lent_to = {"azp": "contract-program"}
+    assert api.get(ME, headers=bearer(realm.token(SUBJECT, KEY, claims=lent_to))).status_code == 200
+    expired = realm.token(SUBJECT, KEY, claims=lent_to, lifetime=-1)
+    assert refusal(api.get(ME, headers=bearer(expired))) == (401, "SESSION_EXPIRED")
+    forged = realm.token(SUBJECT, KEY, claims=lent_to, key=new_key())
+    assert refusal(api.get(ME, headers=bearer(forged))) == (401, "SESSION_REQUIRED")
+
+
+@pytest.mark.story("US-5270")
+def test_the_client_and_the_moment_of_issue_of_a_token_are_read_from_it(
+    realm_settings: ServiceSettings, realm: TestRealm, database: Database
+) -> None:
+    row = account(database)
+    signed_in = datetime(2026, 10, 11, 12, 0, 0, tzinfo=UTC)
+    issued = datetime(2026, 10, 11, 12, 4, 0, tzinfo=UTC)
+    token = realm.token(
+        SUBJECT,
+        KEY,
+        claims={
+            "azp": "contract-program",
+            "auth_time": int(signed_in.timestamp()),
+            "iat": int(issued.timestamp()),
+            "sid": "a-session",
+        },
+    )
+    with closing(Keycloak(realm_settings)) as keycloak:
+        read = keycloak.validate(token)
+    assert read == Bearer(SUBJECT, "contract-program", signed_in, issued, "a-session")
+    with database.transaction() as session:
+        held = read_account_of_subject(session, SUBJECT)
+    assert held is not None
+    caller = calling(held, read)
+    assert (caller.user_id, caller.client, caller.session_id) == (
+        row["id"],
+        "contract-program",
+        "a-session",
+    )
 
 
 def test_a_token_issued_by_a_clock_a_little_ahead_is_taken(
@@ -300,7 +361,8 @@ def test_a_sign_in_of_the_second_of_the_closing_may_precede_it_and_is_refused(
     # The moment of the sign-in is written to the second: 12:00:00 covers 12:00:00.000 to .999.
     closed = datetime(2026, 10, 11, 12, 0, 0, 500_000, tzinfo=UTC)
     second = datetime(2026, 10, 11, 12, 0, 0, tzinfo=UTC).timestamp()
-    bearer_of = Bearer(SUBJECT, datetime.fromtimestamp(int(second + signed_in), UTC))
+    moment = datetime.fromtimestamp(int(second + signed_in), UTC)
+    bearer_of = Bearer(SUBJECT, "waterfall-front", moment, moment)
     assert signed_in_before_sessions_closed(bearer_of, closed) is refused
     assert signed_in_before_sessions_closed(bearer_of, None) is False
 

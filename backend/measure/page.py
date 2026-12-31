@@ -456,7 +456,8 @@ class _Tokens:
         self.subject = subject
 
     def validate(self, _token: str) -> Bearer:
-        return Bearer(self.subject, utc_now())
+        now = utc_now()
+        return Bearer(self.subject, "waterfall-front", now, now)
 
 
 def _set_roles(database: Database, user_id: UUID, role_ids: list[UUID]) -> None:

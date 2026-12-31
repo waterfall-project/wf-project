@@ -2,16 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The client of Keycloak: the keys of the realm, and how Keycloak is reached (PBS-2.5).
 
-An access token is validated by the public keys of the realm — signature, issuer, audience,
-expiry — and gives nothing but its subject and the moment of the sign-in it comes from
-(WF-ARC-0030), which tells a token signed in for before its sessions were closed, by its holder or
-by the deactivation of the account (#668, #835). The keys are kept, read again when a
-token names a key that is not among them — the realm has added one — and when they have been
-kept for the life of an access token: a key the realm has removed stops serving within it. While
-Keycloak fails to give them — it does not answer, or answers what the realm does not serve —, the
-keys held serve, and a request whose key is held does not wait for those being read; a token whose
-key is not held is refused as Keycloak's failure, never as a session missing, and waits a second at
-most for the keys another request reads (#674). The administration API is ``keycloak_admin``'s.
+An access token is validated by the public keys of the realm — signature, issuer, audience, expiry —
+and gives nothing but its subject, the client it was lent to, and the moments of its issue and of
+the sign-in it comes from (WF-ARC-0030). The sign-in tells a token signed in for before its sessions
+were closed, by its holder or by the deactivation of the account (#668, #835). The keys are kept,
+read again when a token names a key that is not among them — the realm has added one — and when they
+have been kept for the life of an access token: a key the realm has removed stops serving within it.
+While Keycloak fails to give them — it does not answer, or answers what the realm does not serve —,
+the keys held serve, and a request whose key is held does not wait for those being read; a token
+whose key is not held is refused as Keycloak's failure, never as a session missing, and waits a
+second at most for the keys another request reads (#674). The administration API is
+``keycloak_admin``'s.
 
 Keycloak is reached on its back channel, the issuer of the tokens being the address the browser
 knows it by — in HTTPS, its certificate checked against the roots of the platform when the settings
@@ -98,8 +99,11 @@ def is_moment(claim: object) -> TypeIs[int | float]:
 
 @dataclass(frozen=True, slots=True)
 class Bearer:
-    """What the API takes from a valid access token: whom, since when, in which session.
+    """What the API takes from a valid access token: whom, by which client, since when, where.
 
+    ``client`` is the client of the realm the token was lent to, ``azp``: the front, or another
+    program of the installation. It names who acted, and opens or refuses nothing (US-5270).
+    ``issued_at`` is the moment the token was made, ``iat``, which a refresh moves.
     ``signed_in_at`` is the moment of the sign-in the token comes from, ``auth_time``, which a
     refresh does not move; a token without it gives its moment of issue, ``iat`` (#835).
     ``session_id`` is the session of sign-in of Keycloak, ``sid``, which a refresh does not change
@@ -108,7 +112,9 @@ class Bearer:
     """
 
     subject: str
+    client: str
     signed_in_at: datetime
+    issued_at: datetime
     session_id: str | None = None
 
 
@@ -149,11 +155,11 @@ class Keycloak:
         self._http.close()
 
     def validate(self, token: str) -> Bearer:
-        """Validate an access token, give its subject, its sign-in and its session, or refuse it.
+        """Validate an access token and give what the API takes from it, or refuse it.
 
         An expired token is ``SESSION_EXPIRED`` (401); any other fault — a key the realm does not
         have, a signature that does not match, another issuer, another audience, no subject, no
-        moment of issue, a moment of sign-in that is none or that no date can hold, or a session
+        client, a moment of issue or of sign-in that is none or that no date can hold, or a session
         that is no text or an empty one — is ``SESSION_REQUIRED`` (401). The signature is checked
         first: an expired token signed by another key is not merely expired.
 
@@ -184,23 +190,28 @@ class Keycloak:
         except jwt.PyJWTError:
             raise UnauthenticatedError(SESSION_REQUIRED) from None
         subject = claims["sub"]
+        client = claims.get("azp")
         issued_at = claims["iat"]
         signed_in_at = claims.get("auth_time", issued_at)
         session_id = claims.get("sid")
         if (
             not isinstance(subject, str)
             or not subject
+            or not isinstance(client, str)
+            or not client
             or not is_moment(issued_at)
             or not is_moment(signed_in_at)
             or (session_id is not None and (not isinstance(session_id, str) or not session_id))
         ):
             raise UnauthenticatedError(SESSION_REQUIRED)
         try:
-            moment = datetime.fromtimestamp(signed_in_at, UTC)
+            signed_in, issued = (
+                datetime.fromtimestamp(moment, UTC) for moment in (signed_in_at, issued_at)
+            )
         except OverflowError, OSError, ValueError:
             # Signed, but beyond any date: ``1e20``, an infinity, not a number.
             raise UnauthenticatedError(SESSION_REQUIRED) from None
-        return Bearer(subject, moment, session_id)
+        return Bearer(subject, client, signed_in, issued, session_id)
 
     def send(
         self, method: str, path: str, *, answered: Collection[int] = (), **options: Any
