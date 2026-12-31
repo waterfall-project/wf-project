@@ -113,8 +113,12 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7693, trois mineurs de la mesure qu'aucune mesure n'a rencontrés : reportés à un EPIC que
   l'auteur désignera (décision de l'auteur du 2026-12-29) ;
 - #7711, la garde des calendriers qui lit les rôles de chaque projet, #7712 et #7713, des lectures
-  de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
-  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+  de calendriers en plusieurs instructions : reportés à EP-50, qui les rejuge sous la charge
+  (décisions de l'auteur du 2026-12-30 et du 2026-12-31) ;
+- #7702, #7706 et #7707, trois mineurs de revue : reportés à un EPIC que l'auteur désignera
+  (décision de l'auteur du 2026-12-30) ;
+- #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
+  reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
   option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
