@@ -205,8 +205,9 @@ class AuditEntry(Base):
     actor_display_name: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     # The client of the contract the account acted through, as it was named at that moment; null
     # for the platform, and for what was inscribed before the journal kept it (US-5310). And the
-    # reference given to the call of the request that inscribes: the word of its client, which links
-    # no inscription to another, as ``correlation_id`` alone does (US-5320, #6815).
+    # reference given to the call of the request that inscribes, or that asked for the task that
+    # does: the word of its client, which links no inscription to another, as ``correlation_id``
+    # alone does (US-5320, #6815).
     client_id: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
     client_reference: Mapped[str | None] = mapped_column(Text)
     action: Mapped[str] = mapped_column(Text, index=True)

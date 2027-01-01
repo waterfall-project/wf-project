@@ -397,8 +397,8 @@ change).
 (`waterfall.platform.tasks`), which is authoritative; the Redis stream (`waterfall.platform.queue`)
 carries only its identifier. A route submits it by `submit(session, queue, genre, demandeur)`, in
 its transaction, under the correlation of the request, whose client the task keeps too
-(`requested_client`, which its inscriptions in the journal of audit bear, US-5310), but not the
-reference that client gave its call: the deposit in the stream follows the
+(`requested_client`, US-5310) and the reference that client gave its call (`requested_reference`,
+US-5320), which its inscriptions in the journal of audit bear: the deposit in the stream follows the
 commit, and a task whose deposit was lost stays `queued`, which the worker re-deposits at start-up
 and then periodically. The worker (`waterfall.worker.runner`) runs the task in a single transaction,
 under an advisory lock of its own, through the handler of its kind — a function

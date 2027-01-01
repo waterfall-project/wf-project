@@ -403,9 +403,9 @@ toute modification).
 (`waterfall.platform.tasks`), qui fait foi ; le flux Redis (`waterfall.platform.queue`) n'en porte
 que l'identifiant. Une route la dépose par `submit(session, queue, genre, demandeur)`, dans sa
 transaction, sous la corrélation de la requête, dont la tâche garde aussi le client
-(`requested_client`, que ses inscriptions au journal d'audit portent, US-5310), mais non la
-référence que ce client a donnée à son appel : le dépôt dans le flux suit la validation, et une
-tâche dont le dépôt s'est perdu reste `queued`, que le worker redépose au démarrage puis
+(`requested_client`, US-5310) et la référence que ce client a donnée à son appel
+(`requested_reference`, US-5320), que ses inscriptions au journal d'audit portent : le dépôt dans
+le flux suit la validation, et une tâche dont le dépôt s'est perdu reste `queued`, que le worker redépose au démarrage puis
 périodiquement. Le worker (`waterfall.worker.runner`) exécute la tâche dans une seule transaction,
 sous un verrou consultatif qui lui est propre, par le traitement de son genre — une fonction
 `(session, tâche)` que `handlers(réglages)` (`waterfall.worker.main`) enregistre, et qui refuse par

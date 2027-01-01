@@ -16,15 +16,20 @@ import pytest
 from access_rows import account, role
 from realm import KEY, TestRealm
 from support import CONTRACT, ContractClient, bearer
+from task_handlers import deposit, inscribe, inscriptions, task
+from test_database_constraints import refusal, write_task
 from yaml import safe_load
 
 from waterfall.platform.correlation import FORM, HEADER, REFERENCE_HEADER
+from waterfall.platform.logs import given_reference, logging_context
+from waterfall.worker.runner import Timing, Worker
 
 if TYPE_CHECKING:
     from openapi_core import OpenAPI
     from support import Logs
 
     from waterfall.platform.database import Database
+    from waterfall.platform.queue import TaskQueue
 
 pytestmark = pytest.mark.story("US-5320")
 
@@ -141,6 +146,37 @@ def test_a_request_refused_before_it_is_authenticated_bears_a_correlation_of_the
     # The reference lasts as long as its request.
     api.get(HEALTH)
     assert "client_reference" not in logs.named("request.completed")[-1]
+
+
+@pytest.mark.requirement("WF-OBS-0020-A")
+def test_a_task_keeps_the_reference_of_its_request_whoever_asks_and_the_next_one_has_none(
+    database: Database, queue: TaskQueue
+) -> None:
+    # As the correlation does, the reference follows what the platform asks for itself within the
+    # request, and inscribes in its own name; it lasts as long as its task.
+    with logging_context(client_reference=REFERENCE):
+        given = deposit(database, queue)
+    without = deposit(database, queue)
+    assert [task(database, each).requested_reference for each in (given, without)] == [
+        REFERENCE,
+        None,
+    ]
+    queue.prepare()
+    worker = Worker(database, queue, {"identity_sync": inscribe}, "worker", Timing(0, 0.01, 0))
+    assert worker.step()
+    assert given_reference() is None
+    assert worker.step()
+    found = {each.params["task_id"]: each.client_reference for each in inscriptions(database)}
+    assert found == {str(given): REFERENCE, str(without): None}
+
+
+@pytest.mark.requirement("WF-DAT-0090-A")
+@pytest.mark.parametrize("reference", ["two words", "", "x" * 65])
+def test_the_database_refuses_a_task_whose_reference_has_not_the_form(
+    database: Database, reference: str
+) -> None:
+    refused = refusal(database, write_task(requested_reference=reference))
+    assert refused == "ck_background_task_requested_reference_form"
 
 
 def test_an_authenticated_client_reads_the_version_of_the_contract_served(

@@ -31,12 +31,12 @@ from actual_costs_import_support import (
     subproject,
 )
 from fastapi.testclient import TestClient
-from imports_trial import apply, import_worker, read, run
+from imports_trial import apply, import_worker, path, read, run
 from projects_support import Scene
 from projects_support import scene as make_scene
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-from support import ContractClient, wait_for_a_lock
+from support import ContractClient, Logs, wait_for_a_lock
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
@@ -57,6 +57,7 @@ from waterfall.core.projects.interface import (
     lock_project,
 )
 from waterfall.platform.audit import Act, AuditEntry
+from waterfall.platform.correlation import HEADER, REFERENCE_HEADER
 from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 
@@ -566,6 +567,42 @@ def test_an_application_is_inscribed_in_the_journal_with_its_kind_and_not_in_the
         assert session.scalars(select(UndoEntry)).all() == []
     applied = read(api, stage, found["import_id"])
     assert (applied["revision_id"], applied["structure_id"]) == (None, None)
+
+
+@pytest.mark.story("US-5320")
+@pytest.mark.requirement("WF-OBS-0020-A")
+@pytest.mark.parametrize(
+    "reference",
+    [
+        ({REFERENCE_HEADER: "erp-42"}, "erp-42"),
+        ({}, None),
+        ({REFERENCE_HEADER: "two words"}, None),
+    ],
+    ids=["given", "none", "without the form"],
+)
+def test_an_application_is_inscribed_by_the_worker_under_the_reference_its_client_gave(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    logs: Logs,
+    reference: tuple[dict[str, str], str | None],
+) -> None:
+    # The answer is 202: the worker inscribes the act later, under the correlation of the request
+    # that asked for it and, beside, the reference its client gave. The opening was given none.
+    sent, kept = reference
+    found = analysed(api, stage, worker, APRIL)
+    asked = api.post(
+        f"{path(stage, found['import_id'])}/apply",
+        headers={**stage.participant.headers, **sent},
+        json={"confirmed": True},
+    )
+    assert asked.status_code == 202, asked.text
+    run(worker)
+    with stage.database.transaction() as session:
+        (entry,) = session.scalars(select(AuditEntry).where(AuditEntry.action == "import_apply"))
+        assert (entry.correlation_id, entry.client_reference) == (asked.headers[HEADER], kept)
+    ended = {each["kind"]: each.get("client_reference") for each in logs.named("task.succeeded")}
+    assert ended == {"import_analysis": None, "import_apply": kept}
 
 
 @pytest.mark.requirement("WF-CRE-0020-A")

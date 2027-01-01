@@ -522,7 +522,10 @@ def test_a_keeping_made_before_the_client_was_kept_is_written_back_without_it(
             )
         )
         connection.execute(
-            text("ALTER TABLE restoring.background_task DROP COLUMN requested_client")
+            text(
+                "ALTER TABLE restoring.background_task DROP COLUMN requested_client, "
+                "DROP COLUMN requested_reference"
+            )
         )
     owner.dispose()
     second = restore(installation, backup_task, tmp_path)

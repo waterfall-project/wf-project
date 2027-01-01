@@ -163,10 +163,10 @@ def acting_client() -> str | None:
 
 
 def given_reference() -> str | None:
-    """Give the reference the client gave the request being served; ``None`` without one (#6815).
+    """Give the reference the client gave its call; ``None`` without one (#6815).
 
-    The API binds it as the request arrives. It is the client's word, inscribed beside the
-    correlation and never read in its place; a task served later has none.
+    The API binds it as the request arrives, the worker that of the request that asked for the
+    task. It is the client's word, inscribed beside the correlation and never read in its place.
     """
     reference = get_contextvars().get(CLIENT_REFERENCE)
     return reference if isinstance(reference, str) else None
