@@ -68,7 +68,7 @@ const coreLots: NodeList = {
   ...core,
   items: core.items.slice(
     0,
-    core.items.findIndex((node, index) => index > CORE_LOT && (node.parent_id ?? null) === null),
+    core.items.findIndex((node, index) => index > CORE_LOT && node.parent_id === null),
   ),
 };
 

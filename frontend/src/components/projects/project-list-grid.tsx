@@ -49,7 +49,7 @@ export function listedProject(project: Project): ListedProjectRow {
   return {
     project_id: project.project_id,
     label: project.label,
-    code: project.code ?? null,
+    code: project.code,
     state: project.state,
     updated_at: project.audit.updated_at,
   };

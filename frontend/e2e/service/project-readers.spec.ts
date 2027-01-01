@@ -22,7 +22,7 @@ import {
 
 import { expectProject } from "../banner";
 import { openHydrated, openMenu } from "../hydration";
-import { createOwnProject, inscribe, openRevision, type OwnProject } from "../own-project";
+import { createOwnProject, inscribe, openRevision } from "../own-project";
 import { heldToTheContract } from "./contract";
 import {
   type Administrator,
@@ -107,7 +107,7 @@ test("two contributors of a project read the same project and the same revisions
     await expect(hers.locator("html")).toHaveAttribute("lang", "en");
 
     // The first creates the project and opens a revision, then inscribes the other.
-    const own: OwnProject = await createOwnProject(mine, "Deux lecteurs");
+    const own = await createOwnProject(mine, "Deux lecteurs");
     await inscribe(browser, calls, french, english, own);
     await openRevision(mine, own);
 

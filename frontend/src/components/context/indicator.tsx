@@ -97,8 +97,8 @@ export function ComputedIndicator({
   const bounds = useTranslations("share");
   const locale = useLocale();
   // A value the API calls computable yet leaves out is not made up either: it is said missing.
-  const computed = value.is_computable ? (value.value ?? null) : null;
-  const reason = computed === null ? (value.reason ?? null) : null;
+  const computed = value.is_computable ? value.value : null;
+  const reason = computed === null ? value.reason : null;
   return (
     <dl className="space-y-0.5">
       <dt className="text-sm text-muted-foreground">{t(indicator satisfies IndicatorLabel)}</dt>

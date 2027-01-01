@@ -17,7 +17,6 @@ import { type Bounds, boundNames, readBounds } from "@/components/grid/filters";
 import { type Period, type PeriodNames, readPeriod } from "@/components/grid/period";
 import { type GridSort, pagedList } from "@/components/grid/query";
 import { isUuid, type SearchParameters } from "@/navigation/context";
-import type { PagedList } from "@/navigation/pages";
 
 import { IMPORTS_ADDRESS } from "./address";
 
@@ -59,7 +58,7 @@ export const IMPORTS_FILTERS: readonly string[] = [
 ];
 
 /** The journal of the imports: its sort, its page and its size, and its filters. */
-export const IMPORTS_LIST: PagedList = pagedList(IMPORTS_ADDRESS, ...IMPORTS_FILTERS);
+export const IMPORTS_LIST = pagedList(IMPORTS_ADDRESS, ...IMPORTS_FILTERS);
 
 /** The filters of the journal the address asks. */
 export interface ImportFilters {
@@ -88,7 +87,7 @@ export function readImportFilters(search: SearchParameters): ImportFilters {
 }
 
 /** The filters of an address that names none: the journal unfiltered. */
-export const NO_IMPORT_FILTERS: ImportFilters = readImportFilters({ get: () => null });
+export const NO_IMPORT_FILTERS = readImportFilters({ get: () => null });
 
 /** Whether the address narrows the journal: an empty one then says nothing of the project. */
 export function importsNarrowed(filters: ImportFilters): boolean {

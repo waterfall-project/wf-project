@@ -282,7 +282,7 @@ function provisionMoved(risk: Risk, provision: RiskProvision): boolean {
   } = provision;
   return (
     (category !== undefined && category !== risk.provision_cost_category_id) ||
-    (subproject !== undefined && subproject !== (risk.provision_subproject_id ?? null)) ||
+    (subproject !== undefined && subproject !== risk.provision_subproject_id) ||
     (task !== undefined && task !== (risk.provision_task?.node_id ?? null))
   );
 }
@@ -291,8 +291,8 @@ function provisionMoved(risk: Risk, provision: RiskProvision): boolean {
 function renamed(risk: Risk, identity: RiskIdentity): boolean {
   return (
     identity.label !== risk.label ||
-    identity.description !== (risk.description ?? null) ||
-    identity.mitigation_notes !== (risk.mitigation_notes ?? null)
+    identity.description !== risk.description ||
+    identity.mitigation_notes !== risk.mitigation_notes
   );
 }
 

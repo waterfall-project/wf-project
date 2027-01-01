@@ -15,7 +15,6 @@ import { filterHref } from "@/components/grid/filters";
 import { type Period, readPeriod } from "@/components/grid/period";
 import { CONTRACT_ADDRESS, type GridSort, pagedList } from "@/components/grid/query";
 import type { SearchParameters } from "@/navigation/context";
-import type { PagedList } from "@/navigation/pages";
 
 import { KIND_PARAMETER } from "./offers";
 
@@ -44,7 +43,7 @@ export const FILENAME_LENGTH = 255;
 export const IMPORT_FILTER_PARAMETERS: readonly string[] = [STATUS, FILENAME, "from", "to"];
 
 /** The imports of a project: their sort, their page and its size, their nature, their filters. */
-export const EXCHANGES_LIST: PagedList = pagedList(
+export const EXCHANGES_LIST = pagedList(
   CONTRACT_ADDRESS,
   KIND_PARAMETER,
   ...IMPORT_FILTER_PARAMETERS,

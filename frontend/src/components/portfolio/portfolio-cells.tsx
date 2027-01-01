@@ -64,8 +64,8 @@ export function IndexCell({ index }: { readonly index: IndexValue | null | undef
     return null;
   }
   const { value, zone } = index;
-  const computed = value.is_computable ? (value.value ?? null) : null;
-  const reason = computed === null ? (value.reason ?? null) : null;
+  const computed = value.is_computable ? value.value : null;
+  const reason = computed === null ? value.reason : null;
   return (
     <span className="inline-flex items-center gap-1.5 tabular-nums">
       {zone === null ? null : <Signal zone={zone} variant="icon" />}

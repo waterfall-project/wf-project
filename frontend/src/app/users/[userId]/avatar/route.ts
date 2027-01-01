@@ -100,5 +100,5 @@ export async function GET(
   const given = kept(headers, version);
   given.set("content-type", type);
   given.set("x-content-type-options", "nosniff");
-  return new Response(outcome.data ?? null, { status: 200, headers: given });
+  return new Response(outcome.data, { status: 200, headers: given });
 }
