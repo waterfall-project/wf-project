@@ -699,7 +699,7 @@ d'aller plus loin :
 
 ## US-5290 — Un gestionnaire de comptes rattache un compte technique déclaré, lui donne son libellé et ses rôles, et l'inscrit à un projet comme tout compte
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ADM-0210-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `getUser`, `updateUser`, `setUserActivation`, `anonymizeUser`, `setUserAccessRoles`, `createUser`
 - **issue** : #7747
