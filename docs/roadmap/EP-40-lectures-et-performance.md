@@ -464,7 +464,8 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   les colonnes des jalons se dessinent des lignes : ils suivent. Annuler et rétablir sont offerts
   dès que la grille est modifiable (`undoable`), sans lecture. Les jalons du projet, les unités,
   la décomposition et les risques survenus ne changent pas par un geste de structure.
-- *La liste fermée des relectures entières* : la grille comparée (US-5430) ; une lecture périmée
+- *La liste fermée des relectures entières* : la grille comparée, jusqu'à US-5430, qui l'en retire
+  au planning et au devis ; une lecture périmée
   ou perdue (`useReadAnew`, US-2240) ; le retour par l'historique (`return-reading.ts`) ; une
   grille qui se vide ou qui reçoit sa première ligne — l'offre de l'ébauche tient aux commandes de
   la révision — ; un devis propre en retard ; le volet de détail et les autres écrans, hors de
@@ -796,7 +797,7 @@ modifie le contrat.
   cours » et le texte du contournement. Le client est régénéré (`make generate-client`).
 - **US-5450** : l'historique des révisions rend une cellule vide pour un champ omis.
 - **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
-  la file d'US-5740 pour la saisie dans une grille comparée, qui garde sa relecture entière.
+  la file d'US-5740 pour la saisie dans une grille comparée, qui ne relit que sa comparaison.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
   révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
 
@@ -1642,7 +1643,7 @@ la garde d'US-5400 précède.
 
 ## US-5430 — La grille comparée, la lecture gardée projetée et l'écran des indicateurs sont ventilés, corrigés et remesurés
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — WF-QUA-0060, close par US-2300 (EP-26) ; #3913, #3914, #3168, #3532,
   #3902
 - **opérations** : `listNodes`, `compareRevisions`, `updateTaskFacet`, `getProject`
@@ -1817,6 +1818,151 @@ les autres. La plateforme de service d'un autre créneau (son API jusqu'à 0,9 c
 et les bases de test de deux autres (jusqu'à 1 cœur chacune) tournaient ; charge du poste (32
 processeurs) de 2,2 à 8,3 pendant la mesure, 5,2 au début et 5,9 à la fin. Un premier lancement a
 échoué à la préparation des comptes (une page de Keycloak absente en 30 s), avant toute mesure.
+
+US-5430/L2, part du serveur (2027-01-01) : où va le temps **dans** `compareRevisions`, ce qui en a
+été corrigé, et le chiffre de #3532. Mesuré par `make measure-core ONLY="current indicators"
+RUNS=9`, sur le **témoin** seul, dans le processus : ni API, ni réseau, ni charge, ni jeu de
+référence. Médiane (pire) de neuf passages, en ms, la comparaison du témoin telle que chaque grille
+la demande, sur les champs que son écran nomme :
+
+| `compareRevisions` | Avant | dont SQL / Python / rendu | Requêtes | Après | dont SQL / Python / rendu | Requêtes |
+|---|---|---|---|---|---|---|
+| planning, `kinds=task` | 949 (1 070) | 179 / 732 / 9 | 70 | 526 (649) | 80 / 440 / 7 | 49 |
+| devis, `sort_by=base_amount` | 1 162 (1 276) | 131 / 990 / 35 | 78 | 573 (605) | 47 / 470 / 25 | 49 |
+| devis, sans filtre ni tri | 647 (745) | 61 / 560 / 27 | 52 | 538 (566) | 45 / 473 / 23 | 49 |
+| reste à engager, `progress` et `include_differences` | 1 131 (1 227) | 114 / 944 / 48 | 70 | 555 (621) | 44 / 480 / 33 | 49 |
+
+Chaque part est sa propre médiane : leur somme n'est pas celle du total. Le temps est dans Python, de
+77 à 87 % de l'appel avant ; PostgreSQL et le rendu n'en font pas le quart.
+
+- *La base relue depuis ses lignes.* La base est marquée, donc immuable, et sa lecture est gardée
+  (US-2270), mais un filtre ou un tri renvoyait aux lignes des deux structures. `kinds`,
+  `progress`, `include_differences` et le tri s'appliquent désormais à l'union faite sur la lecture
+  gardée (`read_whole`, `core/estimate/comparing.py`) ; les autres filtres lisent toujours les lignes.
+- *Les lignes relues pour trier.* Le tri rechargeait les lignes déjà lues : il se fait sur elles.
+- *Les lignes relues pour les calendriers.* Toute lecture entière d'une structure relisait nœuds et
+  rôles pour nommer le calendrier de chaque tâche, puis lisait l'agrégat par tâche, qui les nomme
+  aussi, pour l'avancement physique : il se lit une fois. `listNodes` y
+  gagne aussi deux requêtes ; projetée sans l'avancement physique, elle en fait autant qu'avant.
+- *Les champs ordonnés à chaque nœud* (`projected`) le sont une fois par demande.
+
+Ce qui reste est surtout la lecture de la révision en cours, qui change et n'est pas gardée.
+
+*Réserves.* Avant et après, même outil et même jeu, le témoin rechargé à chaque fois, mais deux
+exécutions à 45 minutes d'écart (charge du poste, 32 processeurs, à la fin de chacune : 2,4 et 1,9) :
+l'exclusivité a attendu une suite de tests. « Avant » est le `backend/src` de `6c910bef9`, remis
+sous l'outil du lot. La dispersion va de 190 à 354 ms avant et de 93 à 215 ms après : l'écart de la
+grille sans filtre ni tri, 109 ms, n'en sort pas. Une première paire, sans la correction des
+calendriers et plus chargée, donnait 779 → 588, 969 → 695, 583 → 612 et 943 → 685 ms.
+
+**#3532 : ne pas corriger.** La règle du seuil demande si la lecture gardée projetée par `fields`
+pèse dans une étape hors de son objectif. `listNodes` n'est appelée sur une révision marquée par
+aucune étape du parcours. `make measure-core ONLY=kept RUNS=9` (`measure_kept`,
+`backend/measure/document.py`), sur la révision marquée du témoin (5 997 nœuds, relevé
+`docs/measures/diagnostics/compared-kept-after.json`, pris après les corrections) : la lecture gardée
+projetée prend 65 ms (pire 68), contre 251 ms projetée depuis les lignes et 10 ms rendue entière ; la
+projection coûte donc quelque 55 ms. L'issue se ferme sur ce chiffre, pris au témoin et non au jeu de
+référence. La grille de devis comparée sans tri ni filtre, que L1 laissait à mesurer, est à la
+troisième ligne du tableau. Elle et, depuis ce lot, toutes les comparaisons du parcours relisent le
+document de la base ; mais l'union compare chaque valeur de chaque nœud, et projeter sans relire n'y
+épargnerait rien. Branche écartée : garder un document découpé par champ, que rien dans le parcours
+ne lirait.
+
+**Indicateurs et évolution des indices lus ensemble.** À froid, les deux calculent bien deux fois la
+maille du projet : le cache n'a pas de verrou (`core/indicators/caching.py`), et l'évolution lit
+toutes les mailles, celle-là comprise. Lus l'un après l'autre, le second la trouve gardée, mais met
+autant de temps à calculer les autres (504 ms contre 622 quand il la recalcule, à deux processus).
+Médiane, sur neuf passages, du premier départ à la fin des deux, en ms :
+
+| | L'un après l'autre | Ensemble |
+|---|---|---|
+| un processus | 998 | 960 |
+| deux processus | 991 | 622 |
+
+Ensemble, le gain est de 0,37 s si deux processus les servent, et presque nul si un seul les sert.
+Aucune correction au serveur : un verrou du cache n'est pas petit.
+
+Les deux lectures sont gardées lancées ensemble, parce que le périmètre du lot demande de corriger un
+appel en série que L1 désigne. À froid, la maille du projet est alors calculée deux fois. Le gain
+n'est établi que sans charge ; aucun ne l'est sous cinquante utilisateurs. #3902 reste ouverte avec ce
+point.
+
+US-5430/L2, part du front : quatre attentes en moins.
+
+- *La saisie comparée ne relit que la comparaison.* La grille comparée du planning et celle du devis
+  sortent de la liste fermée d'US-5740, dont la raison `compared` disparaît. Une cellule, une
+  description, un collage, une insertion, une indentation ou une désindentation, un déplacement, une
+  duplication, une suppression, une annulation et un rétablissement n'y adressent plus à l'API que
+  l'écriture et `compareRevisions`, avec la requête de la page, par l'action serveur des nœuds ; au
+  devis s'y ajoutent les cartes, comme hors comparaison. Une seule lecture suit un geste dont la
+  réponse montre aussitôt des lignes. Les marques, les lignes disparues, les totaux et ceux de la
+  base, les écarts de montants, le décompte du sous-titre et le Gantt viennent de cette lecture. Ce
+  que la page montre hors de la grille ne change pas par ces écritures, ou se relit comme hors
+  comparaison : le bandeau, la date de début et les chronologies restent ceux de la page. Un geste
+  demandé pendant la relecture attend son tour dans la file.
+- *Gardent la relecture entière* les autres raisons de la liste : lecture périmée, refusée ou
+  perdue, grille qui se vide, sous-menus, annulations qu'elle nomme ; et le reste à engager comparé,
+  qui ne porte pas la lecture de ses nœuds (`otherScreen`), comme hors comparaison.
+- *Les indicateurs et l'évolution des indices partent ensemble.* Un refus des indicateurs prévaut
+  toujours, quoi que l'évolution ait répondu avant lui. Un projet qui n'est pas en cours coûte donc
+  une lecture de plus, refusée elle aussi.
+- *La comparaison n'attend `GET /me` que si le tri gardé peut compter* : jamais au planning, qui ne
+  trie pas, ni quand l'adresse dit le tri. Elle part après `structures`, qui dit la version de la
+  structure : partie avec elle, elle pouvait répondre avec les lignes d'avant l'écriture d'un autre
+  sous la version d'après, et un geste sur des lignes périmées passait au lieu d'un 412 (revue du
+  lot). L'attente de `structures` que L1 désignait reste donc : de son départ à celui de la
+  comparaison, 0,05 à 0,07 s sans charge et 0,22 à 0,34 s sous cinquante (médianes par étape).
+- *Au reste à engager, les référentiels et les sous-projets partent dès `structures`.*
+
+Laissé en l'état : un choix d'un sous-menu (« Chronologies », « Sous-projet ») sur plusieurs lignes
+d'une grille comparée relit la comparaison après chaque ligne écrite, puis la page entière, qui
+remplace ces lectures. Ne pas les demander traverserait le menu, la file des gestes et les écritures
+de la grille, et demanderait une relecture de rattrapage quand une ligne suivante est refusée.
+
+US-5430/L2, remesure (2027-01-01), au commit `e68ecd534`, sur le **témoin** (1 000 tâches, 5 000
+lignes de devis) : une fois `make measure-version MEASURE_FROM=witness`, le même outil qu'US-5860,
+puis une fois la ventilation, l'outil de L1. Médiane (pire), en secondes :
+
+| | Objectif | Référence, US-5860 | Version, après | Ventilation sous cinquante, L1 | après | Ventilation sans charge, L1 | après |
+|---|---|---|---|---|---|---|---|
+| ouvrir une grille comparée | 2 | 2,70 | **1,55** (2,98) | 2,73 (4,52) | 1,61 (3,06) | 2,07 (3,08) | 1,18 (1,89) |
+| saisir dans une grille comparée | 2 | 5,16 | **2,61** (3,02) | 5,43 (5,91) | 3,33 (3,99) | 2,99 (3,24) | 2,13 (2,20) |
+| indicateurs | 1 | 3,18 | **3,63** (6,37) | 3,16 (4,24) | 2,47 (3,87) | 1,97 (2,19) | 1,16 (1,63) |
+
+- *L'ouverture comparée tient son objectif* (#3913), au témoin, à la médiane des quatre ouvertures.
+  Le devis comparé trié a sous cinquante une médiane de 1,63 s et un pire de 3,06 s ; avant la
+  correction de la revue, une séance l'avait mis à 2,17 s de médiane et une autre à 1,86 s (relevés du
+  commit `69a264c76`) : il n'est pas établi qu'il tienne seul sous la charge.
+- *La saisie comparée le dépasse encore* (#3914) : 2,61 s au rapport de version, 3,33 s à la
+  ventilation sous cinquante. Il reste deux appels en série : `PATCH …/task`, qui redate (1,10 s sans
+  charge, 1,89 s sous cinquante), puis `compareRevisions` (0,90 et 1,41 s). Les douze autres
+  relectures de l'écran ont disparu.
+- *Les indicateurs le dépassent encore* (#3902), et leur gain sous charge n'est pas établi : 3,63 s au
+  rapport de version, au-dessus des 3,18 s de la référence prise sur un autre jeu, cinq échantillons
+  dispersés de 1,99 s, contre 2,06 s à la remesure d'avant la correction, qui ne touche pas cet écran
+  (commit `69a264c76`). La ventilation sous cinquante donne 2,47 s, contre 3,26 et 3,10 s à ses deux
+  séances d'avant et 3,16 s à L1. Sous cette charge, `indicators` y prend 1,68 s et `index-history`
+  1,78 s, contre 1,41 et 1,27 s à L1. Sans charge, les deux lectures menées ensemble font gagner.
+
+Relevés bruts : `docs/measures/diagnostics/compared-version-after.json` et
+`compared-ventilation-after.json`.
+
+*Réserves.* La référence d'US-5860 est prise sur le jeu de référence, qui n'a pas été remesuré :
+l'écart à sa colonne mêle le changement et le jeu ; seules les colonnes de ventilation comparent le
+même jeu et le même outil. Elles portent ensemble les deux parts du lot, serveur et front, que rien ne
+sépare. Une séance de chaque, cinq échantillons pour la saisie et les indicateurs, vingt pour
+l'ouverture. Entre L1 et cette remesure l'année a changé, et avec elle la date des indicateurs. Le
+poste n'était pas seul : la plateforme de service et les bases de test d'autres créneaux tournaient,
+presque au repos aux deux relevés faits ; charge du poste (32 processeurs) de 2,3 à 4,4 au début et à
+la fin des séances. Le rapport de version compte deux écritures refusées (un 503, une connexion
+coupée) et 29 gestes gelés sur 1 444 ; la ventilation, aucun refus. Le témoin n'a pas de taux
+horaires pour 2027 (#7857) : les relevés ont abouti et aucune écriture n'y est refusée pour un taux
+manquant, mais un effet sur les durées n'a pas été cherché.
+
+**Non établi par ce lot.** Les durées sur le jeu de référence, où rien n'a été remesuré, donc si
+les trois étapes y tiennent leur objectif ; la part du serveur et celle du front, prises
+séparément ; l'écart entre la durée de `compareRevisions` mesurée dans le processus et celle de
+l'appel à travers l'API.
 
 **Hors périmètre.** L'option 3 de #3168. Relever un objectif du tableau 15. La conception du
 cache des indicateurs (#3628, close).

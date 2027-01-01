@@ -6,14 +6,14 @@
  * (`docs/roadmap/EP-40-lectures-et-performance.md`). A gesture that has the page read whole for
  * another reason, or declares nothing, keeps that reading, and it is written in the log of the
  * server of the front (`noteUnlistedReading`), the user seeing nothing of it: the list grows by a
- * decision, never by a gesture added. No directive: the grids and the server action both read it.
+ * decision, never by a gesture added. A grid compared to a base left it (US-5430): its nodes are
+ * read anew by its comparison, which brings their marks, the values and the totals of the base. No
+ * directive: the grids and the server action both read it.
  */
 
 /**
  * A reading of the page whole the list allows.
  *
- * - `compared`: the grid is compared to a base (US-5430), whose marks, values and differences come
- *   with the comparison, not with the nodes.
  * - `stale`: a refusal says the reading gone stale, or the write held back by an update the screen
  *   told: all the page shows may have moved, not the nodes alone. A gesture lost once sent is read
  *   anew likewise, by `useReadAnew` (US-2240), which every screen shares.
@@ -44,7 +44,6 @@
  *   (`updatedFirstReading`): its commands and its note change with it.
  */
 export type ListedReading =
-  | "compared"
   | "stale"
   | "lost"
   | "returned"
