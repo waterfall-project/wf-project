@@ -21,7 +21,7 @@ from costs_support import load_import
 from curves_support import over_three_months
 from day_indicators_support import dated, indicators, subproject
 from indicators_support import clock_setter, marked, thresholds
-from nodes_support import Tree, faults, marking_on, opened, refusal
+from nodes_support import Tree, faults, opened, referencing_on, refusal
 from planning_support import DAY
 from projects_support import PROJECTS
 from projects_support import scene as make_scene
@@ -133,7 +133,7 @@ def reviewed(api: ContractClient, stage: Scene, clock: Clock, *, reopen: bool = 
     # Created in the reverse order of their codes: ``listSubprojects`` sorts by code.
     empty = subproject(api, stage, "SP-2", "Essais")
     named = subproject(api, stage, "SP-1", "Poste de commande")
-    with marking_on(DAY):  # The reference, before the reviews.
+    with referencing_on(stage, DAY):  # The reference and its passage, before the reviews.
         tree = over_three_months(api, stage, clock, subproject_id=named).tree
     costs = {
         SECOND: ("FA-2", None, "350.00", DAY + timedelta(days=62)),
