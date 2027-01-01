@@ -133,6 +133,15 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7873, la répartition des tests du back qui n'a plus de place pour un test lourd de plus sur le
   témoin : reporté à un EPIC que l'auteur désignera, la marque retirée par US-5390/L1 (décision de
   l'auteur du 2027-01-01) ;
+- ce qui reste de l'écran des indicateurs (#3902) et de la saisie comparée (#3914) après
+  US-5430/L2 : reporté à EP-50. Les deux lectures des indicateurs restent lancées ensemble — 1,97 →
+  1,16 s sans charge, 3,63 s pour une seconde sous cinquante utilisateurs, la maille calculée deux
+  fois à froid — ; la saisie comparée passe de 5,43 à 2,61 s pour deux, deux appels en série lui
+  restent (décision de l'auteur du 2027-01-01) ;
+- #7883, un test d'historique des indices de la v0.4.0 qui a échoué une fois dans la famille
+  `migrations`, cause non établie : surveillé, sans lot ; à la seconde occurrence, un petit lot
+  l'inscrit aux échecs connus ou le corrige. #7881, la docstring de `migrationknown` : sans suite,
+  les entrées sont temporaires (décisions de l'auteur du 2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
