@@ -247,8 +247,8 @@ l'auteur le même jour :
 - #7865 — la fin de la lecture des comptes techniques déclarés n'est pas annoncée dans un cas ;
   reporté à un EPIC du front que l'auteur désignera ;
 - #7878 — un essai de la table des étiquettes de variantes a pris 243 s sans la marque `heavy`,
-  une seule mesure sur un poste chargé ; reporté avec #7873 d'EP-40, à un EPIC que l'auteur
-  désignera.
+  une seule mesure sur un poste chargé ; reporté à EP-57 avec #7873 d'EP-40, la répartition des
+  tests lourds du back, vue une seconde fois par US-5320/L2 (décision de l'auteur du 2027-01-01).
 
 ## Décisions du cadrage
 
