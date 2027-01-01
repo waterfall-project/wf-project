@@ -27,7 +27,7 @@
  *
  * The indicators of a project are computed from the state In progress only (WF-IND-0010): before,
  * the API refuses them (409, `STATE_FORBIDS_OPERATION`), and the screen says so rather than coming
- * down, the evolution of the indices and the cumulative curves left unasked; so too of a
+ * down, the cumulative curves left unasked; so too of a
  * sub-project the project does not have (422, `UNKNOWN_SUBPROJECT` on `/query/scope`), never read
  * as figures of nothing. A curve with nothing to draw says so rather than drawing a zero. Any other
  * answer follows the rule of the reads (`readOrFail`): the screen never shows a figure it did not
@@ -71,6 +71,7 @@ import type { MilestoneTracking } from "@/components/indicators/milestone-chart"
 import { ProjectIndicatorCards } from "@/components/indicators/project-indicators";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
+import { startReading } from "@/components/start-reading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { PageSearchParams } from "@/navigation/context";
 
@@ -135,11 +136,13 @@ function indicatorsRefusal(status: number, problem: Problem): IndicatorsRefusal 
 
 /**
  * The indicators of the project for the sub-project the address filters, on its revision or at the
- * date it asks — the API refuses both together —, then the evolution of its indices for the same
- * sub-project and its cumulative curves — the costs and the earned value for the same sub-project,
- * on the same revision or at the same date, the costs shifted by the payment delays when the
- * address asks it —; or why the API refused the indicators — a project not yet in progress, a
- * sub-project it does not have —, the others left unasked.
+ * date it asks — the API refuses both together —, the evolution of its indices for the same
+ * sub-project, asked with them (US-5430), and its cumulative curves — the costs and the earned
+ * value for the same sub-project, on the same revision or at the same date, the costs shifted by
+ * the payment delays when the address asks it —; or why the API refused the indicators — a project
+ * not yet in progress, a sub-project it does not have —, the curves left unasked and the evolution,
+ * refused as they are, left unsaid: whatever the indicators are refused for prevails over its own
+ * answer.
  */
 async function readIndicators({ revision, context, address }: GridAddress) {
   const client = serverClient();
@@ -149,6 +152,14 @@ async function readIndicators({ revision, context, address }: GridAddress) {
   const dated = asOf === null ? { revision_id: revision.revisionId } : { as_of: asOf };
   const scoped = scope === null ? {} : { scope };
   const query = { ...scoped, ...dated };
+  // The two longest reads of the screen, which share nothing worth waiting for (US-5430).
+  const evolution = startReading(
+    readOrFail("getIndexHistory", () =>
+      client.GET("/projects/{project_id}/indicators/index-history", {
+        params: { path, query: scoped },
+      }),
+    ),
+  );
   const read = await readOrRefused("getProjectIndicators", REFUSED, () =>
     client.GET("/projects/{project_id}/indicators", { params: { path, query } }),
   );
@@ -158,11 +169,7 @@ async function readIndicators({ revision, context, address }: GridAddress) {
   const indicators = read.data;
   const delays = address.get(PAYMENT_DELAYS) === "true" ? { payment_delays: true } : {};
   const [history, costs, earnedValue] = await Promise.all([
-    readOrFail("getIndexHistory", () =>
-      client.GET("/projects/{project_id}/indicators/index-history", {
-        params: { path, query: scoped },
-      }),
-    ),
+    evolution,
     readOrFail("getCostCurve", () =>
       client.GET("/projects/{project_id}/indicators/cost-curve", {
         params: { path, query: { ...query, ...delays } },

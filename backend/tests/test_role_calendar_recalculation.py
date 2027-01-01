@@ -21,9 +21,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from estimate_support import Costing, Lines, add_role, costing
+from estimate_support import YEAR, Costing, Lines, add_role, costing
 from installed_reference import holding
-from nodes_support import Tree, faults, instant, mark, opened, refusal
+from nodes_support import Tree, faults, instant, mark, opened, refusal, starts_in_november
 from planning_support import DAY
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -391,6 +391,7 @@ def test_a_role_change_that_prices_a_line_past_its_column_is_refused_at_the_fiel
     # of the next one projected at 3 %. Each day changed is named for the calendar, its
     # ``/calendar_id`` for the role.
     inflated(setting, "0.03")
+    starts_in_november(setting.tree, YEAR)
     task = task_of_r(setting, "Câblage", {"duration": {"value": "30", "unit": "d"}})
     most = {"cost_category_id": str(costs.material), "unit_disbursement": "999999999999.99"}
     setting.lines.made(task, quantity="1", **most)

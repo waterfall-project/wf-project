@@ -1,0 +1,830 @@
+{
+  "subject": {
+    "set": "standard",
+    "project": "DA.2511-c01",
+    "runs": 5,
+    "taken_at": "2026-12-31T11:04:30+00:00",
+    "cores": 32,
+    "commit": "d68e5a0d0047efabdeeb2f5fb167b5b9107cf6f5"
+  },
+  "measures": [
+    {
+      "name": "read all",
+      "summary": {
+        "runs": 5,
+        "median_ms": 47.2,
+        "worst_ms": 107.8,
+        "spread_ms": 63.8
+      },
+      "facts": {
+        "nodes": 727,
+        "body_mb": 1.03,
+        "read_ms": 38,
+        "bodies_ms": 6,
+        "dump_ms": 4
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "read kinds=task",
+      "summary": {
+        "runs": 5,
+        "median_ms": 25.1,
+        "worst_ms": 25.9,
+        "spread_ms": 2.5
+      },
+      "facts": {
+        "nodes": 352,
+        "body_mb": 0.59,
+        "read_ms": 20,
+        "bodies_ms": 3,
+        "dump_ms": 2
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "read all, profiled",
+      "facts": {
+        "read_ms": 74,
+        "bodies_ms": 16,
+        "dump_ms": 4,
+        "statements": 27,
+        "postgresql_execute_ms": 14
+      },
+      "rows": [
+        {
+          "function": "reading.py:68(read_once)",
+          "calls": 1,
+          "cumulative_ms": 94,
+          "own_ms": 0
+        },
+        {
+          "function": "reading.py:217(list_records)",
+          "calls": 1,
+          "cumulative_ms": 73,
+          "own_ms": 0
+        },
+        {
+          "function": "reading.py:195(retained_reading)",
+          "calls": 1,
+          "cumulative_ms": 44,
+          "own_ms": 0
+        },
+        {
+          "function": "views.py:784(records)",
+          "calls": 1,
+          "cumulative_ms": 28,
+          "own_ms": 0
+        },
+        {
+          "function": "reading.py:91(reading_of)",
+          "calls": 1,
+          "cumulative_ms": 21,
+          "own_ms": 0
+        },
+        {
+          "function": "session.py:2283(_execute_internal)",
+          "calls": 27,
+          "cumulative_ms": 19,
+          "own_ms": 0
+        },
+        {
+          "function": "context.py:357(orm_execute_statement)",
+          "calls": 27,
+          "cumulative_ms": 19,
+          "own_ms": 0
+        },
+        {
+          "function": "base.py:1450(execute)",
+          "calls": 27,
+          "cumulative_ms": 18,
+          "own_ms": 0
+        },
+        {
+          "function": "elements.py:525(_execute_on_connection)",
+          "calls": 27,
+          "cumulative_ms": 18,
+          "own_ms": 0
+        },
+        {
+          "function": "base.py:1664(_execute_clauseelement)",
+          "calls": 27,
+          "cumulative_ms": 18,
+          "own_ms": 0
+        },
+        {
+          "function": "base.py:1813(_execute_context)",
+          "calls": 27,
+          "cumulative_ms": 16,
+          "own_ms": 0
+        },
+        {
+          "function": "nodes.py:551(nodes_body)",
+          "calls": 1,
+          "cumulative_ms": 16,
+          "own_ms": 0
+        },
+        {
+          "function": "nodes.py:524(record_body)",
+          "calls": 727,
+          "cumulative_ms": 16,
+          "own_ms": 0
+        },
+        {
+          "function": "nodes.py:490(_whole)",
+          "calls": 727,
+          "cumulative_ms": 16,
+          "own_ms": 1
+        },
+        {
+          "function": "base.py:1872(_exec_single_context)",
+          "calls": 27,
+          "cumulative_ms": 15,
+          "own_ms": 0
+        },
+        {
+          "function": "connection.py:490(wait)",
+          "calls": 32,
+          "cumulative_ms": 14,
+          "own_ms": 10
+        },
+        {
+          "function": "cursor.py:100(execute)",
+          "calls": 28,
+          "cumulative_ms": 14,
+          "own_ms": 0
+        },
+        {
+          "function": "views.py:572(prefetch)",
+          "calls": 1,
+          "cumulative_ms": 14,
+          "own_ms": 0
+        },
+        {
+          "function": "default.py:1191(do_execute)",
+          "calls": 27,
+          "cumulative_ms": 14,
+          "own_ms": 0
+        },
+        {
+          "function": "session.py:2488(execute)",
+          "calls": 12,
+          "cumulative_ms": 13,
+          "own_ms": 0
+        },
+        {
+          "function": "reading.py:465(read)",
+          "calls": 1,
+          "cumulative_ms": 12,
+          "own_ms": 0
+        },
+        {
+          "function": "filters.py:188(retained)",
+          "calls": 1,
+          "cumulative_ms": 11,
+          "own_ms": 1
+        },
+        {
+          "function": "views.py:435(__init__)",
+          "calls": 1,
+          "cumulative_ms": 11,
+          "own_ms": 1
+        },
+        {
+          "function": "tree.py:376(read_rows)",
+          "calls": 1,
+          "cumulative_ms": 11,
+          "own_ms": 0
+        },
+        {
+          "function": "uuid.py:319(__hash__)",
+          "calls": 64720,
+          "cumulative_ms": 10,
+          "own_ms": 7
+        }
+      ],
+      "notes": [
+        "postgresql_execute_ms is the time of the statements' execution alone: fetching their rows and building the objects are counted in the read, not in it"
+      ]
+    },
+    {
+      "name": "read all, by threads of one process",
+      "facts": {},
+      "rows": [
+        {
+          "threads": 1,
+          "each_median_ms": 46,
+          "each_worst_ms": 46,
+          "all_done_ms": 46,
+          "reads_per_second": 21.97
+        },
+        {
+          "threads": 2,
+          "each_median_ms": 129,
+          "each_worst_ms": 162,
+          "all_done_ms": 163,
+          "reads_per_second": 12.29
+        },
+        {
+          "threads": 4,
+          "each_median_ms": 139,
+          "each_worst_ms": 162,
+          "all_done_ms": 162,
+          "reads_per_second": 24.63
+        },
+        {
+          "threads": 6,
+          "each_median_ms": 246,
+          "each_worst_ms": 317,
+          "all_done_ms": 317,
+          "reads_per_second": 18.93
+        },
+        {
+          "threads": 8,
+          "each_median_ms": 264,
+          "each_worst_ms": 332,
+          "all_done_ms": 332,
+          "reads_per_second": 24.06
+        }
+      ],
+      "notes": [
+        "each wave is one pass: a read per worker after one that warmed it, no repeat to take a median of; the spread between waves is not known"
+      ]
+    },
+    {
+      "name": "read all, by processes",
+      "facts": {},
+      "rows": [
+        {
+          "processes": 1,
+          "each_median_ms": 56,
+          "each_worst_ms": 56,
+          "all_done_ms": 56,
+          "reads_per_second": 17.79
+        },
+        {
+          "processes": 2,
+          "each_median_ms": 56,
+          "each_worst_ms": 56,
+          "all_done_ms": 56,
+          "reads_per_second": 35.55
+        },
+        {
+          "processes": 4,
+          "each_median_ms": 81,
+          "each_worst_ms": 83,
+          "all_done_ms": 83,
+          "reads_per_second": 48.38
+        },
+        {
+          "processes": 6,
+          "each_median_ms": 79,
+          "each_worst_ms": 85,
+          "all_done_ms": 85,
+          "reads_per_second": 70.49
+        },
+        {
+          "processes": 8,
+          "each_median_ms": 80,
+          "each_worst_ms": 86,
+          "all_done_ms": 86,
+          "reads_per_second": 93.3
+        }
+      ],
+      "notes": [
+        "each wave is one pass: a read per worker after one that warmed it, no repeat to take a median of; the spread between waves is not known"
+      ]
+    },
+    {
+      "name": "write a label",
+      "summary": {
+        "runs": 5,
+        "median_ms": 23.0,
+        "worst_ms": 90.9,
+        "spread_ms": 69.8
+      },
+      "facts": {
+        "write_over_read": 0.62,
+        "rescheduled": 0,
+        "ancestors": 2
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "write a duration, redating",
+      "summary": {
+        "runs": 5,
+        "median_ms": 114.2,
+        "worst_ms": 188.0,
+        "spread_ms": 77.3
+      },
+      "facts": {
+        "write_over_read": 3.07,
+        "rescheduled": 288,
+        "ancestors": 62
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "open a revision",
+      "summary": {
+        "runs": 5,
+        "median_ms": 419.3,
+        "worst_ms": 488.9,
+        "spread_ms": 95.4
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read whole from its rows",
+      "summary": {
+        "runs": 5,
+        "median_ms": 45.5,
+        "worst_ms": 47.7,
+        "spread_ms": 3.2
+      },
+      "facts": {
+        "nodes": 724
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision made and kept",
+      "summary": {
+        "runs": 1,
+        "median_ms": 57.6,
+        "worst_ms": 57.6,
+        "spread_ms": 0.0
+      },
+      "facts": {
+        "body_mb": 1.02,
+        "kept_mb": 0.071
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read as kept",
+      "summary": {
+        "runs": 5,
+        "median_ms": 3.3,
+        "worst_ms": 5.3,
+        "spread_ms": 2.1
+      },
+      "facts": {
+        "kept_over_rows": 0.074
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read whole from its rows, projected",
+      "summary": {
+        "runs": 5,
+        "median_ms": 55.8,
+        "worst_ms": 117.7,
+        "spread_ms": 74.3
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read as kept, projected",
+      "summary": {
+        "runs": 5,
+        "median_ms": 8.8,
+        "worst_ms": 24.3,
+        "spread_ms": 15.8
+      },
+      "facts": {
+        "kept_over_rows": 0.157
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "volume of the readings kept",
+      "facts": {
+        "bytes_per_node": 98.4,
+        "revision_mb": 0.984,
+        "platform_gb": 106.2,
+        "share_of_200_gb": 0.531,
+        "share_of_150_gb": 0.708
+      },
+      "rows": [],
+      "notes": [
+        "10000 nodes a revision, 180 marked revisions a project, 600 projects (§4.6.2), at the bytes by node of DA.2511-c01 kept"
+      ]
+    },
+    {
+      "name": "mark the current revision",
+      "summary": {
+        "runs": 5,
+        "median_ms": 633.6,
+        "worst_ms": 656.6,
+        "spread_ms": 98.6
+      },
+      "facts": {
+        "keep_median_ms": 55.6,
+        "with_keeping_median_ms": 689.2
+      },
+      "rows": [],
+      "notes": [
+        "the minute of table 15 is the bound of a marking (§4.6.2)"
+      ]
+    },
+    {
+      "name": "comparison of two marked revisions from the rows",
+      "summary": {
+        "runs": 5,
+        "median_ms": 129.7,
+        "worst_ms": 196.6,
+        "spread_ms": 73.0
+      },
+      "facts": {
+        "body_mb": 1.08
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "comparison of two marked revisions, their readings made",
+      "summary": {
+        "runs": 1,
+        "median_ms": 204.3,
+        "worst_ms": 204.3,
+        "spread_ms": 0.0
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "comparison of two marked revisions from the readings kept",
+      "summary": {
+        "runs": 5,
+        "median_ms": 31.4,
+        "worst_ms": 35.1,
+        "spread_ms": 4.7
+      },
+      "facts": {
+        "kept_over_rows": 0.242,
+        "same_body": true
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "filtered readings of a marked revision, rows against the document",
+      "facts": {
+        "under_the_third": 1
+      },
+      "rows": [
+        {
+          "filter": "kinds=task",
+          "rows_ms": 24.0,
+          "document_ms": 9.6,
+          "document_over_rows": 0.4,
+          "under_the_third": false
+        },
+        {
+          "filter": "search=revue&progress=not_started,started",
+          "rows_ms": 22.4,
+          "document_ms": 10.8,
+          "document_over_rows": 0.481,
+          "under_the_third": false
+        },
+        {
+          "filter": "max_level=2",
+          "rows_ms": 31.6,
+          "document_ms": 7.1,
+          "document_over_rows": 0.226,
+          "under_the_third": true
+        }
+      ],
+      "notes": [
+        "document: the least a filter of the reading kept costs, without ancestors, totals nor sort; over the third of the rows, the filtered reading keeps the rows (#3168)"
+      ]
+    },
+    {
+      "name": "comparison of the current revision with the marked one it copies, whole, from the rows",
+      "summary": {
+        "runs": 5,
+        "median_ms": 123.9,
+        "worst_ms": 125.1,
+        "spread_ms": 10.2
+      },
+      "facts": {
+        "nodes": 727,
+        "total_ms": 123.9,
+        "readings_ms": 88.3,
+        "union_ms": 23.3,
+        "body_ms": 12.3,
+        "readings_share": 0.713,
+        "union_share": 0.188,
+        "body_share": 0.099,
+        "union_and_body_share": 0.287,
+        "union_clamped": false,
+        "readings_spread_ms": 83.2,
+        "compared_spread_ms": 9.1,
+        "runs_union_negative": 2,
+        "runs_readings_first": 3,
+        "union_and_body_under_threshold": false
+      },
+      "rows": [],
+      "notes": [
+        "before option 1 of #3168: the threshold of its first line is read here. Under 15% of union and body, keeping the readings takes most of the gain",
+        "readings: the two structures read apart, as the comparison reads them; union: the rest of the comparison of the core, by subtraction, the two timed in an order that alternates from one run to the next; body: the response written and rendered. The parts are those of the median total, the readings and the body by their medians, the union what remains; union_clamped the readings over the comparison, runs_union_negative the runs where they were; runs_readings_first the runs where the readings were timed first, one more than the others when the runs are odd in number; union_and_body_under_threshold is not published when union_clamped, the union floored at nought then understating it"
+      ]
+    },
+    {
+      "name": "comparison of the current revision with the marked one it copies, whole, from what is kept",
+      "summary": {
+        "runs": 5,
+        "median_ms": 75.8,
+        "worst_ms": 138.0,
+        "spread_ms": 68.9
+      },
+      "facts": {
+        "nodes": 727,
+        "total_ms": 75.8,
+        "readings_ms": 52.7,
+        "union_ms": 18.4,
+        "body_ms": 4.7,
+        "readings_share": 0.695,
+        "union_share": 0.243,
+        "body_share": 0.061,
+        "union_and_body_share": 0.305,
+        "union_clamped": false,
+        "readings_spread_ms": 50.7,
+        "compared_spread_ms": 67.2,
+        "runs_union_negative": 1,
+        "runs_readings_first": 3
+      },
+      "rows": [],
+      "notes": [
+        "after option 1 of #3168, as the grid of the estimate asks it: the reading kept of the base (json.loads) and the columns of the current revision; no threshold of #3168 applies to it",
+        "readings: the two structures read apart, as the comparison reads them; union: the rest of the comparison of the core, by subtraction, the two timed in an order that alternates from one run to the next; body: the response written and rendered. The parts are those of the median total, the readings and the body by their medians, the union what remains; union_clamped the readings over the comparison, runs_union_negative the runs where they were; runs_readings_first the runs where the readings were timed first, one more than the others when the runs are odd in number; union_and_body_under_threshold is not published when union_clamped, the union floored at nought then understating it"
+      ]
+    },
+    {
+      "name": "comparison of the current revision with the marked one it copies, kinds=task, from the rows",
+      "summary": {
+        "runs": 5,
+        "median_ms": 111.4,
+        "worst_ms": 112.3,
+        "spread_ms": 2.9
+      },
+      "facts": {
+        "tasks": 352,
+        "total_ms": 111.4,
+        "readings_ms": 74.7,
+        "union_ms": 30.3,
+        "body_ms": 6.3,
+        "readings_share": 0.671,
+        "union_share": 0.272,
+        "body_share": 0.057,
+        "union_and_body_share": 0.329,
+        "union_clamped": false,
+        "readings_spread_ms": 75.6,
+        "compared_spread_ms": 4.7,
+        "runs_union_negative": 1,
+        "runs_readings_first": 3,
+        "union_and_body_under_threshold": false
+      },
+      "rows": [],
+      "notes": [
+        "as the grid of the planning asks it, the threshold of #3168 read on the tasks alone. read_structure drops kinds (core/planning/reading.py, replace(filters, kinds=None)): each structure is read whole, and kinds=task filters the order and the body alone",
+        "readings: the two structures read apart, as the comparison reads them; union: the rest of the comparison of the core, by subtraction, the two timed in an order that alternates from one run to the next; body: the response written and rendered. The parts are those of the median total, the readings and the body by their medians, the union what remains; union_clamped the readings over the comparison, runs_union_negative the runs where they were; runs_readings_first the runs where the readings were timed first, one more than the others when the runs are odd in number; union_and_body_under_threshold is not published when union_clamped, the union floored at nought then understating it"
+      ]
+    },
+    {
+      "name": "nodes differing between the current revision and the marked one it copies",
+      "facts": {
+        "nodes": 727,
+        "differing": 36,
+        "differing_share": 0.05,
+        "over_half": false,
+        "dates_only_share_of_modified": 0.0
+      },
+      "rows": [
+        {
+          "kind": "estimate_line",
+          "nodes": 375,
+          "differing": 17,
+          "added": 2,
+          "removed": 0,
+          "modified": 15,
+          "dates_only": 0,
+          "content_only": 0,
+          "other_changes": 15
+        },
+        {
+          "kind": "task",
+          "nodes": 352,
+          "differing": 19,
+          "added": 1,
+          "removed": 0,
+          "modified": 18,
+          "dates_only": 0,
+          "content_only": 16,
+          "other_changes": 2
+        }
+      ],
+      "notes": [
+        "dates_only: modified by their dates alone, a task redated by a cascade or a summary whose span moves — counted there even when what is under it changes too —; content_only: no value of their own changed, modified by what is under them alone; other_changes: the rest of the modified. Over half the nodes differing, following the differences gains little (#3168, option 3)"
+      ]
+    },
+    {
+      "name": "indicators cache, one scope, cold",
+      "summary": {
+        "runs": 5,
+        "median_ms": 76.5,
+        "worst_ms": 147.0,
+        "spread_ms": 76.5
+      },
+      "facts": {
+        "entry_bytes": 17077
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache, one scope, hot",
+      "summary": {
+        "runs": 5,
+        "median_ms": 5.7,
+        "worst_ms": 6.1,
+        "spread_ms": 0.5
+      },
+      "facts": {
+        "entry_bytes": 17077
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache, every scope, cold",
+      "summary": {
+        "runs": 5,
+        "median_ms": 109.8,
+        "worst_ms": 178.6,
+        "spread_ms": 80.4
+      },
+      "facts": {
+        "entry_bytes": 118038
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache, every scope, hot",
+      "summary": {
+        "runs": 5,
+        "median_ms": 7.5,
+        "worst_ms": 8.6,
+        "spread_ms": 2.0
+      },
+      "facts": {
+        "entry_bytes": 118038
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache",
+      "facts": {
+        "subprojects": 8,
+        "scopes": 10,
+        "cell_bytes": 17077,
+        "all_bytes": 118038,
+        "cold_cell_s": 0.076,
+        "hot_cell_s": 0.006,
+        "cold_all_s": 0.11,
+        "hot_all_s": 0.007
+      },
+      "rows": [
+        {
+          "subprojects": 10,
+          "cell_bytes": 17077,
+          "cold_cell_s": 0.076,
+          "hot_cell_s": 0.006,
+          "all_bytes": 140474,
+          "cold_all_s": 0.118,
+          "hot_all_s": 0.007
+        },
+        {
+          "subprojects": 50,
+          "cell_bytes": 17077,
+          "cold_cell_s": 0.076,
+          "hot_cell_s": 0.006,
+          "all_bytes": 589189,
+          "cold_all_s": 0.269,
+          "hot_all_s": 0.012
+        },
+        {
+          "subprojects": 100,
+          "cell_bytes": 17077,
+          "cold_cell_s": 0.076,
+          "hot_cell_s": 0.006,
+          "all_bytes": 1150084,
+          "cold_all_s": 0.458,
+          "hot_all_s": 0.017
+        }
+      ],
+      "notes": [
+        "one entry by scope (#3628): one scope is read and computed alone, whatever the number of subprojects, its figures repeated in the rows",
+        "every scope linear through one scope and the 10 of the project, no larger set; flat when every scope was measured no dearer than one",
+        "one scope read cold is within the 1 s objective"
+      ]
+    },
+    {
+      "name": "merge a differential",
+      "summary": {
+        "runs": 5,
+        "median_ms": 5582.2,
+        "worst_ms": 5609.1,
+        "spread_ms": 55.6
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "occur a risk",
+      "summary": {
+        "runs": 5,
+        "median_ms": 573.9,
+        "worst_ms": 639.7,
+        "spread_ms": 132.5
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "write the units of duration",
+      "summary": {
+        "runs": 5,
+        "median_ms": 6818.5,
+        "worst_ms": 6896.0,
+        "spread_ms": 137.6
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "write a rate of the year",
+      "summary": {
+        "runs": 5,
+        "median_ms": 7.5,
+        "worst_ms": 8.4,
+        "spread_ms": 1.3
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "designate the default calendar again",
+      "summary": {
+        "runs": 5,
+        "median_ms": 11661.3,
+        "worst_ms": 11694.5,
+        "spread_ms": 80.9
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "write the hours of the default calendar",
+      "summary": {
+        "runs": 5,
+        "median_ms": 10974.5,
+        "worst_ms": 11013.2,
+        "spread_ms": 244.0
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "branches",
+      "facts": {},
+      "rows": [],
+      "notes": [
+        "not measured: the part reads PRJ-001 of the witness and the project loaded beside it"
+      ]
+    }
+  ]
+}

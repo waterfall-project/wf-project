@@ -88,7 +88,7 @@ function grid(nodes: NodeList = planning, shown: Shown = {}) {
         preferences={undefined}
         undoable={editable}
         editable={editable}
-        {...(comparing === undefined ? {} : { comparing })}
+        base={comparing === true ? "base" : undefined}
       />
     </NextIntlClientProvider>
   );

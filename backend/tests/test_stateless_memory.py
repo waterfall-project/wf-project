@@ -28,6 +28,8 @@ REGISTRY = (
 
 # Every state the back writes after it started, and why no answer depends on it.
 DECLARED = {
+    "api/projecting.py:_named": "a pure function of its argument, which it keeps the answers of: "
+    "it gives the same answer cached or not",
     "core/cost_settings/employment.py:_EMPLOYMENTS": REGISTRY,
     "core/estimate/interface/remaining_indicators.py:_COVERAGE": REGISTRY,
     "core/history/interface/undoable.py:_UNDOABLE": REGISTRY,

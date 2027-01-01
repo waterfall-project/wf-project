@@ -32,11 +32,13 @@ nature of its category and its subproject there, minus its amounts in the base r
 own there (#1751), the nature read on the images of each revision. A key whose two differences are
 nought is left out; the sum by subproject is that by nature, each line counted once in each.
 
-A comparison no filter restricts reads the reading kept of the base, and that of the revision read
-when it is marked, its columns when it is current (EP-26, "La comparaison", US-2270, US-2220): the
-API gives what the union reads of their nodes, and applies to them the place, the mark and the base
-of each node returned (``compare_united``); the revisions are read and judged first
-(``compared_places``), as ``compare`` reads and judges them.
+A comparison filtered by nothing but its kinds, its progress and its sort — what the three grids
+ask (US-5430) — reads the reading kept of the base, and that of the revision read when it is marked,
+its columns when it is current (EP-26, "La comparaison", US-2270, US-2220): the API gives what the
+union reads of their nodes, and applies to them the place, the mark and the base of each node
+returned (``compare_united``); the revisions are read and judged first (``compared_places``), as
+``compare`` reads and judges them. Those three filters are judged on the values the nodes are
+written with, which the union holds already: another one reads the rows (``read_whole``).
 """
 
 from dataclasses import dataclass, replace
@@ -44,8 +46,9 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.estimate.indicating import natures_of
-from waterfall.core.estimate.reading import LineView, counted_hours, sort_lines
+from waterfall.core.estimate.reading import LineView, counted_hours, sort_written
 from waterfall.core.estimate.uniting import (
+    LINE,
     PREDECESSORS,
     TASK,
     UNCHANGED,
@@ -57,6 +60,7 @@ from waterfall.core.estimate.uniting import (
 )
 from waterfall.core.planning.interface import (
     Amounts,
+    NodeFilters,
     Place,
     StructureTotals,
     constants_of,
@@ -83,7 +87,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.planning.interface import LineSort, NodeFilters, NodeView
+    from waterfall.core.planning.interface import LineSort, NodeView
     from waterfall.core.revisions.interface import RevisionRead
 
 REVISION_MARKED = "revision_marked"
@@ -167,15 +171,16 @@ class Comparison:
 
 @dataclass(frozen=True, slots=True)
 class UnitedComparison[K]:
-    """A comparison no filter restricts, of what the union reads (``compare_united``).
+    """A comparison of what the union reads of two structures read whole (``compare_united``).
 
-    ``items`` the nodes returned, in the order of the union, each placed and marked;
-    ``base_totals`` the totals of the whole base, ``totals_delta`` their difference with those of
-    the revision read, which its reader has.
+    ``items`` the nodes returned, in their order, each placed and marked; ``totals`` those of the
+    revision read, of the nodes retained, ``base_totals`` those of the base, ``totals_delta`` their
+    difference.
     """
 
     items: tuple[PlacedNode[K], ...]
     amount_deltas: tuple[AmountDelta, ...]
+    totals: CountedTotals
     base_totals: CountedTotals
     totals_delta: CountedTotals
 
@@ -291,20 +296,20 @@ def _ordered[K](union: Union[K], held: set[K], *, ancestors: bool) -> list[K]:
     return [each for each in union.order if each in returned]
 
 
-def _sorted(
-    session: Session, project_id: UUID, union: Union[UUID], order: list[UUID], sort: LineSort
-) -> list[UUID]:
+def _sorted[K](union: Union[K], order: list[K], sort: LineSort) -> list[K]:
     """Sort the lines under each task, a removed one on its values; the tasks keep their place.
 
     The lines of a task come together before its subtasks: each run of them is sorted alone.
     """
-    lines = [each for each in order if union.nodes[each].kind != TASK]
-    ordered = sort_lines(session, project_id, lines, sort) if lines else None
+    lines = {
+        each: line for each in order if (line := union.nodes[each].values.get(LINE)) is not None
+    }
+    ordered = sort_written(lines, sort) if lines else None
     if ordered is None:
         return order
     rank = {each: place for place, each in enumerate(ordered)}
-    result: list[UUID] = []
-    run: list[UUID] = []
+    result: list[K] = []
+    run: list[K] = []
     for each in [*order, None]:
         if each is not None and each in rank:
             run.append(each)
@@ -314,6 +319,18 @@ def _sorted(
         if each is not None:
             result.append(each)
     return result
+
+
+def _placed[K](
+    union: Union[K], held: set[K], filters: NodeFilters, *, ancestors: bool
+) -> list[PlacedNode[K]]:
+    """Give the nodes returned, placed: those held and their ancestors, sorted, of the kinds."""
+    order = _ordered(union, held, ancestors=ancestors)
+    if filters.sort is not None:
+        order = _sorted(union, order, filters.sort)
+    if filters.kinds is not None:
+        order = [each for each in order if union.nodes[each].kind in filters.kinds]
+    return [union.placed(each) for each in order]
 
 
 def _is_provision(view: NodeView) -> bool:
@@ -447,14 +464,34 @@ def _counted[K](
     return before, after
 
 
-def _of_progress(views: Mapping[UUID, NodeView], node_id: UUID, progress: Collection[str]) -> bool:
+def _of_progress[K](
+    nodes: Mapping[K, UnitedNode[K]], node_id: K, progress: Collection[str]
+) -> bool:
     """Tell whether a filter of progress retains a node: its task, or itself, is of one asked.
 
-    A line by the task that bears it in its own structure, as a reading retains it.
+    ``nodes`` those of the two structures: a line by the task that bears it in its own, as a
+    reading retains it.
     """
-    view = views[node_id]
-    task = view if view.kind == TASK or view.parent_id is None else views[view.parent_id]
-    return task.task is not None and task.task.progress in progress
+    node = nodes[node_id]
+    bearer = node if node.kind == TASK or node.parent_id is None else nodes[node.parent_id]
+    task = bearer.values.get(TASK)
+    return task is not None and task["progress"] in progress
+
+
+def _progressing[K](
+    union: Union[K],
+    counted: set[K],
+    nodes: Mapping[K, UnitedNode[K]],
+    asked: ComparisonAsked,
+) -> set[K]:
+    """Give the nodes counted a filter of progress retains; with it, the nodes in difference."""
+    progress = asked.filters.progress or ()
+    return {
+        each
+        for each in counted
+        if (asked.include_differences and union.difference[each] != UNCHANGED)
+        or _of_progress(nodes, each, progress)
+    }
 
 
 def compare(
@@ -655,21 +692,12 @@ def _compare(
     tasks = filters.lines is None
     totals = CountedTotals(compared.task_count, compared.totals)
     if widened:
-        progress = filters.progress or ()
-        counted = {
-            each
-            for each in counted
-            if union.difference[each] != UNCHANGED or _of_progress(views, each, progress)
-        }
+        nodes = {each.node_id: each for each in (*base_nodes, *compared_nodes)}
+        counted = _progressing(union, counted, nodes, asked)
         totals = _summed(union, counted, base=False, tasks=tasks)
     base_totals = _summed(union, counted, base=True, tasks=tasks)
     held = _marked(union, counted, asked.differences)
-    order = _ordered(union, held, ancestors=filters.timeline_id is None)
-    if filters.sort is not None:
-        order = _sorted(session, project_id, union, order, filters.sort)
-    if filters.kinds is not None:
-        order = [each for each in order if union.nodes[each].kind in filters.kinds]
-    placed = [union.placed(each) for each in order]
+    placed = _placed(union, held, filters, ancestors=filters.timeline_id is None)
     return Comparison(
         from_revision_id=asked.from_revision_id,
         to_revision_id=asked.to_revision_id,
@@ -692,30 +720,39 @@ def _compare(
     )
 
 
+def read_whole(filters: NodeFilters) -> bool:
+    """Tell whether ``compare_united`` answers these filters, of the two structures read whole.
+
+    The kinds, the progress and the sort: each judged on what a node is written with (US-5430).
+    """
+    return replace(filters, kinds=None, progress=None, sort=None) == NodeFilters()
+
+
 def compare_united[K](
     session: Session,
     project_id: UUID,
     reads: tuple[RevisionRead, RevisionRead],
     sides: tuple[Sequence[UnitedNode[K]], Sequence[UnitedNode[K]]],
-    differences: tuple[str, ...] | None,
+    asked: ComparisonAsked,
 ) -> UnitedComparison[K]:
-    """Compare two structures read whole, unfiltered, by what the union reads of their nodes.
+    """Compare two structures read whole by what the union reads of their nodes.
 
-    What ``compare`` gives of a comparison that no filter restricts, from what the reader gives
-    of each structure — the nodes of two readings kept, written as the API writes them (US-2270):
-    the nodes returned, placed, marked and with their base, which the reader applies to what it
-    read, the differences of amounts, and the totals of the base and their difference, of the
-    whole structures. ``reads`` the two revisions ``compared_places`` read.
+    What ``compare`` gives of a comparison whose filters ``read_whole`` accepts, from what the
+    reader gives of each structure — the nodes of two readings kept, written as the API writes them
+    (US-2270): the nodes returned, placed, marked and with their base, which the reader applies to
+    what it read, the differences of amounts, and the totals of each side and their difference.
+    ``reads`` the two revisions ``compared_places`` read.
     """
     base, compared = sides
     union = unite(base, compared, constants_of(session))
     every = ({each.node_id for each in base}, {each.node_id for each in compared})
     counted = _retained(union, every, None)
-    held = _marked(union, counted, differences)
-    _, base_totals, totals_delta = compared_totals(union, every)
+    if asked.filters.progress is not None:
+        nodes = {each.node_id: each for each in (*base, *compared)}
+        counted = _progressing(union, counted, nodes, asked)
+    held = _marked(union, counted, asked.differences)
     return UnitedComparison(
-        tuple(union.placed(each) for each in _ordered(union, held, ancestors=True)),
+        tuple(_placed(union, held, asked.filters, ancestors=True)),
         _amount_deltas(session, project_id, reads, _counted(union, held)),
-        base_totals,
-        totals_delta,
+        *compared_totals(union, (counted, counted - union.removed)),
     )

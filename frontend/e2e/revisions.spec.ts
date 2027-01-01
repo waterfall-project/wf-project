@@ -21,10 +21,11 @@ import { columnsOf, hideColumns, showColumns } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { FOLLOWING_ONE, MARKING_TASK, PANEL } from "./names";
-import { SECOND_TASK_DAYS, seedPlanning } from "./planning-seed";
+import { SECOND_TASK_DAYS, SEEDED, seedPlanning } from "./planning-seed";
 import { reachByKeyboard } from "./reach-by-keyboard";
 import { rowAt, scrollToFoot } from "./scroll";
 import { ScreenSteps } from "./screen-steps";
+import { isServerAction } from "./server-action";
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -413,7 +414,7 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
 const SERVICE_ONLY =
   "the fake back keeps nothing of what is written, and answers each write by its first example";
 
-test("a finish pushed from the planning is read modified, with the date of the base, brought back, and read modified no more @shared [WF-IHM-0150-A] [WF-REV-0080-A]", async ({
+test("a finish pushed from the planning is read modified, with the date of the base, brought back, and read modified no more, then a task deleted read removed: the comparison alone read anew each time, never the page @shared [WF-IHM-0150-A] [WF-REV-0080-A] [US-5430]", async ({
   page,
   browser,
   request,
@@ -454,12 +455,18 @@ test("a finish pushed from the planning is read modified, with the date of the b
   expect(current, "the revision opened is named by the address").not.toBeNull();
 
   // Its planning, compared to the revision marked: nothing differs yet.
+  const base = seeded.ids.revision;
   await openHydrated(
     page,
-    `${seeded.own.path}/revisions/${current ?? ""}/planning?base_revision_id=${seeded.ids.revision}`,
+    `${seeded.own.path}/revisions/${current ?? ""}/planning?base_revision_id=${base}`,
   );
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
-  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée", finish: "Fin" });
+  const at = await columnsOf(grid, {
+    label: "Libellé",
+    duration: "Durée",
+    finish: "Fin",
+    gantt: "Gantt",
+  });
   // The row of the second task of the plan, by its place in the answer: its name changes as it is
   // marked.
   const row = rowAt(grid, 2);
@@ -481,17 +488,53 @@ test("a finish pushed from the planning is read modified, with the date of the b
     await settled();
   };
 
+  // The readings from here on: of the page (`router.refresh()` asks its address again), and of the
+  // comparison alone, the server action that names the base.
+  const pages: string[] = [];
+  const comparisons: string[] = [];
+  page.on("request", (sent) => {
+    const headers = sent.headers();
+    if (headers.rsc !== undefined && headers["next-router-prefetch"] === undefined) {
+      pages.push(sent.url());
+    }
+    if (isServerAction(sent) && (sent.postData() ?? "").includes(`"base":"${base}"`)) {
+      comparisons.push(sent.url());
+    }
+  });
+  const header = page.getByText(/· \d+ tâches$/);
+  const bar = row.getByRole("gridcell").nth(at.gantt).getByRole("img", { name: /^Du / });
+  const drawn = (await bar.getAttribute("aria-label")) ?? "";
+
   // The finish pushed two days: the task is read modified, its finish marked, the date of the base
-  // given — as the grid reads its comparison anew once the write answered.
+  // given — as the grid reads its comparison anew once the write answered —, and its bar follows.
   await lasting("7 j");
   await expect(row).toContainText("Modifié", { timeout: WORKING });
   await expect(finish).toContainText("Δ");
   await expect(finish).toContainText(`Base : ${before}`);
   await expect(finish).not.toContainText(new RegExp(`^${before}`));
+  await expect(bar).not.toHaveAccessibleName(drawn);
+  expect(comparisons).toHaveLength(1);
 
   // The finish brought back: the task is read modified no more.
   await lasting(`${SECOND_TASK_DAYS} j`);
   await expect(row).not.toContainText("Modifié", { timeout: WORKING });
   await expect(finish).not.toContainText("Δ");
   await expect(finish).toContainText(before);
+  await expect(bar).toHaveAccessibleName(drawn);
+  expect(comparisons).toHaveLength(2);
+
+  // A task deleted: its row stays, read removed, and the count of the header follows.
+  await expect(header).toContainText("· 6 tâches");
+  await grid
+    .getByRole("row", { name: new RegExp(SEEDED[3]) })
+    .getByRole("gridcell")
+    .nth(at.label)
+    .click();
+  await page.keyboard.press("Control+Delete");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[3]) })).toContainText("Retiré", {
+    timeout: WORKING,
+  });
+  await expect(header).toContainText("· 5 tâches");
+  expect(comparisons).toHaveLength(3);
+  expect(pages).toEqual([]);
 });
