@@ -39,10 +39,8 @@ from waterfall.api.authentication import Services
 from waterfall.core.access_roles.tables import AccessRole
 from waterfall.core.backups.interface import keep_for_restoration
 from waterfall.core.backups.tables import Backup
-from waterfall.core.projects.interface import current_day
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.audit import AuditEntry
-from waterfall.platform.cache import is_warmed, keep_warmed
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.maintenance import DEADLINE, Maintenance, Restoring
@@ -268,24 +266,6 @@ def test_a_restoration_asked_of_the_api_is_run_by_its_service_alone_and_inscribe
     assert (last.action, str(last.object_id)) == ("restore", backup["backup_id"])
     assert kept == after
     assert not queue.restores().waiting()
-
-
-@pytest.mark.story("US-5390")
-def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
-    installation: Installation, take: Take, service: Service, queue: TaskQueue
-) -> None:
-    # « la première ouverture d'une vue après […] une restauration » : the entries of the cache are
-    # those of the projects replaced; the key that says the day warmed goes, in a Redis that the
-    # restoration leaves in place, and the warming is due again (``test_portfolio_warming``).
-    today = current_day(utc_now())
-    keep_warmed(queue.client, today, 600)
-    take()
-    backup = taken(installation)
-    answer = service.api.post(RESTORES, json=asked(backup), headers=service.headers)
-    assert answer.status_code == 202
-    assert service.restorer.step()
-    assert read_task(installation, answer.json()["task_id"]).status == "succeeded"
-    assert not is_warmed(queue.client, today)
 
 
 @pytest.mark.requirement("WF-ADM-0160-A")

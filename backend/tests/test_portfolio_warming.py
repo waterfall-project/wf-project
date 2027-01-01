@@ -18,6 +18,7 @@ from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import update
 from task_handlers import deposit
+from test_restore_service import RESTORES, Service, asked, read_task, served, taken
 
 from measure.portfolio import VIEWS
 from measure.reading import counting_statements
@@ -27,7 +28,7 @@ from waterfall.core.portfolio.interface import (
     warm_day,
     warming,
 )
-from waterfall.core.projects.interface import Viewer
+from waterfall.core.projects.interface import Viewer, current_day
 from waterfall.platform.cache import (
     PREFIX,
     WARMED,
@@ -37,6 +38,7 @@ from waterfall.platform.cache import (
     is_warmed,
     keep_warmed,
 )
+from waterfall.platform.database import utc_now
 from waterfall.platform.installation import TIME_ZONE
 from waterfall.platform.logs import logging_context
 from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
@@ -50,6 +52,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
     from uuid import UUID
 
+    from installations import Installation, Take
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
@@ -107,6 +110,18 @@ def task(redis_url: str, monkeypatch: pytest.MonkeyPatch) -> WarmTask:
     """Give the task as the worker makes it, on the day of the tests."""
     monkeypatch.setattr(portfolio_warm, "utc_now", lambda: NOW)
     return WarmTask(SecretStr(redis_url), TTL)
+
+
+@pytest.fixture
+def service(
+    installation: Installation,
+    queue: TaskQueue,
+    installation_api: ContractClient,
+    realm: TestRealm,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[Service]:
+    """Run the service of the restoration on an installation (``test_restore_service``)."""
+    yield from served(installation, queue, installation_api, realm, monkeypatch)
 
 
 def opened(fabrics: Portfolio, cache: IndicatorsCache | None) -> dict[str, Any]:
@@ -252,6 +267,23 @@ def test_a_warming_that_fails_before_its_end_says_no_day(
     monkeypatch.setattr(warming, "day_indicators", failing)
     assert worked(fabrics.stage.database, queue, task)[0] == "failed"
     assert queue.client.exists(WARMED) == 0
+
+
+def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
+    installation: Installation, take: Take, service: Service, queue: TaskQueue
+) -> None:
+    # « la première ouverture d'une vue après […] une restauration » : the entries of the cache are
+    # those of the projects replaced; the key that says the day warmed goes, in a Redis that the
+    # restoration leaves in place, and the warming is due again.
+    today = current_day(utc_now())
+    keep_warmed(queue.client, today, 600)
+    take()
+    backup = taken(installation)
+    answer = service.api.post(RESTORES, json=asked(backup), headers=service.headers)
+    assert answer.status_code == 202
+    assert service.restorer.step()
+    assert read_task(installation, answer.json()["task_id"]).status == "succeeded"
+    assert not is_warmed(queue.client, today)
 
 
 # --- When it is due ------------------------------------------------------------------------------
