@@ -1771,7 +1771,8 @@ Chaque part est sa propre médiane : leur somme n'est pas celle du total. Le tem
 - *Les lignes relues pour trier.* Le tri rechargeait les lignes déjà lues : il se fait sur elles.
 - *Les lignes relues pour les calendriers.* Toute lecture entière d'une structure relisait nœuds et
   rôles pour nommer le calendrier de chaque tâche, puis lisait l'agrégat par tâche, qui les nomme
-  aussi, pour l'avancement physique : il se lit une fois. `listNodes` y gagne les mêmes requêtes.
+  aussi, pour l'avancement physique : il se lit une fois. `listNodes` y
+  gagne aussi deux requêtes ; projetée sans l'avancement physique, elle en fait autant qu'avant.
 - *Les champs ordonnés à chaque nœud* (`projected`) le sont une fois par demande.
 
 Ce qui reste est surtout la lecture de la révision en cours, qui change et n'est pas gardée.
