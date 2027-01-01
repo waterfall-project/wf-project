@@ -4,7 +4,7 @@
 
 What the realm declares is read with the right the service account of Waterfall has, and no more; a
 client that acts in its own name is refused by the API until its account is attached, then admitted,
-one the page of the version 0.4.0 had declared as well (WF-ADM-0210). Run by ``make test-keycloak``.
+one with an audience mapper of its own as well (WF-ADM-0210). Run by ``make test-keycloak``.
 """
 
 import re
@@ -132,7 +132,7 @@ def test_a_client_is_refused_until_its_account_is_attached_then_admitted(
 
 
 @pytest.mark.story("US-5270")
-def test_a_client_declared_by_the_page_of_0_4_0_is_admitted_once_attached(
+def test_a_client_with_a_mapper_of_its_own_is_admitted_once_attached(
     api: ContractClient, watching: Watching, database: Database
 ) -> None:
     # It has a mapper of the audience of its own, and not the scope of the API: its token is read
