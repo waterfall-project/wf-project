@@ -53,6 +53,12 @@ export function asset(file, type) {
   return `data:${type};base64,${fs.readFileSync(path.join(ASSETS, file)).toString("base64")}`;
 }
 
+/** The logo of the product, inlined as `asset` does: the front's own file, so that the videos never carry a stale copy. */
+export function logo() {
+  const file = path.join(HERE, "..", "..", "frontend", "public", "waterfall_logo.svg");
+  return `data:image/svg+xml;base64,${fs.readFileSync(file).toString("base64")}`;
+}
+
 /** The password the demonstration accounts share, read when an account signs in: only what signs in needs it. */
 export function password() {
   const file = path.join(HOME, "secret", "password");

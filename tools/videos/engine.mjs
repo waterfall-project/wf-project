@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { asset, chromium, FRONT, home, password, PIPER, VOICE } from "./lib.mjs";
+import { asset, chromium, FRONT, home, logo, password, PIPER, VOICE } from "./lib.mjs";
 
 const W = 1920, H = 1080;
 // The interface drawn larger than life, for a film read on a small screen. It breaks the layout of the application:
@@ -179,7 +179,7 @@ export async function play(scenario, name) {
       const html = `<html><body style="margin:0;height:100vh;overflow:hidden;background:#f2f4f8;font-family:'Ubuntu Sans','Ubuntu','Noto Sans',sans-serif;position:relative">
         <img src="${asset("hero-industry.jpg", "image/jpeg")}" style="position:absolute;right:0;top:0;height:100%;width:1082px;object-fit:cover;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 38%)">
         <div style="position:absolute;left:150px;top:0;height:100%;width:1000px;display:flex;flex-direction:column;justify-content:center">
-          <img src="${asset("waterfall_logo.svg", "image/svg+xml")}" style="width:400px;margin-bottom:90px">
+          <img src="${logo()}" style="width:400px;margin-bottom:90px">
           <div style="font-size:80px;font-weight:700;line-height:1.12;color:#14233c">${title}</div>
           <div style="width:120px;height:6px;background:#1d8fe1;margin:44px 0 40px"></div>
           <div style="font-size:36px;line-height:1.35;color:#4a5a72;max-width:860px">${subtitle ?? ""}</div>

@@ -50,11 +50,9 @@ path = [
     "deploy/compose/external-locations.none.json",
     "deploy/compose/service-external-locations.json",
     # What dresses the presentation videos and what their scenarios import (tools/videos): the
-    # photograph of the title card and the logos, copies of those of frontend/public and declared as
-    # they are; the schedule a script writes, the lines of a workbook, and the English of the
-    # narration, one line each, which carries no comment.
+    # photograph of the title card; the schedule a script writes, the lines of a workbook, and the
+    # English of the narration, one line each, which carries no comment.
     "tools/videos/assets/*.jpg",
-    "tools/videos/assets/*.svg",
     "tools/videos/assets/*.xml",
     "tools/videos/assets/*.json",
     "tools/videos/translations/*.txt",

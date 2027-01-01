@@ -9,7 +9,7 @@
 // the film (`v.offCamera`): each shot opens on a screen already loaded.
 // To tune it: FAST=1 STOP=n node engine.mjs scenarios/v0-teaser.mjs
 //   1 opening · 2 cost · 3 plan · 4 track · 5 amend · 6 risks · 7 decide · 8 ending
-import { asset } from "../lib.mjs";
+import { asset, logo } from "../lib.mjs";
 
 const STOP = Number(process.env.STOP ?? 99);
 const STATION = "Station de communication tactique";
@@ -37,7 +37,7 @@ const OPENING = `<html><body style="margin:0;height:100vh;overflow:hidden;backgr
 const ENDING = `<html><body style="margin:0;height:100vh;overflow:hidden;background:#f2f4f8;${FONT};position:relative">
   <img src="${asset("hero-industry.jpg", "image/jpeg")}" style="position:absolute;right:0;top:0;height:100%;width:1082px;object-fit:cover;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 38%)">
   <div style="position:absolute;left:150px;top:90px;width:1150px">
-    <img src="${asset("waterfall_logo.svg", "image/svg+xml")}" style="width:400px;margin-bottom:56px;display:block">
+    <img src="${logo()}" style="width:400px;margin-bottom:56px;display:block">
     <div style="font-size:78px;font-weight:700;line-height:1.12;color:#14233c">Toute l’affaire,<br>au même endroit.</div>
     <div style="width:120px;height:6px;background:#1d8fe1;margin:36px 0 34px"></div>
     <div style="font-size:66px;font-weight:700;color:#1d8fe1;margin-bottom:34px">www.waterfall-project.pro</div>

@@ -19,7 +19,7 @@ commande, sur la plateforme de service et son jeu de démonstration.
 | `passwords.mjs` | pose le mot de passe des comptes du jeu de démonstration depuis leurs liens |
 | `clean.sh` | la version d'une prise sans sous-titres incrustés |
 | `sheets.sh` | des planches-contact d'une prise, pour la juger sans la regarder |
-| `assets/` | l'habillage (photographie et logos du carton de titre), le planning MS Project importé par la vidéo 2 et son générateur, les lignes du classeur de la vidéo 3 et le script qui le retouche, les miniatures, le montage des sous-titres traduits |
+| `assets/` | l'habillage (la photographie du carton de titre ; son logo est celui de `frontend/public/`), le planning MS Project importé par la vidéo 2 et son générateur, les lignes du classeur de la vidéo 3 et le script qui le retouche, les miniatures, le montage des sous-titres traduits |
 | `translations/` | la narration en anglais, une ligne par réplique |
 | [`NOTES.md`](NOTES.md) | les notes de fabrication, vidéo par vidéo : ce que l'écran offre, les pièges, les chiffres dits |
 
