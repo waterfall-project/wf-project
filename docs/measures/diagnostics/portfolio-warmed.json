@@ -1,0 +1,218 @@
+{
+  "subject": {
+    "set": "reference",
+    "project": "PRJ-001",
+    "runs": 5,
+    "taken_at": "2027-01-01T18:24:39+00:00",
+    "cores": 32,
+    "commit": "ce40b7e3bec6ea10790de8ed06b61ec4e9a9a0d1"
+  },
+  "measures": [
+    {
+      "name": "portfolio views",
+      "facts": {
+        "states": "in_progress,pricing",
+        "runs": 5
+      },
+      "rows": [
+        {
+          "view": "getPortfolioProjects",
+          "projects": 300,
+          "entries": 300,
+          "cold_ms": 16952.1,
+          "cold_worst_ms": 18364.1,
+          "cold_statements": 37949,
+          "hot_ms": 1184.0,
+          "hot_worst_ms": 1576.8,
+          "hot_statements": 3006
+        },
+        {
+          "view": "getPortfolioValue",
+          "projects": 300,
+          "entries": 300,
+          "cold_ms": 16520.0,
+          "cold_worst_ms": 17063.7,
+          "cold_statements": 37948,
+          "hot_ms": 1375.8,
+          "hot_worst_ms": 1687.2,
+          "hot_statements": 3005
+        },
+        {
+          "view": "getPortfolioWorkload",
+          "projects": 300,
+          "entries": 300,
+          "cold_ms": 16389.0,
+          "cold_worst_ms": 19743.5,
+          "cold_statements": 37948,
+          "hot_ms": 1387.0,
+          "hot_worst_ms": 1669.6,
+          "hot_statements": 3005
+        },
+        {
+          "view": "getPortfolioPerformance",
+          "projects": 185,
+          "entries": 185,
+          "cold_ms": 5325.1,
+          "cold_worst_ms": 5354.4,
+          "cold_statements": 9964,
+          "hot_ms": 1037.9,
+          "hot_worst_ms": 1118.4,
+          "hot_statements": 2606
+        },
+        {
+          "view": "getPortfolioCostStructure",
+          "projects": 300,
+          "entries": 300,
+          "cold_ms": 15442.4,
+          "cold_worst_ms": 16482.9,
+          "cold_statements": 37949,
+          "hot_ms": 1504.2,
+          "hot_worst_ms": 1604.6,
+          "hot_statements": 3006
+        },
+        {
+          "view": "getPortfolioRisks",
+          "projects": 300,
+          "entries": 300,
+          "cold_ms": 15394.1,
+          "cold_worst_ms": 17417.1,
+          "cold_statements": 38525,
+          "hot_ms": 1754.8,
+          "hot_worst_ms": 1880.6,
+          "hot_statements": 3582
+        },
+        {
+          "view": "getPortfolioCostCurve",
+          "projects": 300,
+          "entries": 300,
+          "cold_ms": 10164.3,
+          "cold_worst_ms": 11068.5,
+          "cold_statements": 22924,
+          "hot_ms": 1402.6,
+          "hot_worst_ms": 1603.5,
+          "hot_statements": 3744
+        },
+        {
+          "view": "getPortfolioPilotHealth",
+          "projects": 185,
+          "entries": 185,
+          "cold_ms": 10073.8,
+          "cold_worst_ms": 10231.6,
+          "cold_statements": 24983,
+          "hot_ms": 1126.4,
+          "hot_worst_ms": 1181.6,
+          "hot_statements": 1860
+        }
+      ],
+      "notes": [
+        "each view read by the core, without the guards, the query, the render and the transfer",
+        "cold: the entries of the cache of the indicators deleted before each read; hot: kept. The cache of PostgreSQL is warm in both",
+        "projects counted: getPortfolioProjects 300, getPortfolioValue 300, getPortfolioWorkload 300, getPortfolioPerformance 185, getPortfolioCostStructure 300, getPortfolioRisks 300, getPortfolioCostCurve 300, getPortfolioPilotHealth 185, fingerprint and cached documents of the contributions (#4165) 300, indicators of the performance (#4177) 185, coverage of the risks (#4313) 185; those of getPortfolioPerformance, getPortfolioPilotHealth, indicators of the performance (#4177), coverage of the risks (#4313) count fewer than 300: their durations do not hold for 300 projects"
+      ]
+    },
+    {
+      "name": "portfolio lectures by project",
+      "facts": {},
+      "rows": [
+        {
+          "lecture": "fingerprint and cached documents of the contributions (#4165)",
+          "projects": 300,
+          "hot_ms": 1188.4,
+          "hot_worst_ms": 1293.1,
+          "hot_statements": 3002,
+          "statements_per_project": 10.01
+        },
+        {
+          "lecture": "indicators of the performance (#4177)",
+          "projects": 185,
+          "hot_ms": 934.8,
+          "hot_worst_ms": 941.7,
+          "hot_statements": 2591,
+          "statements_per_project": 14.01
+        },
+        {
+          "lecture": "coverage of the risks (#4313)",
+          "projects": 185,
+          "hot_ms": 218.1,
+          "hot_worst_ms": 280.4,
+          "hot_statements": 573,
+          "statements_per_project": 3.1
+        }
+      ],
+      "notes": [
+        "each lecture alone, hot, the scope resolved apart; its statements include those a reading makes once, whatever its projects",
+        "the duration of #4165 holds the fingerprint, the exchange with Redis and the parsing of the JSON of the documents it reads"
+      ]
+    },
+    {
+      "name": "portfolio warmed",
+      "facts": {
+        "projects": 305,
+        "warming_ms": 20030.3,
+        "warming_worst_ms": 20148.3,
+        "warming_statements": 48895
+      },
+      "rows": [
+        {
+          "view": "getPortfolioProjects",
+          "projects": 300,
+          "first_ms": 1224.0,
+          "first_worst_ms": 1307.4,
+          "first_statements": 3006
+        },
+        {
+          "view": "getPortfolioValue",
+          "projects": 300,
+          "first_ms": 1558.5,
+          "first_worst_ms": 1630.4,
+          "first_statements": 3005
+        },
+        {
+          "view": "getPortfolioWorkload",
+          "projects": 300,
+          "first_ms": 1215.2,
+          "first_worst_ms": 1274.7,
+          "first_statements": 3005
+        },
+        {
+          "view": "getPortfolioPerformance",
+          "projects": 185,
+          "first_ms": 1032.6,
+          "first_worst_ms": 1129.4,
+          "first_statements": 2606
+        },
+        {
+          "view": "getPortfolioCostStructure",
+          "projects": 300,
+          "first_ms": 1347.1,
+          "first_worst_ms": 1551.3,
+          "first_statements": 3007
+        },
+        {
+          "view": "getPortfolioRisks",
+          "projects": 300,
+          "first_ms": 1544.3,
+          "first_worst_ms": 1591.4,
+          "first_statements": 3583
+        },
+        {
+          "view": "getPortfolioCostCurve",
+          "projects": 300,
+          "first_ms": 1396.9,
+          "first_worst_ms": 1453.2,
+          "first_statements": 3744
+        },
+        {
+          "view": "getPortfolioPilotHealth",
+          "projects": 185,
+          "first_ms": 1113.4,
+          "first_worst_ms": 1167.0,
+          "first_statements": 1860
+        }
+      ],
+      "notes": [
+        "the entries deleted, then written by warm_day, in every state a view counts, then each view read once, in this order; without the queue, nor the wait for the planned command"
+      ]
+    }
+  ]
+}
