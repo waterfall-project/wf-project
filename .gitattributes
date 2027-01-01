@@ -7,7 +7,7 @@
 #
 # - what a tool writes (`generated` in tools/paths.toml): the volumes of the fake back, the
 #   listing of the examples, the client of the front, the projection, the inventory;
-# - the models of the service, engendered from the contract;
+# - the models of the service and the version of the contract it serves, engendered from it;
 # - the front, which Prettier checks with LF line endings, catalogues included;
 # - the examples of the contract, which the generator of the volumes reads;
 # - the originals of the copies the front compares byte for byte: the drawings of docs/assets,
@@ -25,4 +25,5 @@ docs/api/INVENTORY.md text eol=lf
 LICENSES/** text eol=lf
 **/uv.lock text eol=lf
 backend/src/waterfall/api/contract/models.py text eol=lf
+backend/src/waterfall/api/contract/version.py text eol=lf
 *.sh text eol=lf
