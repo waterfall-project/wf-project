@@ -176,7 +176,7 @@ cause = "établie : le test dépend du jour où il tourne ; le chargement des br
 [[known]]
 version = "v0.4.0"
 part = "tests"
-issue = "#7876"
+issue = "#7883"
 intermittent = true
 tests = [
   "tests/test_index_history.py::test_the_zone_of_each_point_is_classified_on_the_thresholds_of_the_reading",
