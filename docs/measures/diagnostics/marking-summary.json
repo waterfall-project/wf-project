@@ -1,0 +1,154 @@
+{
+  "measure": "the locks the marking holds and the entries that meet it, before and after US-5410/L2, on the witness",
+  "commands": [
+    "make measure-core ONLY=\"branches kept indicators\"",
+    "make measure-version MEASURE_FROM=witness"
+  ],
+  "notes": [
+    "cores 32, each command under the exclusive turn of the workstation, the platform dropped and the witness loaded afresh",
+    "rows_held: from the first statement that writes or locks a row of a task or of a node to the end of the marking; revision_held: the whole marking (backend/measure/locks.py)",
+    "entries_meeting_it: the writes of the load on a node whose request overlaps the task of the marking, from the journals of the API and of the worker; the journals are not versioned"
+  ],
+  "before": {
+    "commit": "99f51d358c134e6f043a80d64c612c0b8def0b5e",
+    "core_taken_at": "2027-01-01T19:11:57+00:00",
+    "load_taken_at": "2027-01-01T20:24:09.134Z",
+    "locks_at_rest": {
+      "PRJ-001": {
+        "runs": 5,
+        "rows_held_median_ms": 1524.5,
+        "rows_held_worst_ms": 1587.6,
+        "revision_held_median_ms": 5646.3,
+        "revision_held_worst_ms": 6018.1
+      },
+      "BRANCHES-20": {
+        "runs": 5,
+        "rows_held_median_ms": 33274.5,
+        "rows_held_worst_ms": 33527.6,
+        "revision_held_median_ms": 36336.2,
+        "revision_held_worst_ms": 36560.6
+      }
+    },
+    "under_load": {
+      "users": 50,
+      "writes": 148,
+      "writes_frozen": 23,
+      "writes_refused": 0,
+      "api_requests": 6889,
+      "answers_5xx": 0,
+      "mark_revision_s": {
+        "objective_s": 60,
+        "median_s": 5.363,
+        "worst_s": 12.12
+      },
+      "entries_before_any_marking": {
+        "count": 143,
+        "median_ms": 862.0,
+        "worst_ms": 3597.4
+      },
+      "markings": [
+        {
+          "ended": "task.succeeded",
+          "seconds": 12.1,
+          "entries_meeting_it": 5,
+          "statuses": {
+            "409": 5
+          },
+          "median_ms": 10.7,
+          "worst_ms": 15.4
+        },
+        {
+          "ended": "task.succeeded",
+          "seconds": 5.35,
+          "entries_meeting_it": 6,
+          "statuses": {
+            "409": 6
+          },
+          "median_ms": 9.7,
+          "worst_ms": 110.3
+        },
+        {
+          "ended": "task.succeeded",
+          "seconds": 5.16,
+          "entries_meeting_it": 2,
+          "statuses": {
+            "409": 2
+          },
+          "median_ms": 10.6,
+          "worst_ms": 12.9
+        }
+      ]
+    }
+  },
+  "after": {
+    "commit": "cfaadf5f5246501b17cd4170df6f64659d56dcd6",
+    "core_taken_at": "2027-01-01T21:06:10+00:00",
+    "load_taken_at": "2027-01-01T21:54:51.407Z",
+    "locks_at_rest": {
+      "PRJ-001": {
+        "runs": 5,
+        "rows_held_median_ms": 1513.5,
+        "rows_held_worst_ms": 1517.7,
+        "revision_held_median_ms": 5015.8,
+        "revision_held_worst_ms": 5099.6
+      },
+      "BRANCHES-20": {
+        "runs": 5,
+        "rows_held_median_ms": 33269.4,
+        "rows_held_worst_ms": 33382.4,
+        "revision_held_median_ms": 36253.0,
+        "revision_held_worst_ms": 36383.1
+      }
+    },
+    "under_load": {
+      "users": 50,
+      "writes": 159,
+      "writes_frozen": 26,
+      "writes_refused": 1,
+      "api_requests": 6642,
+      "answers_5xx": 0,
+      "mark_revision_s": {
+        "objective_s": 60,
+        "median_s": 5.736,
+        "worst_s": 13.045
+      },
+      "entries_before_any_marking": {
+        "count": 150,
+        "median_ms": 941.6,
+        "worst_ms": 3709.3
+      },
+      "markings": [
+        {
+          "ended": "task.succeeded",
+          "seconds": 13.03,
+          "entries_meeting_it": 9,
+          "statuses": {
+            "409": 9
+          },
+          "median_ms": 9.3,
+          "worst_ms": 233.1
+        },
+        {
+          "ended": "task.succeeded",
+          "seconds": 5.72,
+          "entries_meeting_it": 4,
+          "statuses": {
+            "409": 4
+          },
+          "median_ms": 8.4,
+          "worst_ms": 10.1
+        },
+        {
+          "ended": "task.succeeded",
+          "seconds": 5.65,
+          "entries_meeting_it": 1,
+          "statuses": {
+            "409": 1
+          },
+          "median_ms": 11.9,
+          "worst_ms": 11.9
+        }
+      ]
+    }
+  }
+}
