@@ -304,8 +304,8 @@ Le journal garde l'application d'un import faite par lui sous son propre client,
 `audit_events_by_client.json`, et non sous `waterfall-front`, que le chargeur lie à tout ce qu'une
 personne fait (#7829) ; cet import n'est qu'au journal : les imports et les coûts restent ceux des
 exemples. Ce rôle, « Import des coûts réels » seul, n'est pas celui que donnent à ce compte les
-exemples `me_technical.json`, `user_technical.json` et `users_technical.json`, « Pilotage de
-projet ».
+exemples `me_technical.json`, `user_technical.json`, `user_technical_relabelled.json` et
+`users_technical.json`, « Pilotage de projet ».
 
 La chronologie est un fichier de la tranche, `fixtures/api/project_state_transitions.json`, que
 `make mock-data` écrit à côté des exemples (`wftools.mockchronology`, de `CHRONOLOGY` de

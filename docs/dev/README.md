@@ -300,8 +300,8 @@ journal keeps the application of an import it made under its own client, the one
 `audit_events_by_client.json`, and not under `waterfall-front`, which the loader binds to all that a
 person does (#7829); that import is of the journal alone: the imports and the costs stay those of
 the examples. That role, "Import des coûts réels" alone, is not the one the examples
-`me_technical.json`, `user_technical.json` and `users_technical.json` give this account, "Pilotage de
-projet".
+`me_technical.json`, `user_technical.json`, `user_technical_relabelled.json` and
+`users_technical.json` give this account, "Pilotage de projet".
 
 The chronology is a file of the slice, `fixtures/api/project_state_transitions.json`, which
 `make mock-data` writes beside the examples (`wftools.mockchronology`, from `CHRONOLOGY` of
