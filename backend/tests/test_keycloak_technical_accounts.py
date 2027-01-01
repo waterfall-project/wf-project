@@ -14,7 +14,15 @@ from uuid import uuid4
 
 import keycloak_support
 import pytest
-from test_keycloak_authentication import ME, bearer
+from sqlalchemy import select
+from test_keycloak_authentication import (
+    ME,
+    USERS,
+    bearer,
+    changing_accounts,
+    service_admin,
+    with_password,
+)
 from test_keycloak_contract_clients import CONFIDENTIAL, declared, service_client, token
 from test_keycloak_notices import (
     CONNECTING,
@@ -24,10 +32,11 @@ from test_keycloak_notices import (
     token_of,
     typed,
 )
-from test_keycloak_platform import administering
+from test_keycloak_platform import administering, served_settings
 from test_keycloak_sign_in import refused_sign_in
 
 from waterfall.core.users.interface import attach_technical_account
+from waterfall.core.users.tables import UserAccount
 from waterfall.platform import keycloak_admin
 from waterfall.platform.audit import Act
 from waterfall.platform.keycloak_admin import (
@@ -85,6 +94,17 @@ def persons_named_alike() -> Iterator[list[str]]:
                 realm.delete(path)
 
 
+@pytest.fixture
+def administrator(database: Database) -> Iterator[dict[str, str]]:
+    """Make Claude a local account Waterfall knows, which may change the accounts; her token."""
+    with service_admin(served_settings()) as realm:
+        claude = with_password(realm, "Claude", "Locale")
+        try:
+            yield changing_accounts(database, claude)
+        finally:
+            realm.delete(f"/users/{claude.id}")
+
+
 def attached(database: Database, admin: KeycloakAdmin, client_id: str) -> None:
     """Attach the technical account of a client among those the realm declares."""
     found = admin.list_service_accounts()
@@ -133,16 +153,28 @@ def test_a_client_is_refused_until_its_account_is_attached_then_admitted(
 
 
 def test_it_opens_no_session_by_the_login_page(
-    api: ContractClient, watching: Watching, database: Database
+    api: ContractClient,
+    watching: Watching,
+    database: Database,
+    administrator: dict[str, str],
 ) -> None:
-    # « Il ne peut pas ouvrir de session par l'écran de connexion. » : attached, and with the very
-    # secret that gives its client a token.
+    # « Il ne peut pas ouvrir de session par l'écran de connexion. » : attached, its service account
+    # has no password, and nothing Waterfall offers gives it one.
     with declared(service_client()) as (_, client_id):
-        given = token(client_id, grant_type="client_credentials", client_secret=CONFIDENTIAL)
         attached(database, watching, client_id)
-        assert answered(api, bearer(given.json())) == (200, "technical")
-        for name in (f"service-account-{client_id}", client_id):
-            refused_sign_in(name, CONFIDENTIAL)
+        (subject,) = [
+            each.subject for each in watching.list_service_accounts() if each.client_id == client_id
+        ]
+        assert not watching.has_password(subject)
+        with database.transaction() as session:
+            user_id = session.scalars(
+                select(UserAccount.id).where(UserAccount.idp_subject == subject)
+            ).one()
+        for what in ("password-link", "invitation"):
+            answer = api.post(f"{USERS}/{user_id}/{what}", headers=administrator)
+            assert (answer.status_code, answer.json()["code"]) == (409, "STATE_FORBIDS_OPERATION")
+        assert not watching.has_password(subject)
+        refused_sign_in(f"service-account-{client_id}", CONFIDENTIAL)
 
 
 @pytest.mark.story("US-5270")

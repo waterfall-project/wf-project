@@ -30,6 +30,7 @@ from waterfall.core.projects.interface import (
     ContributorSort,
     list_contributors,
     load_contributors,
+    lock_project,
     project_code,
     project_label,
 )
@@ -85,7 +86,11 @@ def load(session: Session, witness: Witness) -> bool:
 
 
 def _contribute(session: Session, project_id: UUID, user_id: UUID, act: Act) -> None:
-    """Add the account to the contributors the project has, at the next version of their list."""
+    """Add the account to the contributors the project has, at the next version of their list.
+
+    The project is locked before the list is read, so that a list written meanwhile is not lost.
+    """
+    lock_project(session, project_id)
     held = list_contributors(session, project_id, ContributorFilters(), ContributorSort())
     entries = tuple(ContributorEntry(each.user_id, each.kind) for each in held.items)
     counter = (held.lock_version or BORN_LOCK_VERSION) + 1

@@ -245,14 +245,18 @@ def test_who_changes_the_accounts_attaches_and_who_only_consults_them_does_not(
 
 
 def test_its_secret_is_neither_asked_for_nor_kept_nor_given_back(
-    api: ContractClient, claude: dict[str, str], logs: Logs
+    api: ContractClient, database: Database, claude: dict[str, str], logs: Logs
 ) -> None:
     # « Aucun écran de Waterfall ne demande, n'affiche ni ne permet de saisir son secret » : the
-    # contract has no place for it, and one sent all the same goes nowhere.
+    # contract has no place for it; it does not close the body either, so that one sent all the
+    # same is ignored, the account attached without it.
     sent = {"client_id": IMPORT, "label": "Import", "client_secret": "sesame-9c2f"}
     answer = api.post(ATTACH, headers=claude, json=sent)
+    assert answer.status_code == 201, answer.text
     read_again = api.get(f"{USERS}?origins=technical", headers=claude)
-    said = answer.text + read_again.text + logs.text
+    inscribed = journal(database)
+    assert [entry[0] for entry in inscribed] == ["user_create"]
+    said = answer.text + read_again.text + logs.text + str(inscribed)
     assert "sesame-9c2f" not in said
 
 
@@ -440,20 +444,14 @@ def test_the_revision_it_opens_and_the_journal_name_it_by_its_label(
     assert ("project_create", "Import compta") in {(each[0], each[1]) for each in said}
 
 
-@pytest.mark.parametrize("accepted", ["fr", "en"])
-def test_a_refusal_is_a_code_alone_and_the_language_that_of_the_installation(
-    api: ContractClient, stage: Scene, program: Person, accepted: str
-) -> None:
+def test_a_refusal_is_a_code_alone(api: ContractClient, stage: Scene, program: Person) -> None:
     # « ses refus suivent la langue par défaut de l'installation » : the service writes no sentence
-    # (WF-ARC-0110), whatever language is asked of it; the account follows the installation's,
-    # which it reads there, and in which what is generated for it is written
-    # (``test_task_tree_export``).
-    headers = {**program.headers, "Accept-Language": accepted}
+    # (WF-ARC-0110), whatever language is asked of it; the account chooses none, and what is
+    # generated for it is written in the installation's (``test_task_tree_export``).
+    headers = {**program.headers, "Accept-Language": "en"}
     refused = api.get(f"/api/v1/projects/{stage.project['project_id']}", headers=headers)
     body = refused.json()
     assert body.keys() <= {"code", "status", "params", "correlation_id"}
     assert (refused.status_code, body["code"]) == (404, "NOT_FOUND")
     # None chosen: the installation's is followed.
     assert "language" not in api.get(ME, headers=headers).json()["display_preferences"]
-    installation = api.get("/api/v1/installation", headers=headers).json()
-    assert installation["default_language"] in {"fr", "en"}

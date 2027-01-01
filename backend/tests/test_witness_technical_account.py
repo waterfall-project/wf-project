@@ -11,7 +11,7 @@ from uuid import UUID
 
 import pytest
 from installed_reference import install
-from sqlalchemy import select
+from sqlalchemy import event, select
 from support import WITNESS
 from witness_support import PRJ_001
 
@@ -78,6 +78,24 @@ def test_the_account_holds_the_import_alone_and_acts_under_its_own_client(
         ("user_create", None, None),
         ("user_access_roles_set", None, None),
     ]
+
+
+@pytest.mark.requirement("WF-QUA-0040-A")
+def test_the_project_is_locked_before_the_list_of_its_contributors_is_read(
+    session: Session, loading: Witness
+) -> None:
+    sent: list[str] = []
+
+    def note(_conn: object, _cursor: object, statement: str, *_: object) -> None:
+        sent.append(" ".join(statement.split()))
+
+    event.listen(session.connection(), "before_cursor_execute", note)
+    assert technical_account.load(session, loading) is True
+    locked = next(
+        at for at, each in enumerate(sent) if "FROM project " in each and "FOR UPDATE" in each
+    )
+    read = next(at for at, each in enumerate(sent) if "JOIN contributor " in each)
+    assert locked < read
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
