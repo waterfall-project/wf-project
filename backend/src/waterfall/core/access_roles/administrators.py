@@ -94,7 +94,7 @@ def administrators(session: Session, *, signed_in_only: bool = True) -> frozense
 
 
 def sole_administrator(session: Session) -> UUID | None:
-    """Give the account that alone holds the administration, if a single one does.
+    """Give the only person who holds the administration, if a single one does.
 
     Its deactivation is unavailable, which its commands say (WF-ADM-0120, WF-IHM-0090): a reading,
     not a guard — the write that would take the administration away runs under the guard.

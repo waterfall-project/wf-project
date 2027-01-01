@@ -207,6 +207,7 @@ def test_a_role_of_the_administration_left_by_a_technical_account_is_deleted(
 
 
 @pytest.mark.requirement("WF-ADM-0120-A")
+@pytest.mark.story("US-5300")
 def test_the_reading_of_the_accounts_keeps_the_last_person_despite_a_technical_administrator(
     database: Database, direction: UUID
 ) -> None:
@@ -223,6 +224,7 @@ def test_the_reading_of_the_accounts_keeps_the_last_person_despite_a_technical_a
 
 
 @pytest.mark.requirement("WF-ADM-0120-A")
+@pytest.mark.story("US-5300")
 def test_the_first_roles_of_the_installation_count_persons_alone(
     database: Database, direction: UUID
 ) -> None:

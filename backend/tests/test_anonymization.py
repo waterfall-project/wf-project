@@ -248,6 +248,7 @@ def _journal_but_labels(connection: Connection) -> list[tuple[object, ...]]:
 
 @pytest.mark.requirement("WF-ADM-0210-A")
 @pytest.mark.requirement("WF-ADM-0120-A")
+@pytest.mark.story("US-5300")
 def test_a_technical_account_keeps_its_label_and_is_deactivated_even_an_administrator(
     copy: list[Person],
     owner: Engine,
@@ -279,7 +280,7 @@ def test_a_technical_account_keeps_its_label_and_is_deactivated_even_an_administ
 
     monkeypatch.setattr(anonymization, "anonymize_every_account", noting)
     assert anonymize_copy(monkeypatch, database_url, provider) == 0
-    # [US-5300] The administrators the restoration reads to keep are persons alone: the technical
+    # The administrators the restoration reads to keep are persons alone: the technical
     # account that holds the administration, never signed in as any, is not among them.
     assert len(read) == 1
     assert read[0]
