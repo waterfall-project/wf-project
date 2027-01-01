@@ -18,7 +18,7 @@ from test_keycloak_authentication import ME, bearer
 from test_keycloak_contract_clients import CONFIDENTIAL, declared, service_client, token
 from test_keycloak_notices import (
     CONNECTING,
-    DECLARED_BY_THE_PAGE_OF_0_4_0,
+    DECLARED_WITH_A_MAPPER_OF_ITS_OWN,
     gestures,
     made,
     token_of,
@@ -140,7 +140,7 @@ def test_a_client_declared_by_the_page_of_0_4_0_is_admitted_once_attached(
     lines = gestures(CONNECTING)
     declare, read, remove = lines[17], lines[18], lines[-1]
     account = f"import-{uuid4().hex[:8]}"
-    said = DECLARED_BY_THE_PAGE_OF_0_4_0
+    said = DECLARED_WITH_A_MAPPER_OF_ITS_OWN
     client = made(typed(declare, document=said, compte=account, nom="Import ancien"))
     try:
         (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))

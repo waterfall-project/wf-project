@@ -319,12 +319,18 @@ def test_a_client_that_acts_for_a_person_declared_as_the_page_says_asks_for_her_
         step = step.split("openid-connect/auth`, avec", 1)[1].split("Elle se connecte", 1)[0]
         assert set(re.findall(r"`(\w+)(?:=\w+)?`", step)) == set(request)
         assert f"`scope={request['scope'][0]}`" in step
-        page, verifier = browser.asked(account)
+        # The state the program sends, which the page says its return address receives unchanged.
+        (state,) = request["state"]
+        page, verifier = browser.asked(account, state=state)
         refused = received(browser.answer(page, "cancel"))
-        assert refused["error"] == ["access_denied"]
-        assert "code" not in refused
-        page, verifier = browser.asked(account)
+        assert [refused.get(name) for name in ("error", "state", "code")] == [
+            ["access_denied"],
+            [state],
+            None,
+        ]
+        page, verifier = browser.asked(account, state=state)
         answer = browser.answer(page, "accept")
+        assert received(answer)["state"] == [state]
         if confidential:
             # The proof of possession stays required of a client that has a secret.
             unproven = token(
@@ -388,9 +394,9 @@ def test_a_client_given_the_audience_by_a_mapper_of_its_own_escapes_the_consent(
             admin.delete(f"/users/{person.id}")
 
 
-# The technical account as the page of the version 0.4.0 had it declared, with a mapper of its own
-# and without the scope of the API: an installation keeps it as it is.
-DECLARED_BY_THE_PAGE_OF_0_4_0 = """{
+# A technical account declared with a mapper of the audience of its own and without the scope of
+# the API: an installation keeps it as it is.
+DECLARED_WITH_A_MAPPER_OF_ITS_OWN = """{
   "clientId": "<compte>",
   "name": "<nom>",
   "protocol": "openid-connect",
@@ -423,12 +429,12 @@ DECLARED_BY_THE_PAGE_OF_0_4_0 = """{
 
 
 @pytest.mark.story("US-5270")
-def test_a_technical_account_declared_by_the_page_of_0_4_0_keeps_a_token_the_api_reads() -> None:
+def test_a_technical_account_with_a_mapper_of_its_own_keeps_a_token_the_api_reads() -> None:
     # That it is admitted once attached is held by ``test_keycloak_technical_accounts.py``.
     lines = gestures(CONNECTING)
     declare, read, remove = lines[17], lines[18], lines[-1]
     account = "import-ancien"
-    said = DECLARED_BY_THE_PAGE_OF_0_4_0
+    said = DECLARED_WITH_A_MAPPER_OF_ITS_OWN
     client = made(typed(declare, document=said, compte=account, nom="Import ancien"))
     try:
         (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
