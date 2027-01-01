@@ -410,6 +410,13 @@ référence que le client a donnée à son appel (#6815).
 tâche, à côté de son demandeur (`requested_by`), pour que l'inscription d'un acte servi après coup
 le porte (US-5310) ; nul pour une tâche que la plateforme demande.
 
+**`background_task.requested_reference`**, texte, nul : la référence que le client a donnée à la
+requête qui a demandé la tâche, à côté de `requested_client`, pour que l'inscription d'un acte
+servi après coup la porte — l'import de coûts réels qu'un programme applique, flux du parcours de
+preuve. Le contrat réserve le nul au client qui n'a rien donné, ou une valeur mal formée : il ne
+change pas (US-5320/L2, décision de l'auteur du 2027-01-01, qui écarte une exception écrite au
+contrat et le rangement dans les données de la tâche).
+
 ### Modules touchés
 
 - **`platform/keycloak.py`** — `Bearer.client`, `Bearer.issued_at`.
