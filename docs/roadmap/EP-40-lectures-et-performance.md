@@ -131,8 +131,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
   reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
 - #7873, la répartition des tests du back qui n'a plus de place pour un test lourd de plus sur le
-  témoin : reporté à un EPIC que l'auteur désignera, la marque retirée par US-5390/L1 (décision de
-  l'auteur du 2027-01-01) ;
+  témoin : reporté à EP-57, les constats prioritaires de la 0.4.2, après une seconde occurrence
+  dans EP-47 (US-5320/L2) ; la marque `heavy` n'est pas posée d'ici là (décisions de l'auteur du
+  2027-01-01) ;
 - ce qui reste de l'écran des indicateurs (#3902) et de la saisie comparée (#3914) après
   US-5430/L2 : reporté à EP-50. Les deux lectures des indicateurs restent lancées ensemble — 1,97 →
   1,16 s sans charge, 3,63 s pour une seconde sous cinquante utilisateurs, la maille calculée deux
@@ -140,12 +141,19 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   restent (décision de l'auteur du 2027-01-01) ;
 - #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
   l'auteur du 2027-01-01) ;
+- #7914, faire rapporter ses étapes au marquage d'une révision, dont la barre de progression
+  reste à 0 % jusqu'à la fin — 4,6 à 7,0 s sur PRJ-001, l'état « En cours » affiché — : reporté à
+  un EPIC que l'auteur désignera (décision de l'auteur du 2027-01-01) ;
+- #7911, mesurer les grilles de la structure principale sur un projet dont la révision en cours
+  porte des devis propres entiers — l'état d'un projet entre deux marquages dès qu'un risque y est
+  déclaré ou recomposé — : reporté à EP-50 ; la mesure finale (US-5480) ne joue pas ce cas
+  (décision de l'auteur du 2027-01-01) ;
 - #7890, trois fichiers de tests du back qui posent des tâches un week-end à partir de 2028, et
   #7891, la docstring de `referencing_on` : reportés à un EPIC que l'auteur désignera — rien
   n'échoue avant 2028 (décision de l'auteur du 2027-01-01) ;
-- #7893, un parcours de `structure.spec.ts` qui a dépassé 90 s une fois dans la file, une infobulle
-  sur la cellule : surveillé, sans lot ; à la seconde occurrence, un lot (décision de l'auteur du
-  2027-01-01) ;
+- #7893, deux parcours de `structure.spec.ts` qui ont dépassé 90 s dans la file, une infobulle sur
+  la cellule : vu deux fois, sur `epic/EP-40` puis `epic/EP-47`, corrigé par US-5410/L7 (#7920) ;
+  `epic/EP-47` reprend le commit par cherry-pick (décisions de l'auteur du 2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -736,7 +744,11 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
   dépose quand la clé du jour manque dans Redis : après un démarrage, une restauration, un Redis
   vidé, le changement de jour. Le worker appelle `warm_day` puis écrit la clé. Jamais deux à la
   fois (la règle des genres planifiés). Une vue ouverte entre-temps calcule pour elle, comme
-  aujourd'hui : le cache n'a pas de verrou, deux calculs écrivent la même entrée.
+  aujourd'hui : le cache n'a pas de verrou, deux calculs écrivent la même entrée. Décisions de
+  l'auteur du 2027-01-01 : la clé expire avec les entrées du cache, un peu avant elles, et le
+  préchauffage se rejoue donc à chaque expiration — vingt secondes toutes les dix minutes sur
+  trois cents projets —, sans intervalle froid en régime établi ; le worker le dépose aussi à son
+  démarrage et à la fin d'une restauration, sans attendre la commande planifiée.
 - **`core/planning`** (US-5400) : `_has_tasks` reçoit le projet de son `Place` ;
   `work_breakdown_item_cited` reçoit le projet, et le registre `cited` de
   `core/projects/interface/attachments.py` passe à `Callable[[Session, UUID, UUID], bool]`, comme
@@ -812,7 +824,10 @@ modifie le contrat.
 - **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
   la file d'US-5740 pour la saisie dans une grille comparée, qui ne relit que sa comparaison.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
-  révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
+  révision en cours de PRJ-001, puis en ouvre une nouvelle : un marquage ne s'annule pas, et la
+  restauration supprimerait la plateforme où il joue. Chaque passage laisse une révision marquée
+  de plus ; le jeu se restaure avant toute autre cible du jeu de référence (décision de l'auteur
+  du 2027-01-01).
 
 ### Les outils de mesure
 
@@ -1268,7 +1283,10 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
   jeu de référence ; le rapport les porte.
 - propre à l'US : le cache des indicateurs du portefeuille est préchauffé (décision de l'auteur du
   2026-11-27, #5164) : la première ouverture d'une vue après un démarrage du service ou une
-  restauration tient l'objectif de deux secondes, contre 13,4 s mesurées à froid.
+  restauration tient l'objectif de deux secondes, contre 13,4 s mesurées à froid. Le préchauffage
+  part au démarrage du worker et à la fin d'une restauration, et l'objectif vaut une fois qu'il
+  est passé, vingt secondes sur trois cents projets ; il se rejoue à chaque expiration des
+  entrées, et la vue reste chaude toute la journée (décisions de l'auteur du 2027-01-01).
 - propre à l'US : un utilisateur qui ouvre une vue avant la fin du préchauffage reçoit la vue,
   calculée pour lui, sans erreur.
 - propre à l'US : par la règle du seuil (« Conduite »), chacune des lectures du jour projet par
@@ -1282,7 +1300,8 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
 - propre à l'US (#7835, décision de l'auteur du 2027-01-01) : la performance du portefeuille lit
   de même la révision que le périmètre a retenue ; un test le tient.
 - propre à l'US : le nombre de requêtes d'une vue du jour à cache chaud ne croît plus avec le
-  nombre de projets pour les lectures groupées, et un test le porte.
+  nombre de projets pour les lectures groupées, et un test le porte. Sans objet : aucune lecture
+  n'est groupée, US-5390/L3 étant clos sans code (décision de l'auteur du 2027-01-01).
 - propre à l'US : les sommes de chaque vue sont inchangées — les fixtures du portefeuille ne
   changent pas.
 
@@ -1618,6 +1637,10 @@ rapport avec ce que je fais.
   plus de l'heure où il tourne. Le test d'historique des indices, qui échoue à coup sûr depuis le
   2027-01-01 à 9 h UTC, est corrigé par US-5410/L6 dans `backend/tests` seul ; celui de la v0.4.0
   est le onzième échec connu des migrations qu'inscrit US-5410/L5, et la 0.4.1 les retire.
+- propre à l'US (#7893, décision de l'auteur du 2027-01-01) : le clic droit des parcours de la
+  grille de devis n'est plus recouvert par l'infobulle de l'en-tête « Libellé ». US-5410/L7
+  établit la cause et corrige la grille si une personne peut rencontrer le recouvrement, sinon le
+  geste des parcours ; l'entrée des échecs connus de la file est retirée.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
@@ -2208,7 +2231,7 @@ figé : une issue « contrat ». L'activité de la révision (`Revision.activity
 
 ## US-5460 — Le marquage d'une révision de dix mille objets est éprouvé à l'écran, au volume
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0080-A`
 - **opérations** : `markRevision`, `getBackgroundTask`, `listNodes`
 - **issue** : #7607
@@ -2221,14 +2244,34 @@ grosse révision et le voir avancer, **afin de** ne pas attendre devant un écra
 - `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : un parcours du projet `reference` (`make e2e-reference`) marque la révision en cours de PRJ-001 sur le jeu de référence, lit son avancement à l'écran, et ouvre une autre grille pendant qu'il court ; il cite l'exigence (#4446).
 - écart : `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de son aboutissement. » : constaté par EP-09, non touché.
 - écart : `WF-IHM-0080-A` — « L'échec d'un traitement de fond est signalé avec son motif, et le même traitement peut être relancé. » : constaté par EP-09, non touché.
-- propre à l'US : le parcours laisse le jeu de référence rejouable — il restaure l'archive, ou
-  abandonne ce qu'il a ouvert —, et dit dans son en-tête ce qu'il laisse.
+- propre à l'US : le parcours laisse le jeu de référence rejouable par `make e2e-reference` — il
+  ouvre une nouvelle révision en cours, et ne dépend pas du nombre de révisions déjà marquées —,
+  et dit dans son en-tête ce qu'il laisse : une révision marquée et un chef de projet de plus sur
+  PRJ-001. Le jeu se restaure avant toute autre cible du jeu de référence, ce que l'en-tête et le
+  guide disent (décision de l'auteur du 2027-01-01).
 
 **Notes de réalisation.** Le fond du scénario est déjà éprouvé sous `WF-ARC-0090-A` par
 US-2830/L3 (EP-13), sur la plateforme de service ; le renvoi circulaire d'EP-09 et d'EP-04 est
 corrigé par US-3490 (EP-36). Il manque le test qui cite `WF-IHM-0080-A` à ce volume. La révision
 en cours de PRJ-001 porte mille tâches et cinq mille lignes dans sa structure principale, et dix
 mille objets avec ses branches.
+
+**Réalisation (2027-01-01).** `frontend/e2e/reference/marking.spec.ts`, sur le jeu de référence
+0.3.0 migré : dix mille objets comptés par `listNodes`, marquage lancé par l'écran, grille de
+planning ouverte pendant qu'il court, son état « En cours » et sa barre lus dans le panneau, puis la
+tâche relue par `listBackgroundTasks`, encore `running`. Le marquage dure de 4,6 à 7,0 s, dont 7,0 s
+à charge 15 ; au poste calme, la grille est dessinée environ 1,2 s après la demande et la relecture
+vient environ 2,6 s après. Deux passages entiers ont réussi avec `portfolio.spec.ts` en parallèle.
+La barre reste à 0 % : le marquage ne rapporte aucune étape (`report_progress` ne sert qu'à
+l'ouverture). Un marquage ne s'annule pas et le parcours ne restaure pas l'archive : il ouvre une
+nouvelle révision en cours, laisse une révision marquée de plus et un chef de projet de plus sur
+PRJ-001, le dit en en-tête, et se rejoue sans restauration. Le jeu ainsi laissé ne passe plus
+`make service-reference-check`, qui compte exactement les révisions marquées, et
+`make service-reference-backup`, qui le vérifie d'abord, le refuse.
+
+L'auteur a accepté le parcours tel qu'il est le 2027-01-01 (#7607) : il se rejoue et dit ce qu'il
+laisse, et le jeu se restaure avant toute autre cible du jeu de référence. La barre à 0 % (#7914)
+est reportée hors de l'EPIC.
 
 **Hors périmètre.** La durée du marquage (tableau 15, US-5480). La tenue de ses verrous (US-5410).
 
