@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 from waterfall.core.planning.calendars import applicable_calendars
 from waterfall.core.planning.dating import constants_of
 from waterfall.core.planning.filters import retained
-from waterfall.core.planning.interface.facets import calendars_of, facets
+from waterfall.core.planning.interface.facets import facets
 from waterfall.core.planning.tables import NODE_KINDS
 from waterfall.core.planning.tallying import tallies_of
 from waterfall.core.planning.tree import (
@@ -95,12 +95,15 @@ def reading_of(
 
     Of the tree read as rows (``read_rows``), its links and its facets too: a reading writes
     nothing. The links are read after the tree, in their own statement: one whose ends a write
-    committed in between is of a later state than the tree, and left out.
+    committed in between is of a later state than the tree, and left out. The calendar of each task
+    is the one its tallies name, which the physical progress of the summaries reads too: the lines
+    are not read again for it (US-5430).
     """
     links = _links(session, place, tree)
-    calendars = calendars_of(session, place.project_id, tree.tasks)
+    tallies = tallies_of(session, place)
     structure = (place, *scheduled)
-    return RowsReading(session, structure, tree, links, calendars)
+    calendars = _calendars(session, tree, tallies)
+    return RowsReading(session, structure, (tree, links, tallies), calendars)
 
 
 def _links(session: Session, place: Place, tree: Tree[NodeRow, TaskRow]) -> list[LinkRow]:
@@ -128,6 +131,18 @@ def _tasks_alone(filters: NodeFilters) -> bool:
         and filters.lines is None
         and all(kind in facets() for kind in NODE_KINDS if kind != TASK)
     )
+
+
+def _calendars(
+    session: Session, tree: Tree[NodeRow, TaskRow], tallies: Mapping[UUID, Tally]
+) -> dict[UUID, Applicable]:
+    """Give the calendar applicable to each task, from those its tallies name (WF-PLA-0010)."""
+    none: frozenset[UUID] = frozenset()
+    named = {
+        task_id: tallies[task_id].calendars if task_id in tallies else none
+        for task_id in tree.tasks
+    }
+    return applicable_calendars(session, named)
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,12 +180,7 @@ def tasks_tallied(session: Session, place: Place) -> TasksTallied:
         for each in completed_below(tree)
         if (tally := tallies.get(each)) is not None and tally.held_open
     )
-    none: frozenset[UUID] = frozenset()
-    named = {
-        task_id: tallies[task_id].calendars if task_id in tallies else none
-        for task_id in tree.tasks
-    }
-    return TasksTallied(tree, tallies, applicable_calendars(session, named))
+    return TasksTallied(tree, tallies, _calendars(session, tree, tallies))
 
 
 def tasks_reading(session: Session, place: Place, scheduled: tuple[datetime, bool]) -> TasksReading:

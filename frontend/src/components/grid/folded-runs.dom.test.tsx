@@ -101,7 +101,7 @@ function planningGrid(nodes: NodeRows<PlanningNode>, comparing = true, undoable 
         preferences={undefined}
         editable
         undoable={undoable}
-        comparing={comparing}
+        base={comparing ? "base" : undefined}
       />
     </NextIntlClientProvider>
   );
@@ -502,7 +502,7 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
           structureVersion={1}
           query={NO_QUERY}
           preferences={undefined}
-          comparing
+          base="base"
         />
       ),
     },
@@ -665,7 +665,7 @@ describe("the row of a run, its keys and its places", () => {
           structureVersion={pasted.STRUCTURE_VERSION}
           query={NO_QUERY}
           preferences={undefined}
-          comparing
+          base="base"
         />
       </NextIntlClientProvider>
     );
@@ -784,7 +784,7 @@ describe("the row of a run, its keys and its places", () => {
           structureVersion={1}
           query={NO_QUERY}
           preferences={undefined}
-          comparing
+          base="base"
         />
       </NextIntlClientProvider>,
     );

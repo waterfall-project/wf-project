@@ -38,7 +38,10 @@ from waterfall.core.projects.interface.attachments import (
     share_items,
 )
 from waterfall.core.projects.interface.contributors import require_project_manager
-from waterfall.core.projects.interface.lifecycle import no_background_task_running
+from waterfall.core.projects.interface.lifecycle import (
+    no_background_task_running,
+    refuse_while_task_runs,
+)
 from waterfall.core.projects.tables import Deliverable, OrderItem, Project, WorkPackage
 from waterfall.platform.database import contains
 from waterfall.platform.errors import (
@@ -562,13 +565,21 @@ def set_work_breakdown(
     nature, or that is sent twice (422, at its field). Nothing is written then. An element sent
     without identifier is new and receives one; an element left out is deleted. The work breakdown
     is answered whole with its next counter, built before the commit. The current revision is
-    shared before the project is locked (``share_items``), as the marking locks them.
+    shared before the project is locked (``share_items``), as the marking locks them; a background
+    task is refused before the two, after the same conditions read without a lock (US-5410).
     """
+
+    def judge_state(state: str | None) -> None:
+        require_project_manager(session, project_id, viewer)
+        if state in TERMINAL:
+            lacking = {"missing_condition": PROJECT_NOT_TERMINAL}
+            raise ConflictError(STATE_FORBIDS_OPERATION, lacking)
+
+    stored = select(Project.state).where(Project.id == project_id)
+    refuse_while_task_runs(session, project_id, earlier=lambda: judge_state(session.scalar(stored)))
     share_items(session, project_id)
     project = _locked(session, project_id)
-    require_project_manager(session, project_id, viewer)
-    if project.state in TERMINAL:
-        raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_NOT_TERMINAL})
+    judge_state(project.state)
     if not no_background_task_running(session, project_id):
         raise ConflictError(
             STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}

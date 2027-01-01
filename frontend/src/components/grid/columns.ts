@@ -578,6 +578,11 @@ export interface GridConfig<Row, Sort extends string, Totals> {
    */
   readonly comparing?: boolean;
   /**
+   * How a grid that reads a comparison reads it anew, alone, once its cells are written
+   * (`ShownReading.readWritten`, US-5430); none, and it reads its page whole.
+   */
+  readonly readWritten?: () => void;
+  /**
    * Whether its headers sort its rows, each by the column of the contract it shows (WF-IHM-0060);
    * by default they do. A grid of a tree whose rows keep the order of the plan sorts none — the
    * planning (§3.4) —, and its address asks no sort. In a grid that sorts, a column may yet sort

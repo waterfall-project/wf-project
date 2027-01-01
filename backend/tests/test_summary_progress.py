@@ -29,11 +29,17 @@ from test_inert_writes import listened
 from waterfall.api.contract.models import TaskFacetUpdate, TaskFacetWrite
 from waterfall.api.nodes import FORMAT
 from waterfall.core.estimate.tables import EstimateLine
+from waterfall.core.planning.interface import (
+    PhysicalShare,
+    SummariesAsked,
+    register_physical_progress,
+)
 from waterfall.core.planning.tables import StructureReading
 
 if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
     from support import ContractClient
 
     from waterfall.platform.database import Database
@@ -304,21 +310,35 @@ def test_a_projection_that_names_no_physical_progress_asks_nothing_for_it(
     api: ContractClient, stage: Scene, costs: Costing, named: str
 ) -> None:
     # A reading projected by ``fields`` that leaves the physical progress out does not pay for it:
-    # the same reading naming it, or the facet that holds it, sends the statements of the tallies
-    # and of the categories of provision more, and none of the projection does.
+    # it is never asked, where the same reading naming it, or the facet that holds it, asks it once.
+    # No statement tells them apart: the tallies it weighs are read for the calendars (US-5430).
     tree = in_progress(api, stage, build(costs)).tree
     sent: dict[str, int] = {}
+    asks: dict[str, int] = {}
+    asked: list[SummariesAsked] = []
+
+    def watch(_session: Session, summaries: SummariesAsked) -> dict[UUID, PhysicalShare]:
+        """Note what a reading asks; answer nothing."""
+        asked.append(summaries)
+        return {}
+
     for name, fields in {
         "without": named,
         "field": f"{named},task.physical_progress",
         "facet": f"{named},task",
     }.items():
-        with listened() as statements:
-            answer = tree.read(f"?fields={fields}")
+        asked.clear()
+        withdraw = register_physical_progress(watch)
+        try:
+            with listened() as statements:
+                answer = tree.read(f"?fields={fields}")
+        finally:
+            withdraw()
         assert answer.status_code == 200, answer.text
         sent[name] = len(statements)
-    assert sent["without"] < sent["field"]
-    assert sent["without"] < sent["facet"]
+        asks[name] = len(asked)
+    assert asks == {"without": 0, "field": 1, "facet": 1}
+    assert sent["without"] == sent["field"] == sent["facet"]
 
 
 @pytest.mark.requirement("WF-IND-0060-A")
