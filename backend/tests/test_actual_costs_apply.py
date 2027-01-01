@@ -13,13 +13,14 @@ against the contract.
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from access_rows import cited
+from access_rows import cited, role, technical_account
 from actual_costs_import_support import (
     CODE,
     SUBPROJECT,
@@ -32,14 +33,16 @@ from actual_costs_import_support import (
 )
 from fastapi.testclient import TestClient
 from imports_trial import apply, import_worker, path, read, run
-from projects_support import Scene
+from projects_support import Person, Scene, contribute
 from projects_support import scene as make_scene
+from realm import KEY
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-from support import ContractClient, Logs, wait_for_a_lock
+from support import ContractClient, Logs, bearer, wait_for_a_lock
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
+from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.costs import writing
 from waterfall.core.costs.interface import (
     ACTUAL_COSTS_FORMAT,
@@ -782,3 +785,42 @@ def test_the_lines_held_are_read_in_batches_of_documents_and_all_found(
         found = sorted(key for key in held)
 
     assert [number for number, _item in found] == numbers
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+@pytest.mark.usefixtures("lot")
+def test_a_technical_account_deposits_and_applies_an_import_on_its_projects_alone(
+    api: ContractClient, stage: Scene, worker: Worker, realm: TestRealm
+) -> None:
+    # « Doté du seul droit d'importer les coûts réels, contributeur d'un projet, il y dépose et
+    # applique un import ; le journal d'audit nomme ce compte. La même opération sur un projet dont
+    # il n'est pas contributeur est refusée. » : by the contract alone, under its own client.
+    held = role(
+        stage.database, "Import des coûts", permissions=("actual_costs.read", "actual_costs.write")
+    )
+    user_id = technical_account(stage.database, "Import compta", idp_subject="kc-import")
+    with stage.database.transaction() as session:
+        session.add(UserAccessRole(user_account_id=user_id, access_role_id=held))
+    token = realm.token("kc-import", KEY, claims={"azp": "import-compta"})
+    program = Person(bearer(token), user_id)
+    acting = replace(stage, manager=program)
+
+    # What it deposits is its own; the project is none of its own yet, and does not exist for it.
+    refused = opening(api, acting, APRIL)
+    assert (refused.status_code, refused.json()["code"]) == (404, "NOT_FOUND")
+    contribute(stage.database, stage.project["project_id"], program, "contributor")
+    imported(api, replace(acting, participant=program), worker, APRIL)
+
+    assert len(lines(stage)) > 0
+    [entry] = log(api, stage)["items"]
+    assert entry["actor"] == cited(user_id, "Import compta")
+    with stage.database.transaction() as session:
+        [inscribed] = session.scalars(
+            select(AuditEntry).where(AuditEntry.action == "import_apply")
+        ).all()
+        assert (inscribed.actor_user_id, inscribed.actor_display_name) == (user_id, "Import compta")
+        assert inscribed.client_id == "import-compta"
+    # And nothing else there is its to read: the only right it has is this one.
+    project = f"/api/v1/projects/{stage.project['project_id']}"
+    denied = api.get(f"{project}/contributors", headers=program.headers)
+    assert (denied.status_code, denied.json()["code"]) == (404, "NOT_FOUND")

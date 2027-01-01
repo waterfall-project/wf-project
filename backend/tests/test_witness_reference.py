@@ -396,7 +396,8 @@ def test_the_set_starts_from_the_witness_and_reaches_the_volumes_of_its_referenc
     )
     assert count(witness, OrgNode) == NODES
     assert count(witness, ResourceRole) == ROLES
-    assert count(witness, UserAccount) == ACCOUNTS
+    # The accounts of persons, which table 13 counts, beside the technical one of the witness.
+    assert count(witness, UserAccount) == ACCOUNTS + 1
     assert count(witness, Project) == 12 + len(TRIED_NUMBERS)
     with witness.transaction() as session:
         held_in_portfolio = session.scalar(
@@ -406,7 +407,9 @@ def test_the_set_starts_from_the_witness_and_reaches_the_volumes_of_its_referenc
     with witness.transaction() as session:
         years = set(session.scalars(select(HourlyRate.year).distinct()))
         categories = session.scalar(select(func.count()).select_from(CostCategory))
-        emails = list(session.scalars(select(UserAccount.email)))
+        emails = list(
+            session.scalars(select(UserAccount.email).where(UserAccount.origin != "technical"))
+        )
     assert len(years) == RATE_YEARS
     # The two hundred of the witness, and the provision the bootstrap writes beside them.
     assert categories == CATEGORIES + 1

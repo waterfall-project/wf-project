@@ -55,6 +55,7 @@ class AccountState:
     is_anonymized: bool = False
     is_last_administrator: bool = False
     is_local: bool = False
+    is_technical: bool = False
 
 
 def account_commands(
@@ -66,8 +67,9 @@ def account_commands(
     that changes its state — the deactivation of the last active account that holds the
     administration unavailable (WF-ADM-0120), the reactivation of an anonymised one too
     (WF-ADM-0060) —; the anonymisation of a deactivated account, which follows its reactivation,
-    unavailable once it is anonymised; and, for a
-    reader who may also change the roles (``may_attribute``, FBS-1.2, WF-ADM-0090), the
+    unavailable once it is anonymised, and which a technical account, designating nobody, never
+    carries (WF-ADM-0210); and, for a reader who may also change the roles
+    (``may_attribute``, FBS-1.2, WF-ADM-0090), the
     attribution of its roles, always available: giving it more stays possible, and a withdrawal is
     refused by the roles sent (WF-IHM-0090). For a local account not anonymised, and for the sole
     permission to change the accounts, the link that sets its password and the resending of its
@@ -86,10 +88,9 @@ def account_commands(
         commands.append(CommandAvailability("deactivate", lacking))
     else:
         lacking = (NOT_ANONYMIZED_CONDITION,) if state.is_anonymized else ()
-        commands += (
-            CommandAvailability("reactivate", lacking),
-            CommandAvailability("anonymize", lacking),
-        )
+        commands.append(CommandAvailability("reactivate", lacking))
+        if not state.is_technical:
+            commands.append(CommandAvailability("anonymize", lacking))
     if may_attribute:
         commands.append(CommandAvailability("set_access_roles"))
     if state.is_local and not state.is_anonymized:

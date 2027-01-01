@@ -202,7 +202,8 @@ def name_copy(witness: Database, owner: Engine, provider: Engine) -> list[Person
     """Name the persons of the copy in both databases; give every name and address it holds.
 
     Two of them administer the installation: the administrator its bootstrap created, and a
-    person of the directory, with an avatar; the journal names them as it names the others.
+    person of the directory, with an avatar; the journal names them as it names the others. The
+    technical account of the witness is no person, and the realm holds it as none.
     """
     administration = role(witness, "Administration", permissions=ADMINISTRATION)
     with owner.begin() as connection:
@@ -216,7 +217,7 @@ def name_copy(witness: Database, owner: Engine, provider: Engine) -> list[Person
                 UserAccount.first_name,
                 UserAccount.email,
                 UserAccount.idp_subject,
-            ).where(UserAccount.anonymized_at.is_(None))
+            ).where(UserAccount.anonymized_at.is_(None), UserAccount.origin != "technical")
         ).all()
     copied = [(str(last), str(first), str(email)) for last, first, email, _ in named]
     with provider.begin() as connection:

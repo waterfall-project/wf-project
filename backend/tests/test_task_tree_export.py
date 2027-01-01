@@ -9,22 +9,26 @@ image beyond the ceiling of pixels fails the task without being drawn. Every ans
 against the contract. The drawing itself is tested without a database in ``test_task_tree_image``.
 """
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
+from access_rows import role, technical_account
 from fastapi.testclient import TestClient
 from nodes_support import Tree, opened, scheduled_at
 from planning_support import node_row, task_row
-from projects_support import PROJECTS, Scene
+from projects_support import PROJECTS, Person, Scene, contribute
 from projects_support import scene as make_scene
+from realm import KEY
 from sqlalchemy import insert, update
 from sqlalchemy.orm import Session
-from support import ContractClient
+from support import ContractClient, bearer
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
+from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.planning import task_tree_image
 from waterfall.core.planning.interface import task_tree
 from waterfall.core.planning.tables import Node, Task
@@ -34,7 +38,7 @@ from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
-from waterfall.platform.installation import TIME_ZONE, read_settings
+from waterfall.platform.installation import TIME_ZONE, Installation, read_settings
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
 from waterfall.worker.exchanges import ExportTask
@@ -271,6 +275,36 @@ def test_the_image_is_drawn_by_the_worker_and_downloaded_as_png_in_the_account_l
     # The header is the language's: the other one draws another image.
     other = "en" if language == "fr" else "fr"
     assert answer.content != drawn(columns, other, day, 2)
+
+
+@pytest.fixture
+def acting(stage: Scene, realm: TestRealm) -> Scene:
+    """Give the stage, a technical account contributing in the manager's place."""
+    user_id = technical_account(stage.database, "Import compta", idp_subject="kc-import")
+    held = role(stage.database, "Automate", permissions=("planning.read",))
+    with stage.owner.begin() as connection:
+        connection.execute(
+            insert(UserAccessRole).values(user_account_id=user_id, access_role_id=held)
+        )
+    program = Person(bearer(realm.token("kc-import", KEY)), user_id)
+    contribute(stage.database, stage.project["project_id"], program, "contributor")
+    return replace(stage, manager=program)
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_the_image_a_technical_account_asks_is_in_the_language_of_the_installation(
+    api: ContractClient, acting: Scene, tree: Tree, worker: Worker, language: str
+) -> None:
+    # It has no language of its own: what is written for it is in the installation's by default.
+    four_levels(tree)
+    with acting.owner.begin() as connection:
+        connection.execute(update(Installation).values(default_language=language))
+    task_id, done = exported(api, acting, worker, tree, depth=1)
+    assert done["status"] == "succeeded", done
+    columns = (TreeNode("Études"), TreeNode("Chantier"))
+    day = scheduled_at(tree).date()
+    assert downloaded(api, acting, task_id).content == drawn(columns, language, day, 1)
 
 
 @pytest.mark.story("US-3340")

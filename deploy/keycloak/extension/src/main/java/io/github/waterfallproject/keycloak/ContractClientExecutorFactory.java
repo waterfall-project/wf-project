@@ -42,8 +42,8 @@ public final class ContractClientExecutorFactory implements ClientPolicyExecutor
 
   @Override
   public String getHelpText() {
-    return "Holds a client of the scope waterfall-api to the consent of the person, and to the"
-        + " token lifespan of the realm.";
+    return "Holds a client of the scope waterfall-api to the consent of the person, to a proof of"
+        + " possession, and to the token lifespan of the realm.";
   }
 
   /** The rule takes no value. */
