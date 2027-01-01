@@ -3954,9 +3954,12 @@ Go, la valeur de l'image, écrite pour que le réglage soit dit en entier. Des v
 même plateforme sert les parcours contre le service sur les machines de la chaîne et à plusieurs
 créneaux d'un poste. Ce n'est pas le réglage de la production, que son fichier de Compose ne reprend
 pas ; une durée mesurée avant ce réglage l'a été avec `shared_buffers` à 128 Mo et `work_mem` à 4
-Mo. Le jeu restauré a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est
-plus celle du
-témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
+Mo. `MEASURE_POSTGRES=image` rend à PostgreSQL ces trois valeurs de l'image, et ne change rien
+d'autre, pour chiffrer l'effet du réglage seul (#7685) : la variable vaut pour toute cible qui
+démarre la plateforme, restauration de l'archive comprise, et est vide par défaut ; le rapport ne
+la dit pas, son fichier se nomme en conséquence (`MEASURE_REPORT`, `MEASURE_VERSION_REPORT`). Le
+jeu restauré a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est plus
+celle du témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
 charge et l'export s'ouvrent sur elle. La préparation, hors de la mesure, crée par les
 opérations du contrat cinquante et un comptes (`accounts.ts`) — cinquante pour la charge, un pour le
 navigateur —, les inscrit sur PRJ-001, prend au fournisseur d'identité les jetons des utilisateurs
@@ -4048,6 +4051,18 @@ il ne l'est pas) et `kept` —, que `make check-measures` ne lit pas ; la vue de
 l'opération `portfolio-view` du tableau, ouverte à chaque passe sous la charge. La décision se consigne
 dans les notes de réalisation d'US-2970 du fichier de l'EPIC ; un préchauffage retenu devient une issue,
 il ne s'implémente pas ici.
+
+`make measure-version MEASURE_FROM=witness MEASURE_VENTILATION=<fichier>` (US-5430,
+`frontend/e2e/measure/ventilation.ts`) ne prend pas de rapport de version : sur la même préparation,
+elle joue le parcours des grilles et les indicateurs sans charge, puis sous la charge, et écrit pour
+chaque étape d'une grille comparée et des indicateurs ses appels de l'API un à un — début et fin dans
+l'étape, durée vue par le front et vue par l'API (leur écart est l'attente devant l'API), appel qui
+le précède, et sa place sur le chemin critique, lu à rebours de la fin de l'étape —, avec le reste
+de l'étape hors API et chaque passage brut. Le serveur de Next y charge `front-calls.ts`
+(`--import`), qui écrit ses appels à côté du fichier (`<fichier>.calls`, vidé au début de la mesure,
+que git ignore), ceux en échec compris, marqués « (failed) » au relevé ; le journal de l'API en donne
+les durées, joints par leur identifiant de corrélation. Elle n'exige pas `MEASURE_CACHE`. La mesure
+et le rapport de version sont deux tests du même fichier, dont un seul s'exécute.
 
 `make measure-scale` (US-2970/L2, WF-DAT-0050-A, seconde phrase :
 `frontend/e2e/measure/scale.measure.ts`, projet Playwright `measure-scale`) lit les mêmes révisions
@@ -4419,6 +4434,9 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   Central (#7262, #7273) ; ce job retente une fois l'envoi de son artefact quand il échoue, sous le
   nom `keycloak-image-retry`, que chargent alors les jobs suivants (#7514) ; si ce job échoue,
   `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate` rouge.
+  Chaque téléchargement d'artefact d'un job de la file est borné à 3 minutes au plus et rejoué
+  une fois quand il échoue ou atteint ce délai ; un second échec fait échouer le job en nommant
+  l'artefact (#7546).
   Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
   les chargent — `service / paths`, `keycloak / check`, `chart / check`, `production / trial` pour
   l'image, `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` pour le build du
@@ -6306,6 +6324,19 @@ périmée, le geste rejoué ; et `api_requests_until_settled`, toutes les requê
 du début de l'étape à la page posée, préchargements compris, à distinguer d'`api_requests`, celles
 que l'étape attend. `openings` donne ce dernier compte pour l'ouverture de chacune des trois
 grilles.
+
+**La durée qui redate le plan** (US-5380, `redating.ts`). `planning.duration` ne redate que 23
+tâches de DA.2511. `planning.redating-duration` est la même étape, au même endroit du parcours et
+sous la même charge, sur la tâche que saisit `make measure-core` (« Analyse du besoin
+opérationnel ») : le parcours est rejoué sur elle, et cette seule durée gardée. La saisie du
+parcours, de 15 à 7 jours, écrit 350 tâches en une transaction — la tâche, 288 redatées et 61
+récapitulatives —, relevées en base à un essai de cette étape ; `make measure-core`, qui ajoute
+trois jours, ne donne pas ce chiffre. Elle se joue une fois tous les passages du niveau finis, en
+autant de passages à elle, la durée rendue hors mesure après chacun : les autres étapes du niveau
+gardent ce qu'elles mesurent. Les lignes écrites restent (historique, lignes mortes) : le niveau à
+vingt-cinq utilisateurs se joue après les saisies qui redatent du niveau à un, sur le premier
+projet. Sur DA.2511 et ses clones seulement : la tâche introuvable y fait échouer la préparation ;
+ailleurs, témoin compris, le rapport n'a pas l'étape.
 
 **Le profil standard** (US-5720). `MEASURE_SET=standard make measure` restaure, à la place du
 témoin, l'archive du jeu du profil standard (`make service-standard-restore`) ; un jeu inconnu, une

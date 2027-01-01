@@ -74,6 +74,13 @@ async function pressSettled(
   });
 }
 
+/**
+ * The year of the column a path adds: one no rate is entered for. Not the year after the witness,
+ * which the service holds rates for from then on (`service/current-rates.ts`), nor 2090, the column
+ * of `reference-activity-rates.spec.ts`.
+ */
+const ADDED_YEAR = "2089";
+
 /** The rate typed in a cell, and what the cell then shows: the service answers what was typed. */
 const TYPED = "85";
 const ENTERED = inService ? "85,00 €" : "85,48 €";
@@ -359,14 +366,18 @@ for (const { width, height } of WINDOWS) {
     }
     // A year added: its message and « Retirer la colonne » come before the year, in the bar.
     await expect(async () => {
-      await year.fill("2027");
+      await year.fill(ADDED_YEAR);
       await add.click();
-      await expect(form.getByRole("button", { name: "Retirer la colonne 2027" })).toHaveCount(1, {
+      await expect(
+        form.getByRole("button", { name: `Retirer la colonne ${ADDED_YEAR}` }),
+      ).toHaveCount(1, {
         timeout: 1_000,
       });
     }).toPass({ timeout: WORKING });
     const after = await expectEnding();
-    const remove = await box(form.getByRole("button", { name: "Retirer la colonne 2027" }));
+    const remove = await box(
+      form.getByRole("button", { name: `Retirer la colonne ${ADDED_YEAR}` }),
+    );
     const said = await box(form.getByRole("status"));
     expect(remove.right <= after.field.x || remove.y + remove.height <= after.field.y).toBe(true);
     expect(said.y).toBeLessThanOrEqual(remove.y);
@@ -384,15 +395,15 @@ test("adds the column of a year to the grid of the hourly rates, empty, and refu
   // No project is opened here, nothing witnesses the hydration: the year is added again until
   // React answers, the column then shown.
   await expect(async () => {
-    await year.fill("2027");
+    await year.fill(ADDED_YEAR);
     await form.getByRole("button", { name: "Ajouter la colonne" }).click();
-    await expect(grid.getByRole("columnheader", { name: "2027", exact: true })).toHaveCount(1, {
+    await expect(grid.getByRole("columnheader", { name: ADDED_YEAR, exact: true })).toHaveCount(1, {
       timeout: 1_000,
     });
   }).toPass({ timeout: WORKING });
   // The column added is empty; the rates of the years before are as they were.
   const first = rowAt(grid, 1);
-  await expect(first.locator('td[data-column="year_2027"]')).toHaveText("");
+  await expect(first.locator(`td[data-column="year_${ADDED_YEAR}"]`)).toHaveText("");
   await expect(first.locator('td[data-column="year_2026"]')).toHaveText("80,00 €");
   await year.fill("2026");
   await form.getByRole("button", { name: "Ajouter la colonne" }).click();

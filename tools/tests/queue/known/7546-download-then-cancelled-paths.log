@@ -1,0 +1,4 @@
+2026-12-31T14:00:03.5782671Z Starting download of artifact to: /home/runner/work/_temp
+2026-12-31T14:20:25.6495742Z Artifact download completed successfully.
+2026-12-31T14:21:24.3674097Z ##[group]Run make check-service
+2026-12-31T14:34:07.5375941Z ##[error]The operation was canceled.
