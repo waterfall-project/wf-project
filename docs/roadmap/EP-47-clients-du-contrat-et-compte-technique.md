@@ -812,7 +812,7 @@ d'aller plus loin :
 
 ## US-5880 — La page de mise à jour dit un retour à la 0.4.0 qui aboutit sous Compose, et ce que veut dire un avertissement de verrou
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7826, #7831
 - **opérations** : aucune
 - **issue** : #7836
