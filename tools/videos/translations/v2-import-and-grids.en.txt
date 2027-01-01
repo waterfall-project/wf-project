@@ -1,0 +1,30 @@
+Already have a schedule in MS Project? Waterfall can take it over. Let's create a project, and start it from that file.
+Our example: the renovation of the control system of a hydroelectric power plant, for the Energy business line.
+The project page offers two ways to start the schedule: generating it from the work breakdown, or importing an MS Project file. Let's choose the import.
+We drop the XML file saved from MS Project. Waterfall starts by analysing it, without changing anything.
+The report comes before the import is applied. 35 lines read, none rejected, and the detail of what will be added: the tasks, then their links.
+It also reports what the import ignores: here, the file's calendar, because Waterfall dates tasks on its own calendars.
+Everything is in order. We apply the import, in a single operation.
+The schedule is there, in a first revision, and the project has moved to the Costing state.
+35 tasks, with their durations, dates and predecessors. Summary tasks, tasks and milestones can be told apart at a glance.
+On the right, the Gantt chart. Let's widen it: the critical path appears in red.
+The Gantt chart zooms, then fits back to the project in one click.
+The tree folds and unfolds as a whole. Folded, it shows the six phases of the project.
+The search works on labels. Let's search for “essais” (tests): only the matching tasks remain, with their parents.
+Two filters complete it: by lot or item of the work breakdown, and by origin, to isolate the tasks that come from a risk.
+The Columns menu chooses what is displayed. Let's add the float: that of critical tasks is zero.
+The Details pane shows the description of the selected task. This one comes from the notes of the MS Project file.
+Data entry is done with the keyboard, as in a spreadsheet. Let's change the electrical studies from 25 to 30 days: the dates that depend on them are recalculated at once.
+A task is added with one key: Insert, a label, Enter. Let's give it a duration and a predecessor: it takes its place in the schedule.
+A predecessor is entered by its number, with a link type and a lag. Here, the process simulator will start five days after the start of PLC programming.
+A calculated date cannot be typed in: Waterfall says so, and recalls where it comes from.
+Finally, every change can be undone, and redone.
+On to the estimate. The estimate grid shows the same task tree; under each task, we insert cost lines, with one key.
+A labour line: a role from the reference data, a quantity, then a workload in hours.
+An equipment purchase: a category, a quantity and a unit cost.
+And, in the same way, travel expenses for the site survey.
+Or subcontracting, for part of the electrical studies.
+At the top of the page, the key figures follow the entries: the estimate total, and its breakdown by cost type.
+The estimate grid offers the same tools as the schedule grid: filters, columns, undo, and search.
+Let's search for “automat”: the grid keeps only the matching tasks and cost lines, with their parents.
+An imported schedule, checked before being applied, then two grids to keep it alive: that is how a project starts in Waterfall.

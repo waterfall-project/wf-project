@@ -19,7 +19,7 @@ section it establishes, and a section still empty names the one that will write 
 | `backend/`                                 | a single Python project, a single package `waterfall`: the core (`core/`, one sub-package per module, modelled on an FBS block), the API service (`api/`), the worker (`worker/`); the tests in `backend/tests/`; beside the package, `backend/measure/`, the measure of the core (`make measure-core`), outside the image and the coverage | PBS-2   |
 | `frontend/`                                | the Next.js application; the generated client in `frontend/src/api/`; the end-to-end paths in `frontend/e2e/`                                                                                                 | PBS-1   |
 | `fixtures/`                                | the generated report of the numeric examples of the Vérif, and the fixtures attached to it                                                                                                                    | —       |
-| `tools/`                                   | the repository tools, a single Python package, `wftools`, and their tests                                                                                                                                     | PBS-5.2 |
+| `tools/`                                   | the repository tools, a single Python package, `wftools`, and their tests; `tools/videos/`, the tooling of the presentation videos                                                                            | PBS-5.2 |
 | `deploy/compose/`, `deploy/helm/`          | the packaging: Compose and the Helm chart                                                                                                                                                                     | PBS-5.1 |
 | `deploy/keycloak/`                         | the Keycloak image: the Java extension (`extension/`), the themes, the `waterfall` realm (`realm/`), and what the development platform adds to it (`development/`)                                            | PBS-5.4 |
 | `.github/workflows/`                       | the chain                                                                                                                                                                                                     | PBS-5.2 |
@@ -4872,6 +4872,13 @@ the command, not what the shell computes from it. Its known limits, which it doe
   the command passes unjudged; the hook has no `timeout`;
 - `gh api graphql` is allowed more widely than the merge queue alone: a recorded decision,
   upheld on 2026-11-16 ([`agents.md`](agents.md), « La mise en file »).
+
+The tooling of the presentation videos (`tools/videos/`) is not part of the `wftools` package: Node,
+shell and Python scripts that replay in a browser, on the service platform and its demonstration
+set, the scenarios of the published videos, to shoot them again on a new version. Its manual is
+[`tools/videos/README.md`](../../tools/videos/README.md), in French. Its scripts follow the rules of
+the whole repository — headers, `make sources`, `make lint-shell`, `make lint-tools` for its two
+Python scripts (exempt from `T201` and `INP001` in `ruff.toml`) —; no test plays a scenario.
 
 _Check_: `make test-tools`.
 
