@@ -58,9 +58,11 @@ def recompose_own_estimate(
     """
     project_id, revision_id, structure_id = place.project_id, place.revision_id, place.structure_id
     asked = (project_id, revision_id, structure_id)
-    hold_before_lock(session)
+    # Judged before any lock, the background task with it: a marking holds them (US-5410). Judged
+    # again under them (``open_recomposition``).
     facts_of(session, place, lock=False)
     recomposition_judged(session, asked, writer.running)
+    hold_before_lock(session)
     judge_revision(session, project_id, revision_id, writer.running)
     lock_project(session, project_id)
     main_id = aimed_structure(session, project_id, revision_id, None)

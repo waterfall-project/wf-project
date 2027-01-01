@@ -67,6 +67,7 @@ from waterfall.core.projects.interface import (
     lock_project,
     no_background_task_running,
     project_facts,
+    refuse_while_task_runs,
     subproject_labels,
 )
 from waterfall.core.revisions.interface import (
@@ -161,14 +162,16 @@ def entered_revision(session: Session, project_id: UUID, running: UUID | None) -
 
     The state of the project first (409), read of its facts before any lock is asked: an entry on a
     project without a current revision waits for nobody, and opens none (WF-RIS-0010; #7054,
-    #7611). Then the natures of cost are shared, first of the locks as every write of the tree
-    takes them (#2615), then the revision, and the background task is judged under it. ``running``
-    the background task that enters, which suspends no write of its own.
+    #7611); nor does one while a background task writes (US-5410), a marking holding the locks that
+    follow. Then the natures of cost are shared, first of the locks as every write of the tree
+    takes them (#2615), then the revision, and the background task is judged again under it.
+    ``running`` the background task that enters, which suspends no write of its own.
 
     A revision marked or abandoned while the entry waited has the project judged again: the
     refusal names the condition it lacks now, as if the entry had come after.
     """
     revision_id = _judge_current(session, project_id, running)
+    refuse_while_task_runs(session, project_id, running)
     share_natures(session)
     try:
         revision_draft(session, project_id, revision_id)

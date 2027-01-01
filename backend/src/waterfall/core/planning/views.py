@@ -889,10 +889,28 @@ class RowsReading(Reading[NodeRow, TaskRow]):
     """What a reading that writes nothing derives of a structure read as rows (US-2220).
 
     ``listNodes`` and ``compareRevisions``: the facets of the other kinds are read as rows too, once
-    for their figures and their views (``FacetHooks.columns``).
+    for their figures and their views (``FacetHooks.columns``). What they count under each task
+    (``Tally``) is read once too, for the calendars of the tasks and the physical progress of the
+    summaries alike (US-5430).
     """
 
     read_only = True
+
+    def __init__(
+        self,
+        session: Session,
+        structure: tuple[Place, datetime, bool],
+        read: tuple[Tree[NodeRow, TaskRow], Sequence[LinkColumns], Mapping[UUID, Tally]],
+        calendars: dict[UUID, Applicable],
+    ) -> None:
+        """Keep the tallies of what the tasks bear, then derive what every reading does."""
+        tree, links, tallies = read
+        self.tallies = tallies
+        super().__init__(session, structure, tree, links, calendars)
+
+    def _tallies(self) -> Mapping[UUID, Tally] | None:
+        """Give the tallies the reading read: the physical progress does not read them again."""
+        return self.tallies
 
 
 class TasksReading(RowsReading):
@@ -904,18 +922,6 @@ class TasksReading(RowsReading):
     count under each task (``Tally``, ``FacetHooks.tally``; EP-26, "L'agrégat d'abord").
     """
 
-    def __init__(
-        self,
-        session: Session,
-        structure: tuple[Place, datetime, bool],
-        read: tuple[Tree[NodeRow, TaskRow], Sequence[LinkColumns], Mapping[UUID, Tally]],
-        calendars: dict[UUID, Applicable],
-    ) -> None:
-        """Derive the states and the sums of the tasks from the tallies of what they bear."""
-        tree, links, tallies = read
-        self.tallies = tallies
-        super().__init__(session, structure, tree, links, calendars)
-
     def _own_lines(self, node_id: UUID) -> tuple[bool, date | None]:
         """Tell what the own lines of a summary tell its state, from its tallies."""
         return tallied_own_lines(self.tree, self.tallies, node_id)
@@ -924,10 +930,6 @@ class TasksReading(RowsReading):
         """Give the sum of the figures of the lines a task bears, as its tallies counted them."""
         tally = self.tallies.get(node_id)
         return Amounts() if tally is None else Amounts() + tally.amounts
-
-    def _tallies(self) -> Mapping[UUID, Tally] | None:
-        """Give the tallies the reading read: the physical progress does not read them again."""
-        return self.tallies
 
     def borne(self, task_ids: Collection[UUID]) -> tuple[int, Amounts]:
         """Give how many nodes the tasks named bear, and the sum of their figures."""

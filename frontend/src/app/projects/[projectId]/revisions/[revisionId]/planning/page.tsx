@@ -267,7 +267,7 @@ export default async function PlanningPage({
                   undoable: editable,
                   editable,
                   differential: screen.differential,
-                  comparing: screen.base?.chosen !== undefined,
+                  base: screen.base?.chosen,
                   origins: originNames(screen.origin),
                   treeFilters: (
                     <TreeFilters

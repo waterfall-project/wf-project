@@ -263,7 +263,7 @@ export interface NodesRead<Row> {
 }
 
 /** The answer of `listNodes`, or the comparison that has its shape and says more of the base. */
-type NodesAnswer = NodeList &
+export type NodesAnswer = NodeList &
   Partial<
     Pick<
       components["schemas"]["RevisionComparison"],
