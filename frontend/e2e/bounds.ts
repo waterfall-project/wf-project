@@ -206,3 +206,11 @@ export const ACTUAL_COSTS_IMPORT_PATH = 180_000;
  * under load.
  */
 export const SCHEDULED_BACKUP_COPIED = 2 * (BACKUP_DONE + 60_000) + 60_000;
+
+/**
+ * How long the path of the marking on the reference set is given, in milliseconds
+ * (`reference/marking.spec.ts`): an account registered on PRJ-001, the objects of the revision
+ * counted, the marking followed and another grid opened, then the next revision opened. Twice
+ * `MARKING`, one for each of the two tasks of the worker, and a minute for the screens.
+ */
+export const REFERENCE_MARKING_PATH = 2 * MARKING + 60_000;
