@@ -414,8 +414,8 @@ def test_every_path_asks_the_physical_progress_once_and_gives_the_same(
     witness: Database, revision: UUID
 ) -> None:
     # The physical progress of the summaries (US-1680) is asked once a reading — the objects of a
-    # write, the rows, the tasks alone —, never once a task, for every summary it gives; the tasks
-    # read alone hand on the tallies they read. Each path gives the summaries the same shares, the
+    # write, the rows, the tasks alone —, never once a task, for every summary it gives; a
+    # reading of the rows hands on the tallies it read for the calendars (US-5430). Each path gives the summaries the same shares, the
     # indicators' answer to what the first reading asked, and computed: none is left null.
     asked: list[SummariesAsked] = []
 
@@ -436,7 +436,7 @@ def test_every_path_asks_the_physical_progress_once_and_gives_the_same(
     finally:
         withdraw()
     assert len(asked) == 4
-    assert [each.tallies is None for each in asked] == [True, True, True, False]
+    assert [each.tallies is None for each in asked] == [True, False, False, False]
     shares = shares_of(objects)
     assert set(shares) == asked[0].summaries == asked[3].summaries
     assert len(shares) > 10
