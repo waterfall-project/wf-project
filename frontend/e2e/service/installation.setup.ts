@@ -6,7 +6,8 @@
  * an earlier run on the platform set it, the administrator then signing in with the password the
  * paths gave it, which the result of the path says; never in the chain, whose platform is new —;
  * signed in, it holds the role « Administrateur », and finds the three predefined roles and the
- * catalogue of the permissions. The project `installation`, on which every other path depends: they
+ * catalogue of the permissions. It is given the hourly rates of the year of the run too
+ * (`current-rates.ts`). The project `installation`, on which every other path depends: they
  * act through this administrator.
  */
 import { expect, test } from "@playwright/test";
@@ -15,6 +16,7 @@ import { WORKING } from "../bounds";
 import { compileAnswered } from "../compile";
 import { openMenu } from "../hydration";
 import { heldToTheContract } from "./contract";
+import { enterRatesOfTheRun } from "./current-rates";
 import type { components } from "../../src/api/generated/schema";
 import {
   accountAdministrator,
@@ -131,6 +133,18 @@ test("the installation holds the role « Administrateur (parcours) », made by t
     const roles = (await answer.json()) as components["schemas"]["AccessRole"][];
     const role = roles.find((one) => one.label === ADMINISTRATION_READER);
     expect([...(role?.permissions ?? [])].sort()).toEqual([...ADMINISTRATION_READS].sort());
+  } finally {
+    await calls.dispose();
+  }
+});
+
+test("the installation holds the hourly rates of the year the paths are played in, those of its latest year entered again for the categories that lack them [US-5410]", async ({
+  browser,
+  playwright,
+}) => {
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    await enterRatesOfTheRun(browser, calls);
   } finally {
     await calls.dispose();
   }
