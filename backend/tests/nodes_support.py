@@ -5,20 +5,23 @@
 The main structure of the current revision of a project, its planning started on a Monday, read
 and written through the service as its manager does by default; the refusals read back, a
 contributor whose token carries a session of sign-in, the entries of the history, a state put
-around the service as US-1410 will, a revision marked as the worker marks it.
+around the service as US-1410 will, a revision marked as the worker marks it, a reference and its
+passage In progress dated at a set day.
 """
 
-from datetime import date, datetime, timedelta
+from contextlib import contextmanager
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+import pytest
 from access_rows import role
 from opening_support import opened_revision
 from planning_support import DAY
 from project_rows import STAMP, risk_row, structure_row
 from projects_support import MANAGING, PROJECTS, Person, Scene, contribute
 from realm import KEY
-from sqlalchemy import insert, select, update
+from sqlalchemy import case, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from support import bearer, raw_account
@@ -27,7 +30,7 @@ from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.history.tables import UndoEntry
 from waterfall.core.planning.tables import Node, Task, TrackingEntry
-from waterfall.core.projects.tables import OrderItem, WorkPackage
+from waterfall.core.projects.tables import OrderItem, ProjectStateTransition, WorkPackage
 from waterfall.core.revisions.interface import mark_revision
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.risks.tables import Risk, RiskEvaluation
@@ -37,6 +40,8 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
     from realm import TestRealm
     from support import ContractClient
 
@@ -240,6 +245,31 @@ def mark(stage: Scene, revision: dict[str, Any], label: str = "v1.0") -> None:
     ):
         marked = UUID(revision["revision_id"])
         mark_revision(session, marked, label, None, Act(None, utc_now()))
+
+
+@contextmanager
+def referencing_on(stage: Scene, day: date) -> Generator[None]:
+    """Date at ``day`` the reference written within and the passage In progress, on any day run.
+
+    A new revision opens from the last marked one: a reference marked at the real instant, once
+    past the day of the first review, would be the one the next reviews open from, without what
+    the earlier ones recorded (#7883). ``mark`` dates it at nine. On the way out, the passage is
+    dated a minute later, so the reference stays no review and the markings after it are reviews.
+    The transitions before the passage, the creation included, are dated a minute before nine, so
+    that the passage stays the last of the project.
+    """
+    at = datetime(day.year, day.month, day.day, 9, 0, tzinfo=UTC)
+    minute = timedelta(minutes=1)
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(f"{__name__}.utc_now", lambda: at)
+        yield
+    passage = ProjectStateTransition.to_state == "in_progress"
+    with stage.owner.begin() as connection:
+        connection.execute(
+            update(ProjectStateTransition)
+            .where(ProjectStateTransition.project_id == UUID(stage.project["project_id"]))
+            .values(occurred_at=case((passage, at + minute), else_=at - minute))
+        )
 
 
 def put_facts(stage: Scene, node_id: str, **facts: object) -> None:
