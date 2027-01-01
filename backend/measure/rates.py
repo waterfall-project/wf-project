@@ -7,9 +7,9 @@ lines are priced at the rates of that year (WF-DEV-0010): the witness and the se
 they were written with, so that from the next one every opening was refused,
 ``HOURLY_RATE_MISSING``. The passage enters them before its parts, as
 ``frontend/e2e/service/current-rates.ts`` does for the paths: by the interface of the cost settings,
-each default rate of the latest year the grid rates, as it is, for a category the year has none of —
-the amounts then compare with those of that year. A category the latest year leaves without a rate
-stays without one.
+each default rate of the latest year the grid rates, as it is, to the years of the run after it —
+the amounts then compare with those of that year. A year the latest one reaches is left as it is,
+and a category the latest year leaves without a rate stays without one.
 
 Unlike what the parts write, the rates are committed: the platform measured is loaded afresh, or
 restored, before each passage.
@@ -50,12 +50,12 @@ def enter_rates_of_the_run(database: Database, author: UUID, now: datetime) -> i
     The years a revision opened during the passage may take: that of ``now``, that of the day
     after, for a passage that passes the new year or an installation whose time zone is ahead, and
     that of the day before, for one whose time zone is behind.
-    ``author`` is who the rates are written by. One transaction; nothing is written when every
-    category rated the latest year has a rate for them already.
+    ``author`` is who the rates are written by. One transaction; nothing is written when the latest
+    year rated reaches them all.
     """
     years = sorted({(now + timedelta(days=days)).year for days in (-1, 0, 1)})
     with database.transaction() as session:
-        entered = sum(_entered(session, year, Act(author, now)) for year in years)
+        entered = _entered(session, years, Act(author, now))
     if entered:
         named = ", ".join(str(year) for year in years)
         sys.stderr.write(f"measure: {entered} hourly rate(s) entered for {named}\n")
@@ -70,12 +70,19 @@ def _grid(session: Session) -> HourlyRateGridPage:
     return grid
 
 
-def _entered(session: Session, year: int, act: Act) -> int:
-    """Copy to ``year`` the rates of the latest year before it, where ``year`` has none."""
+def _entered(session: Session, years: list[int], act: Act) -> int:
+    """Copy the rates of the latest year rated to each of ``years`` after it; give their number.
+
+    The latest year is read once, over the whole grid, and no later than the last of ``years``: a
+    column further ahead, that a path adds, is no year to copy from.
+    """
     cells = [cell for row in _grid(session).rows for cell in row.cells if cell is not None]
-    latest = max((cell.year for cell in cells if cell.year < year), default=None)
-    held = {cell.cost_category_id for cell in cells if cell.year == year}
-    missing = [cell for cell in cells if cell.year == latest and cell.cost_category_id not in held]
-    for cell in missing:
-        set_hourly_rate(session, RateKey(cell.cost_category_id, year), cell.amount, None, act)
-    return len(missing)
+    latest = max((cell.year for cell in cells if cell.year <= max(years)), default=None)
+    if latest is None:
+        return 0
+    copied = [cell for cell in cells if cell.year == latest]
+    after = [year for year in years if year > latest]
+    for year in after:
+        for cell in copied:
+            set_hourly_rate(session, RateKey(cell.cost_category_id, year), cell.amount, None, act)
+    return len(after) * len(copied)

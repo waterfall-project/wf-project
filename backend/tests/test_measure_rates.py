@@ -7,7 +7,7 @@ given, so that they hold whatever the year they run in.
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 import pytest
 from sqlalchemy import func, select
@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 import measure.__main__
 from measure.__main__ import main
 from measure.rates import enter_rates_of_the_run
+from measure.report import Measure
 from measure.target import locate
 from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.cost_settings.tables import HourlyRate
@@ -22,10 +23,12 @@ from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
+    from datetime import tzinfo
     from decimal import Decimal
     from pathlib import Path
     from uuid import UUID
 
+    from measure.target import Target
     from waterfall.platform.database import Database
 
 pytestmark = pytest.mark.story("US-5410")
@@ -81,7 +84,7 @@ def test_on_the_first_day_of_a_year_the_year_before_is_entered_too(witness: Data
     assert _rates(witness, 2041) == source
 
 
-def test_a_rate_the_year_holds_already_is_kept(witness: Database) -> None:
+def test_a_year_rated_already_is_left_as_it_is(witness: Database) -> None:
     source = _rates(witness, _latest(witness))
     author = _author(witness)
     category, amount = next(iter(source.items()))
@@ -90,14 +93,53 @@ def test_a_rate_the_year_holds_already_is_kept(witness: Database) -> None:
 
     entered = enter_rates_of_the_run(witness, author, datetime(2040, 6, 1, tzinfo=UTC))
 
-    assert entered == len(source) - 1
-    assert _rates(witness, 2040) == {**source, category: amount + 1}
+    assert entered == 0
+    assert _rates(witness, 2040) == {category: amount + 1}
+
+
+def test_on_a_first_of_january_the_hole_of_the_latest_year_stays(witness: Database) -> None:
+    source = _rates(witness, _latest(witness))
+    author = _author(witness)
+    left = next(iter(source))
+    rated = {category: amount + 1 for category, amount in source.items() if category != left}
+    assert rated
+    with witness.transaction() as session:
+        for category, amount in rated.items():
+            set_hourly_rate(session, RateKey(category, 2040), amount, None, Act(author, utc_now()))
+
+    entered = enter_rates_of_the_run(witness, author, datetime(2041, 1, 1, 7, 0, tzinfo=UTC))
+
+    assert entered == len(rated)
+    assert _rates(witness, 2040) == rated
+    assert _rates(witness, 2041) == rated
+
+
+def test_a_year_further_ahead_than_the_run_is_not_copied(witness: Database) -> None:
+    source = _rates(witness, _latest(witness))
+    author = _author(witness)
+    category, amount = next(iter(source.items()))
+    with witness.transaction() as session:
+        set_hourly_rate(session, RateKey(category, 2089), amount + 1, None, Act(author, utc_now()))
+
+    entered = enter_rates_of_the_run(witness, author, datetime(2040, 6, 1, tzinfo=UTC))
+
+    assert entered == len(source)
+    assert _rates(witness, 2040) == source
+
+
+class _MidYear(datetime):
+    """The clock of the passage, in a year no set rates."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> Self:
+        return cls(2040, 6, 1, tzinfo=tz)
 
 
 def test_the_passage_enters_the_rates_of_the_year_before_its_parts(
     witness: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = _rates(witness, _latest(witness))
+    seen: list[dict[UUID, Decimal]] = []
 
     def address() -> str:
         return ""
@@ -105,10 +147,15 @@ def test_the_passage_enters_the_rates_of_the_year_before_its_parts(
     def opened(_: str) -> Database:
         return witness
 
+    def opening(database: Database, _: Target, __: int) -> Measure:
+        seen.append(_rates(database, 2040))
+        return Measure("revision")
+
     monkeypatch.setattr(measure.__main__, "address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "database_of", opened)
-    monkeypatch.setattr(measure.__main__, "DEFAULT_PARTS", ())
+    monkeypatch.setattr(measure.__main__, "datetime", _MidYear)
+    monkeypatch.setattr(measure.__main__, "measure_opening", opening)
 
-    assert main(["--json", str(tmp_path / "report.json")]) == 0
+    assert main(["--only", "revision", "--json", str(tmp_path / "report.json")]) == 0
 
-    assert _rates(witness, utc_now().year) == source
+    assert seen == [source]
