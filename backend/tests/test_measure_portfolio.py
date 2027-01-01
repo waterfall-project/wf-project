@@ -58,7 +58,6 @@ def other_key(cache: IndicatorsCache) -> Iterator[str]:
     cache.client.delete(_OTHER_KEY)
 
 
-@pytest.mark.heavy
 def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     witness: Database, cache: IndicatorsCache, other_key: str
 ) -> None:
