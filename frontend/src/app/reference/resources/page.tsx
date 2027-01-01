@@ -333,7 +333,7 @@ export default async function ResourceSettingsPage({
   ]);
   consultOrNotFound(session, "/reference/resources");
   const permissions = session?.permissions ?? [];
-  const grids = session?.display_preferences?.grids ?? undefined;
+  const grids = session?.display_preferences?.grids;
   const queries = readQueries(search, grids, permissions);
   const [narrowed, tree, roles, calendars, units, [categoryRead, calendarRead]] =
     await readLists(queries);

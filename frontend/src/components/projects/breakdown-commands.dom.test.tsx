@@ -363,6 +363,8 @@ describe("the work breakdown edited in its grid", () => {
     serve();
     render(list());
     await activate(ITEM);
+    // A key first: after a click, a focus no key preceded opens no tooltip (radix-ui 1.10).
+    await userEvent.keyboard("{Shift}");
     const button = screen.getByRole("button", { name: `${command} ${quoted(ITEM)}` });
     act(() => {
       button.focus();

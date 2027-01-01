@@ -158,7 +158,7 @@ function notSent(error: unknown): boolean {
  * itself.
  */
 function serverFailed(error: unknown): boolean {
-  const answer: unknown = error instanceof oidc.ClientError ? error.cause : error;
+  const answer = error instanceof oidc.ClientError ? error.cause : error;
   return (
     typeof answer === "object" &&
     answer !== null &&

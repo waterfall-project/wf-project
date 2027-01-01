@@ -40,7 +40,7 @@ function components(): string[] {
 
 /** The expression a name is bound to by the nearest block above a node that binds it, if any. */
 function bound(name: string, from: ts.Node): ts.Expression | undefined {
-  for (let node: ts.Node = from.parent; ; node = node.parent) {
+  for (let node = from.parent; ; node = node.parent) {
     if (ts.isBlock(node) || ts.isSourceFile(node)) {
       for (const statement of node.statements) {
         if (!ts.isVariableStatement(statement)) {

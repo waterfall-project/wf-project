@@ -120,7 +120,7 @@ export function dependentRows(
         label: structure.label,
         nature,
         state,
-        since: state === "outOfDate" ? (structure.out_of_date_since ?? null) : null,
+        since: state === "outOfDate" ? structure.out_of_date_since : null,
         prevents,
         amount: nature === "amendment" ? structure.amount : null,
         rebase:

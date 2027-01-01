@@ -242,7 +242,7 @@ export default async function EstimatePage({
     kind: "estimate",
     projectId: revision.projectId,
     revisionId: revision.revisionId,
-    scope: at.context.parameters.get("subproject_id") ?? null,
+    scope: at.context.parameters.get("subproject_id"),
   };
   const summary = startReading(indicatorCards(cards));
   const read = readGridScreen(at, {

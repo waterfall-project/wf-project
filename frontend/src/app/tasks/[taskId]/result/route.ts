@@ -71,5 +71,5 @@ export async function GET(
     await outcome.data?.cancel();
     return back(BAD_GATEWAY);
   }
-  return handedOn(outcome.data ?? null, { name, type });
+  return handedOn(outcome.data, { name, type });
 }

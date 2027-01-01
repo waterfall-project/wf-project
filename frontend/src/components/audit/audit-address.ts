@@ -25,7 +25,6 @@ import {
   SEARCH,
 } from "@/components/grid/query";
 import { isUuid, type SearchParameters } from "@/navigation/context";
-import type { PagedList } from "@/navigation/pages";
 
 /** An action the journal records, as the contract names it. */
 export type AuditAction = components["schemas"]["AuditAction"];
@@ -57,7 +56,7 @@ export const CORRELATION = "correlation_id";
 export const AUDIT_PAGE = OFFSET;
 
 /** The journal, its sort and every filter of it. */
-export const AUDIT_LIST: PagedList = pagedList(
+export const AUDIT_LIST = pagedList(
   CONTRACT_ADDRESS,
   FROM,
   TO,

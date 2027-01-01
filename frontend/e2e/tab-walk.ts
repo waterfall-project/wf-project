@@ -181,7 +181,7 @@ function take(tally: Tally, focus: Focus): void {
  */
 export async function walkByTab(page: Page, within?: Locator): Promise<Walk> {
   const scope = within === undefined ? undefined : await within.elementHandle();
-  const { clipped, untabbable } = await startWalk(page, scope ?? undefined);
+  const { clipped, untabbable } = await startWalk(page, scope);
   await scope?.dispose();
   const tally: Tally = {
     reached: [],
