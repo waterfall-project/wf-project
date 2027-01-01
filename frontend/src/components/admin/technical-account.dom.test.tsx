@@ -39,10 +39,10 @@ function serve(answers: FakeAnswers = {}, timing: FakeTiming = {}) {
   const client = fakeClient(
     {
       "PATCH /me/preferences": "preferences",
-      [DECLARED]: "technical_accounts_declared",
-      [ATTACH]: "technical_account_attached",
+      "GET /technical-accounts/declared": "technical_accounts_declared",
+      "POST /technical-accounts": { example: "technical_account_attached", status: 201 },
       ...answers,
-    } as FakeAnswers,
+    },
     timing,
   );
   server.client = client;
@@ -268,7 +268,9 @@ describe("the attachment of a technical account", () => {
     serve({ [DECLARED]: "technical_accounts_declared_empty" });
     render(accounts());
     const dialog = await openAttachment();
-    expect(dialog.textContent).toContain("Aucun compte technique à rattacher");
+    expect(within(dialog).getByRole("status").textContent).toContain(
+      "Aucun compte technique à rattacher",
+    );
     expect(dialog.textContent).toContain(
       "documentation d’exploitation, section «\u00A0Déclarer un client du contrat\u00A0»",
     );
@@ -306,6 +308,65 @@ describe("the attachment of a technical account", () => {
     hold.release();
     expect((await screen.findByRole("alert")).textContent).toContain("Cet élément existe déjà.");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says the reading, then gives the focus of the button that closes to the list that replaces it [WF-ADM-0210-A] [US-5290]", async () => {
+    const hold = holdRoute(DECLARED);
+    serve({}, hold.timing);
+    render(accounts());
+    await userEvent.click(screen.getByRole("button", { name: ATTACHING }));
+    const dialog = await screen.findByRole("dialog");
+    const status = within(dialog).getByRole("status");
+    expect(status).toHaveTextContent("Lecture des comptes déclarés…");
+    expect(within(dialog).getByRole("button", { name: "Fermer" })).toHaveFocus();
+    hold.release();
+    const list = await within(dialog).findByRole("combobox", { name: "Compte déclaré" });
+    await waitFor(() => {
+      expect(list).toHaveFocus();
+    });
+    // The same region, which stays and says nothing more.
+    expect(within(dialog).getByRole("status")).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it("leaves the focus where it was put while the accounts were read [WF-ADM-0210-A] [US-5290]", async () => {
+    const hold = holdRoute(DECLARED);
+    serve({}, hold.timing);
+    render(accounts());
+    await userEvent.click(screen.getByRole("button", { name: ATTACHING }));
+    const dialog = await screen.findByRole("dialog");
+    dialog.focus();
+    hold.release();
+    await within(dialog).findByRole("combobox", { name: "Compte déclaré" });
+    expect(dialog).toHaveFocus();
+  });
+
+  it("says in the region of the reading that no account is to be attached [WF-ADM-0210-A] [US-5290]", async () => {
+    const hold = holdRoute(DECLARED);
+    serve({ [DECLARED]: "technical_accounts_declared_empty" }, hold.timing);
+    render(accounts());
+    await userEvent.click(screen.getByRole("button", { name: ATTACHING }));
+    const dialog = await screen.findByRole("dialog");
+    const status = within(dialog).getByRole("status");
+    hold.release();
+    await waitFor(() => {
+      expect(status).toHaveTextContent("Aucun compte technique à rattacher");
+    });
+    expect(within(dialog).getByRole("status")).toBe(status);
+  });
+
+  it("says above the table an account attached once the dialog is closed [WF-ADM-0210-A] [US-5290]", async () => {
+    const hold = holdRoute(ATTACH);
+    serve({}, hold.timing);
+    render(accounts());
+    const dialog = await openAttachment();
+    await attach(dialog);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    hold.release();
+    await waitFor(() => {
+      expect(told().textContent).toContain(`Compte technique «\u00A0${LABEL}\u00A0» rattaché`);
+    });
   });
 
   it("breaks no rule of accessibility [WF-ADM-0210-A] [US-5290]", async () => {

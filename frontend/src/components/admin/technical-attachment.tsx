@@ -3,7 +3,9 @@
 /**
  * The attachment of a technical account (US-5290, WF-ADM-0210): the account is declared at the
  * identity provider, and attached here under a label, chosen among those the provider declares and
- * no account carries yet (`listDeclaredTechnicalAccounts`), read when the dialog opens. A list that
+ * no account carries yet (`listDeclaredTechnicalAccounts`), read when the dialog opens: a live
+ * region says the reading, and the focus goes from the button that closes to the list that
+ * replaces it. A list that
  * is empty says so and sends to the page of the operating documentation that declares one; a
  * provider that does not answer is told as any refusal, never as an empty list. Neither the choice
  * nor the label may be left blank; the server judges the rest (`attachTechnicalAccount`): an
@@ -20,7 +22,15 @@
 
 import { Bot, X } from "lucide-react";
 import { useLocale, useMessages, useTranslations } from "next-intl";
-import { type SubmitEvent, useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  type RefObject,
+  type SubmitEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
 import { attachTechnicalAccount, listDeclaredTechnicalAccounts } from "@/api/actions/users";
 import type { components } from "@/api/generated/schema";
@@ -87,31 +97,39 @@ function placed(outcome: Outcome<unknown>): {
   };
 }
 
+/** What the reading of the opening answered, and whether the button that closes held the focus. */
+interface Declaration {
+  readonly answer: Outcome<Declared[]>;
+  readonly fromClose: boolean;
+}
+
 /**
  * The declared accounts the reading of the opening answered, or its refusal; undefined while it is
  * under way.
  */
-function useDeclared(): Outcome<Declared[]> | undefined {
-  const [read, setRead] = useState<Outcome<Declared[]>>();
+function useDeclared(close: RefObject<HTMLButtonElement | null>): Declaration | undefined {
+  const [read, setRead] = useState<Declaration>();
   useEffect(() => {
     let wanted = true;
     void listDeclaredTechnicalAccounts()
       .catch(rejectedRead)
       .then((answer) => {
         if (wanted) {
-          setRead(answer);
+          // Asked before the list replaces the button: once gone, it no longer tells.
+          setRead({ answer, fromClose: document.activeElement === close.current });
         }
       });
     return () => {
       wanted = false;
     };
-  }, []);
+  }, [close]);
   return read;
 }
 
 /**
  * What the reading says before a choice is offered: that it is under way, why it failed, or that no
- * account is to be attached; nothing once there is one.
+ * account is to be attached; nothing once there is one. Its live region stays, so that what it
+ * comes to say is announced.
  */
 function Reading({
   read,
@@ -121,17 +139,28 @@ function Reading({
   readonly onClose: () => void;
 }) {
   const t = useTranslations("admin.users.technical");
+  let said = "";
   if (read === undefined) {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        {t("reading")}
+    said = t("reading");
+  } else if (read.kind === "done" && read.data.length === 0) {
+    said = t("none");
+  }
+  return (
+    <>
+      {/* Out of the flow while it says nothing, never out of the accessibility tree. */}
+      <p
+        role="status"
+        className={
+          said === "" ? "sr-only" : read === undefined ? "text-sm text-muted-foreground" : "text-sm"
+        }
+      >
+        {said}
       </p>
-    );
-  }
-  if (read.kind !== "done") {
-    return <OutcomeNotice outcome={read} onDismissed={onClose} onClear={onClose} />;
-  }
-  return read.data.length === 0 ? <p className="text-sm">{t("none")}</p> : null;
+      {read === undefined || read.kind === "done" ? null : (
+        <OutcomeNotice outcome={read} onDismissed={onClose} onClear={onClose} />
+      )}
+    </>
+  );
 }
 
 /** Render the dialog that attaches a technical account. */
@@ -152,7 +181,9 @@ export function TechnicalAttachment({
   const messages = useMessages();
   const list = useListReport();
   const id = useId();
-  const read = useDeclared();
+  const close = useRef<HTMLButtonElement>(null);
+  const declaration = useDeclared(close);
+  const read = declaration?.answer;
   const [chosen, setChosen] = useState("");
   const [label, setLabel] = useState("");
   const [problems, setProblems] = useState<ReadonlyMap<Field, FieldProblem>>(() => new Map());
@@ -181,6 +212,13 @@ export function TechnicalAttachment({
       controls.current[focused.name]?.focus();
     }
   }, [focused]);
+  // The list arrived in place of the button that held the focus: the focus goes to it, and stays
+  // where it is when the account had put it elsewhere.
+  useEffect(() => {
+    if (declaration?.fromClose === true) {
+      controls.current.client_id?.focus();
+    }
+  }, [declaration]);
 
   /** Say the refusals at their fields, and give the focus to the first one refused. */
   const refuse = (refused: ReadonlyMap<Field, FieldProblem>) => {
@@ -350,7 +388,7 @@ export function TechnicalAttachment({
           </form>
         ) : (
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button ref={close} type="button" variant="outline" onClick={onClose}>
               <X aria-hidden="true" />
               {t("close")}
             </Button>

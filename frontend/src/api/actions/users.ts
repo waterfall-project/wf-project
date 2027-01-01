@@ -198,10 +198,11 @@ export async function resendInvitation(userId: string): Promise<Settled> {
 const AUTHORS_FOUND = 20;
 
 /**
- * Find the accounts whose names or address hold a text, deactivated ones included — an anonymised
- * one has none left to find (WF-ADM-0060) —, in the order of the list, to choose the author a table
- * is filtered on (WF-IHM-0130, #936): a reading, which reads nothing anew. Each by its identifier
- * and its names — or its label, a technical account —, which the screen composes in its language.
+ * Find the accounts whose names, address or label hold a text, deactivated ones included — an
+ * anonymised one has none left to find (WF-ADM-0060) —, in the order of the list, to choose the
+ * author a table is filtered on (WF-IHM-0130, #936): a reading, which reads nothing anew. Each by
+ * its identifier and its names — or its label, a technical account —, which the screen composes in
+ * its language.
  */
 export async function findAccounts(
   search: string,
