@@ -471,18 +471,18 @@ def test_the_chain_builds_the_front_once_and_every_part_plays_that_build() -> No
     browsers_job = jobs["browsers"]
     # HOME is root's: Firefox will not start under the pwuser's /github/home that Actions gives.
     assert browsers_job["env"] == {"E2E_BUILT": "1", "HOME": "/root"}
-    assert downloaded(browsers_job["steps"]) == [{"name": "front-build", "path": "frontend/.next/"}]
+    assert downloaded(browsers_job["steps"]) == [played, played]
     assert not [s for s in browsers_job["steps"] if "build" in s.get("run", "")]
     paths_job = jobs["paths"]
     assert paths_job["env"] == {"E2E_BUILT": "1"}
     assert paths_job["strategy"]["matrix"]["part"] == ["1/5", "2/5", "3/5", "4/5", "5/5", "measure"]
-    assert downloaded(paths_job["steps"]) == [played]
+    assert downloaded(paths_job["steps"]) == [played, played]
     assert not [s for s in paths_job["steps"] if "build" in s.get("run", "")]
 
     (service,) = yaml.safe_load((workflows / "service.yml").read_text())["jobs"].values()
     # Keycloak's image, built once by ci.yml too (#4790), is downloaded before the front.
     kept = {"name": "${{ inputs.keycloak-artifact }}", "path": "${{ runner.temp }}"}
-    assert downloaded(service["steps"]) == [kept, played]
+    assert downloaded(service["steps"]) == [kept, kept, played, played]
     (checked,) = [step for step in service["steps"] if step.get("run") == "make check-service"]
     assert checked["env"]["E2E_BUILT"] == "1"
     assert not [s for s in service["steps"] if "build-front" in s.get("run", "")]

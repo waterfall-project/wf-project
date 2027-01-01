@@ -79,6 +79,9 @@ from waterfall.core.estimate.comparing import (
 from waterfall.core.estimate.comparing import (
     compared_totals as compared_totals,
 )
+from waterfall.core.estimate.comparing import (
+    read_whole as read_whole,
+)
 
 # ``calendars`` (US-1490/L1; US-1500): the calendars of the roles, which a change must not idle.
 # ``entries`` (US-1490/L3): what a write sends of a line.

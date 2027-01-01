@@ -217,6 +217,7 @@ export function startLoad(): void {
     "run",
     "--detach",
     "--rm",
+    // Nor is PostgreSQL recreated without the override of `MEASURE_POSTGRES=image`, not given here.
     "--no-deps",
     "--name",
     name,

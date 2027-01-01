@@ -1,0 +1,251 @@
+{
+  "version": "0.4.0",
+  "taken_at": "2026-12-31T08:32:03.989Z",
+  "conditions": {
+    "project": "01926f3a-7c00-7000-8000-000000000001",
+    "revision": "2f956f65-4a71-5f70-89e3-0184c08e3ad0",
+    "users": 50,
+    "tasks": 1000,
+    "estimate_lines": 5000,
+    "passes": 5,
+    "task_passes": 3,
+    "load": {
+      "users": 50,
+      "seed": 2300,
+      "gestures": 2204,
+      "reads": 1984,
+      "reads_frozen": 19,
+      "reads_refused": 0,
+      "writes": 220,
+      "writes_frozen": 21,
+      "writes_refused": 8,
+      "unauthorised": 0,
+      "requests": 4520,
+      "duration_s": 497,
+      "gestures_expected": 2485,
+      "refusals": [
+        {
+          "kind": "write",
+          "name": "label",
+          "status": 0
+        },
+        {
+          "kind": "write",
+          "name": "label",
+          "status": 0
+        },
+        {
+          "kind": "write",
+          "name": "label",
+          "status": 503
+        },
+        {
+          "kind": "write",
+          "name": "duration",
+          "status": 503
+        },
+        {
+          "kind": "write",
+          "name": "duration",
+          "status": 503
+        },
+        {
+          "kind": "write",
+          "name": "label",
+          "status": 503
+        },
+        {
+          "kind": "write",
+          "name": "label",
+          "status": 503
+        },
+        {
+          "kind": "write",
+          "name": "duration",
+          "status": 503
+        }
+      ],
+      "saturation": [
+        "8 of 220 entries refused, 2 tolerated"
+      ]
+    }
+  },
+  "operations": [
+    {
+      "id": "open-grid",
+      "objective_s": 1,
+      "median_s": 1.572,
+      "worst_s": 2.715,
+      "dispersion_s": 0.243,
+      "note": "Objective exceeded: 1.572 s for 1 s at the median (worst 2.715 s, dispersion 0.243 s)."
+    },
+    {
+      "id": "recompute-after-entry",
+      "objective_s": 1,
+      "median_s": 1.918,
+      "worst_s": 5.573,
+      "dispersion_s": 1.747,
+      "note": "Objective exceeded: 1.918 s for 1 s at the median (worst 5.573 s, dispersion 1.747 s)."
+    },
+    {
+      "id": "indicators",
+      "objective_s": 1,
+      "median_s": 5.49,
+      "worst_s": 9.008,
+      "dispersion_s": 1.718,
+      "note": "Objective exceeded: 5.49 s for 1 s at the median (worst 9.008 s, dispersion 1.718 s).",
+      "cache": {
+        "subprojects": 2,
+        "scopes": 4,
+        "cell_bytes": 15623,
+        "all_bytes": 60812,
+        "cold_cell_s": 0.621,
+        "hot_cell_s": 0.071,
+        "cold_all_s": 0.633,
+        "hot_all_s": 0.046,
+        "extrapolation": [
+          {
+            "subprojects": 10,
+            "cell_bytes": 15623,
+            "cold_cell_s": 0.621,
+            "hot_cell_s": 0.071,
+            "all_bytes": 181316,
+            "cold_all_s": 0.665,
+            "hot_all_s": 0.071
+          },
+          {
+            "subprojects": 50,
+            "cell_bytes": 15623,
+            "cold_cell_s": 0.621,
+            "hot_cell_s": 0.071,
+            "all_bytes": 783836,
+            "cold_all_s": 0.825,
+            "hot_all_s": 0.071
+          },
+          {
+            "subprojects": 100,
+            "cell_bytes": 15623,
+            "cold_cell_s": 0.621,
+            "hot_cell_s": 0.071,
+            "all_bytes": 1536986,
+            "cold_all_s": 1.025,
+            "hot_all_s": 0.071
+          }
+        ]
+      }
+    },
+    {
+      "id": "portfolio-view",
+      "objective_s": 2,
+      "median_s": 10.037,
+      "worst_s": 13.996,
+      "dispersion_s": 2.476,
+      "note": "Objective exceeded: 10.037 s for 2 s at the median (worst 13.996 s, dispersion 2.476 s)."
+    },
+    {
+      "id": "open-compared-grid",
+      "objective_s": 2,
+      "median_s": 3.692,
+      "worst_s": 5.176,
+      "dispersion_s": 0.471,
+      "note": "Objective exceeded: 3.692 s for 2 s at the median (worst 5.176 s, dispersion 0.471 s)."
+    },
+    {
+      "id": "filter-sort-search",
+      "objective_s": 2,
+      "median_s": 1.432,
+      "worst_s": 2.202,
+      "dispersion_s": 0.233
+    },
+    {
+      "id": "recompute-compared",
+      "objective_s": 2,
+      "median_s": 5.184,
+      "worst_s": 6.162,
+      "dispersion_s": 0.683,
+      "note": "Objective exceeded: 5.184 s for 2 s at the median (worst 6.162 s, dispersion 0.683 s)."
+    },
+    {
+      "id": "workload-or-projection",
+      "objective_s": 2,
+      "median_s": 1.381,
+      "worst_s": 2.899,
+      "dispersion_s": 0.586
+    },
+    {
+      "id": "mark-revision",
+      "objective_s": 60,
+      "median_s": 7.615,
+      "worst_s": 22.693,
+      "dispersion_s": 8.947
+    },
+    {
+      "id": "import-costs",
+      "objective_s": 300,
+      "median_s": 5.176,
+      "worst_s": 5.634,
+      "dispersion_s": 0.354
+    },
+    {
+      "id": "export-planning",
+      "objective_s": 30,
+      "median_s": 0.448,
+      "worst_s": 0.626,
+      "dispersion_s": 0.181
+    }
+  ],
+  "portfolio": {
+    "projects": 300,
+    "objective_s": 2,
+    "cold_s": 27.037,
+    "hot_median_s": 2.03,
+    "hot_worst_s": 2.392,
+    "hot_passes": 5,
+    "warming": "not retained",
+    "decision": "Not retained: hot, the portfolio is over its objective too (cold 27.037 s, hot 2.03 s, objective 2 s); the cache of the indicators is not what costs, warming it would not bring it back."
+  },
+  "kept": [
+    {
+      "name": "indicators kept at 2028-11-06",
+      "first_s": 0.012,
+      "median_s": 0.007,
+      "worst_s": 0.008,
+      "passes": 5
+    },
+    {
+      "name": "indicators kept at 2031-05-05",
+      "first_s": 0.006,
+      "median_s": 0.005,
+      "worst_s": 0.05,
+      "passes": 5
+    },
+    {
+      "name": "indicators kept at 2033-11-07",
+      "first_s": 0.006,
+      "median_s": 0.006,
+      "worst_s": 0.007,
+      "passes": 5
+    },
+    {
+      "name": "indicators kept at 2036-04-07",
+      "first_s": 0.006,
+      "median_s": 0.006,
+      "worst_s": 0.007,
+      "passes": 5
+    },
+    {
+      "name": "indicators kept at 2038-10-04",
+      "first_s": 0.005,
+      "median_s": 0.006,
+      "worst_s": 0.006,
+      "passes": 5
+    },
+    {
+      "name": "indicators kept at 2041-04-01",
+      "first_s": 0.005,
+      "median_s": 0.005,
+      "worst_s": 0.005,
+      "passes": 5
+    }
+  ]
+}

@@ -18,11 +18,11 @@ Written by US-1500/L1.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from waterfall.core.projects.interface import no_background_task_running
+from waterfall.core.projects.interface import no_background_task_running, refuse_while_task_runs
 from waterfall.core.revisions.commands import RevisionState, revision_conditions
 from waterfall.core.revisions.interface.shared import found_revision, refuse
 from waterfall.core.revisions.registry import Registry
-from waterfall.core.revisions.tables import DRAFT
+from waterfall.core.revisions.tables import DRAFT, Revision
 from waterfall.platform.errors import STALE_LOCK_VERSION, PreconditionFailedError
 
 if TYPE_CHECKING:
@@ -89,8 +89,29 @@ def update_rates(
     Under the lock of the revision, read under it: unknown (404), at another version (412), then
     the first condition ``apply_rate_update`` lacks (409). ``write`` writes the rates and prices
     the lines again, or refuses (422), nothing being written; the revision advances by one version.
+    While a background task writes, the same judgement is made before the lock, which is not asked
+    (``refuse_while_task_runs``, US-5410).
     """
-    revision = found_revision(session, update.revision_id, project_id, lock=True)
+    revision_id = update.revision_id
+    refuse_while_task_runs(
+        session,
+        project_id,
+        earlier=lambda: _judge_update(
+            session, found_revision(session, revision_id, project_id, lock=False), update
+        ),
+    )
+    revision = found_revision(session, revision_id, project_id, lock=True)
+    _judge_update(session, revision, update)
+    write(
+        RevisionRating(project_id, revision.id, revision.status == DRAFT, revision.reference_year)
+    )
+    revision.lock_version += 1
+    revision.updated_at, revision.updated_by = act.at, act.author
+    session.flush()
+
+
+def _judge_update(session: Session, revision: Revision, update: RatesToUpdate) -> None:
+    """Refuse the update of the rates of a revision as read: its counter (412), its state (409)."""
     if revision.lock_version != update.lock_version:
         raise PreconditionFailedError(
             STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
@@ -98,15 +119,12 @@ def update_rates(
     draft = revision.status == DRAFT
     state = RevisionState(
         marked=not draft,
-        no_task_running=no_background_task_running(session, project_id),
+        no_task_running=no_background_task_running(session, revision.project_id),
         has_tasks_and_lines=False,
         reference_correctable=False,
-        rate_update_available=draft and rate_update_available(session, project_id, revision.id),
+        rate_update_available=draft
+        and rate_update_available(session, revision.project_id, revision.id),
     )
     lacking = revision_conditions("apply_rate_update", state)
     if lacking:
         raise refuse(lacking[0])
-    write(RevisionRating(project_id, revision.id, draft, revision.reference_year))
-    revision.lock_version += 1
-    revision.updated_at, revision.updated_by = act.at, act.author
-    session.flush()

@@ -54,7 +54,7 @@ import {
   withoutSubprojectIds,
 } from "./estimate";
 import { useQueuedAccount } from "./gesture-queue";
-import { useGridReading, wholeReading } from "./grid-reading";
+import { useGridReading } from "./grid-reading";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
 import {
@@ -124,11 +124,11 @@ export interface EstimateGridProps {
    */
   readonly differential?: boolean | undefined;
   /**
-   * Whether the grid reads a comparison to a base: its rows then bear the mark of a difference, its
-   * cells that differ the value of the base, and the choice of the columns offers those of the
-   * differences (WF-IHM-0150).
+   * The marked revision the grid reads its comparison to, by its identifier: its rows then bear the
+   * mark of a difference, its cells that differ the value of the base, and the choice of the
+   * columns offers those of the differences (WF-IHM-0150); none when it compares nothing.
    */
-  readonly comparing?: boolean | undefined;
+  readonly base?: string | undefined;
   /**
    * The labels of the risks occurred, by their identifier, which the mark of a row a risk merged
    * names it by (`OriginMark`); none, and the mark says a risk without its name.
@@ -290,7 +290,7 @@ export function EstimateGrid({
   query,
   preferences,
   differential,
-  comparing,
+  base,
   origins,
   treeFilters,
   inflation,
@@ -311,16 +311,20 @@ export function EstimateGrid({
   const { subprojects } = reference;
   // The nodes last read: with the page, or alone once a gesture was written — then without the
   // identifiers of the sub-projects the page leaves out, where none is entered.
-  const { nodes, rereads } = useGridReading<EstimateNode>(
+  const {
+    nodes,
+    rereads,
+    readWritten: rereadWritten,
+  } = useGridReading<EstimateNode>(
     {
       id: page,
       structure,
       version: structureVersion,
       nodes: pageNodes,
-      whole: wholeReading(comparing, updatedFirst),
+      whole: updatedFirst,
     },
     async () => {
-      const outcome = await readEstimateNodes(structure, { sort: query.sort, filters });
+      const outcome = await readEstimateNodes(structure, { sort: query.sort, filters, base });
       return outcome.kind !== "done" || subprojects !== undefined
         ? outcome
         : {
@@ -413,8 +417,12 @@ export function EstimateGrid({
   ]);
   // Its rows are copied, read only or not, naming the structure they come from (US-3980).
   const config = useMemo(
-    () => ({ ...withDifference(read, differential, comparing), copied: structure }),
-    [read, differential, comparing, structure],
+    () => ({
+      ...withDifference(read, differential, base !== undefined),
+      copied: structure,
+      readWritten: rereadWritten,
+    }),
+    [read, differential, base, structure, rereadWritten],
   );
   return (
     <OriginRisksProvider names={origins}>

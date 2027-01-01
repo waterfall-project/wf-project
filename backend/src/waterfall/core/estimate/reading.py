@@ -29,7 +29,7 @@ for their figures and their facets (``line_columns``), and filters and sorts the
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from functools import cache
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from sqlalchemy import select
 
@@ -581,14 +581,42 @@ _NUMBERS: dict[str, Callable[[LineView], Decimal | None]] = {
 }
 
 
-def _ordered[T: (str, Decimal)](
-    given: list[UUID], value_of: Callable[[UUID], T | None], *, descending: bool
-) -> list[UUID]:
+def _ordered[K, T: (str, Decimal)](
+    given: list[K], value_of: Callable[[K], T | None], *, descending: bool
+) -> list[K]:
     """Order by a value, equals in the order given, those without one last ascending, else first."""
     present = [(each, value) for each in given if (value := value_of(each)) is not None]
     absent = [each for each in given if value_of(each) is None]
     ordered = [each for each, _ in sorted(present, key=lambda pair: pair[1], reverse=descending)]
     return [*absent, *ordered] if descending else [*ordered, *absent]
+
+
+# The columns of the sort whose value a line written bears under another name than the column's.
+_WRITTEN = {
+    "cost_category": "cost_category_label",
+    "resource_role": "resource_role_label",
+    "subproject": "subproject_label",
+}
+
+
+def sort_written[K](lines: Mapping[K, Mapping[str, Any]], sort: LineSort) -> list[K] | None:
+    """Order lines already written, as ``sort_lines`` orders those it reads; none likewise.
+
+    ``lines`` the facet of each as the API writes it (``EstimateLineFacet``), in the order given:
+    a comparison has read and written them, and does not read them again (US-5430).
+    """
+    name = _WRITTEN.get(sort.column, sort.column)
+    if sort.column in _TEXTS:
+        return _ordered([*lines], lambda each: lines[each][name], descending=sort.descending)
+    if sort.column not in _NUMBERS:
+        return None
+    numbers = {each: _figure(line[name]) for each, line in lines.items()}
+    return _ordered([*lines], numbers.__getitem__, descending=sort.descending)
+
+
+def _figure(value: str | int | None) -> Decimal | None:
+    """Read a figure of a line written: a decimal and an amount as texts, a count as a number."""
+    return None if value is None else Decimal(value)
 
 
 def sort_lines(
