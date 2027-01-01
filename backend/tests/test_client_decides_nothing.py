@@ -196,7 +196,6 @@ def called(
     )
 
 
-@pytest.mark.heavy
 @pytest.mark.requirement("WF-ARC-0030-A")
 def test_every_operation_answers_another_client_as_it_answers_the_front(
     witness: Database, realm: TestRealm, contract: OpenAPI, services: Services
