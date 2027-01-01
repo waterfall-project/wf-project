@@ -1553,7 +1553,9 @@ ainsi (#7054, #7611).
   projets, ne le sont pas non plus.
 - **Laissées comme n'étant pas des saisies, alors que leur contrat nomme la condition** :
   `markRevision`, `abandonRevision`, `designateReferenceRevision`, `createRevision` et
-  `exitProject`. Cette lecture de « saisie » reste à confirmer par l'auteur.
+  `exitProject`. L'auteur a confirmé cette lecture de « saisie » le 2027-01-01 (#7833) ; US-5410/L2
+  pose la garde sur ces cinq opérations, et l'attente des écritures dont le contrat ne nomme pas la
+  condition est acceptée.
 - **La fenêtre qui subsiste** : une tâche validée entre la lecture et le verrou n'est jugée que sous
   le verrou, après l'attente ; si le marquage le tient déjà plus longtemps que le délai de la
   session, la saisie reçoit encore un 503. La courte transaction qui demande le marquage verrouille
