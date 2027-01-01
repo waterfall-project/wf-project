@@ -324,9 +324,3 @@ log = "known/7663-checkout-fetch-cancelled.log"
 job = "changes"
 step = "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 run = 52402387279
-
-[[extract]]
-log = "known/7893-structure-right-click.log"
-job = "service / paths (3/5)"
-step = "Run make check-service"
-run = 53152166006
