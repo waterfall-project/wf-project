@@ -918,18 +918,3 @@ message = 'git [^\n]* fetch [^\n]*\nThe operation was canceled\.'
 runs = [52402387279]
 frequency = "1 passage, le 2026-12-28 (52402387279, job 162093854255, file d'`epic/EP-40`, pr-7662, `changes` : `git fetch` muet de 22:48:48 à 22:53:47, puis le job annulé à sa borne de 5 min)"
 cause = "hypothèse : le réseau entre le runner et GitHub a figé le transfert ; le journal ne le dit pas"
-
-# Un test d'historique des indices de la v0.4.0, joué par la famille `migrations` sur le schéma de la
-# branche, qui lit deux indices à 0 (#7883). Vu une fois. Le message exige les valeurs observées :
-# un autre échec du même test reste « à classer ». Il n'est pas des échecs connus des migrations
-# (`tools/migrations-known.toml`), par décision de l'auteur.
-[[known]]
-class = "known flakiness"
-family = "les tests de la v0.4.0, les indices de l'historique lus à 0"
-issue = "#7883"
-job = '^migrations / trial \(\d+/\d+\)$'
-test = 'tests/test_index_history\.py(?::\d+)? test_the_zone_of_each_point_is_classified_on_the_thresholds_of_the_reading$'
-message = '''At index 1 diff: \('0', 'alert'\) != \('0\.8889', 'watch'\)[\s\S]*'0\.7273',\nE +\? +-+\nE +\+ +'0','''
-runs = [53116618132]
-frequency = "1 passage, le 2027-01-01 (53116618132, job 164482557666, file d'`epic/EP-40`, pr-7882, `migrations / trial (7/9)`, `tests/test_index_history.py:214`)"
-cause = "hypothèse : non établie ; les indices attendus 0.8889 et 0.7273 ont été lus 0, et le même test a réussi le même jour sur le poste (`make migrations-tests`)"

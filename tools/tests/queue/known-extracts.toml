@@ -324,9 +324,3 @@ log = "known/7663-checkout-fetch-cancelled.log"
 job = "changes"
 step = "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 run = 52402387279
-
-[[extract]]
-log = "known/7883-index-history-zeros.log"
-job = "migrations / trial (7/9)"
-step = "Run make migrations-tests"
-run = 53116618132
