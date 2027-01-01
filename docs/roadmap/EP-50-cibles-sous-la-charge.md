@@ -109,7 +109,12 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
   rôle : 18 à 43 ms à un utilisateur ;
 - #7712 — le calendrier par défaut se lit en trois instructions hors du chemin court d'une
   écriture inerte ;
-- #7713 — les calendriers nommés par les facettes se lisent un à un, effet non mesuré.
+- #7713 — les calendriers nommés par les facettes se lisent un à un, effet non mesuré ;
+- la vue de portefeuille sous cinquante utilisateurs : 7,23 s pour deux secondes à la mesure
+  d'US-5860, quand le noyau la rend en 1,30 s à chaud et à un utilisateur (US-5390/L1,
+  `docs/measures/diagnostics/portfolio-core.json`). L'écart n'est pas ventilé. Les trois lectures
+  du jour projet par projet — #4165, #4177, #4313 — sont fermées par EP-40 avec leur chiffre
+  (décision de l'auteur du 2027-01-01) : elles se rouvrent si la ventilation les désigne.
 
 Les trois derniers sont à rejuger sous la charge avant toute correction. Les trois premiers
 n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
