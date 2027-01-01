@@ -15,7 +15,7 @@ It anonymises each database in one transaction, Waterfall's first, the migration
 
 - **Waterfall's**: every account anonymised at once, by the rules of the anonymisation of one
   account, and the journal of audit forgets their names (``anonymize_every_account``, WF-ADM-0060,
-  WF-SEC-0030) — but its administrators, the active accounts that hold the administration, which
+  WF-SEC-0030) — but its administrators, the active persons that hold the administration, which
   stay active under an identity in the reserved domain ``waterfall.test``, lest nobody enter the
   copy (WF-ADM-0120, #4068); the journal forgets their names too, the transaction telling the
   database it anonymises a copy, which it admits of the owner of the tables alone (``0057``);

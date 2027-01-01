@@ -206,7 +206,7 @@ def anonymize_every_account(
     The rules of the anonymisation of one account (``anonymize``), applied to all at once, active
     ones included, before the copy is opened: their names, their addresses and their avatars become
     null, each one deactivated and its sessions closed as of ``at`` (WF-EXP-0010). An account
-    anonymised already keeps its date. ``administrators`` — the active accounts that hold the
+    anonymised already keeps its date. ``administrators`` — the active persons that hold the
     administration, which the caller reads — stay active, lest nobody enter the copy (WF-ADM-0120,
     #4068): their names, their address and their avatar are replaced by an identity in the reserved
     domain, of their rank in the order of their identifiers, their sessions closed, and they become

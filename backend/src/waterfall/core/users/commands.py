@@ -64,7 +64,7 @@ def account_commands(
     """Give the commands of an account its reader may exercise, in the order of the contract.
 
     None for a reader who may not change the accounts (``users.write``, WF-ADM-0100). Else the one
-    that changes its state — the deactivation of the last active account that holds the
+    that changes its state — the deactivation of the last active person that holds the
     administration unavailable (WF-ADM-0120), the reactivation of an anonymised one too
     (WF-ADM-0060) —; the anonymisation of a deactivated account, which follows its reactivation,
     unavailable once it is anonymised, and which a technical account, designating nobody, never

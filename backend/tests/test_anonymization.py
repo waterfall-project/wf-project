@@ -42,7 +42,12 @@ from sqlalchemy.orm import Session
 
 from waterfall.core.access_roles.interface import administrators
 from waterfall.core.access_roles.tables import AccessRole, UserAccessRole
-from waterfall.core.users.interface import latest_report, read_installation_administrator
+from waterfall.core.users.interface import (
+    CopyAnonymized,
+    anonymize_every_account,
+    latest_report,
+    read_installation_administrator,
+)
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import (
     ACCOUNT_KINDS,
@@ -58,7 +63,9 @@ from waterfall.platform.logs import logging_context
 from waterfall.restore import anonymization
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Collection, Iterator
+    from datetime import datetime
+    from uuid import UUID
 
     from sqlalchemy import Connection, Engine, TextClause
 
@@ -245,6 +252,8 @@ def _journal_but_labels(connection: Connection) -> list[tuple[object, ...]]:
 
 
 @pytest.mark.requirement("WF-ADM-0210-A")
+@pytest.mark.requirement("WF-ADM-0120-A")
+@pytest.mark.story("US-5300")
 def test_a_technical_account_keeps_its_label_and_is_deactivated_even_an_administrator(
     copy: list[Person],
     owner: Engine,
@@ -268,7 +277,19 @@ def test_a_technical_account_keeps_its_label_and_is_deactivated_even_an_administ
         act = AuditActor(plain, "Import compta"), AuditObject("user", administering, "Reprise")
         record(session, Inscription("user_update", *act, AT))
         session.commit()
+    read: list[Collection[UUID]] = []
+
+    def noting(session: Session, at: datetime, administrators: Collection[UUID]) -> CopyAnonymized:
+        read.append(administrators)
+        return anonymize_every_account(session, at, administrators)
+
+    monkeypatch.setattr(anonymization, "anonymize_every_account", noting)
     assert anonymize_copy(monkeypatch, database_url, provider) == 0
+    # The administrators the restoration reads to keep are persons alone: the technical
+    # account that holds the administration, never signed in as any, is not among them.
+    assert len(read) == 1
+    assert read[0]
+    assert administering not in read[0]
     with Session(owner) as session:
         rows_of = select(UserAccount).where(UserAccount.origin == "technical")
         found_after = {
