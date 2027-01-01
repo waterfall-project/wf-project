@@ -1834,6 +1834,39 @@ US-5430/L2, part du front : quatre attentes en moins.
   n'attend `GET /me` que si le tri gardé peut compter : jamais au planning, qui ne trie pas.
 - *Au reste à engager, les référentiels et les sous-projets partent dès `structures`.*
 
+US-5430/L2, remesure (2027-01-01), au commit `3a3a8df5f`, sur le **témoin** (1 000 tâches, 5 000
+lignes de devis) : une fois `make measure-version MEASURE_FROM=witness`, le même outil qu'US-5860,
+puis deux fois la ventilation, l'outil de L1. Médiane (pire), en secondes :
+
+| | Objectif | Référence, US-5860 | Version, après | Ventilation sous cinquante, L1 | après, deux séances | Ventilation sans charge, L1 | après, deux séances |
+|---|---|---|---|---|---|---|---|
+| ouvrir une grille comparée | 2 | 2,70 | **1,44** (2,43) | 2,73 (4,52) | 1,55 (2,50) ; 1,49 (2,32) | 2,07 (3,08) | 1,15 (1,56) ; 1,20 (2,00) |
+| saisir dans une grille comparée | 2 | 5,16 | **3,10** (4,01) | 5,43 (5,91) | 2,78 (4,17) ; 3,30 (4,27) | 2,99 (3,24) | 2,14 (2,17) ; 2,14 (2,18) |
+| indicateurs | 1 | 3,18 | **2,06** (4,35) | 3,16 (4,24) | 3,26 (4,61) ; 3,10 (3,82) | 1,97 (2,19) | 1,19 (1,65) ; 1,67 (1,93) |
+
+- *L'ouverture comparée tient son objectif*, au témoin.
+- *La saisie comparée le dépasse encore.* Il reste deux appels en série : `PATCH …/task`, qui redate
+  (1,11 s sans charge ; 1,31 et 2,05 s sous cinquante), puis `compareRevisions` (0,92 et 0,91 s ;
+  1,06 et 1,18 s). Les douze autres relectures de l'écran ont disparu.
+- *Les indicateurs le dépassent encore, et leur gain sous charge n'est pas établi.* Sans charge, les
+  deux lectures menées ensemble font gagner. Sous cinquante, chacune s'allonge : `indicators` passe de
+  1,41 à 2,62 et 2,17 s, `index-history` de 1,27 à 2,73 et 2,46 s. L'écran n'y gagne rien dans les deux
+  ventilations ; les 2,06 s du rapport de version, cinq échantillons dispersés de 1,09 s, ne le
+  contredisent pas assez pour conclure. Reste le calcul à froid, fait par les deux.
+
+Relevés bruts : `docs/measures/diagnostics/compared-version-after.json`,
+`compared-ventilation-after.json` et `compared-ventilation-after-2.json`.
+
+*Réserves.* La référence d'US-5860 est prise sur le jeu de référence, qui n'a pas été remesuré :
+l'écart à sa colonne mêle le changement et le jeu ; seules les colonnes de ventilation comparent le
+même jeu et le même outil. Elles portent ensemble les deux parts du lot, serveur et front, que rien ne
+sépare. Cinq échantillons par séance pour la saisie et les indicateurs, vingt pour l'ouverture. Entre
+L1 et cette remesure l'année a changé, et avec elle la date des indicateurs. Le poste n'était pas
+seul : les plateformes de deux autres créneaux tournaient, presque au repos au seul relevé fait ;
+charge du poste (32 processeurs) de 2,1 à 4,6 au début et à la fin des séances, moindre que pour L1.
+Le rapport de version compte trois écritures refusées (deux connexions coupées, un 503) et 32 gestes
+gelés sur 1 482 ; chaque ventilation, une connexion coupée.
+
 **Non établi par ce lot.** L'effet à travers l'API, sous cinquante utilisateurs et sur le jeu de
 référence, donc si les trois étapes tiennent leur objectif ; l'écart entre ces durées et les 1,8 à
 2,1 s que L1 a vues sans charge à travers l'API.
