@@ -19,7 +19,8 @@ import { dirname } from "node:path";
 
 import { test } from "@playwright/test";
 
-import { administratorReady, measureUsers, renewedToken } from "./accounts";
+import { enterRatesOfTheRun } from "../service/current-rates";
+import { administratorReady, MEASURE_REALM_PAGE, measureUsers, renewedToken } from "./accounts";
 import { caller } from "./background";
 import { compareScale, type ScalePlatform } from "./scale";
 import { PROJECT } from "./steps";
@@ -55,6 +56,7 @@ test(
     const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
     try {
       await administratorReady(browser);
+      await enterRatesOfTheRun(browser, calls, MEASURE_REALM_PAGE);
       const {
         users: [person],
       } = await measureUsers(browser, calls, 1);
