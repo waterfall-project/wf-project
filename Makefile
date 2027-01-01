@@ -536,7 +536,7 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 # changes nothing of the next. It never fails on a duration and the chain does not run it. RUNS
 # identical runs of the whole read, the cell entered and the revision opened (5; the profile and the
 # waves of reads make one pass), ONLY=<part> one of read, profile, parallel, write, revision, kept,
-# current, indicators, merge, occurrence, reference, branches, page, portfolio (several by repeating:
+# current, indicators, merge, occurrence, reference, branches, page, portfolio, role-move, remaining-apply (several by repeating:
 # ONLY="read write"), JSON=<file>
 # the report also written as JSON. A lot that corrects the back measures before and after it in one pass: ONLY and RUNS
 # the same, two commands in one. The part branches (US-4870, EP-45) reads PRJ-001 and the project of twenty risks
@@ -559,7 +559,7 @@ MEASURE_SETS := standard
 measure-core measure-core-run: MEASURE_SETS := standard reference
 # The parts ONLY names, those of python -m measure (tools/tests/test_service_reference.py holds the
 # two lists together): an unknown one is refused before anything of the platform is touched.
-MEASURE_PARTS := read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio
+MEASURE_PARTS := read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio role-move remaining-apply
 measure-set-kind = $(if $(filter $(MEASURE_SETS),$(MEASURE_SET)),$(MEASURE_SET))
 .PHONY: measure-set measure-set-check measure-core-check
 # Before anything of the platform is touched: an unknown set, a set whose archive is not kept.
@@ -580,7 +580,7 @@ $(call slot-export,measure-secrets,$(SLOT_SERVICE))
 measure-secrets:
 	@$(COMPOSE_SERVICE) --profile install --profile witness config --quiet
 
-measure-core: measure-core-check measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform, or MEASURE_SET=standard the set of the standard profile restored, or MEASURE_SET=reference the reference set restored (its archive of this version in REFERENCE_ARCHIVES); ONLY=portfolio each view of the portfolio on the current day, cold and hot, and its statements (US-5390); PROJECT=<code> the project measured (PRJ-001, DA.2511-c01 on the standard set); ONLY=page each read of the planning and estimate pages and its statements (US-5720) (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio", JSON=<file>
+measure-core: measure-core-check measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform, or MEASURE_SET=standard the set of the standard profile restored, or MEASURE_SET=reference the reference set restored (its archive of this version in REFERENCE_ARCHIVES); ONLY=portfolio each view of the portfolio on the current day, cold and hot, and its statements (US-5390); PROJECT=<code> the project measured (PRJ-001, DA.2511-c01 on the standard set); ONLY=page each read of the planning and estimate pages and its statements (US-5720); ONLY=role-move a resource role moved to another category and ONLY=remaining-apply a remaining to commit that completes many tasks, their duration, longest statement and locks (US-5420) (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio role-move remaining-apply", JSON=<file>
 	@$(exclusive) $(MAKE) --no-print-directory measure-core-run
 
 $(call slot-export,measure-core-run,$(SLOT_SERVICE))

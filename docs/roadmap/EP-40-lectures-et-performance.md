@@ -1671,7 +1671,7 @@ L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si un
 
 ## US-5420 — Deux écritures longues dans la requête sont mesurées, et bornées si elles dépassent
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6478, #4886
 - **opérations** : `updateResourceRole`, `applyImport`
 - **issue** : #7600
