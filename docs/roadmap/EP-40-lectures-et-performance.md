@@ -142,6 +142,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - ajouter les taux horaires de 2027 au témoin, qui changerait les exemples du contrat : les parcours
   (US-5410/L3) et les mesures (US-5410/L4) préparent les taux de l'année où ils tournent (#7857,
   décision de l'auteur du 2027-01-01) ;
+- jouer les tests de la dernière version publiée à une date fixe, pour que la famille `migrations`
+  ne dépende pas du jour (option 2 de #7874) : reporté à un EPIC que l'auteur désignera — les dix
+  tests datés de la v0.4.0 sont inscrits aux échecs connus par US-5410/L5, et la 0.4.1 les retire
+  (décision de l'auteur du 2027-01-01) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
   option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
