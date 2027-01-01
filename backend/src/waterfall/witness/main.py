@@ -38,7 +38,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from waterfall import bootstrap, schema
 from waterfall.api import main as api
 from waterfall.platform.audit import Act
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
@@ -132,7 +132,7 @@ def _refused_before_bootstrap(settings: WitnessSettings, command: str) -> bool:
     finally:
         database.dispose()
     event, fields = REFUSALS[command]
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         logger.error(event, **fields, code=NOT_BOOTSTRAPPED, params={})
     sys.stderr.write(
         f"{api.NAME} {command}: the installation is not bootstrapped: run {api.NAME} "
@@ -153,7 +153,7 @@ def load_witness(settings: WitnessSettings) -> int:
     try:
         with (
             TIME_ZONE.reading_from(stored_in(database)),
-            logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
+            logging_context(correlation_id=new_correlation_id(), actor=PLATFORM),
         ):
             return _load(database, Path(settings.witness_path))
     finally:

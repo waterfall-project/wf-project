@@ -21,7 +21,7 @@ from measure.target import locate
 from measure.together import measure_together
 from waterfall.core.planning.tables import StructureReading
 from waterfall.platform.cache import IndicatorsCache
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -38,7 +38,7 @@ def test_what_neither_postgresql_nor_the_rendering_takes_is_pythons() -> None:
 def test_each_form_of_a_grid_is_measured_in_its_parts_and_leaves_nothing_written(
     witness: Database,
 ) -> None:
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = measure_compared(witness, locate(witness), 1)
     assert len(measures) == len(FORMS) == 4
     for each in measures:
@@ -68,7 +68,7 @@ def test_the_indicators_and_their_evolution_are_read_cold_in_turn_then_together(
     cache = IndicatorsCache.of(queue, 60)
     before = keys_of(cache)
     address = witness.engine.url.render_as_string(hide_password=False)
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         found = measure_together(address, locate(witness).place.project_id, cache, 1)
     assert keys_of(cache) == before
     cache.close()

@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""[US-5310] The client in the journal and in the tasks: migrations 0087 and 0088 (WF-SEC-0030).
+"""[US-5310] [US-5320] The client and its reference in the journal and the tasks: 0087 to 0089.
 
-The inscriptions and the tasks already there keep every value and receive no client, the code
+The inscriptions and the tasks already there keep every value and receive neither, the code
 before the migrations goes on writing on the schema, the step that takes the lock of a table is
 refused rather than awaited, and the descent gives back the schema before.
 """
@@ -22,9 +22,9 @@ from waterfall.migrations.runner import downgrade, upgrade
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-pytestmark = pytest.mark.story("US-5310")
+pytestmark = [pytest.mark.story("US-5310"), pytest.mark.story("US-5320")]
 
-BEFORE, JOURNAL, TASKS = "0086", "0087", "0088"
+BEFORE, JOURNAL, TASKS, REFERENCES = "0086", "0087", "0088", "0089"
 # As the code before the migrations writes them: without the columns they add.
 INSCRIPTION = text(
     "INSERT INTO audit_entry (id, occurred_at, actor_user_id, actor_display_name, action, "
@@ -69,11 +69,11 @@ def test_what_is_there_receives_no_client_and_the_descent_gives_back_the_schema_
     journal, tasks = rows(empty_engine, "audit_entry"), rows(empty_engine, "background_task")
     with empty_engine.connect() as connection:
         schema = connection.execute(SCHEMA).all()
-    upgrade(empty_engine, TASKS)
+    upgrade(empty_engine, REFERENCES)
     without = {"client_id": None, "client_reference": None}
     assert rows(empty_engine, "audit_entry") == [{**row, **without} for row in journal]
     assert rows(empty_engine, "background_task") == [
-        {**row, "requested_client": None} for row in tasks
+        {**row, "requested_client": None, "requested_reference": None} for row in tasks
     ]
     with empty_engine.connect() as connection:
         assert all(valid for _, _, valid in connection.execute(SCHEMA))
@@ -103,10 +103,11 @@ def test_an_inscription_made_before_the_client_is_never_given_one(empty_engine: 
 def test_the_code_before_the_migrations_goes_on_writing_on_their_schema(
     empty_engine: Engine,
 ) -> None:
-    upgrade(empty_engine, TASKS)
+    upgrade(empty_engine, REFERENCES)
     write(empty_engine)
     [inscribed], [asked] = (rows(empty_engine, each) for each in ("audit_entry", "background_task"))
-    assert (inscribed["client_id"], asked["requested_client"]) == (None, None)
+    assert (inscribed["client_id"], inscribed["client_reference"]) == (None, None)
+    assert (asked["requested_client"], asked["requested_reference"]) == (None, None)
 
 
 @pytest.mark.requirement("WF-DAT-0140-A")
@@ -115,8 +116,9 @@ def test_the_code_before_the_migrations_goes_on_writing_on_their_schema(
     [
         (BEFORE, JOURNAL, "0087_audit_entry_client.py", "audit_entry"),
         (JOURNAL, TASKS, "0088_background_task_client.py", "background_task"),
+        (TASKS, REFERENCES, "0089_background_task_reference.py", "background_task"),
     ],
-    ids=["the journal", "the tasks"],
+    ids=["the journal", "the tasks", "the references of the tasks"],
 )
 def test_a_table_read_refuses_the_lock_and_the_step_is_tried_again(
     empty_engine: Engine,
@@ -139,7 +141,9 @@ def test_a_table_read_refuses_the_lock_and_the_step_is_tried_again(
     assert f"table {name}" in refused
 
 
-@pytest.mark.parametrize(("before", "after"), [(BEFORE, JOURNAL), (JOURNAL, TASKS)])
+@pytest.mark.parametrize(
+    ("before", "after"), [(BEFORE, JOURNAL), (JOURNAL, TASKS), (TASKS, REFERENCES)]
+)
 def test_a_migration_stopped_before_its_end_is_run_again(
     empty_engine: Engine, before: str, after: str
 ) -> None:

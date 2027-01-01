@@ -12,9 +12,9 @@
  * - **the API**: the time during which at least one request of the user's account was under way at
  *   the API within the step, while a request of Next the step waits for was under way, read in the
  *   log of the API — each request writes, once answered, its `duration_ms` and its actor, the
- *   account that asked —: the front sends no identifier of correlation, and each user of the
- *   measure has an account of its own, so that the account and the window of the step tie a
- *   request to its step;
+ *   account that asked —: nothing ties a request of the front to its step but its actor and its
+ *   moment, and each user of the measure has an account of its own, so that the account and the
+ *   window of the step tie a request to its step;
  * - **Next**, by difference: the time during which the server of Next was answering the browser —
  *   a document, a component tree of the server, a server action, as the browser saw them, a
  *   prefetch asked before the step too: the menu of a filter prefetches the reading its choice
@@ -98,7 +98,10 @@ export interface ApiRequest extends Interval {
   readonly method: string;
   readonly path: string;
   readonly status: number;
-  /** The identifier of correlation of the request (WF-OBS-0020), its own when none was sent. */
+  /**
+   * The identifier of correlation of the request (WF-OBS-0020), which the API makes for each
+   * request.
+   */
   readonly correlation?: string;
 }
 

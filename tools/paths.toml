@@ -137,6 +137,8 @@ paths = [
     "fixtures/api/**",
     "fixtures/witness/**",
     "backend/src/waterfall/api/contract/**",
+    # What writes there the version of the contract the service serves.
+    "tools/src/wftools/contractversion.py",
     "backend/pyproject.toml",
     "backend/uv.lock",
     "backend/.python-version",
@@ -782,7 +784,10 @@ paths = ["frontend/src/api/generated/**"]
 by = "make generate-client"
 
 [[generated]]
-paths = ["backend/src/waterfall/api/contract/models.py"]
+paths = [
+    "backend/src/waterfall/api/contract/models.py",
+    "backend/src/waterfall/api/contract/version.py",
+]
 by = "make generate-server-models"
 
 [[generated]]

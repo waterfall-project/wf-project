@@ -25,7 +25,7 @@ from waterfall.core.planning.interface import Place
 from waterfall.core.planning.tables import Task
 from waterfall.core.resource_settings.tables import Calendar, DurationUnit
 from waterfall.core.revisions.tables import CostStructure
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -89,7 +89,7 @@ def test_the_writes_of_the_reference_measured_leave_nothing_written(project: Cos
     add_role(database, "SOUD", (8, 8, 8, 8, 8, 0, 0))
     before = _state(database)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = measure_reference(database, _target(project), 2)
 
     assert _state(database) == before

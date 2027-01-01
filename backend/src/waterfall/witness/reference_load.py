@@ -51,7 +51,7 @@ from waterfall.core.resource_settings.interface import (
 from waterfall.core.revisions.interface import create_project_partitions
 from waterfall.core.users.interface import Identity, create_local_account, read_account_labels
 from waterfall.platform.audit import Act
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
@@ -161,7 +161,7 @@ def load_reference(settings: WitnessSettings, wanted: int, history: History = FU
     """
     schema.declared()
     witness = Witness(Path(settings.witness_path), Act(None, utc_now()))
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         try:
             base = read_base(witness)
         except Exception:

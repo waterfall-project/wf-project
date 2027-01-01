@@ -68,6 +68,7 @@ from waterfall.platform.keycloak import IdentityProviderError, unavailable
 from waterfall.platform.logs import get_logger
 from waterfall.platform.maintenance import (
     REQUESTED_CLIENT,
+    REQUESTED_REFERENCE,
     Maintenance,
     Restoring,
     bound_waits,
@@ -183,15 +184,21 @@ class RestoreTask:
             return inscribed_actor(reading, task.requested_by)
 
     def hold(self, task: Task, actor: AuditActor | None, taken_up: Restoring | None) -> Restoring:
-        """Hold the platform in maintenance, the requester and its client named; give what it holds.
+        """Hold the platform in maintenance, its requester and their call named; give what it holds.
 
+        With the client they called through and the reference it gave, for an attempt taken up.
         Whether an attempt before asked for the caches cleared is kept, and since when the
         maintenance is held.
         """
         kept = None if actor is None else [str(actor.user_id), actor.display_name]
         held = Restoring(
             task.task_id,
-            {**task.payload, "actor": kept, REQUESTED_CLIENT: task.requested_client},
+            {
+                **task.payload,
+                "actor": kept,
+                REQUESTED_CLIENT: task.requested_client,
+                REQUESTED_REFERENCE: task.requested_reference,
+            },
             task.requested_by,
             task.correlation_id,
             task.attempt,

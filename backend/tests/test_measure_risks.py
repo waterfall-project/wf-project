@@ -25,7 +25,7 @@ from waterfall.core.planning.interface import Place
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.tables import RiskEvaluation, RiskReview
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -79,7 +79,7 @@ def test_a_merge_measured_leaves_nothing_written(project: Costed) -> None:
     database = project.stage.database
     before = _state(database)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measure = measure_merge(database, _target(project), 2)
 
     assert _state(database) == before
@@ -95,7 +95,7 @@ def test_an_occurrence_measured_leaves_the_risk_identified_and_nothing_written(
     database = project.stage.database
     before = _state(database)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measure = measure_occurrence(database, _target(project), 2)
 
     assert _state(database) == before

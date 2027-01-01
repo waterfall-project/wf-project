@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The correlation of a request: its identifier, bound to its logs, handed back in a header.
 
+The identifier is always made here, whatever the caller sends: a caller names its own call by a
+reference, bound beside it (``X-Client-Reference``, #6815).
+
 The request is counted in the metrics of the process with its operation, its status and its
 duration (WF-OBS-0010): the operation by its identifier in the contract, never by its path. Its
 body is bounded before any route reads it (``BodyBoundMiddleware``).
@@ -16,10 +19,16 @@ from starlette.requests import Request
 
 from waterfall.api.lengths import announced_length
 from waterfall.api.problems import internal_error_response, problem_response
-from waterfall.platform.correlation import HEADER, SCOPE_KEY, correlation_id_from
+from waterfall.platform.correlation import (
+    HEADER,
+    REFERENCE_HEADER,
+    SCOPE_KEY,
+    client_reference_from,
+    new_correlation_id,
+)
 from waterfall.platform.database import is_unreachable
 from waterfall.platform.errors import PayloadTooLargeError
-from waterfall.platform.logs import ANONYMOUS, get_logger, logging_context
+from waterfall.platform.logs import ANONYMOUS, CLIENT_REFERENCE, get_logger, logging_context
 
 if TYPE_CHECKING:
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -56,8 +65,10 @@ def operation_of(scope: Scope) -> str | None:
 
 
 class CorrelationMiddleware:
-    """Take the identifier of the request, or make one; bind it; give it back; log and count it.
+    """Make the identifier of the request; bind it; give it back; log and count the request.
 
+    An identifier the caller sends is not read. The reference it gives its call, if it has the
+    form, is bound beside, before any refusal: the logs and the inscriptions of the request bear it.
     The identifier is also kept in the scope, where the envelope of an error reads it. An
     exception nobody expected is caught here, inside the context of the request: it is logged
     once, with its correlation and its actor, and answered with a 500 from here, so that the
@@ -73,7 +84,7 @@ class CorrelationMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        correlation_id = correlation_id_from(Headers(scope=scope).get(HEADER))
+        correlation_id = new_correlation_id()
         scope[SCOPE_KEY] = correlation_id
         status = 500
         answered = False
@@ -88,6 +99,9 @@ class CorrelationMiddleware:
             await send(message)
 
         context = {"correlation_id": correlation_id, "actor": ANONYMOUS}
+        reference = client_reference_from(Headers(scope=scope).getlist(REFERENCE_HEADER))
+        if reference is not None:
+            context[CLIENT_REFERENCE] = reference
         named = PROJECT_PATH.match(scope["path"])
         if named is not None:
             context["project_id"] = named[1].lower()

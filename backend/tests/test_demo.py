@@ -46,7 +46,7 @@ from waterfall.core.users.interface import read_account, set_state
 from waterfall.demo import main as demo
 from waterfall.demo.description import ACTIVITIES_FILE, DemoActivities, read_description
 from waterfall.platform.audit import Act, AuditEntry
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.identifiers import drawn_in_order
 from waterfall.platform.logs import PLATFORM, logging_context
@@ -361,7 +361,7 @@ def test_a_deactivated_account_gets_no_link_and_one_the_provider_lost_fails_the_
     assert loaded(service_database_url)[0] == 0
     first, second = description().accounts[0], description().accounts[1]
     with (
-        logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
+        logging_context(correlation_id=new_correlation_id(), actor=PLATFORM),
         platform.transaction() as session,
     ):
         held = read_account(session, first.user_id)

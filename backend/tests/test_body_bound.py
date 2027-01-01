@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from history_support import plans
 from paste_support import block
 from pydantic import BaseModel
+from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 from support import HTTP_METHODS
@@ -92,6 +93,7 @@ class _Sent:
         self.status = 0
         self.body = b""
         self.pulled = 0
+        self.correlation = ""
 
 
 def _sent(
@@ -105,7 +107,7 @@ def _sent(
     """Send a body in chunks, its length announced or not; count the chunks the server read."""
     method, path = method_path
     sent = into or _Sent()
-    headers = [(b"content-type", b"application/json"), (b"x-correlation-id", b"trace-4480")]
+    headers = [(b"content-type", b"application/json")]
     if announced:
         headers.append((b"content-length", str(sum(map(len, chunks))).encode()))
     scope: Scope = {
@@ -133,6 +135,7 @@ def _sent(
     async def send(message: Message) -> None:
         if message["type"] == "http.response.start":
             sent.status = message["status"]
+            sent.correlation = Headers(raw=message["headers"]).get("x-correlation-id", "")
         elif message["type"] == "http.response.body":
             sent.body += message.get("body", b"")
 
@@ -171,6 +174,7 @@ def _announcing(app: Any, length: bytes, chunks: list[bytes]) -> _Sent:
     async def send(message: Message) -> None:
         if message["type"] == "http.response.start":
             sent.status = message["status"]
+            sent.correlation = Headers(raw=message["headers"]).get("x-correlation-id", "")
         elif message["type"] == "http.response.body":
             sent.body += message.get("body", b"")
 
@@ -186,10 +190,11 @@ def _cut(body: bytes, size: int = MEBIBYTE) -> list[bytes]:
     return [body[at : at + size] for at in range(0, len(body), size)]
 
 
-def _refusal(sent: _Sent) -> tuple[int, str, str]:
-    """Give the status, the code and the correlation of a refusal."""
+def _refusal(sent: _Sent) -> tuple[int, str]:
+    """Give the status and the code of a refusal, which carries the correlation of its request."""
     problem = Problem.model_validate_json(sent.body)
-    return sent.status, problem.code.value, problem.correlation_id
+    assert problem.correlation_id == sent.correlation
+    return sent.status, problem.code.value
 
 
 @pytest.mark.story("US-4480")
@@ -197,7 +202,7 @@ def test_a_body_that_announces_a_length_beyond_the_bound_is_refused_unread() -> 
     written: list[str] = []
     chunks = _cut(_json_of(LARGEST_BODY + 1))
     sent = _sent(_application(written), WRITE, chunks, announced=True)
-    assert _refusal(sent) == (413, "FILE_TOO_LARGE", "trace-4480")
+    assert _refusal(sent) == (413, "FILE_TOO_LARGE")
     assert sent.pulled == 0
     assert written == []
 
@@ -207,7 +212,7 @@ def test_a_body_without_a_length_is_counted_and_not_read_beyond_the_bound() -> N
     written: list[str] = []
     chunks = _cut(_json_of(LARGEST_BODY + 4 * MEBIBYTE))
     sent = _sent(_application(written), WRITE, chunks, announced=False)
-    assert _refusal(sent) == (413, "FILE_TOO_LARGE", "trace-4480")
+    assert _refusal(sent) == (413, "FILE_TOO_LARGE")
     # Twelve chunks of a mebibyte make the bound; the thirteenth passes it and is the last read.
     assert sent.pulled == LARGEST_BODY // MEBIBYTE + 1
     assert sent.pulled < len(chunks)

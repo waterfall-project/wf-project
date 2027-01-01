@@ -145,7 +145,7 @@ def test_a_backup_asked_for_is_listed_with_its_date_its_size_and_a_verification_
     # reads it back as the contract says: its parameters an empty object until the EPIC that
     # realises them.
     user_id, headers = person(READ, WRITE, "audit_log.read")
-    asked = backups_api.post(BACKUPS, headers={**headers, "X-Correlation-ID": REQUEST})
+    asked = backups_api.post(BACKUPS, headers=headers)
     assert asked.status_code == 202
     ref = asked.json()
     assert (ref["kind"], ref["status"]) == ("backup", "queued")
@@ -167,7 +167,10 @@ def test_a_backup_asked_for_is_listed_with_its_date_its_size_and_a_verification_
     with database.transaction() as session:
         (inscribed,) = session.scalars(select(AuditEntry).where(AuditEntry.action == "backup"))
     assert (inscribed.object_kind, str(inscribed.object_id)) == ("backup", item["backup_id"])
-    assert (inscribed.actor_user_id, inscribed.correlation_id) == (user_id, REQUEST)
+    assert (inscribed.actor_user_id, inscribed.correlation_id) == (
+        user_id,
+        asked.headers["X-Correlation-ID"],
+    )
     assert inscribed.occurred_at.isoformat() == item["taken_at"].replace("Z", "+00:00")
     assert inscribed.params == {}
     journal = backups_api.get("/api/v1/audit-events?actions=backup", headers=headers)

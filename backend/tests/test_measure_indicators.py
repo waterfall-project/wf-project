@@ -15,7 +15,7 @@ import pytest
 from measure.indicators import SUBPROJECTS, linear, measure_cache
 from measure.target import MeasureError, cache_from_environment, locate
 from waterfall.platform.cache import PREFIX, IndicatorsCache
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -90,7 +90,7 @@ def test_the_entries_of_the_day_measured_give_their_size_and_reading_and_leave_n
     target = locate(witness)
     before = keys_of(cache)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measures = measure_cache(witness, target.place.project_id, cache, 1)
 
     assert keys_of(cache) == before

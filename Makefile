@@ -894,17 +894,21 @@ client-up-to-date: generate-client ## The versioned client is the one the contra
 # it back as it is held, which pydantic's EmailStr would refuse for a special-use domain and
 # rewrite in lower case; what an address in input must be is decided apart (#665).
 SERVER_MODELS := $(BACK)/src/waterfall/api/contract/models.py
+CONTRACT_VERSION := $(BACK)/src/waterfall/api/contract/version.py
 CODEGEN := cd $(BACK) && uv run --frozen datamodel-codegen --input ../$(BUNDLE) --input-file-type openapi \
 	--output-model-type pydantic_v2.BaseModel --target-python-version 3.14 --use-annotated \
 	--disable-timestamp --type-mappings email=string --formatters ruff-format ruff-check --output
 
-generate-server-models: build-openapi ## Regenerate the Pydantic models of the service from the contract
+generate-server-models: build-openapi ## Regenerate from the contract the Pydantic models of the service and the version it serves
 	@( $(CODEGEN) "$(abspath $(SERVER_MODELS))" )
 	@echo "  -> $(SERVER_MODELS)"
+	@$(WFTOOLS).contractversion $(BUNDLE) $(CONTRACT_VERSION)
+	@echo "  -> $(CONTRACT_VERSION)"
 
-server-models-up-to-date: build-openapi ## The versioned models of the service are the ones the contract produces
+server-models-up-to-date: build-openapi ## The versioned models of the service, and the version it serves, are the ones the contract produces
 	@tmp=$$(mktemp -d -p $(abspath $(BACK))); \
-		( $(CODEGEN) "$$tmp/models.py" ) && diff -q "$$tmp/models.py" $(SERVER_MODELS) >/dev/null; \
+		( $(CODEGEN) "$$tmp/models.py" ) && diff -q "$$tmp/models.py" $(SERVER_MODELS) >/dev/null \
+			&& $(WFTOOLS).contractversion $(BUNDLE) "$$tmp/version.py" && diff -q "$$tmp/version.py" $(CONTRACT_VERSION) >/dev/null; \
 		status=$$?; rm -rf "$$tmp"; \
 		[ $$status -eq 0 ] || { echo "  the models are not the ones the contract produces: run make generate-server-models"; exit 1; }
 

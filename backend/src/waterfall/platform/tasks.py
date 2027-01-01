@@ -6,8 +6,8 @@
 deposits in the queue once that is committed; a task whose deposit was lost stays queued, and the
 worker deposits it again. A task carries the correlation of what submitted it (WF-OBS-0020); its
 requester is an account (the module of the accounts declares the key), or the platform (PBS-5.3);
-the client of the contract it asked through is kept beside it, for the inscriptions of the task to
-bear it (US-5310).
+the client of the contract it asked through is kept beside it, and the reference this client gave
+its call, for the inscriptions of the task to bear them (US-5310, US-5320).
 """
 
 from collections.abc import Callable, Collection, Mapping
@@ -36,7 +36,7 @@ from structlog.contextvars import get_contextvars
 from waterfall.platform.database import Base, UtcDateTime, once_committed, utc_now
 from waterfall.platform.identifiers import new_id
 from waterfall.platform.locks import RESTORE_LOCK
-from waterfall.platform.logs import acting_client, get_logger
+from waterfall.platform.logs import acting_client, get_logger, given_reference
 from waterfall.platform.restoration import keep, keep_more, overwrite, write_back
 
 if TYPE_CHECKING:
@@ -102,6 +102,9 @@ class BackgroundTask(Base):
         CheckConstraint(
             "char_length(requested_client) BETWEEN 1 AND 255", name="requested_client_length"
         ),
+        CheckConstraint(
+            "requested_reference ~ '^[A-Za-z0-9._-]{1,64}$'", name="requested_reference_form"
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -118,6 +121,9 @@ class BackgroundTask(Base):
     # The client of the contract the request came through; null for the platform. It may outlive
     # the requester: a restoration writes a task back without the account the database lacks.
     requested_client: Mapped[str | None] = mapped_column(Text)
+    # The reference given to the call of that request, whoever asks, the platform included: the
+    # word of its client, which links nothing, as ``correlation_id`` alone does.
+    requested_reference: Mapped[str | None] = mapped_column(Text)
     correlation_id: Mapped[str] = mapped_column(Text)
     # The attempts started: one more each time a worker takes the task up.
     attempts: Mapped[int] = mapped_column(SmallInteger)
@@ -131,7 +137,8 @@ class Task:
     """A task as its handler receives it: what to do, for whom, and which attempt this is.
 
     ``requested_client`` is the client of the contract it was asked through, ``None`` for a task
-    the platform asked for itself, or asked before the client was kept.
+    the platform asked for itself, or asked before the client was kept; ``requested_reference`` the
+    reference given to that call, ``None`` without one.
     """
 
     task_id: UUID
@@ -141,6 +148,7 @@ class Task:
     correlation_id: str
     attempt: int
     requested_client: str | None = None
+    requested_reference: str | None = None
 
 
 # What runs a task of one kind, in the transaction of the worker, and what it produced, if anything
@@ -187,7 +195,8 @@ def _written(
 ) -> UUID:
     """Write a task, queued, under the correlation of what submits it; give its identifier.
 
-    With the client the request acts through, if an account asks for it (``acting_client``).
+    With the client the request acts through, if an account asks for it (``acting_client``), and the
+    reference given to its call, whoever asks (``given_reference``), as an inscription keeps them.
     """
     correlation_id = get_contextvars().get("correlation_id")
     if not isinstance(correlation_id, str):
@@ -203,6 +212,7 @@ def _written(
             payload=to_jsonable_python(payload or {}),
             requested_by=requested_by,
             requested_client=None if requested_by is None else acting_client(),
+            requested_reference=given_reference(),
             correlation_id=correlation_id,
             attempts=0,
             submitted_at=utc_now(),

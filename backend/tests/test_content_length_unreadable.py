@@ -116,7 +116,6 @@ def _served(app: ASGIApp, route: tuple[str, str, str], body: bytes) -> int:
         "headers": [
             (b"content-type", content_type.encode()),
             (b"content-length", NOT_A_NUMBER),
-            (b"x-correlation-id", b"trace-4480b"),
         ],
         "client": ("testclient", 50000),
         "server": ("testserver", 80),

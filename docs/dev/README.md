@@ -407,7 +407,8 @@ change).
 (`waterfall.platform.tasks`), which is authoritative; the Redis stream (`waterfall.platform.queue`)
 carries only its identifier. A route submits it by `submit(session, queue, genre, demandeur)`, in
 its transaction, under the correlation of the request, whose client the task keeps too
-(`requested_client`, which its inscriptions in the journal of audit bear, US-5310): the deposit in the stream follows the
+(`requested_client`, US-5310) and the reference that client gave its call (`requested_reference`,
+US-5320), which its inscriptions in the journal of audit bear: the deposit in the stream follows the
 commit, and a task whose deposit was lost stays `queued`, which the worker re-deposits at start-up
 and then periodically. The worker (`waterfall.worker.runner`) runs the task in a single transaction,
 under an advisory lock of its own, through the handler of its kind — a function
@@ -6176,7 +6177,7 @@ reads, shows what the gesture asked — the address of the reading, the cell wri
 write, once its server action has answered. The time of the step splits in three: the API, read in
 its log (`duration_ms`, the actor) and tied to the step by the account of the user and the window
 of the step — the front sends no correlation identifier —, the clock of the API set once on a
-request of health with a correlation identifier of its own; Next, by difference, the time during
+request of health with a reference of its own (`X-Client-Reference`); Next, by difference, the time during
 which the server of Next was answering the browser — document, component tree, server action, a
 prefetch asked before the step and that it waits for — or the API was answering Next, less the
 API's; the browser, the rest. The weight of the answer is what Next sent the browser for the step.
@@ -6618,7 +6619,9 @@ its parameters, never a sentence.
 - **Adding a code on the service side** — the code exists first in the contract (`ErrorCode`), then
   in the models of the service that `make generate-server-models` generates from it
   (`backend/src/waterfall/api/contract/models.py`, versioned; `make server-models-up-to-date`, in
-  `make check-contract`, fails if they are no longer those of the contract). An address there is a
+  `make check-contract`, fails if they are no longer those of the contract). The same command writes beside them, in
+  `version.py`, the version of the contract that `getMe` gives (`contract_version`, US-5320): it is
+  never copied by hand. In the models, an address is a
   plain text (`--type-mappings email=string`): the service returns it as it holds it, and the models
   do not validate addresses; the core validates them by the rule of the contract (#665, `is_address`
   of `waterfall.core.users.identity`). The core then raises the exception of
@@ -6683,7 +6686,10 @@ its parameters, never a sentence.
   openapi-core: a response outside the schema fails the test. The logs are those of structlog in
   JSON (`waterfall.platform.logs`): a record carries `level`, `timestamp`, `actor` and, within a
   request, `correlation_id` and `client`, the client of the contract the caller acts through
-  (US-5310); any field whose name contains `password`, `token`, `secret`,
+  (US-5310). The service always draws `correlation_id` itself and does not read the one a caller
+  sends; the reference a client gives its call by `X-Client-Reference` is beside it, in
+  `client_reference`, if it has the form of the contract, and never links two records nor two
+  inscriptions (US-5320, #6815); any field whose name contains `password`, `token`, `secret`,
   `authorization` or `cookie` is removed from it. The value of every secret of the settings
   (`Settings.secret_values()`, the password of a URL included) is moreover replaced by `***` in the
   whole rendered text of a record — message, trace, `repr` —, including those of the libraries. The

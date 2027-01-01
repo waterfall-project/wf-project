@@ -260,6 +260,7 @@ def test_an_exception_needs_a_reason() -> None:
     "changed",
     [
         "backend/src/waterfall/api/contract/models.py",
+        "backend/src/waterfall/api/contract/version.py",
         "backend/pyproject.toml",
         "backend/uv.lock",
     ],
