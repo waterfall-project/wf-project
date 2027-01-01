@@ -108,9 +108,13 @@ seulement si le harnais t'y oblige, en disant dans le relevé que le développeu
 
 ## La branche de l'EPIC
 
-Au premier lot, tu tires `epic/EP-nn` de `main` à jour et tu la pousses — la seule poussée
-sur une branche `epic/*` que les règles communes te permettent —, et seulement si les EPIC
-dont celui-ci dépend sont livrés, c'est-à-dire fusionnés dans `main` ; sinon tu t'arrêtes.
+Au premier lot, tu tires `epic/EP-nn` de sa base à jour et tu la pousses — la seule poussée
+sur une branche `epic/*` que les règles communes te permettent. Sa base est `main`, ou
+`develop` quand les « Préalables » de l'EPIC le disent : c'est alors un EPIC de la version en
+préparation (README de la roadmap, « Branches »). Tu ne la tires que si les EPIC dont celui-ci
+dépend sont livrés, c'est-à-dire fusionnés dans cette base — pour `develop`, directement ou
+par sa reprise de `main` ; sinon tu t'arrêtes. Tu ne crées jamais `develop` et tu n'y pousses
+rien : si elle manque, ou n'a pas repris `main`, tu t'arrêtes de même, sur une question.
 GitHub n'accepte pas de file de fusion sur un motif de branche : il faut un jeu de règles par
 branche d'EPIC. Après la poussée, lance `make merge-queue-check EPIC=EP-nn`. S'il échoue, tu
 ne livres aucun lot sans file : tu poses la question à une personne, qui lance `make
@@ -278,9 +282,10 @@ aura répondu dans l'issue.
 
 Quand le lot que tu as clos était le dernier de l'EPIC, toutes ses US finies, tu constates sur
 `epic/EP-nn` la définition de fini de l'EPIC, point par point, et tu demandes sa fusion dans
-`main` : c'est une personne qui la fait. Tu ne fusionnes jamais dans `main`, tu ne pousses ni
-sur `main` ni sur une branche `epic/*`, sauf pour créer la branche de ton EPIC au premier
-lot, et tu ne forces aucune poussée.
+sa base, `main` ou `develop` (« La branche de l'EPIC ») : c'est une personne qui la fait. Tu ne
+fusionnes jamais dans `main` ni dans `develop`, tu ne pousses ni sur `main`, ni sur `develop`,
+ni sur une branche `epic/*`, sauf pour créer la branche de ton EPIC au premier lot, et tu ne
+forces aucune poussée.
 
 ## Quand la limite d'usage arrive
 
