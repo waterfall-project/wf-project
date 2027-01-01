@@ -68,10 +68,11 @@ tests = [
 message = "Extra items in the left set:"
 cause = "établie : 0083 ajoute les clés fk_task_project_id_cost_structure et fk_estimate_line_revision_id_node, en cascade, absentes de la liste du test"
 
-# Les tests datés de la 0.4.0 (#7874, US-5410/L5) : ils supposent l'année de leur écriture et échouent
-# depuis le 2027-01-01, sans incompatibilité de schéma. #7856 les corrige dans la branche, non dans le
-# tag. `intermittent` dit ici un autre emploi que le contrecoup : certains repasseront selon le jour,
-# et ne doivent pas être jugés périmés. US-5850 retire ces entrées à la publication de la 0.4.1.
+# Les onze tests datés de la 0.4.0 (#7874, #7883, US-5410/L5) : ils supposent l'année de leur
+# écriture et échouent depuis le 2027-01-01, sans incompatibilité de schéma. #7856 et, pour
+# l'historique des indices, #7888 les corrigent dans la branche, non dans le tag. `intermittent` dit
+# ici un autre emploi que le contrecoup : certains repasseront selon le jour, et ne doivent pas être
+# jugés périmés. US-5850 retire ces entrées à la publication de la 0.4.1.
 [[known]]
 version = "v0.4.0"
 part = "tests"
@@ -171,3 +172,14 @@ tests = [
 ]
 message = 'branches\.refused +actor=platform code=HOURLY_RATE_MISSING'
 cause = "établie : le test dépend du jour où il tourne ; le chargement des branches demande un taux horaire de 2027 que le témoin n'a pas"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_index_history.py::test_the_zone_of_each_point_is_classified_on_the_thresholds_of_the_reading",
+]
+message = "At index 1 diff: \\('0', 'alert'\\) != \\('0\\.8889', 'watch'\\)"
+cause = "hypothèse : le test dépend de l'instant où il tourne ; passé le 2027-01-01 à 09:00 UTC, la première revue qu'il pose à cette heure est datée avant la référence, marquée à l'instant réel, et les indices suivants sont lus à 0"
