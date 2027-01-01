@@ -140,6 +140,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   restent (décision de l'auteur du 2027-01-01) ;
 - #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
   l'auteur du 2027-01-01) ;
+- #7914, faire rapporter ses étapes au marquage d'une révision, dont la barre de progression
+  reste à 0 % jusqu'à la fin — 4,6 à 7,0 s sur PRJ-001, l'état « En cours » affiché — : reporté à
+  un EPIC que l'auteur désignera (décision de l'auteur du 2027-01-01) ;
 - #7911, mesurer les grilles de la structure principale sur un projet dont la révision en cours
   porte des devis propres entiers — l'état d'un projet entre deux marquages dès qu'un risque y est
   déclaré ou recomposé — : reporté à EP-50 ; la mesure finale (US-5480) ne joue pas ce cas
@@ -820,7 +823,10 @@ modifie le contrat.
 - **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
   la file d'US-5740 pour la saisie dans une grille comparée, qui ne relit que sa comparaison.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
-  révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
+  révision en cours de PRJ-001, puis en ouvre une nouvelle : un marquage ne s'annule pas, et la
+  restauration supprimerait la plateforme où il joue. Chaque passage laisse une révision marquée
+  de plus ; le jeu se restaure avant toute autre cible du jeu de référence (décision de l'auteur
+  du 2027-01-01).
 
 ### Les outils de mesure
 
@@ -2169,8 +2175,11 @@ grosse révision et le voir avancer, **afin de** ne pas attendre devant un écra
 - `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : un parcours du projet `reference` (`make e2e-reference`) marque la révision en cours de PRJ-001 sur le jeu de référence, lit son avancement à l'écran, et ouvre une autre grille pendant qu'il court ; il cite l'exigence (#4446).
 - écart : `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de son aboutissement. » : constaté par EP-09, non touché.
 - écart : `WF-IHM-0080-A` — « L'échec d'un traitement de fond est signalé avec son motif, et le même traitement peut être relancé. » : constaté par EP-09, non touché.
-- propre à l'US : le parcours laisse le jeu de référence rejouable — il restaure l'archive, ou
-  abandonne ce qu'il a ouvert —, et dit dans son en-tête ce qu'il laisse.
+- propre à l'US : le parcours laisse le jeu de référence rejouable par `make e2e-reference` — il
+  ouvre une nouvelle révision en cours, et ne dépend pas du nombre de révisions déjà marquées —,
+  et dit dans son en-tête ce qu'il laisse : une révision marquée et un chef de projet de plus sur
+  PRJ-001. Le jeu se restaure avant toute autre cible du jeu de référence, ce que l'en-tête et le
+  guide disent (décision de l'auteur du 2027-01-01).
 
 **Notes de réalisation.** Le fond du scénario est déjà éprouvé sous `WF-ARC-0090-A` par
 US-2830/L3 (EP-13), sur la plateforme de service ; le renvoi circulaire d'EP-09 et d'EP-04 est
