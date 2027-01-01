@@ -435,7 +435,15 @@ arrête le service avec 2. La purge épargne la dernière tâche de chaque genre
 comptes rendus d'import, dépôts, exports, historique annulable, et leurs objets sur le stockage
 (EP-06, « La purge ») —, puis les tâches terminées depuis plus que `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS`,
 trente jours par défaut, la tâche d'une sauvegarde encore listée épargnée. Un genre de plus se
-planifie par une ligne de `planned` (`worker/schedule.py`).
+planifie par une ligne de `planned` (`worker/schedule.py`). Le préchauffage des vues du portefeuille
+(`portfolio_warm`, `worker/portfolio_warm.py`, US-5390) en est un : `warm_day` de `core/portfolio`
+calcule et écrit toutes les entrées du cache des indicateurs que lisent les vues du jour, puis le
+worker écrit la clé `waterfall:portfolio-warm`, qui porte le jour préchauffé. La commande planifiée
+le dépose tant que cette clé manque ou nomme un autre jour : Redis vide au démarrage, restauration —
+qui la supprime —, jour suivant, entrées échues. La clé expire trente secondes avant les entrées, qui vivent
+`WATERFALL_INDICATORS_CACHE_TTL` secondes, dix minutes par défaut : le préchauffage se refait donc
+toutes les dix minutes, et ce délai se garde multiple de la période de la commande planifiée. Une
+vue ouverte entre-temps calcule pour elle, sans attendre.
 Qui ouvre la file dit combien il attend Redis : une requête ou le planificateur
 `TaskQueue.connect(adresse, timeout=DEPOSIT_TIMEOUT)`, une seconde, pour qu'un Redis muet ne
 retienne pas la réponse ; le worker `WORKER_TIMEOUT`, plus long que chacune de ses lectures. Une

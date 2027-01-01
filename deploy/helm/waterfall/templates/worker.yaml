@@ -45,6 +45,9 @@ spec:
               value: {{ .Values.worker.unknownKindWaitSeconds | quote }}
             - name: WATERFALL_PARTITION_RESERVE_SIZE
               value: {{ .Values.worker.partitionReserveSize | quote }}
+            # The entries it writes to warm the views of the portfolio live as the API's (US-5390).
+            - name: WATERFALL_INDICATORS_CACHE_TTL
+              value: {{ .Values.api.indicatorsCacheTtl | quote }}
             - name: WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS
               value: {{ .Values.worker.externalCopyTimeoutSeconds | quote }}
             - name: WATERFALL_BACKUP_DATABASE_URL

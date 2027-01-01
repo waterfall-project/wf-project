@@ -94,6 +94,11 @@ from waterfall.core.portfolio.interface.value import (
     read_portfolio_value as read_portfolio_value,
 )
 
+# ``warming`` (US-5390/L2): the entries of the cache the views of the current day read, written.
+from waterfall.core.portfolio.interface.warming import (
+    warm_day as warm_day,
+)
+
 # ``workload`` (US-2670/L1; US-2700): the workload.
 from waterfall.core.portfolio.interface.workload import (
     read_portfolio_workload as read_portfolio_workload,

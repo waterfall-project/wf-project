@@ -9,6 +9,12 @@ holds a copy, never the only one: a Redis that does not answer — connection, d
 reason to refuse a read or an entry. The read gives ``None`` (``lookup`` tells it from an entry
 absent: ``UNAVAILABLE``), the write is ignored, and the fault is logged once by process and by
 cause, the class of the error (``indicators.cache_unavailable``); the caller computes.
+
+The views of the portfolio are warmed (US-5390): a task of the worker writes the entries of the day
+by ``RefreshingCache``, then ``WARMED``, a key beside the entries whose document is the day warmed.
+It expires before them: while it is there, the entries written with it are. The planned command
+deposits the task when it lacks or names another day, and a restoration deletes it, the entries of
+the database it replaced being those of no project any longer.
 """
 
 from typing import TYPE_CHECKING, Any, Self, cast
@@ -21,11 +27,14 @@ from waterfall.platform.queue import DEPOSIT_TIMEOUT
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from datetime import date
 
     from waterfall.platform.queue import TaskQueue
 
 # What every key of the cache starts with, beside the keys of the queue, in the same database.
 PREFIX = "waterfall:indicators:"
+# The key that says the views of the portfolio warmed: no entry, its document the day warmed.
+WARMED = "waterfall:portfolio-warm"
 
 logger = get_logger(__name__)
 
@@ -130,6 +139,47 @@ class IndicatorsCache:
             except RedisError as error:
                 _report(error)
                 return
+
+
+class RefreshingCache(IndicatorsCache):
+    """The cache as what warms it writes it: every entry computed again, and every fault raised.
+
+    No entry kept is given, so that each is written anew, for the whole validity period: one served
+    instead would expire before the key that says the day warmed. A Redis that fails is raised
+    (``RedisError``), not ignored: a warming whose entries were not all written is not done.
+    """
+
+    def lookup(self, key: str) -> None:
+        """Give no entry, without asking Redis."""
+        del key
+
+    def lookup_many(self, keys: Sequence[str]) -> list[str | None]:
+        """Give no entry, without asking Redis."""
+        return [None] * len(keys)
+
+    def write(self, key: str, document: str) -> None:
+        """Keep a document under a key for the validity period; raise if Redis fails."""
+        self.client.set(PREFIX + key, document, ex=self.ttl)
+
+    def write_many(self, documents: Mapping[str, str]) -> None:
+        """Keep documents under their keys; raise at the first Redis refuses."""
+        for key, document in documents.items():
+            self.write(key, document)
+
+
+def keep_warmed(client: Redis, day: date, seconds: int) -> None:
+    """Say the views of the portfolio warmed for a day, for some seconds; raise if Redis fails."""
+    client.set(WARMED, day.isoformat(), ex=seconds)
+
+
+def is_warmed(client: Redis, day: date) -> bool:
+    """Tell whether the views of the portfolio are warmed for a day; raise if Redis fails."""
+    return _decoded(client.get(WARMED)) == day.isoformat()
+
+
+def forget_warmed(client: Redis) -> None:
+    """Say the views of the portfolio no longer warmed, whatever the day; raise if Redis fails."""
+    client.delete(WARMED)
 
 
 def _decoded(document: object) -> str | None:

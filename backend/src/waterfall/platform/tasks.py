@@ -55,8 +55,11 @@ type TaskKind = Literal[
     "revision_open",
 ]
 # The kinds the platform schedules (EP-13): requested by nobody, so listed to nobody, they are not
-# the contract's (migration 0048); the filling of the reserve of partitions (migration 0055).
-type ScheduledKind = Literal["purge", "backup_copy", "restore_test", "partition_reserve"]
+# the contract's (migration 0048); the filling of the reserve of partitions (migration 0055); the
+# warming of the views of the portfolio (migration 0086).
+type ScheduledKind = Literal[
+    "purge", "backup_copy", "restore_test", "partition_reserve", "portfolio_warm"
+]
 CONTRACT_KINDS: tuple[str, ...] = get_args(TaskKind.__value__)
 SCHEDULED_KINDS: tuple[str, ...] = get_args(ScheduledKind.__value__)
 KINDS = (*CONTRACT_KINDS, *SCHEDULED_KINDS)
