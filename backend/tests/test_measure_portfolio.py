@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.story("US-5390")
 
 _OTHER_KEY = "waterfall:test:not-an-entry"
+# A day, in seconds: no entry and no key expires during a test, however slow the runner.
+_OUTLASTS = 86_400
 
 
 class _Keyed(Protocol):
@@ -38,7 +40,7 @@ class _Keyed(Protocol):
 
 @pytest.fixture
 def cache(queue: TaskQueue) -> Iterator[IndicatorsCache]:
-    opened = IndicatorsCache.of(queue, 60)
+    opened = IndicatorsCache.of(queue, _OUTLASTS)
     yield opened
     opened.close()
 
@@ -48,11 +50,18 @@ def _measured(database: Database, cache: IndicatorsCache) -> tuple[Measure, ...]
         return measure_portfolio(database, locate(database).manager_id, cache, 2)
 
 
-def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
-    witness: Database, cache: IndicatorsCache
-) -> None:
-    cache.client.set(_OTHER_KEY, "kept", ex=60)
+@pytest.fixture
+def other_key(cache: IndicatorsCache) -> Iterator[str]:
+    """Give a key of the Redis that is no entry of the cache, deleted after, the test failed too."""
+    cache.client.set(_OTHER_KEY, "kept", ex=_OUTLASTS)
+    yield _OTHER_KEY
+    cache.client.delete(_OTHER_KEY)
 
+
+@pytest.mark.heavy
+def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
+    witness: Database, cache: IndicatorsCache, other_key: str
+) -> None:
     views, lectures = _measured(witness, cache)
 
     assert [row["view"] for row in views.rows] == [operation for operation, _ in VIEWS]
@@ -80,8 +89,7 @@ def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     assert f"count fewer than {scope}: their durations do not hold for {scope} projects" in said
     # The entries of the indicators are deleted at the end, and no other key of the Redis.
     assert not list(cast("_Keyed", cache.client).scan_iter(match=f"{PREFIX}*"))
-    assert cache.client.get(_OTHER_KEY) is not None
-    cache.client.delete(_OTHER_KEY)
+    assert cache.client.get(other_key) is not None
 
 
 def _keep_nothing(_documents: Mapping[str, str]) -> None:
