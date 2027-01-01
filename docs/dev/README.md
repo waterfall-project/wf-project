@@ -1307,7 +1307,8 @@ are replaced by the rendering of a server action, `readIndicatorCards`, which re
 These cards hold as long as the page shows the reading they were asked over (`anew` of `Streamed`);
 a rejected action leaves the cards as they were, without a trace: this silence is meant — the next
 entry asks them again, and the writes tell their own outcome, which the cards need not repeat. A
-compared grid reads its whole screen anew (`router.refresh`), cards included, and asks nothing more.
+compared grid reads its comparison anew, then the cards once it is shown (US-5430); that of the
+remaining to commit reads its whole screen anew (`router.refresh`), cards included.
 _Check_: `src/components/grid/cards-reading.dom.test.tsx`,
 `src/api/actions/indicator-cards.test.tsx`, `e2e/remaining.spec.ts` against the service.
 
@@ -3034,8 +3035,15 @@ loaded before it, and nodes that arrive after the page that replaced theirs are 
 (defect no. 1). A page loaded before the write and shown after it is recognised by the version of
 its structure: its nodes are reloaded at once, one time.
 
+Compared to a base, the grid of the planning or of the estimate likewise reloads its comparison
+(`compareRevisions`, `askComparedNodes`) in place of the nodes (US-5430): the marks, the removed
+rows, the values and the totals of the base come with it. As no answer carries a mark, it reloads it
+after a cell or a paste too, once every write has answered (`readWritten`), unless a loading asked
+at the version reached is already under way, that of the gesture itself. The remaining to commit,
+which does not carry its loading, reloads its page.
+
 The page is still reloaded whole for the reasons of a closed list, declared in `whole-readings.ts`
-(`ListedReading`): the grid compared to a base (`compared`); a refusal that says the loading stale
+(`ListedReading`): a refusal that says the loading stale
 (`stale`), like a gesture lost once sent (`useReadAnew`); the loading of the nodes refused or lost
 (`lost`); the return by the history (`returned`); the grid that empties or receives its first row
 (`emptied`); the own estimate in arrears, updated before it is written (`updatedFirst`,

@@ -445,7 +445,8 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   les colonnes des jalons se dessinent des lignes : ils suivent. Annuler et rétablir sont offerts
   dès que la grille est modifiable (`undoable`), sans lecture. Les jalons du projet, les unités,
   la décomposition et les risques survenus ne changent pas par un geste de structure.
-- *La liste fermée des relectures entières* : la grille comparée (US-5430) ; une lecture périmée
+- *La liste fermée des relectures entières* : la grille comparée, jusqu'à US-5430, qui l'en retire
+  au planning et au devis ; une lecture périmée
   ou perdue (`useReadAnew`, US-2240) ; le retour par l'historique (`return-reading.ts`) ; une
   grille qui se vide ou qui reçoit sa première ligne — l'offre de l'ébauche tient aux commandes de
   la révision — ; un devis propre en retard ; le volet de détail et les autres écrans, hors de
@@ -777,7 +778,7 @@ modifie le contrat.
   cours » et le texte du contournement. Le client est régénéré (`make generate-client`).
 - **US-5450** : l'historique des révisions rend une cellule vide pour un champ omis.
 - **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
-  la file d'US-5740 pour la saisie dans une grille comparée, qui garde sa relecture entière.
+  la file d'US-5740 pour la saisie dans une grille comparée, qui ne relit que sa comparaison.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
   révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
 
@@ -1808,6 +1809,30 @@ Médiane, sur neuf passages, du premier départ à la fin des deux, en ms :
 
 Ensemble, le gain est de 0,37 s si deux processus les servent, et presque nul si un seul les sert.
 Aucune correction au serveur : un verrou du cache n'est pas petit.
+
+US-5430/L2, part du front : quatre attentes en moins.
+
+- *La saisie comparée ne relit que la comparaison.* La grille comparée du planning et celle du devis
+  sortent de la liste fermée d'US-5740, dont la raison `compared` disparaît. Une cellule, une
+  description, un collage, une insertion, une indentation ou une désindentation, un déplacement, une
+  duplication, une suppression, une annulation et un rétablissement n'y adressent plus à l'API que
+  l'écriture et `compareRevisions`, avec la requête de la page, par l'action serveur des nœuds ; au
+  devis s'y ajoutent les cartes, comme hors comparaison. Une seule lecture suit un geste dont la
+  réponse montre aussitôt des lignes. Les marques, les lignes disparues, les totaux et ceux de la
+  base, les écarts de montants, le décompte du sous-titre et le Gantt viennent de cette lecture. Ce
+  que la page montre hors de la grille ne change pas par ces écritures, ou se relit comme hors
+  comparaison : le bandeau, la date de début et les chronologies restent ceux de la page. Un geste
+  demandé pendant la relecture attend son tour dans la file.
+- *Gardent la relecture entière* les autres raisons de la liste : lecture périmée, refusée ou
+  perdue, grille qui se vide, sous-menus, annulations qu'elle nomme ; et le reste à engager comparé,
+  qui ne porte pas la lecture de ses nœuds (`otherScreen`), comme hors comparaison.
+- *Les indicateurs et l'évolution des indices partent ensemble.* Un refus des indicateurs prévaut
+  toujours, quoi que l'évolution ait répondu avant lui. Un projet qui n'est pas en cours coûte donc
+  une lecture de plus, refusée elle aussi.
+- *La comparaison part sans attendre `structures`* quand l'adresse ne nomme aucune structure : elle
+  lit la principale, que le contrat garantit, et n'est jetée que si `structures` est refusée. Elle
+  n'attend `GET /me` que si le tri gardé peut compter : jamais au planning, qui ne trie pas.
+- *Au reste à engager, les référentiels et les sous-projets partent dès `structures`.*
 
 **Non établi par ce lot.** L'effet à travers l'API, sous cinquante utilisateurs et sur le jeu de
 référence, donc si les trois étapes tiennent leur objectif ; l'écart entre ces durées et les 1,8 à

@@ -9,15 +9,20 @@ import {
   type FakeAnswers,
   type FakeClient,
   fakeClient,
+  type FakeTiming,
+  held,
   type Problem,
 } from "@/test/fixtures";
 
 import { gridAddress, mainStructure, readGridScreen } from "./grid-screen";
 
-const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
-  answers: {},
-  clients: [],
-}));
+const server = vi.hoisted(
+  (): { answers: FakeAnswers; clients: FakeClient[]; timing: FakeTiming } => ({
+    answers: {},
+    clients: [],
+    timing: {},
+  }),
+);
 
 // One client for the whole of a reading, made at its first call.
 vi.mock("@/api/server", () => ({
@@ -26,7 +31,7 @@ vi.mock("@/api/server", () => ({
     if (made !== undefined) {
       return made;
     }
-    const client = fakeClient(server.answers);
+    const client = fakeClient(server.answers, server.timing);
     server.clients.push(client);
     return client;
   },
@@ -73,6 +78,7 @@ function callsOf(route: string) {
 
 beforeEach(() => {
   server.clients = [];
+  server.timing = {};
   server.answers = {
     "GET /me": "me",
     "GET /projects/{project_id}": "project",
@@ -191,6 +197,47 @@ describe("a grid compared to the base its address names", () => {
       status: 409,
     });
   });
+
+  const LISTED = "GET /projects/{project_id}/revisions/{revision_id}/structures";
+  const SESSION = "GET /me";
+
+  it.each([
+    ["the structures of the revision", { sort_by: "label" }, LISTED],
+    ["the session, when the address says the sort", { sort_by: "label" }, SESSION],
+  ])(
+    "asks the comparison without waiting for %s [US-5430]",
+    async (_, search: Record<string, string>, late) => {
+      const answer = held();
+      server.timing = { hold: (route) => (route === late ? answer.until : undefined) };
+      const grid = read("estimate", { [BASE_PARAMETER]: REFERENCE, ...search });
+      await vi.waitFor(() => {
+        expect(callsOf(COMPARISON)).toHaveLength(1);
+      });
+      answer.release();
+      expect((await grid).nodes.comparison).toBeDefined();
+      expect(callsOf(COMPARISON)).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ["the session, whose preference may sort the grid", {}, SESSION],
+    ["the structures, when the address names one", { structure: MAIN }, LISTED],
+  ])(
+    "waits for %s, and asks the comparison once [US-5430]",
+    async (_, search: Record<string, string>, late) => {
+      const answer = held();
+      server.timing = { hold: (route) => (route === late ? answer.until : undefined) };
+      const grid = read("estimate", { [BASE_PARAMETER]: REFERENCE, ...search });
+      await vi.waitFor(() => {
+        expect(callsOf(late)).toHaveLength(1);
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(callsOf(COMPARISON)).toHaveLength(0);
+      answer.release();
+      expect((await grid).nodes.comparison).toBeDefined();
+      expect(callsOf(COMPARISON)).toHaveLength(1);
+    },
+  );
 
   it("is not found for a base that is no revision of the project", async () => {
     server.answers = {

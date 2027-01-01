@@ -1306,8 +1306,9 @@ fois toutes les écritures de la grille répondues, et l'une au moins faite — 
 restent. Ces cartes tiennent tant que la page montre la lecture sur laquelle elles ont été demandées
 (`anew` de `Streamed`) ; une action rejetée laisse les cartes telles qu'elles étaient, sans trace :
 ce silence est voulu — la saisie suivante les redemande, et les écritures disent elles-mêmes leur
-issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
-(`router.refresh`), cartes comprises, et ne demande rien de plus. _Contrôle_ :
+issue, que les cartes n'ont pas à répéter. Une grille comparée relit sa
+comparaison, et les cartes une fois celle-ci montrée (US-5430) ; celle du reste à engager relit son
+écran entier (`router.refresh`), cartes comprises. _Contrôle_ :
 `src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
 `e2e/remaining.spec.ts` contre le service.
 
@@ -3056,8 +3057,15 @@ les nœuds lus avant elle, et des nœuds arrivés après la page qui a remplacé
 nulle part (défaut n° 1). Une page lue avant l'écriture et montrée après elle se reconnaît à la
 version de sa structure : ses nœuds sont relus aussitôt, une fois.
 
+Comparée à une base, la grille du planning ou du devis relit de même sa comparaison
+(`compareRevisions`, `askComparedNodes`) à la place des nœuds (US-5430) : les marques, les lignes
+disparues, les valeurs et les totaux de la base viennent avec elle. Comme aucune réponse ne porte de
+marque, elle la relit aussi après une cellule ou un collage, une fois toutes les écritures répondues
+(`readWritten`), sauf si une lecture demandée à la version atteinte court déjà, celle du geste
+lui-même. Le reste à engager, qui ne porte pas sa lecture, relit sa page.
+
 La page se relit encore entière pour les raisons d'une liste fermée, déclarée dans
-`whole-readings.ts` (`ListedReading`) : la grille comparée à une base (`compared`) ; un refus qui
+`whole-readings.ts` (`ListedReading`) : un refus qui
 dit la lecture périmée (`stale`), comme un geste perdu une fois parti (`useReadAnew`) ; la lecture
 des nœuds refusée ou perdue (`lost`) ; le retour par l'historique (`returned`) ; la grille qui se
 vide ou reçoit sa première ligne (`emptied`) ; la structure mise à jour avant de s'écrire

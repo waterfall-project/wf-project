@@ -93,7 +93,7 @@ function estimateOf(answer: Comparison) {
         structureVersion={1}
         query={NO_QUERY}
         preferences={undefined}
-        comparing
+        base="base"
       />
     </NextIntlClientProvider>
   );
@@ -179,7 +179,7 @@ describe("the totals row of a comparison (US-2350)", () => {
           query={NO_QUERY}
           preferences={undefined}
           editable={false}
-          comparing
+          base="base"
         />
       </NextIntlClientProvider>,
     );
@@ -401,7 +401,7 @@ describe("the differences of amounts of a comparison (US-2350)", () => {
           query={NO_QUERY}
           preferences={undefined}
           editable={false}
-          comparing
+          base="base"
         />
       </NextIntlClientProvider>,
     );
