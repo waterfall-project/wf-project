@@ -131,8 +131,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
   reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
 - #7873, la répartition des tests du back qui n'a plus de place pour un test lourd de plus sur le
-  témoin : reporté à un EPIC que l'auteur désignera, la marque retirée par US-5390/L1 (décision de
-  l'auteur du 2027-01-01) ;
+  témoin : reporté à EP-57, les constats prioritaires de la 0.4.2, après une seconde occurrence
+  dans EP-47 (US-5320/L2) ; la marque `heavy` n'est pas posée d'ici là (décisions de l'auteur du
+  2027-01-01) ;
 - ce qui reste de l'écran des indicateurs (#3902) et de la saisie comparée (#3914) après
   US-5430/L2 : reporté à EP-50. Les deux lectures des indicateurs restent lancées ensemble — 1,97 →
   1,16 s sans charge, 3,63 s pour une seconde sous cinquante utilisateurs, la maille calculée deux
