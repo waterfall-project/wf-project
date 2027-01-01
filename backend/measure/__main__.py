@@ -6,7 +6,8 @@ The set measured is the one the platform holds, which the Makefile loads before:
 that of the standard profile (``--set standard``, ``MEASURE_SET``), whose project measured is then
 the first clone of the project its users play, the set holding no PRJ-001. ``--project`` names
 another (``PROJECT``). The parts play on that project, but ``branches``, which the witness alone
-bears. ``page`` is played when asked alone (``--only page``).
+bears. ``page`` is played when asked alone (``--only page``). Before the parts, the hourly rates of
+the year the passage runs in are entered, if the set lacks them (``rates``).
 """
 
 import argparse
@@ -28,6 +29,7 @@ from measure.document import (
 )
 from measure.indicators import measure_cache
 from measure.page import measure_page
+from measure.rates import enter_rates_of_the_run
 from measure.reading import (
     measure_processes,
     measure_profile,
@@ -163,6 +165,8 @@ def _passage(
     # The day of an indicator, of a key, of a marking is that of the time zone of the installation,
     # which the service reads from this database at its start.
     TIME_ZONE.read_from(stored_in(database))
+    # A revision a part opens is priced at the rates of the year of its opening.
+    enter_rates_of_the_run(database, target.manager_id, datetime.now(UTC))
     plan: dict[str, Callable[[], tuple[Measure, ...]]] = {
         "read": lambda: (
             measure_whole(database, place, runs, None),
