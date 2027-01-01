@@ -240,17 +240,93 @@ def test_a_measure_prepares_the_data_of_the_set_it_is_asked(
     assert run.stdout.split()[-1] == prepared
 
 
+def reference_archive() -> str:
+    """Name the archive of the reference set of this version, at its default volumes.
+
+    Asked of the rule that names it (``make release-reference-key``, ``release.archive_key``),
+    by its target: importing ``wftools.release`` would reach the production trial.
+    """
+    run = subprocess.run(
+        ["make", "--no-print-directory", "release-reference-key"],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return run.stdout.strip().removeprefix("key=")
+
+
+# The sets of make measure-core, given to measure-set, which the test plays alone: its guard and the
+# sub-make that restores.
+REFERENCE_SETS = "MEASURE_SETS=standard reference"
+
+
+@pytest.mark.story("US-5390")
+def test_a_measure_without_the_reference_archive_of_the_version_names_it(tmp_path: Path) -> None:
+    kept = f"REFERENCE_ARCHIVES={tmp_path}"
+    run = measure_set(tmp_path, "measure-core", "MEASURE_SET=reference", kept)
+    assert run.returncode != 0
+    assert f"no {reference_archive()}.tar and its manifest" in run.stderr
+    assert not (tmp_path / "asked").exists()
+
+
+@pytest.mark.story("US-5390")
+def test_a_measure_of_the_reference_set_kept_at_this_version_restores_it(tmp_path: Path) -> None:
+    (tmp_path / f"{reference_archive()}.tar").touch()
+    (tmp_path / f"{reference_archive()}.manifest.json").touch()
+    kept = f"REFERENCE_ARCHIVES={tmp_path}"
+    run = measure_set(tmp_path, "measure-set", "MEASURE_SET=reference", REFERENCE_SETS, kept)
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.split()[-1] == "service-reference-restore"
+    # -n prints the recipe of the measure, which the test does not play: the set it is told.
+    printed = measure_set(tmp_path, "-n", "measure-core-run", "MEASURE_SET=reference", kept)
+    assert printed.returncode == 0, printed.stderr
+    assert "--set reference" in printed.stdout
+
+
+@pytest.mark.story("US-5390")
+@pytest.mark.parametrize("linked", [".tar", ".manifest.json"])
+def test_a_reference_archive_given_by_a_symbolic_link_is_refused_and_drops_nothing(
+    tmp_path: Path, linked: str
+) -> None:
+    elsewhere, folder = tmp_path / "elsewhere", tmp_path / "linked"
+    elsewhere.mkdir()
+    folder.mkdir()
+    for suffix in (".tar", ".manifest.json"):
+        held = elsewhere / f"held{suffix}"
+        held.touch()
+        given = folder / f"{reference_archive()}{suffix}"
+        if suffix == linked:
+            given.symlink_to(held)
+        else:
+            given.hardlink_to(held)
+
+    kept = f"REFERENCE_ARCHIVES={folder}"
+    run = measure_set(tmp_path, "measure-set", "MEASURE_SET=reference", REFERENCE_SETS, kept)
+
+    assert run.returncode != 0
+    assert "is a symbolic link" in run.stderr
+    assert "nothing is dropped: give it by a hard link" in run.stderr
+    assert "service-reference-restore" not in run.stdout
+    assert not (tmp_path / "asked").exists()
+
+
 @pytest.mark.story("US-5720")
 @pytest.mark.parametrize(
     ("asked", "said"),
     [
-        (["MEASURE_SET=reference"], "unknown MEASURE_SET: reference"),
+        (["MEASURE_SET=references"], "unknown MEASURE_SET: references"),
+        (
+            ["MEASURE_SET=reference", "REFERENCE_PROJECTS=2"],
+            "nothing is dropped: run make service-reference-backup first",
+        ),
         (["MEASURE_SET=standard witness"], "unknown MEASURE_SET: standard witness"),
         (["MEASURE_SET=standard"], "nothing is dropped: run make service-standard-backup first"),
         (["ONLY=branches", "PROJECT=PRJ-002"], "branches reads PRJ-001 of the witness alone"),
         (["ONLY=read pages"], "unknown ONLY: pages:"),
     ],
-    ids=["unknown set", "two words", "archive not kept", "branches of another project", "part"],
+    ids=["unknown set", "reference not kept", "two words", "not kept", "branches", "part"],
 )
 def test_a_measure_that_cannot_be_played_is_refused_before_the_platform_is_touched(
     tmp_path: Path, asked: list[str], said: str
@@ -260,6 +336,14 @@ def test_a_measure_that_cannot_be_played_is_refused_before_the_platform_is_touch
     assert said in run.stderr
     assert not (tmp_path / "asked").exists()
     assert "measure-core-run" not in run.stdout
+
+
+@pytest.mark.story("US-5390")
+def test_the_journey_of_the_front_measures_no_reference_set(tmp_path: Path) -> None:
+    run = measure_levels(tmp_path, "measure", "--old-file=install-front", "MEASURE_SET=reference")
+    assert run.returncode != 0
+    assert "unknown MEASURE_SET: reference" in run.stderr
+    assert not (tmp_path / "asked").exists()
 
 
 @pytest.mark.story("US-5720")
