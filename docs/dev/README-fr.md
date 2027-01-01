@@ -4048,6 +4048,18 @@ l'opération `portfolio-view` du tableau, ouverte à chaque passe sous la charge
 dans les notes de réalisation d'US-2970 du fichier de l'EPIC ; un préchauffage retenu devient une issue,
 il ne s'implémente pas ici.
 
+`make measure-version MEASURE_FROM=witness MEASURE_VENTILATION=<fichier>` (US-5430,
+`frontend/e2e/measure/ventilation.ts`) ne prend pas de rapport de version : sur la même préparation,
+elle joue le parcours des grilles et les indicateurs sans charge, puis sous la charge, et écrit pour
+chaque étape d'une grille comparée et des indicateurs ses appels de l'API un à un — début et fin dans
+l'étape, durée vue par le front et vue par l'API (leur écart est l'attente devant l'API), appel qui
+le précède, et sa place sur le chemin critique, lu à rebours de la fin de l'étape —, avec le reste
+de l'étape hors API et chaque passage brut. Le serveur de Next y charge `front-calls.ts`
+(`--import`), qui écrit ses appels à côté du fichier (`<fichier>.calls`, vidé au début de la mesure,
+que git ignore), ceux en échec compris, marqués « (failed) » au relevé ; le journal de l'API en donne
+les durées, joints par leur identifiant de corrélation. Elle n'exige pas `MEASURE_CACHE`. La mesure
+et le rapport de version sont deux tests du même fichier, dont un seul s'exécute.
+
 `make measure-scale` (US-2970/L2, WF-DAT-0050-A, seconde phrase :
 `frontend/e2e/measure/scale.measure.ts`, projet Playwright `measure-scale`) lit les mêmes révisions
 marquées de PRJ-001 sur le témoin chargé à neuf puis sur le jeu de référence restauré à six cents
