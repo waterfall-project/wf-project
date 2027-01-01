@@ -168,7 +168,7 @@ def recreate_borne_line(
     the entry of the module that asks (US-2590/L2).
     """
     task_id, node_id = borne
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     with (
         provision_written(session),
         writing(session, place, unrecorded, ("node_create", (node_id,))) as write,
@@ -194,7 +194,7 @@ def move_borne_line(
     redated and the line priced again on the dates of its task. A line already there is left as it
     is. No entry of the history is kept: the module that asks keeps its own.
     """
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     with (
         provision_written(session),
         writing(session, place, unrecorded, ("node_move", (line_id,))) as write,
@@ -224,7 +224,7 @@ def delete_borne_line(session: Session, place: Place, line_id: UUID, writer: Wri
     the module that asks deletes it for good — a risk dismissed or deleted. No entry of the
     history is kept.
     """
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     with (
         provision_written(session),
         writing(session, place, unrecorded, ("node_delete", (line_id,))) as write,

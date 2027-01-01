@@ -56,7 +56,13 @@ import { functionHref, leafOf } from "@/navigation/functions";
 
 import { screenMetadata } from "../../../../../title";
 import { entryReferenceOf, readEntryExtras } from "../entry-reference";
-import { gridAddress, readGridScreen } from "../grid-screen";
+import {
+  availableCommands,
+  gridAddress,
+  mainStructure,
+  readGridScreen,
+  readStructures,
+} from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
 
@@ -183,22 +189,28 @@ export default async function RemainingPage({
     scope: null,
   };
   const indicators = startReading(indicatorCards(cards));
-  const grid = readGridScreen(at, {
-    key: REMAINING_GRID.key,
-    sortable: REMAINING_SORT_COLUMNS,
-    fields: REMAINING_FIELDS,
-    progress: [...progress],
-    exposesDifferences: true,
-    byBreakdown: true,
-  }).then(async (read) => {
-    const entered = read.commands.has("edit_remaining");
-    const [entry, subprojects] = await Promise.all([
-      entered ? readEntry() : undefined,
-      entered ? readSubprojects(revision.projectId) : undefined,
-    ]);
-    return { screen: read, entry, subprojects };
-  });
-  const { screen, entry, subprojects } = await grid;
+  const structures = readStructures(at);
+  const entered = structures.then(
+    (listed) => availableCommands(mainStructure(listed)).has("edit_remaining"),
+    // Refused, they fail the screen, which reads them too: nothing more is read.
+    () => false,
+  );
+  const [screen, entry, subprojects] = await Promise.all([
+    readGridScreen(
+      at,
+      {
+        key: REMAINING_GRID.key,
+        sortable: REMAINING_SORT_COLUMNS,
+        fields: REMAINING_FIELDS,
+        progress: [...progress],
+        exposesDifferences: true,
+        byBreakdown: true,
+      },
+      structures,
+    ),
+    entered.then((yes) => (yes ? readEntry() : undefined)),
+    entered.then((yes) => (yes ? readSubprojects(revision.projectId) : undefined)),
+  ]);
   const notStarted = progress.includes("not_started");
   const editable = screen.commands.has("edit_remaining");
   return (

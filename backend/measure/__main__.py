@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy.exc import OperationalError
 
 from measure.branches import measure_branches
+from measure.compared import measure_compared
 from measure.current import measure_current
 from measure.document import (
     measure_comparison,
@@ -48,6 +49,7 @@ from measure.target import (
     database_of,
     locate,
 )
+from measure.together import measure_together
 from measure.writing import measure_opening, measure_writes
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.installation import TIME_ZONE, stored_in
@@ -137,10 +139,13 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _indicators(database: Database, place: Place, runs: int) -> tuple[Measure, ...]:
+def _indicators(address: str, place: Place, runs: int) -> tuple[Measure, ...]:
     cache = cache_from_environment()
     try:
-        return measure_cache(database, place.project_id, cache, runs)
+        return (
+            *measure_cache(database_of(address), place.project_id, cache, runs),
+            measure_together(address, place.project_id, cache, runs),
+        )
     finally:
         cache.close()
 
@@ -186,14 +191,17 @@ def _passage(
         ),
         "write": lambda: measure_writes(database, place, runs),
         "revision": lambda: (measure_opening(database, target, runs),),
-        "indicators": lambda: _indicators(database, place, runs),
+        "indicators": lambda: _indicators(address, place, runs),
         "kept": lambda: (
             *measure_kept(database, target, runs),
             measure_marking(database, target, runs),
             *measure_comparison(database, target, runs),
             measure_filtered(database, target, runs),
         ),
-        "current": lambda: measure_current(database, target, runs),
+        "current": lambda: (
+            *measure_current(database, target, runs),
+            *measure_compared(database, target, runs),
+        ),
         "merge": lambda: (measure_merge(database, target, runs),),
         "occurrence": lambda: (measure_occurrence(database, target, runs),),
         "reference": lambda: measure_reference(database, target, runs),

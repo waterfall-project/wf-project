@@ -83,7 +83,7 @@ function planningGrid(comparing: boolean, editable = true) {
         query={NO_QUERY}
         preferences={allShown(PLANNING_GRID.columns)}
         editable={editable}
-        comparing={comparing}
+        base={comparing ? "base" : undefined}
       />
     </NextIntlClientProvider>
   );
@@ -286,7 +286,7 @@ describe("the grid of the planning on a comparison", () => {
           filters={{}}
           query={NO_QUERY}
           preferences={recorded}
-          comparing={comparing}
+          base={comparing ? "base" : undefined}
         />
       </NextIntlClientProvider>
     );
@@ -310,7 +310,7 @@ describe("the grid of the planning on a comparison", () => {
           filters={{}}
           query={NO_QUERY}
           preferences={preferences}
-          comparing={comparing}
+          base={comparing ? "base" : undefined}
         />
       ),
     },
@@ -410,7 +410,7 @@ describe("the grid of the estimate on a comparison", () => {
           structureVersion={1}
           query={NO_QUERY}
           preferences={undefined}
-          comparing
+          base="base"
         />
       </NextIntlClientProvider>,
     );
@@ -445,7 +445,7 @@ describe("the grid of the estimate on a comparison", () => {
           structureVersion={1}
           query={NO_QUERY}
           preferences={undefined}
-          comparing
+          base="base"
         />
       </NextIntlClientProvider>,
     );

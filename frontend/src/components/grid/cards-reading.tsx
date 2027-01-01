@@ -7,8 +7,8 @@
  * answered, one at least done (`useCellWrites`) —; the cards (`ReadCardsAnew`) are then rendered by
  * a server action (`readIndicatorCards`) and take the place of those the page rendered, without
  * the page being read anew: the cursor and the cells under way stay, the rows with them. A grid
- * compared to a base reads its whole screen anew (`router.refresh`), the cards included, and asks
- * nothing here.
+ * compared to a base asks nothing here itself: its comparison read anew asks them once it is shown
+ * (`useGridReading`, US-5430), or its whole screen read anew brings them.
  *
  * The value of the context never changes: the grid tells the cards through a store of its own,
  * which nothing renders on (défaut n° 18 de `typescript.md`). The action leaves in the very call of

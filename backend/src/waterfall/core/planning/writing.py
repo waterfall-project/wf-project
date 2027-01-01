@@ -15,6 +15,11 @@ other kinds take what they must hold first (``FacetHooks.before_lock``): the est
 lock of the natures of cost, which a change of a nature takes before the structures it prices again
 (#2615).
 
+Before the first of these locks, and without any, a write is refused at once while a background
+task writes in the project (``refuse_before_lock``, US-5410): a marking holds them for as long as
+it lasts. The conditions named before it are read then, in the same order, and all is judged again
+under the lock, for a task submitted meanwhile.
+
 Under the lock, the write hands the history the nodes it touches as they are (``snapshot``),
 writes, replays the engine on the whole structure and keeps what it computes (``dating``), moves
 the instant of the structure's dates on and advances its counter, hands the nodes as they now are,
@@ -66,6 +71,7 @@ from waterfall.core.projects.interface import (
     TERMINAL,
     no_background_task_running,
     project_facts,
+    refuse_while_task_runs,
 )
 from waterfall.core.revisions.interface import (
     OWN_ESTIMATE_UP_TO_DATE,
@@ -119,12 +125,16 @@ class Writer:
     """Who writes, and when: the act, and the session of sign-in its stack is kept by.
 
     ``running`` is the background task that writes, the application of an import, which does not
-    suspend its own writes; none for a write of a request.
+    suspend its own writes; none for a write of a request. ``holds_revision`` tells that the
+    transaction judged the revision under its lock already — a line another module bears, a paste
+    whose plan is read first —: no marking holds it then, and the write does not ask before its
+    locks whether one runs (US-5410).
     """
 
     act: Act
     session_id: str | None
     running: UUID | None = None
+    holds_revision: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,18 +205,44 @@ def judge_revision(
     and the project of a current revision cannot leave its cycle meanwhile (``exitProject`` asks
     it to have none). ``running`` is the background task that writes, which is not counted.
     """
+    _judge_state(session, project_id, revision_id, lock=True)
+    if not no_background_task_running(session, project_id, running):
+        raise ConflictError(
+            STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}
+        )
+
+
+def refuse_before_lock(
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    running: UUID | None = None,
+    place: Place | None = None,
+) -> None:
+    """Refuse a write at once while a background task writes, before any lock (409, US-5410).
+
+    What ``judge_revision`` names before the task is named here too, read without a lock; ``place``
+    the structure the write names, unknown before anything else (404).
+    """
+
+    def earlier() -> None:
+        if place is not None:
+            facts_of(session, place, lock=False)
+        _judge_state(session, project_id, revision_id, lock=False)
+
+    refuse_while_task_runs(session, project_id, running, earlier)
+
+
+def _judge_state(session: Session, project_id: UUID, revision_id: UUID, *, lock: bool) -> None:
+    """Refuse a terminal project, then a marked revision (409), the revision shared if ``lock``."""
     try:
-        revision_draft(session, project_id, revision_id)
+        revision_draft(session, project_id, revision_id, lock=lock)
     except ConflictError:
         if project_facts(session, project_id).state in TERMINAL:
             raise ConflictError(
                 STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_NOT_TERMINAL}
             ) from None
         raise
-    if not no_background_task_running(session, project_id, running):
-        raise ConflictError(
-            STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}
-        )
 
 
 def judge_own_estimate_write(session: Session, place: Place, *, retraction: bool = False) -> None:
@@ -498,8 +534,10 @@ def _judged(session: Session, place: Place, writer: Writer, *, retraction: bool)
 
     The structure named is read first (404), the revision judged under its lock (409), the own
     estimate after it; what the facets hold before the structure is taken first
-    (``FacetHooks.before_lock``, #2615).
+    (``FacetHooks.before_lock``, #2615), but once no background task is seen to write (US-5410).
     """
+    if not writer.holds_revision:
+        refuse_before_lock(session, place.project_id, place.revision_id, writer.running, place)
     hold_before_lock(session)
     facts_of(session, place, lock=False)
     judge_revision(session, place.project_id, place.revision_id, writer.running)

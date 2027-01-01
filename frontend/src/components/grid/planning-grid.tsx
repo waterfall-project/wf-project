@@ -74,7 +74,7 @@ import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
 import { useQueuedAccount } from "./gesture-queue";
-import { useGridReading, wholeReading } from "./grid-reading";
+import { useGridReading } from "./grid-reading";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
@@ -182,11 +182,11 @@ export interface PlanningGridProps {
    */
   readonly differential?: boolean | undefined;
   /**
-   * Whether the grid reads a comparison to a base: its rows then bear the mark of a difference, its
-   * cells that differ the value of the base, and the choice of the columns offers those of the
-   * differences (WF-IHM-0150).
+   * The marked revision the grid reads its comparison to, by its identifier: its rows then bear the
+   * mark of a difference, its cells that differ the value of the base, and the choice of the
+   * columns offers those of the differences (WF-IHM-0150); none when it compares nothing.
    */
-  readonly comparing?: boolean | undefined;
+  readonly base?: string | undefined;
   /**
    * The labels of the risks occurred, by their identifier, which the mark of a row a risk merged
    * names it by (`OriginMark`); none, and the mark says a risk without its name.
@@ -230,9 +230,9 @@ function unnarrowed(whole: boolean, query: GridQuery<NodeSortColumn>): boolean {
 function entryWhere(
   gestures: RowCommands<PlanningNode> | undefined,
   whole: boolean,
-  comparing: boolean | undefined,
+  base: string | undefined,
 ): RowEntry<PlanningNode> | undefined {
-  return whole && comparing !== true ? gestures?.entry : undefined;
+  return whole && base === undefined ? gestures?.entry : undefined;
 }
 
 /** Where the Gantt comes from, its dates calculated at the instant the nodes read last say. */
@@ -394,7 +394,7 @@ export function PlanningGrid({
   timelines,
   timelineCreation,
   differential,
-  comparing,
+  base,
   origins,
   treeFilters,
   gantt,
@@ -421,16 +421,16 @@ export function PlanningGrid({
   const { version, reach, shows, writing } = account;
   const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   // The nodes last read: with the page, or alone once a gesture was written.
-  const { nodes, scheduledAt, rereads } = useGridReading<PlanningNode>(
+  const { nodes, scheduledAt, rereads, readWritten } = useGridReading<PlanningNode>(
     {
       id: page,
       structure,
       version: structureVersion,
       nodes: pageNodes,
       generated: filled,
-      whole: wholeReading(comparing, updatedFirst),
+      whole: updatedFirst,
     },
-    () => readPlanningNodes(structure, { sort: query.sort, filters }),
+    () => readPlanningNodes(structure, { sort: query.sort, filters, base }),
   );
   const { read: readNodes } = rereads;
   // Undo and redo ask the server's history, where the planning may be entered.
@@ -596,8 +596,12 @@ export function PlanningGrid({
     guard,
   ]);
   const config = useMemo(
-    () => ({ ...withDifference(read, differential, comparing), copied: structure }),
-    [read, differential, comparing, structure],
+    () => ({
+      ...withDifference(read, differential, base !== undefined),
+      copied: structure,
+      readWritten,
+    }),
+    [read, differential, base, structure, readWritten],
   );
   // The skeleton moves the structure on as any write of the grid does: counted in the account, the
   // gestures wait for it (#1224). The command calls it in its transition, which would hold the
@@ -705,7 +709,7 @@ export function PlanningGrid({
   // The empty row at the end of the grid, where a suite of tasks is typed (US-4450): where the
   // structure offers the creation of a task — none on a revision marked —, the reading whole, and
   // compared to nothing; under a filter or a search the task created could leave the view.
-  const typing = entryWhere(gestures, unnarrowed(whole, query), comparing);
+  const typing = entryWhere(gestures, unnarrowed(whole, query), base);
   // The row of a task of the rows read, by its node, which a link in conflict is named by.
   const rowNumbers = useMemo(() => {
     const numbers = new Map(shown.items.map((node) => [node.node_id, node.row_number]));
