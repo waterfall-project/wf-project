@@ -130,6 +130,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   (décision de l'auteur du 2026-12-30) ;
 - #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
   reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
+- #7873, la répartition des tests du back qui n'a plus de place pour un test lourd de plus sur le
+  témoin : reporté à un EPIC que l'auteur désignera, la marque retirée par US-5390/L1 (décision de
+  l'auteur du 2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
