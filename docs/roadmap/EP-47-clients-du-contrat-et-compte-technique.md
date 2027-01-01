@@ -245,7 +245,10 @@ l'auteur le même jour :
 - #7854 — un code d'autorisation est encore émis sans preuve par l'adresse de réinitialisation,
   sans donner de jeton ; option 1, le critère de #7811 est tenu et son texte précisé ;
 - #7865 — la fin de la lecture des comptes techniques déclarés n'est pas annoncée dans un cas ;
-  reporté à un EPIC du front que l'auteur désignera.
+  reporté à un EPIC du front que l'auteur désignera ;
+- #7878 — un essai de la table des étiquettes de variantes a pris 243 s sans la marque `heavy`,
+  une seule mesure sur un poste chargé ; reporté avec #7873 d'EP-40, à un EPIC que l'auteur
+  désignera.
 
 ## Décisions du cadrage
 
