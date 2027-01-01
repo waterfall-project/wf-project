@@ -13,6 +13,7 @@ import { expect, test } from "@playwright/test";
 
 import { compileAnswered } from "../compile";
 import { heldToTheContract } from "../service/contract";
+import { enterRatesOfTheRun } from "../service/current-rates";
 import { ADMINISTRATOR, givePassword, LOCAL_PASSWORD, signIn } from "../service/realm";
 
 heldToTheContract();
@@ -35,4 +36,16 @@ test("the administrator of the restored set signs in with the password of the pa
     await calls.dispose();
   }
   await signIn(page, ADMINISTRATOR, ACCOUNT);
+});
+
+test("the restored set holds the hourly rates of the year the paths are played in, those of its latest year entered again for the categories that lack them [US-5410]", async ({
+  browser,
+  playwright,
+}) => {
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    await enterRatesOfTheRun(browser, calls);
+  } finally {
+    await calls.dispose();
+  }
 });

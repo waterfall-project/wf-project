@@ -28,7 +28,7 @@ from waterfall.core.access_roles.interface import (
 from waterfall.core.users.interface import read_account
 from waterfall.platform.audit import Act
 from waterfall.platform.cache import IndicatorsCache
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import utc_now
 from waterfall.platform.logs import PLATFORM, logging_context
 
@@ -64,7 +64,7 @@ def cache(queue: TaskQueue) -> Iterator[IndicatorsCache]:
 def platform(witness: Database) -> Database:
     """Give the witness with the predefined roles a bootstrap makes, which the template lacks."""
     with (
-        logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
+        logging_context(correlation_id=new_correlation_id(), actor=PLATFORM),
         witness.transaction() as session,
     ):
         for role in predefined_roles("fr"):
@@ -74,7 +74,7 @@ def platform(witness: Database) -> Database:
 
 
 def _measured(database: Database, cache: IndicatorsCache, runs: int) -> Measure:
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         return measure_page(database, locate(database), cache, runs)
 
 

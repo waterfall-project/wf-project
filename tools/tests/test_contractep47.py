@@ -83,12 +83,16 @@ def _lint(contract: Path) -> subprocess.CompletedProcess[str]:
             "La version 1.14.0 : le journal se trie par client",
             ("`1.13.0` à `1.14.0`", "`1.13.0` inchangée", "`2.0.0`", "#7782"),
         ),
+        (
+            "La version 1.15.0 : la version servie est exigée",
+            ("`1.14.0` à `1.15.0`", "`1.14.0` inchangée", "`2.0.0`", "#6815"),
+        ),
     ],
 )
-def test_the_version_is_1_14_0_and_each_entry_says_what_it_replaces(
+def test_the_version_is_1_15_0_and_each_entry_says_what_it_replaces(
     title: str, cited: tuple[str, ...]
 ) -> None:
-    assert _read("openapi.yaml")["info"]["version"] == "1.14.0"
+    assert _read("openapi.yaml")["info"]["version"] == "1.15.0"
     text = (API / "DECISIONS.md").read_text(encoding="utf-8")
     [entry] = [part.split("\n## ")[0] for part in text.split("\n### ") if part.startswith(title)]
     said = _flat(entry)
@@ -174,8 +178,8 @@ def test_the_version_served_is_read_under_authentication_alone() -> None:
     access = _read("components/schemas/access.yaml")
     [own] = [part for part in access["UserSelf"]["allOf"] if "properties" in part]
     assert "contract_version" in own["properties"]
-    # Declared without being required: the service returns it from US-5320/L2.
-    assert "contract_version" not in own["required"]
+    # Required since the service returns it (1.15.0).
+    assert "contract_version" in own["required"]
     assert "contract_version" not in (API / "paths" / "system.yaml").read_text(encoding="utf-8")
     version = _read("openapi.yaml")["info"]["version"]
     cited = _operations()["getMe"]["responses"]["200"]["content"]["application/json"]["examples"]

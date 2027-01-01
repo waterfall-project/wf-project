@@ -25,7 +25,7 @@ from measure.document import (
 from measure.target import locate
 from waterfall.core.planning.tables import StructureReading
 from waterfall.core.revisions.tables import Revision
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -66,7 +66,7 @@ def test_the_reading_kept_and_the_marking_measured_leave_nothing_written(
     target = locate(witness)
     before = _state(witness)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         kept = measure_kept(witness, target, 1)
         marking = measure_marking(witness, target, 1)
         comparison = measure_comparison(witness, target, 1)

@@ -600,7 +600,7 @@ describe("« Écarts seulement » on the grid of the planning [WF-REV-0100-A] [W
     expect(read?.query.has("difference")).toBe(false);
     expect(BUTTON.exec(page)?.[1]).toBe("false");
     expect(page).not.toContain("Active filters");
-    expect(grid.given.at(-1)?.comparing).toBe(true);
+    expect(grid.given.at(-1)?.base).toBe(reference);
   });
 
   it("neither offers, nor sends, nor says it on the main structure", async () => {

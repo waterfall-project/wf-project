@@ -33,7 +33,7 @@ from sqlalchemy import ColumnElement, inspect, select
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.logs import get_logger, logging_context
-from waterfall.platform.maintenance import REQUESTED_CLIENT
+from waterfall.platform.maintenance import REQUESTED_CLIENT, REQUESTED_REFERENCE
 from waterfall.platform.restoration import forget_keeping, kept_for
 from waterfall.platform.tasks import PENDING, BackgroundTask, Task, TaskHandler
 from waterfall.worker.runner import (
@@ -284,6 +284,7 @@ def task_of(restoring: Restoring, attempt: int) -> Task:
         restoring.correlation_id,
         attempt,
         restoring.payload.get(REQUESTED_CLIENT),
+        restoring.payload.get(REQUESTED_REFERENCE),
     )
 
 

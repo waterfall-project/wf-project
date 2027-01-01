@@ -18,7 +18,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import rate_row, write_reference
 from installed_reference import install
-from migrations_support import partition_parts, without_branches
+from migrations_support import partition_parts, without_branches, without_technical_accounts
 from planning_support import node_row
 from project_rows import AT, insert_project, insert_revision, insert_structure
 from psycopg.errors import InsufficientPrivilege
@@ -268,6 +268,7 @@ def test_the_migrations_go_through_on_a_database_the_witness_is_loaded_on(
     # test, not copied from the template: the role of the service a copy is named after does not
     # exist (``witness_template``), and the migration grants it its right on the installation.
     without_branches(owner)
+    without_technical_accounts(owner)
     downgrade(owner, "0069")
     assert constraints(owner) == {}
     assert updated_by_the_service(owner)[0] is True

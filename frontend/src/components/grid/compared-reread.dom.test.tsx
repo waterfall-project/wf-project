@@ -88,7 +88,7 @@ function grid(nodes: NodeList, comparing: boolean): ReactNode {
         query={NO_QUERY}
         filters={{}}
         preferences={SHOWN}
-        comparing={comparing}
+        base={comparing ? "base" : undefined}
       />
     </NextIntlClientProvider>
   );

@@ -39,6 +39,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import defer
 
 from waterfall.core.exchanges import running
+from waterfall.core.exchanges.aiming import aimed, applied_target
 from waterfall.core.exchanges.judgments import (
     IMPORT_KEY,
     PASSING,
@@ -55,7 +56,6 @@ from waterfall.core.exchanges.judgments import (
 )
 from waterfall.core.exchanges.listing import ImportFilters, ImportSort, retaining, sorted_by
 from waterfall.core.exchanges.records import (
-    aimed_by,
     end_unwritten,
     found_import,
     remove_once_committed,
@@ -81,8 +81,9 @@ from waterfall.core.projects.interface import (
     CommandAvailability,
     contributor_kind,
     lock_project,
+    project_facts,
+    refuse_while_task_runs,
 )
-from waterfall.core.revisions.interface import aimed_structure, last_marked_revision
 from waterfall.platform.database import unique_violated
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -114,7 +115,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.projects.interface import Viewer
+    from waterfall.core.projects.interface import ProjectFacts, Viewer
     from waterfall.platform.audit import Act
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.storage import Bucket
@@ -530,25 +531,6 @@ def _judge_period(opening: ImportOpening) -> None:
         raise UnprocessableError(VALIDATION_FAILED, fields=(inverted,))
 
 
-def _aimed(session: Session, standing: Standing, named: UUID | None) -> ImportTarget:
-    """Resolve what an import aims at: a structure of the current revision, or of the last marked.
-
-    The main one by default; a structure named that the revision does not hold is refused (404).
-    An import of the project aims at none.
-    """
-    project_id = standing.project_id
-    if standing.scope != "structure":
-        return ImportTarget(project_id, None, None)
-    current = standing.facts.current_revision_id
-    revision_id = current or last_marked_revision(session, project_id)
-    structure_id = (
-        None if revision_id is None else aimed_structure(session, project_id, revision_id, named)
-    )
-    if named is not None and structure_id is None:
-        raise NotFoundError(NOT_FOUND)
-    return ImportTarget(project_id, revision_id, structure_id)
-
-
 def open_import(
     session: Session,
     queue: TaskQueue,
@@ -580,18 +562,16 @@ def open_import(
     project_id = opening.project_id
     _judge_acting(session, project_id, form, confirmer)
     _judge_period(opening)
-    standing = Standing(project_id, lock_project(session, project_id), form.scope)
-    if standing.facts.state in TERMINAL:
-        raise refused(PROJECT_NOT_TERMINAL)
-    upload = _usable_deposit(session, opening.upload_id, act)
-    if upload is None:
-        raise NotFoundError(NOT_FOUND)
-    if upload.purpose != IMPORT:
-        mismatch = FieldError("/upload_id", UPLOAD_PURPOSE_MISMATCH)
-        raise UnprocessableError(VALIDATION_FAILED, fields=(mismatch,))
-    target = _aimed(session, standing, opening.structure_id)
-    judged = FormJudgment(partial(form.judge, session, target), form.judged_first)
-    judge_import(session, standing, confirmer.viewer, judged)
+
+    def judged(facts: ProjectFacts) -> tuple[Standing, FileUpload, ImportTarget]:
+        standing = Standing(project_id, facts, form.scope)
+        return standing, *_judged_opening(session, opening, form, standing, confirmer)
+
+    # A marking holds the project until it ends: refused before its lock is asked (US-5410).
+    refuse_while_task_runs(
+        session, project_id, earlier=lambda: judged(project_facts(session, project_id))
+    )
+    standing, upload, target = judged(lock_project(session, project_id))
     if head is None:
         # The storage lost the file of a deposit its row still names: it is no deposit any more.
         raise NotFoundError(NOT_FOUND)
@@ -604,6 +584,32 @@ def open_import(
     row.task_id = submit(session, queue, "import_analysis", act.author, payload)
     session.flush()
     return _view(session, row, confirmer.viewer, _read(session, row, act.at))
+
+
+def _judged_opening(
+    session: Session,
+    opening: ImportOpening,
+    form: Format[Any, Any],
+    standing: Standing,
+    confirmer: Confirmer,
+) -> tuple[FileUpload, ImportTarget]:
+    """Judge the state, the deposit and the target of an opening, in its order; give the last two.
+
+    On the project as ``standing`` read it: under its lock, or without one for the refusal of an
+    opening while a background task writes (``refuse_while_task_runs``).
+    """
+    if standing.facts.state in TERMINAL:
+        raise refused(PROJECT_NOT_TERMINAL)
+    upload = _usable_deposit(session, opening.upload_id, confirmer.act)
+    if upload is None:
+        raise NotFoundError(NOT_FOUND)
+    if upload.purpose != IMPORT:
+        mismatch = FieldError("/upload_id", UPLOAD_PURPOSE_MISMATCH)
+        raise UnprocessableError(VALIDATION_FAILED, fields=(mismatch,))
+    target = aimed(session, standing, opening.structure_id)
+    form_judged = FormJudgment(partial(form.judge, session, target), form.judged_first)
+    judge_import(session, standing, confirmer.viewer, form_judged)
+    return upload, target
 
 
 def _opened(
@@ -807,6 +813,30 @@ def _refuse(
     return ImportRefused(refusal)
 
 
+def _judge_application(
+    session: Session,
+    row: ImportReport,
+    form: Format[Any, Any],
+    facts: ProjectFacts,
+    confirmer: Confirmer,
+) -> None:
+    """Judge the structure an import writes and the conditions of its opening again (404, 409).
+
+    On the project as ``facts`` read it: under its lock, or without one for the refusal of an
+    application while a background task writes (``refuse_while_task_runs``).
+    """
+    standing = Standing(row.project_id, facts, form.scope)
+    if form.scope == "structure":
+        judge_unchanged(session, row, written_at_request(session, row, facts.current_revision_id))
+
+    def judge_format() -> None:
+        target = applied_target(session, row, standing)
+        judge_own_estimate_import(session, target)
+        form.judge(session, target)
+
+    judge_import(session, standing, confirmer.viewer, FormJudgment(judge_format, form.judged_first))
+
+
 def apply_import(
     session: Session, means: ImportMeans, project_id: UUID, import_id: UUID, confirmer: Confirmer
 ) -> UUID | ImportRefused:
@@ -847,19 +877,14 @@ def apply_import(
     try:
         if lacking:
             raise refused(lacking[0])
-        standing = Standing(project_id, lock_project(session, project_id), form.scope)
-        if form.scope == "structure":
-            current = standing.facts.current_revision_id
-            judge_unchanged(session, row, written_at_request(session, row, current))
-
-        def judge_format() -> None:
-            target = _applied_target(session, row, standing)
-            judge_own_estimate_import(session, target)
-            form.judge(session, target)
-
-        judge_import(
-            session, standing, confirmer.viewer, FormJudgment(judge_format, form.judged_first)
+        refuse_while_task_runs(
+            session,
+            project_id,
+            earlier=lambda: _judge_application(
+                session, row, form, project_facts(session, project_id), confirmer
+            ),
         )
+        _judge_application(session, row, form, lock_project(session, project_id), confirmer)
     except ServiceError as refusal:
         if refusal.params.get("missing_condition") in PASSING:
             raise
@@ -922,21 +947,6 @@ def _analysed_revision(session: Session, row: ImportReport) -> str | None:
     if task is not None:
         return task.payload.get(REVISION_KEY)
     return None if row.revision_id is None else str(row.revision_id)
-
-
-def _applied_target(session: Session, row: ImportReport, standing: Standing) -> ImportTarget:
-    """Give what an application would write: the current revision and its structure.
-
-    The structure is that of the current revision, the copy of the one aimed at when the opening
-    aimed at the last marked revision, as the task resolves it; the one aimed at when there is no
-    current revision yet, the task then creating it.
-    """
-    if standing.scope != "structure":
-        return ImportTarget(row.project_id, None, None)
-    current = standing.facts.current_revision_id
-    if current is None:
-        return ImportTarget(row.project_id, None, row.structure_id)
-    return ImportTarget(row.project_id, current, aimed_by(session, row, current))
 
 
 @dataclass(frozen=True, slots=True)

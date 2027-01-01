@@ -20,7 +20,7 @@ from support import WITNESS
 from waterfall.core.access_roles.interface import RoleWrite, create_role, predefined_roles
 from waterfall.demo import main as demo
 from waterfall.platform.audit import Act
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Base, Database, utc_now
 from waterfall.platform.keycloak import unavailable
 from waterfall.platform.keycloak_admin import LocalIdentity, NoInstallationLink, ProviderAccount
@@ -103,7 +103,7 @@ def installed(owner: Engine) -> None:
     """Leave the platform as its bootstrap does: the reference and the three delivered roles."""
     install(owner)
     with (
-        logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
+        logging_context(correlation_id=new_correlation_id(), actor=PLATFORM),
         Database(owner).transaction() as session,
     ):
         for role in predefined_roles(CHOSEN.language):

@@ -8,7 +8,7 @@
  *
  * The API stamps its records with its own clock — the workstation's under Docker on Linux, but not
  * under a virtual machine, which lets it drift —: the measure asks the API for its health once,
- * under an identifier of correlation of its own, which the API binds to the record of the request,
+ * under a reference of its own, which the API binds to the record of the request,
  * and takes the gap between the moment the record says and the moment the answer came back as the
  * offset of the clock of the API, within the time of that one request; the report writes it.
  */
@@ -64,13 +64,17 @@ export function apiAnswered(from: number, to: number, offset: number): ApiReques
   return apiRequests(logBetween(from, to), offset);
 }
 
-/** The header the API reads the identifier of correlation of a request from. */
-const CORRELATION = "X-Correlation-ID";
+/**
+ * The headers under which the measure names its request, whose value the API writes in the record:
+ * the reference of a client and, for the measure of an earlier version, the identifier of
+ * correlation, which the API no longer takes from a caller (#6815).
+ */
+const REFERENCES = ["X-Client-Reference", "X-Correlation-ID"];
 
-/** The moment of the record of the request of a correlation, if the log holds it yet. */
-function recordMoment(correlation: string, from: number, to: number): number | undefined {
+/** The moment of the record of the request of a reference, if the log holds it yet. */
+function recordMoment(reference: string, from: number, to: number): number | undefined {
   for (const line of logBetween(from, to).split("\n")) {
-    if (line.includes(correlation) && line.includes("request.completed")) {
+    if (line.includes(reference) && line.includes("request.completed")) {
       const stamp = /"timestamp":\s*"([^"]+)"/.exec(line)?.[1];
       if (stamp !== undefined) {
         return momentOf(stamp);
@@ -82,14 +86,14 @@ function recordMoment(correlation: string, from: number, to: number): number | u
 
 /**
  * How far the clock of the API is ahead of the workstation's, in milliseconds: the moment of the
- * record of a request of health, under an identifier of its own, less the moment its answer came
+ * record of a request of health, under a reference of its own, less the moment its answer came
  * back — the record is written once the answer is sent.
  */
 export async function clockOffset(request: APIRequestContext, api: string): Promise<number> {
-  const correlation = `measure-${randomBytes(8).toString("hex")}`;
+  const reference = `measure-${randomBytes(8).toString("hex")}`;
   const asked = Date.now();
   const answer = await request.get(`${api}/api/v1/health`, {
-    headers: { [CORRELATION]: correlation },
+    headers: Object.fromEntries(REFERENCES.map((header) => [header, reference])),
   });
   const answered = Date.now();
   expect(answer.ok(), "GET /api/v1/health").toBe(true);
@@ -97,10 +101,10 @@ export async function clockOffset(request: APIRequestContext, api: string): Prom
   await expect
     .poll(
       () => {
-        found = recordMoment(correlation, asked, answered);
+        found = recordMoment(reference, asked, answered);
         return found !== undefined;
       },
-      { message: `the record of the request ${correlation} in the log of the API` },
+      { message: `the record of the request ${reference} in the log of the API` },
     )
     .toBe(true);
   return (found ?? answered) - answered;

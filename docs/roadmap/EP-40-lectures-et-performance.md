@@ -58,7 +58,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - deux dettes de l'API des révisions, décidées le 2026-11-17 et jamais faites (#3768, #3776) ;
 - le parcours au volume du marquage d'une révision de dix mille objets (#4446) ;
 - les finitions des outils de mesure (#3402, #3413, #3640, #3906, #5626) ;
-- le rapport de mesures de la version, rejoué sur le jeu de référence et au profil standard.
+- le rapport de mesures de la version, rejoué sur le jeu de référence et au profil standard ;
+- deux causes que la remesure d'US-5380 isole, chacune d'un gain mesuré et d'un seul lot à elles
+  deux : la compilation JIT, coupée dans les sessions du service, et le plan des totaux d'un
+  avenant, que chaque page relit (US-5860, reprise du 2026-12-31).
 
 ## Ce qui n'en fait pas partie
 
@@ -67,9 +70,17 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   2026-12-23) ;
 - changer un objectif du tableau 15 ou les conditions de WF-QUA-0060 — le profil d'usage standard
   est une cible de mesure de l'EPIC, à côté de la mesure de la version, non une exigence ;
-- le paramétrage de PostgreSQL comme levier de la fluidité — `jit`, `random_page_cost`,
-  `work_mem` et `plan_cache_mode` sont sans effet mesurable sur un geste (investigation du
-  2026-12-27) ; le réglage de la plateforme de mesure reste à US-5380 ;
+- le paramétrage de PostgreSQL comme levier de la fluidité — `random_page_cost`, `work_mem` et
+  `plan_cache_mode` sont sans effet mesurable sur un geste (investigation du 2026-12-27) ; le
+  réglage de la plateforme de mesure reste à US-5380. `jit` en sort le 2026-12-31 : la remesure
+  l'établit sous la charge, et US-5860 le coupe dans les sessions du service ;
+- les autres causes que la remesure d'US-5380 isole — le ramasse-miettes de Python dans l'API, la
+  réserve de connexions qui refuse des pages par intermittence au profil standard, le nombre de
+  processus de l'API dans les ressources d'un exploitant — : EP-50, qui vise la 0.4.2, pour ne
+  pas retarder la 0.4.1 (décision de l'auteur du 2026-12-31) ;
+- le tri, le filtre et la recherche qui ne reliraient que les nœuds, et la réponse d'un geste de
+  structure qui porterait son changement : fermés ici avec leurs chiffres, rejugés par EP-50
+  (décision de l'auteur du 2026-12-31) ;
 - l'empreinte par nœud tenue à l'écriture, option 3 de #3168 — écartée par l'auteur le
   2026-12-23 : la comparaison du noyau ne pèse que 0,5 à 0,9 s des 2,8 s d'une grille comparée ;
   l'investigation ne la rouvre pas, les devis propres de la révision en cours ne portant que zéro
@@ -113,8 +124,38 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7693, trois mineurs de la mesure qu'aucune mesure n'a rencontrés : reportés à un EPIC que
   l'auteur désignera (décision de l'auteur du 2026-12-29) ;
 - #7711, la garde des calendriers qui lit les rôles de chaque projet, #7712 et #7713, des lectures
-  de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
-  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+  de calendriers en plusieurs instructions : reportés à EP-50, qui les rejuge sous la charge
+  (décisions de l'auteur du 2026-12-30 et du 2026-12-31) ;
+- #7702, #7706 et #7707, trois mineurs de revue : reportés à un EPIC que l'auteur désignera
+  (décision de l'auteur du 2026-12-30) ;
+- #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
+  reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
+- #7873, la répartition des tests du back qui n'a plus de place pour un test lourd de plus sur le
+  témoin : reporté à un EPIC que l'auteur désignera, la marque retirée par US-5390/L1 (décision de
+  l'auteur du 2027-01-01) ;
+- ce qui reste de l'écran des indicateurs (#3902) et de la saisie comparée (#3914) après
+  US-5430/L2 : reporté à EP-50. Les deux lectures des indicateurs restent lancées ensemble — 1,97 →
+  1,16 s sans charge, 3,63 s pour une seconde sous cinquante utilisateurs, la maille calculée deux
+  fois à froid — ; la saisie comparée passe de 5,43 à 2,61 s pour deux, deux appels en série lui
+  restent (décision de l'auteur du 2027-01-01) ;
+- #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
+  l'auteur du 2027-01-01) ;
+- grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
+  performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
+  utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
+  US-5390/L3 est clos sans code et les trois issues fermées avec leur chiffre. Les 7,23 s de la vue
+  de portefeuille sous cinquante utilisateurs, non ventilées, vont à EP-50 (décision de l'auteur du
+  2027-01-01) ;
+- #7834, la courbe en S du jour qui peut répondre 404 quand une révision est abandonnée pendant sa
+  lecture, et #7841, la restauration d'un jeu de mesure qui supprime avant de savoir l'archive
+  lisible : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2027-01-01) ;
+- ajouter les taux horaires de 2027 au témoin, qui changerait les exemples du contrat : les parcours
+  (US-5410/L3) et les mesures (US-5410/L4) préparent les taux de l'année où ils tournent (#7857,
+  décision de l'auteur du 2027-01-01) ;
+- jouer les tests de la dernière version publiée à une date fixe, pour que la famille `migrations`
+  ne dépende pas du jour (option 2 de #7874) : reporté à un EPIC que l'auteur désignera — les dix
+  tests datés de la v0.4.0 sont inscrits aux échecs connus par US-5410/L5, et la 0.4.1 les retire
+  (décision de l'auteur du 2027-01-01) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
   option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
@@ -122,14 +163,14 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   totaux d'une vue filtrée en retard quand le filtre change pendant l'écriture d'une cellule, non
   reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7767, `listSubprojects` qui lit les nœuds de toutes les révisions sur une partition jamais
-  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à un EPIC que
-  l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à EP-50
+  (décisions de l'auteur du 2026-12-30 et du 2026-12-31) ;
 - #7773, au reste à engager, l'aperçu d'une duplication refusée en partie qui propose un plan
   périmé après une cellule validée — le service refuse, rien de faux n'est écrit : reporté à un
   EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
 - #7780, `milestone_forecasts` qui lit les tâches de tout le projet sur une partition jamais
-  analysée, état passager, sans durée mesurée : reporté à un EPIC que l'auteur désignera (décision
-  de l'auteur du 2026-12-31) ;
+  analysée, état passager, sans durée mesurée : reporté à EP-50 (décision de l'auteur du
+  2026-12-31) ;
 - #7781, la sonde de vie à 3,029 s pour une borne de 3 s, vue une fois sur un poste chargé :
   reporté, sous surveillance — une seconde occurrence, dans la file, ouvre un lot (décision de
   l'auteur du 2026-12-31).
@@ -181,7 +222,9 @@ Modifications du contrat, que la conception arrêtera ; le contrat est figé (`d
   sans relire les nœuds (US-5740). L'option retenue relit les seuls nœuds, sans modification du
   contrat ; celle-ci n'est cadrée, par une issue « contrat », que si la mesure montre que la cible
   n'est pas tenue, à la reprise qui suit US-5380 (recommandation retenue par délégation de
-  l'auteur, 2026-12-27).
+  l'auteur, 2026-12-27). À cette reprise, le 2026-12-31, elle n'est pas cadrée : la cible est
+  tenue à un utilisateur, et au 95ᵉ centile à vingt-cinq la relecture qu'elle épargnerait est la
+  plus petite part du geste ; EP-50 la rejuge.
 
 ## Préalables
 
@@ -213,7 +256,10 @@ l'auteur du 2026-12-26) : il ne commence plus par un diagnostic.
    référence. Chaque cause qu'elle désigne et qu'aucune US ne porte devient une US nouvelle,
    validée par l'auteur. Les corrections déjà cadrées se livrent alors par la règle du seuil :
    US-5390, US-5410, US-5420, US-5430, US-5780. US-5440, US-5450 et US-5460, qui ne dépendent
-   d'aucune mesure, se livrent à côté dès le premier temps.
+   d'aucune mesure, se livrent à côté dès le premier temps. La reprise du 2026-12-31 n'ajoute
+   qu'une US, US-5860 ; elle se livre à côté des autres, et seule US-5430 l'attend, qui ventile à
+   travers l'API ce que ses deux causes alourdissent. Sa mesure donne à la règle du seuil les
+   chiffres qui remplacent ceux d'US-5380.
 4. **Le rapport** — US-5480, dernière, poste seul.
 
 Une règle vaut pour chaque constat qui dit « mesurer d'abord » (décision de l'auteur du
@@ -425,7 +471,8 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   les colonnes des jalons se dessinent des lignes : ils suivent. Annuler et rétablir sont offerts
   dès que la grille est modifiable (`undoable`), sans lecture. Les jalons du projet, les unités,
   la décomposition et les risques survenus ne changent pas par un geste de structure.
-- *La liste fermée des relectures entières* : la grille comparée (US-5430) ; une lecture périmée
+- *La liste fermée des relectures entières* : la grille comparée, jusqu'à US-5430, qui l'en retire
+  au planning et au devis ; une lecture périmée
   ou perdue (`useReadAnew`, US-2240) ; le retour par l'historique (`return-reading.ts`) ; une
   grille qui se vide ou qui reçoit sa première ligne — l'offre de l'ébauche tient aux commandes de
   la révision — ; un devis propre en retard ; le volet de détail et les autres écrans, hors de
@@ -571,6 +618,23 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
 - **Mesurer avant de corriger.** Chaque lot de correction du back mesure avant et après, dans une
   même séance, par `make measure-core` (`ONLY`, `RUNS`) ; un lot qui touche un écran, par
   `make measure`. Les chiffres vont aux notes de l'US. Une mesure prend le poste (`$(exclusive)`).
+- **La reprise du 2026-12-31** (décision de l'auteur). La remesure d'US-5380
+  (`docs/measures/diagnostics/after.md`) isole ce qui pèse encore. Une cause reste dans l'EPIC si
+  elle tient en un lot au gain mesuré ; sinon elle va à EP-50. Restent : la compilation JIT
+  (−16 % du temps de l'API par requête) et le plan générique des totaux d'un avenant (−20 % ;
+  −40 % à elles deux), en une US et un lot, US-5860.
+  - *Le JIT se coupe dans la session du service*, non au serveur : `create_database_engine`
+    (`platform/database.py`) l'ajoute aux options de connexion, à côté du fuseau horaire, pour
+    tous ses moteurs — API, worker, migrations, commandes.
+  - *Les totaux d'un avenant* : `_category_totals` (`core/estimate/severities.py`) joint les
+    lignes de devis à la sous-requête des nœuds de lignes (`line_nodes_of`,
+    `core/planning/interface/lines.py`). L'instruction se réécrit pour tenir son index au plan
+    générique comme au plan calculé, par la voie de `docs/dev/sql.md`, « Sans réglage, par
+    l'écriture de la requête » ; `line_nodes_of` garde sa signature, ou gagne une forme voisine
+    dans l'interface de `core/planning`. Un test de plan, dans les trois états d'une partition.
+  - *Fichiers* : `platform/database.py`, `core/estimate/severities.py`,
+    `core/planning/interface/lines.py`, un test de plan, un test des options de session,
+    `docs/measures/diagnostics/`.
 - **Aucune réponse ne change**, hors US-5440 et US-5450 : les fixtures de `fixtures/api/` sont le
   témoin de non-régression de toutes les autres US, celles de la reprise comprises. Les deux
   réponses que la reprise a écartées — celle d'un geste de structure qui porterait son changement
@@ -740,7 +804,7 @@ modifie le contrat.
   cours » et le texte du contournement. Le client est régénéré (`make generate-client`).
 - **US-5450** : l'historique des révisions rend une cellule vide pour un champ omis.
 - **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
-  la file d'US-5740 pour la saisie dans une grille comparée, qui garde sa relecture entière.
+  la file d'US-5740 pour la saisie dans une grille comparée, qui ne relit que sa comparaison.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
   révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
 
@@ -784,10 +848,11 @@ modifie le contrat.
    fois.
 4. US-5380, poste seul : la remesure sur le jeu de référence, puis la reprise du cadrage — les US
    ajoutées, validées par l'auteur, et les deux réponses conditionnelles si leur cible n'est pas
-   tenue.
+   tenue. La reprise du 2026-12-31 ajoute US-5860, et ne cadre aucune des deux réponses.
 5. Les corrections par la règle du seuil, sur les chiffres d'US-5380 : US-5410, US-5390 ; US-5420
    et US-5780, après US-5760 dont elles héritent ; US-5430 après US-5740, dont la saisie comparée
-   hérite ; le tri, le filtre et la recherche d'US-5740.
+   hérite, et après US-5860, sur les chiffres de sa mesure. Le tri, le filtre et la recherche
+   d'US-5740 ne se font pas : EP-50 les rejuge.
 6. US-5440 : son contrat d'abord, puis le service, puis l'écran — une fois la spécification
    révisée par l'auteur.
 7. US-5460, après US-5410 : le parcours marque sous la garde nouvelle.
@@ -839,6 +904,10 @@ modifie le contrat.
 | `revision_id` obligatoire dès la 0.4.1, remplie par un déclencheur à l'insertion quand elle est absente (auteur, 2026-12-27 ; US-5760, #7612). Un déclencheur `BEFORE INSERT` par ligne, sur `task` et sur `estimate_line`, lui donne la révision de la structure de la tâche (par `cost_structure`) ou du nœud de la ligne (par `node`) quand la ligne arrive sans elle ; quand le code la fournit, il ne lit rien. Le code de la 0.4.0 continue d'insérer : WF-DAT-0140 est tenue, et ce que protège la règle 1 des migrations de `docs/dev/sql.md`, qui renvoie le `NOT NULL` à une version suivante pour cela ; le défaut 7 du même guide (« Migration qui défait ce qu'une version voisine emploie ») ne s'applique pas — la colonne obligatoire reste compatible avec le code en place. Le déclencheur reste ; il peut être retiré quand plus aucun code antérieur à la 0.4.1 ne peut tourner. **Revient sur l'option que ce tableau écartait** — « un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) » : celui-ci ne lit que pour une ligne arrivée sans révision, et son coût entre dans le critère des 15 %. **Complétée par l'auteur le 2026-12-30** (#7582) : le remplissage se déclenche aussi `BEFORE UPDATE OF node_id` sur `estimate_line`, quand le nœud change et que l'instruction ne donne pas d'autre révision ; la garde refuse ainsi, avant la clé et dès `0081`, une ligne qu'une écriture ferait sortir d'une révision marquée ou y entrer par son seul nœud. **Complétée de nouveau par l'auteur le même jour** (#7582) : de même `BEFORE UPDATE OF structure_id` sur `task`, par la même condition et la fonction de remplissage de `task`, pour une tâche dont une écriture change le nœud et la structure ensemble sans donner sa révision. **Complétée le 2026-12-30** (question d'US-5760/L4, #7614) : `0084` remplace aussi la fonction de remplissage, qui refuse elle-même, avec le code et le nom de la clé vers `node`, une ligne arrivée sans révision dont la structure ou le nœud n'existe pas — `NOT NULL` étant jugé avant les clés, le refus de la 0.4.0 changerait sinon de code ; sa descente remet la fonction de `0081`. Le remplacement final des gardes se fait dans une étape reprise, sous un verrou de table qui laisse lire et écrire (#7768) | `NOT NULL` nu dans la 0.4.1 : le code de la 0.4.0 ne peut plus insérer, donc le retour arrière de WF-EXP-0030-A ne tient plus et `make check-migrations` ne passe qu'avec des écarts connus ; `NOT NULL` dans la version suivante : une branche par `node` qui reste dans la garde et une issue qui traîne |
 | Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
 | `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
+| Des causes que la remesure d'US-5380 isole, seules restent dans l'EPIC celles qui tiennent en un lot au gain mesuré — la compilation JIT et le plan des totaux d'un avenant, US-5860 ; le ramasse-miettes de Python, la réserve de connexions, les profils de dimensionnement, le tri, le filtre et la recherche, et la réponse d'un geste de structure vont à EP-50, qui vise la 0.4.2 (auteur, 2026-12-31) — **revient sur « Tout reste dans EP-40 » du 2026-12-27** | tout cadrer dans EP-40 : le réglage du ramasse-miettes n'a pas été essayé, la cause des connexions épuisées n'est pas trouvée, et la 0.4.1 les attendrait ; tout reporter : deux causes de −16 et −20 % du temps par requête tiennent en un lot |
+| `jit` coupé dans les sessions du service, par les options du moteur (US-5860 ; auteur, 2026-12-31) — **revient sur « Le paramétrage de PostgreSQL fermé comme levier d'un geste » du 2026-12-27**, pour `jit` seul : sans effet sur un geste à un utilisateur, il pèse 192 s des 646 s de PostgreSQL sous cinquante utilisateurs | au serveur, par le Compose de production, celui de service et le chart : trois endroits à tenir alignés, PostgreSQL recréé à la mise à jour, et un réglage perdu chez l'exploitant qui configure son serveur ; relever `jit_above_cost` : le planificateur se trompe ici de plusieurs ordres de grandeur |
+| Les totaux d'un avenant tiennent leur index par l'écriture de la requête (US-5860) | `planned_with` et `force_custom_plan` autour de l'instruction : trois instructions de plus par réglage à chaque page, dont US-5750 borne le compte ; `force_custom_plan` pour tout le serveur : il allonge la restauration et replanifie chaque instruction |
+| Aucun seuil de gain à US-5860 : le lot note le chiffre obtenu (auteur, 2026-12-31) | s'arrêter si les −40 % ne sont pas retrouvés : chaque gain vient d'un seul passage, et le lot resterait ouvert sur du bruit |
 
 ---
 
@@ -1094,7 +1163,7 @@ seul n'y a été fait sans lui.
 
 ## US-5380 — Après les corrections des grilles, ce qui sature encore sur le jeu de référence est établi
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161, #5223
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `updateTaskFacet`, `listNodes`,
   `listRevisions`, `getMe`
@@ -1158,6 +1227,18 @@ la cible à un et à vingt-cinq utilisateurs. La mesure de départ n'est pas rej
 départ de cette étape est la mesure d'US-5760/L3 à un utilisateur, 381 ms avant et 256 ms après
 (décision de l'auteur du 2026-12-31).
 
+US-5380/L2 (2026-12-31), la remesure. Le rapport est `docs/measures/diagnostics/after.md`, ses bruts à
+côté. Sur le jeu de référence, la saturation de 0.4.0 n'est plus là, avec ou sans le réglage de
+PostgreSQL : aucune étape non atteinte, la grille du devis s'ouvre, trois cents projets listés. Six
+des onze opérations restent au-delà de leur objectif. Causes isolées, toutes « à cadrer » : le
+ramasse-miettes de Python dans l'API, le plan générique des totaux d'un avenant, la compilation JIT.
+Au profil standard, la réserve de connexions s'épuise encore par intermittence. Aucun réglage de la
+seule plateforme de mesure n'a été trouvé à corriger. Des trois points conditionnels : la saisie
+inerte tient sa cible ; le geste de structure est tenu à un utilisateur, non au p95 à vingt-cinq
+pour l'insertion et la désindentation ; le tri, le filtre et la recherche ne passent aucun seuil à la
+médiane, le filtre passant au p95 à vingt-cinq le double de la cible d'ouverture ; la suite des deux
+derniers revient à l'auteur, à la reprise du cadrage.
+
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 
 ---
@@ -1187,9 +1268,13 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
 - propre à l'US : par la règle du seuil (« Conduite »), chacune des lectures du jour projet par
   projet — l'empreinte (#4165), les indicateurs de la performance (#4177), la couverture des
   risques hors du cache (#4313) — est groupée si sa vue dépasse deux secondes à cache chaud sur
-  trois cents projets, et sinon fermée avec le chiffre mesuré.
+  trois cents projets, et sinon fermée avec le chiffre mesuré. Fermées avec leur chiffre (décision
+  de l'auteur du 2027-01-01) : la mesure du noyau d'US-5390/L1 les tient toutes sous deux
+  secondes, et l'écart à la vue sous la charge n'est pas ventilé — EP-50 le porte.
 - propre à l'US : la courbe en S du jour lit la révision que le périmètre a retenue, sans la
   re-choisir (#4339, décision de l'auteur du 2026-11-21).
+- propre à l'US (#7835, décision de l'auteur du 2027-01-01) : la performance du portefeuille lit
+  de même la révision que le périmètre a retenue ; un test le tient.
 - propre à l'US : le nombre de requêtes d'une vue du jour à cache chaud ne croît plus avec le
   nombre de projets pour les lectures groupées, et un test le porte.
 - propre à l'US : les sommes de chaque vue sont inchangées — les fixtures du portefeuille ne
@@ -1442,7 +1527,7 @@ et de `keeping` (BCH-12), secondaires et non mesurés.
 
 ## US-5410 — Le marquage ne tient plus les verrous des tâches au-delà du délai de verrou de l'API
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6753 ; le critère 3 d'US-5080 (EP-39) sur le jeu de référence
 - **opérations** : `markRevision`, `getBackgroundTask`, `updateTaskFacet`
 - **issue** : #7593
@@ -1455,7 +1540,10 @@ rapport avec ce que je fais.
 
 - propre à l'US : une saisie concurrente du marquage, sur le même projet, est refusée aussitôt en
   nommant le traitement en cours (409 `no_background_task_running`, WF-IHM-0090), sans attendre
-  le verrou que le marquage tient, et jamais par un 503 `lock_not_obtained`.
+  le verrou que le marquage tient, et jamais par un 503 `lock_not_obtained`. Marquer, abandonner,
+  désigner ou ouvrir une révision et sortir d'un projet ne sont pas des saisies (#7833, décision de
+  l'auteur du 2027-01-01) ; ces cinq opérations, dont le contrat nomme la condition, reçoivent la
+  même garde par US-5410/L2, et les écritures dont le contrat ne la nomme pas gardent leur attente.
 - propre à l'US : la mesure sous charge, rejouée sur le témoin, ne relève plus aucune saisie qui
   attend le marquage ; s'il en reste, la tenue des verrous des tâches par le marquage de PRJ-001,
   relevée par `make measure-core`, est ramenée sous le délai de verrou des sessions de l'API — dix
@@ -1464,11 +1552,59 @@ rapport avec ce que je fais.
   intermédiaire, et la révision marquée est celle d'aujourd'hui, octet pour octet à la lecture.
 - propre à l'US : sa durée reste sous l'objectif d'une minute du tableau 15, mesurée avant et
   après.
+- propre à l'US (#7845, #7857, décisions de l'auteur du 2027-01-01) : les tests du back, les
+  parcours contre le service et les mesures ne dépendent pas de l'année où ils tournent — ils
+  préparent les taux horaires de l'année, le témoin et les exemples du contrat inchangés.
+- propre à l'US (#7883, décision de l'auteur du 2027-01-01) : un test du back ne dépend pas non
+  plus de l'heure où il tourne. Le test d'historique des indices, qui échoue à coup sûr depuis le
+  2027-01-01 à 9 h UTC, est corrigé par US-5410/L6 dans `backend/tests` seul ; celui de la v0.4.0
+  est le onzième échec connu des migrations qu'inscrit US-5410/L5, et la 0.4.1 les retire.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
 (US-5080), qui tenait le 503 après dix secondes pour voulu. Le défaut est antérieur à EP-45
 (26,7 s avant lui).
+
+*Réalisé par L1 le 2026-12-31 : le refus avant le verrou.* La garde est écrite une fois,
+`refuse_while_task_runs` (`core/projects/interface/lifecycle.py`). Avant le premier verrou que le
+marquage peut tenir ou faire attendre — les natures de coût, la révision, le projet, une
+structure —, elle lit sans verrou si une tâche de fond vise le projet. S'il y en a une, elle rejoue,
+sans verrou non plus, les conditions que le contrat nomme avant la tâche (404, habilitation, projet
+terminal, révision marquée), puis refuse par `no_background_task_running`. Une saisie que rien ne
+refuse paie **une lecture de plus** ; ni l'ordre des verrous, ni le jugement sous le verrou ne
+changent, et la tâche qui écrit elle-même n'est pas jugée. L'occurrence d'un risque lisait déjà
+ainsi (#7054, #7611).
+
+- **Sont gardées** : `createNode`, `deleteNode`, `updateTaskFacet`, `updateEstimateLine`,
+  `setPredecessors`, `setTaskProgress`, `setLineRemaining`, `setNodeTracking`, `moveNodes`,
+  `applyPaste`, `undoLastChange`, `redoLastUndo`, `generatePlanningSkeleton` ;
+  `createCostStructure`, `updateCostStructure`, `deleteCostStructure`, `rebaseCostStructure`,
+  `recomposeCostStructure`, `mergeCostStructure` ; `setWorkBreakdown`, `applyRateUpdate` ;
+  `createRisk`, `updateRiskProvision`, `reviewRisk`, `deleteRisk` ; `openImport` et `applyImport`,
+  de tout genre ; `updateProject` quand le taux d'inflation ou l'activité envoyés diffèrent de ceux
+  du projet, seuls champs auxquels son contrat applique la condition. La décomposition, les taux et
+  les imports d'autres genres que les coûts réels n'étaient pas nommés par la conception : ce sont
+  des saisies qui attendent le même verrou. `declareRiskOccurrence` lisait déjà ainsi.
+- **Ne sont pas gardées, et peuvent encore attendre le marquage jusqu'au 503** quand elles
+  demandent un verrou qu'il tient : `updateProject` pour ses autres champs, ou pour un taux et une
+  activité envoyés inchangés ; et les écritures dont le contrat ne connaît pas la condition —
+  `updateRisk`, `setContributors`, `setActualCostTrackedScope`, `createTimeline`, `deleteTimeline`,
+  `createSubproject`, `updateSubproject`, `deleteSubproject`, `updateRevision`, `abandonImport`,
+  `setImportDurationRule`, `requestExport`. Les écritures du référentiel, qui visent plusieurs
+  projets, ne le sont pas non plus.
+- **Laissées comme n'étant pas des saisies, alors que leur contrat nomme la condition** :
+  `markRevision`, `abandonRevision`, `designateReferenceRevision`, `createRevision` et
+  `exitProject`. L'auteur a confirmé cette lecture de « saisie » le 2027-01-01 (#7833) ; US-5410/L2
+  pose la garde sur ces cinq opérations, et l'attente des écritures dont le contrat ne nomme pas la
+  condition est acceptée.
+- **La fenêtre qui subsiste** : une tâche validée entre la lecture et le verrou n'est jugée que sous
+  le verrou, après l'attente ; si le marquage le tient déjà plus longtemps que le délai de la
+  session, la saisie reçoit encore un 503. La courte transaction qui demande le marquage verrouille
+  aussi la révision avant que sa tâche soit visible.
+- **Les tests** : `test_entries_while_marking.py` tient un marquage réel ouvert, ses verrous pris, et
+  donne une milliseconde de délai de verrou à la session des saisies.
+
+L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si une attente reste.
 
 **Hors périmètre.** La durée du marquage au-delà de son objectif. L'ouverture d'une révision.
 
@@ -1518,7 +1654,7 @@ la garde d'US-5400 précède.
 
 ## US-5430 — La grille comparée, la lecture gardée projetée et l'écran des indicateurs sont ventilés, corrigés et remesurés
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-QUA-0060, close par US-2300 (EP-26) ; #3913, #3914, #3168, #3532,
   #3902
 - **opérations** : `listNodes`, `compareRevisions`, `updateTaskFacet`, `getProject`
@@ -1554,6 +1690,290 @@ chaque saisie change la clé du cache, donc l'écran calcule presque toujours à
 
 US-5740 change le point de départ : la saisie comparée hérite d'un geste qui ne relit plus que
 la grille, et la ventilation se fait après elle.
+
+US-5860 le change aussi (reprise du 2026-12-31) : la compilation JIT et le plan des totaux d'un
+avenant alourdissent chaque appel que cette US ventile sous la charge. La ventilation se fait
+après elle, et la règle du seuil se juge sur les chiffres de sa mesure, non sur ceux d'US-5380.
+
+US-5430/L1 (2026-12-31) : la ventilation. Le relevé brut est
+`docs/measures/diagnostics/compared-ventilation.json` ; `make measure-version
+MEASURE_FROM=witness MEASURE_VENTILATION=<fichier>` le refait (guide). Sur le témoin (1 000 tâches,
+5 000 lignes de devis), à `82107c630` plus les seuls outils de mesure : le parcours des grilles puis
+les indicateurs, un passage non mesuré et cinq mesurés, sans charge puis sous cinquante utilisateurs
+(1 262 gestes en 280 s, 1 138 lectures sans refus, 1 saisie sur 124 en connexion coupée, tolérée).
+La durée d'un appel est celle que voit le serveur de Next, de sa demande à la fin de la réponse.
+
+| Médiane (pire), s | Objectif | Sans charge | Cinquante | Référence, US-5860 |
+|---|---|---|---|---|
+| ouvrir une grille comparée (20 échantillons) | 2 | 2,07 (3,08) | 2,73 (4,52) | 2,70 |
+| saisir dans une grille comparée (5) | 2 | 2,99 (3,24) | 5,43 (5,91) | 5,16 |
+| indicateurs (5) | 1 | 1,97 (2,19) | 3,16 (4,24) | 3,18 |
+
+La dernière colonne est la mesure d'US-5860 sur le jeu de référence, sur laquelle se juge la règle
+du seuil ; les chiffres du témoin ne la remplacent pas.
+
+**Enchaînement et chemin critique**, médianes en ms, sans charge puis sous cinquante. Le chemin
+critique se lit à rebours de la fin de l'étape : un appel mené en parallèle d'un plus long n'en est
+pas. Les appels d'une ligne s'enchaînent dans l'ordre écrit, ceux dits « ensemble » partent ensemble
+et le plus long décide ; « à côté » ne pèse pas sur la durée. Sous charge, la chaîne varie d'un passage
+à l'autre : le relevé dit, par appel, dans combien il en est (`on_chain`).
+
+`compareRevisions` attend deux lectures menées ensemble : `structures`, et `GET /me`, la session, dont
+les réglages gardent le tri de la grille (`grid-screen.ts`, `readStructureNodes`). Sans charge,
+`structures` décide (le relevé compte `me` une fois au devis, par les catégories de coût qui le suivent
+et finissent juste avant la comparaison, qui ne les attend pas). Sous charge, `me` est sur la chaîne
+dans 2 passages sur 5 à chacune des deux ouvertures de planning et dans 3 sur 5 à la saisie
+(`structures` dans 2), dans aucun au devis ni au reste à engager. Rejouée sur les
+temps de `raw`, arrondis à la milliseconde, la chaîne passe par `GET …/revisions` au lieu de
+`structures` dans un passage sur cinq (sans charge : planning et reste à engager ; sous charge :
+planning depuis le reste à engager) : il finit juste après, sans que la comparaison l'attende, et
+`on_chain`, calculé avant l'arrondi, ne le compte pas.
+
+| Étape | Sur le chemin critique | À côté, en parallèle | Hors API |
+|---|---|---|---|
+| planning comparé (base choisie) | `GET …/structures` 52 / 71 et `GET /me` 13 / 53, ensemble, puis `compareRevisions?kinds=task` 1 767 / 2 033 | `risks` 274 / 379, 6 lectures courtes | 92 / 97 |
+| devis comparé, trié | `structures` 77 / 215 et `me` 18 / 29, ensemble, puis `compareRevisions?sort_by` 2 119 / 2 589 | `estimate-indicators` 272 / 802, `risks` 626 / 903, 9 autres | 183 / 198 |
+| reste à engager comparé | `structures` 54 / 153 et `me` 16 / 29, ensemble, puis `compareRevisions?include_differences&progress` 2 005 / 2 482, puis, ensemble, les référentiels (`cost-categories` 47 / 115, `cost-types` 27 / 89, `resource-roles` 14 / 49, `org-nodes` 11 / 52, `subprojects` 41 / 112) | `remaining-indicators` 1 273 / 1 353, 5 autres | 212 / 210 |
+| planning comparé, depuis le reste à engager | `structures` 59 / 114 et `me` 7 / 76, ensemble, puis `compareRevisions?kinds=task` 1 785 / 2 067 | `risks` 287 / 770, 6 autres | 113 / 129 |
+| saisie comparée | `PATCH …/nodes/{id}/task` 1 221 / 2 438, puis `structures` 66 / 164 et `me` 14 / 82, ensemble, puis `compareRevisions?kinds=task` 1 425 / 2 145 | 10 autres relectures de l'écran, dont `risks` 518 / 489 | 136 / 163 |
+| indicateurs | `GET …/indicators` 929 / 1 412, puis `…/indicators/index-history` 959 / 1 266 | `cost-curve`, `earned-value-curves`, `milestone-tracking`, 5 lectures courtes | 63 / 76 |
+
+**Appel par appel**, médiane de la durée vue par le front, sur les cinq passages ; `…` est le
+projet, et la révision ou la structure :
+
+| Appel, ms (sans charge / cinquante) | Planning | Devis | Reste à engager | Planning, depuis le reste à engager | Saisie | Indicateurs |
+|---|---|---|---|---|---|---|
+| `GET /me` | 13 / 53 | 18 / 29 | 16 / 29 | 7 / 76 | 14 / 82 | 13 / 38 |
+| `GET …/revisions` | 45 / 59 | 49 / 98 | 46 / 147 | 41 / 209 | 44 / 105 | 52 / 208 |
+| `GET …` | 29 / 29 | 20 / 105 | 13 / 46 | 25 / 72 | 27 / 69 | 14 / 140 |
+| `GET …/revisions/{id}` | 46 / 61 | 56 / 78 | 39 / 83 | 44 / 107 | 44 / 98 | 39 / 215 |
+| `GET …/risks` | 274 / 379 | 626 / 903 | — | 287 / 770 | 518 / 489 | — |
+| `GET …/revisions/{id}/structures` | 52 / 71 | 77 / 215 | 54 / 153 | 59 / 114 | 66 / 164 | — |
+| `GET …/work-breakdown` | 24 / 35 | 17 / 10 | 17 / 42 | 20 / 62 | 25 / 65 | — |
+| `GET …/timelines` | 24 / 26 | — | — | 17 / 65 | 17 / 60 | — |
+| `GET /reference/duration-units` | 14 / 28 | — | — | 18 / 29 | 26 / 57 | — |
+| `compareRevisions` | 1 767 / 2 033 | 2 119 / 2 589 | 2 005 / 2 482 | 1 785 / 2 067 | 1 425 / 2 145 | — |
+| `GET …/estimate-indicators` | — | 272 / 802 | — | — | — | — |
+| `GET …/estimate-indicators/missing-rates` | — | 42 / 145 | — | — | — | — |
+| `GET /reference/settings` | — | 18 / 42 | 15 / 36 | — | 10 / 18 | 15 / 41 |
+| `GET /reference/cost-categories?include_inactive` | — | 64 / 405 | — | — | — | — |
+| `GET /reference/resource-roles?include_inactive` | — | 19 / 20 | — | — | — | — |
+| `GET …/subprojects` | — | 45 / 47 | 41 / 112 | — | — | — |
+| `GET …/remaining-indicators` | — | — | 1 273 / 1 353 | — | — | — |
+| `GET /reference/cost-categories` | — | — | 47 / 115 | — | — | — |
+| `GET /reference/resource-roles` | — | — | 14 / 49 | — | — | — |
+| `GET /reference/cost-types` | — | — | 27 / 89 | — | — | — |
+| `GET /reference/org-nodes` | — | — | 11 / 52 | — | — | — |
+| `PATCH …/nodes/{id}/task` | — | — | — | — | 1 221 / 2 438 | — |
+| `GET /installation` | — | — | — | — | 10 / 29 | — |
+| `GET /tasks` | — | — | — | — | 8 / 86 | — |
+| `GET …/indicators` | — | — | — | — | — | 929 / 1 412 |
+| `GET …/indicators/milestone-tracking` | — | — | — | — | — | 66 / 297 |
+| `GET …/indicators/index-history` | — | — | — | — | — | 959 / 1 266 |
+| `GET …/indicators/cost-curve` | — | — | — | — | — | 47 / 253 |
+| `GET …/indicators/earned-value-curves` | — | — | — | — | — | 49 / 61 |
+
+- *Nombre d'appels par passage* : 10, 14, 14, 10, 14 et 10 dans l'ordre des lignes, les mêmes aux
+  deux niveaux ; aucun appel n'est fait deux fois dans une étape.
+- *`compareRevisions`* fait 90 % de la durée d'une ouverture sans charge et 84 % sous charge
+  (médiane, sur les 20 ouvertures de chaque niveau, de la durée de l'appel rapportée à celle de son
+  étape ; par étape, de 87 à 92 % et de 82 à 91 %), et 49 à 50 % de la saisie, où l'écriture fait la
+  plus grande part du reste.
+- *Hors API* (rendu de Next, transfert, navigateur) : 10 ms environ avant le premier appel (40 pour
+  la saisie), le reste après le dernier ; de 0,06 à 0,21 s par étape, presque inchangé sous la
+  charge.
+- *Front et API* : l'écart entre la durée vue par le front et celle du journal de l'API — l'attente
+  avant que l'API prenne la requête, et la fin de l'envoi — a une médiane de 1 à 2 ms aux deux
+  niveaux ; au 95ᵉ centile, sur les 360 appels de chaque niveau, 3 ms sans charge et 107 ms sous
+  charge (196 ms à l'étape la plus haute, le reste à engager comparé), 0,41 s au pire. Ce que l'API attend **dans**
+  la durée qu'elle journalise (fil, connexion, base) n'est pas séparé.
+
+**Ce que les chiffres montrent évitable**, en observations pour US-5430/L2, sans correction ici :
+
+- `index-history` attend `indicators` (`indicators/page.tsx`, `readIndicators`, qui lit d'abord les
+  indicateurs pour leur refus) alors que les deux autres courbes et lui partent ensemble ensuite :
+  0,96 s sans charge et 1,27 s sous charge en série ; c'est le plus long appel de l'écran sans charge,
+  le second sous charge, après `indicators` (1,41 s).
+- `compareRevisions` attend `structures` et `me` (`grid-screen.ts`, `readStructureNodes`) : de leur
+  départ au sien, 0,05 à 0,08 s sans charge et 0,07 à 0,24 s sous charge (médianes par étape).
+- Au reste à engager, les référentiels et les sous-projets ne partent qu'après la grille
+  (`remaining/page.tsx`, `readEntry` et `readSubprojects`, enchaînés à `readGridScreen`), alors qu'ils
+  ne demandent d'elle que les commandes de la structure : de la fin de la comparaison à celle du
+  dernier, 0,09 s sans charge et 0,19 s sous charge.
+- La comparaison est recalculée depuis les lignes des deux structures à chaque ouverture et à chaque
+  saisie : les quatre ouvertures du parcours portent un filtre ou un tri (`kinds`, `sort_by`,
+  `progress`), et `get_comparison` ne sert la lecture gardée de la base, marquée donc immuable, qu'à
+  une comparaison sans aucun filtre.
+- Après la saisie, l'écran est relu en entier (treize lectures après le `PATCH`) ; seules
+  `structures`, `me` et `compareRevisions` sont sur le chemin critique. Sous charge, les autres disputent
+  l'API : leur coût sur les appels critiques n'est pas mesuré.
+
+**#3532** (lecture gardée projetée par `fields`) : elle ne pèse dans aucune des trois opérations du
+parcours. Aucune étape n'appelle `listNodes`, et aucune de ses comparaisons ne prend la branche des
+lectures gardées, toutes étant filtrées ou triées. Or une grille de devis comparée sans tri ni filtre
+est ce qu'ouvre un utilisateur qui n'a pas de tri gardé : elle ne demande ni `kinds` ni `progress`,
+prend la branche des lectures gardées (`get_comparison`) et relit le document de la base. Elle n'est
+pas dans le parcours et n'est pas mesurée : US-5430/L2 la mesure avant de fermer #3532 sur un
+chiffre.
+
+**#3168, option 3 écartée** (décision de l'auteur du 2026-12-23) : 43 nœuds différents sur 5 999,
+mais union et corps à 44 % d'une comparaison qui ne pesait que 0,5 à 0,9 s des 2,8 s de l'étape.
+Ce dernier chiffre était celui du cœur dans le processus (`make measure-core ONLY=current`,
+US-2390), non de l'appel : à travers l'API, `compareRevisions` pèse 1,8 à 2,6 s. La part de
+l'union, du corps et des lectures dans l'appel n'a pas été reprise.
+
+**Non établi.** La répartition du temps **dans** un appel (SQL, Python, sérialisation) ; le jeu de
+référence, sur lequel rien n'a été ventilé ; la dispersion d'une séance à l'autre (une seule, cinq
+passages, et cinq échantillons seulement pour la saisie et les indicateurs). Le poste n'était pas seul : le mode exclusif retient les exécutions lourdes, pas
+les autres. La plateforme de service d'un autre créneau (son API jusqu'à 0,9 cœur, son worker 0,8)
+et les bases de test de deux autres (jusqu'à 1 cœur chacune) tournaient ; charge du poste (32
+processeurs) de 2,2 à 8,3 pendant la mesure, 5,2 au début et 5,9 à la fin. Un premier lancement a
+échoué à la préparation des comptes (une page de Keycloak absente en 30 s), avant toute mesure.
+
+US-5430/L2, part du serveur (2027-01-01) : où va le temps **dans** `compareRevisions`, ce qui en a
+été corrigé, et le chiffre de #3532. Mesuré par `make measure-core ONLY="current indicators"
+RUNS=9`, sur le **témoin** seul, dans le processus : ni API, ni réseau, ni charge, ni jeu de
+référence. Médiane (pire) de neuf passages, en ms, la comparaison du témoin telle que chaque grille
+la demande, sur les champs que son écran nomme :
+
+| `compareRevisions` | Avant | dont SQL / Python / rendu | Requêtes | Après | dont SQL / Python / rendu | Requêtes |
+|---|---|---|---|---|---|---|
+| planning, `kinds=task` | 949 (1 070) | 179 / 732 / 9 | 70 | 526 (649) | 80 / 440 / 7 | 49 |
+| devis, `sort_by=base_amount` | 1 162 (1 276) | 131 / 990 / 35 | 78 | 573 (605) | 47 / 470 / 25 | 49 |
+| devis, sans filtre ni tri | 647 (745) | 61 / 560 / 27 | 52 | 538 (566) | 45 / 473 / 23 | 49 |
+| reste à engager, `progress` et `include_differences` | 1 131 (1 227) | 114 / 944 / 48 | 70 | 555 (621) | 44 / 480 / 33 | 49 |
+
+Chaque part est sa propre médiane : leur somme n'est pas celle du total. Le temps est dans Python, de
+77 à 87 % de l'appel avant ; PostgreSQL et le rendu n'en font pas le quart.
+
+- *La base relue depuis ses lignes.* La base est marquée, donc immuable, et sa lecture est gardée
+  (US-2270), mais un filtre ou un tri renvoyait aux lignes des deux structures. `kinds`,
+  `progress`, `include_differences` et le tri s'appliquent désormais à l'union faite sur la lecture
+  gardée (`read_whole`, `core/estimate/comparing.py`) ; les autres filtres lisent toujours les lignes.
+- *Les lignes relues pour trier.* Le tri rechargeait les lignes déjà lues : il se fait sur elles.
+- *Les lignes relues pour les calendriers.* Toute lecture entière d'une structure relisait nœuds et
+  rôles pour nommer le calendrier de chaque tâche, puis lisait l'agrégat par tâche, qui les nomme
+  aussi, pour l'avancement physique : il se lit une fois. `listNodes` y
+  gagne aussi deux requêtes ; projetée sans l'avancement physique, elle en fait autant qu'avant.
+- *Les champs ordonnés à chaque nœud* (`projected`) le sont une fois par demande.
+
+Ce qui reste est surtout la lecture de la révision en cours, qui change et n'est pas gardée.
+
+*Réserves.* Avant et après, même outil et même jeu, le témoin rechargé à chaque fois, mais deux
+exécutions à 45 minutes d'écart (charge du poste, 32 processeurs, à la fin de chacune : 2,4 et 1,9) :
+l'exclusivité a attendu une suite de tests. « Avant » est le `backend/src` de `6c910bef9`, remis
+sous l'outil du lot. La dispersion va de 190 à 354 ms avant et de 93 à 215 ms après : l'écart de la
+grille sans filtre ni tri, 109 ms, n'en sort pas. Une première paire, sans la correction des
+calendriers et plus chargée, donnait 779 → 588, 969 → 695, 583 → 612 et 943 → 685 ms.
+
+**#3532 : ne pas corriger.** La règle du seuil demande si la lecture gardée projetée par `fields`
+pèse dans une étape hors de son objectif. `listNodes` n'est appelée sur une révision marquée par
+aucune étape du parcours. `make measure-core ONLY=kept RUNS=9` (`measure_kept`,
+`backend/measure/document.py`), sur la révision marquée du témoin (5 997 nœuds, relevé
+`docs/measures/diagnostics/compared-kept-after.json`, pris après les corrections) : la lecture gardée
+projetée prend 65 ms (pire 68), contre 251 ms projetée depuis les lignes et 10 ms rendue entière ; la
+projection coûte donc quelque 55 ms. L'issue se ferme sur ce chiffre, pris au témoin et non au jeu de
+référence. La grille de devis comparée sans tri ni filtre, que L1 laissait à mesurer, est à la
+troisième ligne du tableau. Elle et, depuis ce lot, toutes les comparaisons du parcours relisent le
+document de la base ; mais l'union compare chaque valeur de chaque nœud, et projeter sans relire n'y
+épargnerait rien. Branche écartée : garder un document découpé par champ, que rien dans le parcours
+ne lirait.
+
+**Indicateurs et évolution des indices lus ensemble.** À froid, les deux calculent bien deux fois la
+maille du projet : le cache n'a pas de verrou (`core/indicators/caching.py`), et l'évolution lit
+toutes les mailles, celle-là comprise. Lus l'un après l'autre, le second la trouve gardée, mais met
+autant de temps à calculer les autres (504 ms contre 622 quand il la recalcule, à deux processus).
+Médiane, sur neuf passages, du premier départ à la fin des deux, en ms :
+
+| | L'un après l'autre | Ensemble |
+|---|---|---|
+| un processus | 998 | 960 |
+| deux processus | 991 | 622 |
+
+Ensemble, le gain est de 0,37 s si deux processus les servent, et presque nul si un seul les sert.
+Aucune correction au serveur : un verrou du cache n'est pas petit.
+
+Les deux lectures sont gardées lancées ensemble, parce que le périmètre du lot demande de corriger un
+appel en série que L1 désigne. À froid, la maille du projet est alors calculée deux fois. Le gain
+n'est établi que sans charge ; aucun ne l'est sous cinquante utilisateurs. #3902 reste ouverte avec ce
+point.
+
+US-5430/L2, part du front : quatre attentes en moins.
+
+- *La saisie comparée ne relit que la comparaison.* La grille comparée du planning et celle du devis
+  sortent de la liste fermée d'US-5740, dont la raison `compared` disparaît. Une cellule, une
+  description, un collage, une insertion, une indentation ou une désindentation, un déplacement, une
+  duplication, une suppression, une annulation et un rétablissement n'y adressent plus à l'API que
+  l'écriture et `compareRevisions`, avec la requête de la page, par l'action serveur des nœuds ; au
+  devis s'y ajoutent les cartes, comme hors comparaison. Une seule lecture suit un geste dont la
+  réponse montre aussitôt des lignes. Les marques, les lignes disparues, les totaux et ceux de la
+  base, les écarts de montants, le décompte du sous-titre et le Gantt viennent de cette lecture. Ce
+  que la page montre hors de la grille ne change pas par ces écritures, ou se relit comme hors
+  comparaison : le bandeau, la date de début et les chronologies restent ceux de la page. Un geste
+  demandé pendant la relecture attend son tour dans la file.
+- *Gardent la relecture entière* les autres raisons de la liste : lecture périmée, refusée ou
+  perdue, grille qui se vide, sous-menus, annulations qu'elle nomme ; et le reste à engager comparé,
+  qui ne porte pas la lecture de ses nœuds (`otherScreen`), comme hors comparaison.
+- *Les indicateurs et l'évolution des indices partent ensemble.* Un refus des indicateurs prévaut
+  toujours, quoi que l'évolution ait répondu avant lui. Un projet qui n'est pas en cours coûte donc
+  une lecture de plus, refusée elle aussi.
+- *La comparaison n'attend `GET /me` que si le tri gardé peut compter* : jamais au planning, qui ne
+  trie pas, ni quand l'adresse dit le tri. Elle part après `structures`, qui dit la version de la
+  structure : partie avec elle, elle pouvait répondre avec les lignes d'avant l'écriture d'un autre
+  sous la version d'après, et un geste sur des lignes périmées passait au lieu d'un 412 (revue du
+  lot). L'attente de `structures` que L1 désignait reste donc : de son départ à celui de la
+  comparaison, 0,05 à 0,07 s sans charge et 0,22 à 0,34 s sous cinquante (médianes par étape).
+- *Au reste à engager, les référentiels et les sous-projets partent dès `structures`.*
+
+Laissé en l'état : un choix d'un sous-menu (« Chronologies », « Sous-projet ») sur plusieurs lignes
+d'une grille comparée relit la comparaison après chaque ligne écrite, puis la page entière, qui
+remplace ces lectures. Ne pas les demander traverserait le menu, la file des gestes et les écritures
+de la grille, et demanderait une relecture de rattrapage quand une ligne suivante est refusée.
+
+US-5430/L2, remesure (2027-01-01), au commit `e68ecd534`, sur le **témoin** (1 000 tâches, 5 000
+lignes de devis) : une fois `make measure-version MEASURE_FROM=witness`, le même outil qu'US-5860,
+puis une fois la ventilation, l'outil de L1. Médiane (pire), en secondes :
+
+| | Objectif | Référence, US-5860 | Version, après | Ventilation sous cinquante, L1 | après | Ventilation sans charge, L1 | après |
+|---|---|---|---|---|---|---|---|
+| ouvrir une grille comparée | 2 | 2,70 | **1,55** (2,98) | 2,73 (4,52) | 1,61 (3,06) | 2,07 (3,08) | 1,18 (1,89) |
+| saisir dans une grille comparée | 2 | 5,16 | **2,61** (3,02) | 5,43 (5,91) | 3,33 (3,99) | 2,99 (3,24) | 2,13 (2,20) |
+| indicateurs | 1 | 3,18 | **3,63** (6,37) | 3,16 (4,24) | 2,47 (3,87) | 1,97 (2,19) | 1,16 (1,63) |
+
+- *L'ouverture comparée tient son objectif* (#3913), au témoin, à la médiane des quatre ouvertures.
+  Le devis comparé trié a sous cinquante une médiane de 1,63 s et un pire de 3,06 s ; avant la
+  correction de la revue, une séance l'avait mis à 2,17 s de médiane et une autre à 1,86 s (relevés du
+  commit `69a264c76`) : il n'est pas établi qu'il tienne seul sous la charge.
+- *La saisie comparée le dépasse encore* (#3914) : 2,61 s au rapport de version, 3,33 s à la
+  ventilation sous cinquante. Il reste deux appels en série : `PATCH …/task`, qui redate (1,10 s sans
+  charge, 1,89 s sous cinquante), puis `compareRevisions` (0,90 et 1,41 s). Les douze autres
+  relectures de l'écran ont disparu.
+- *Les indicateurs le dépassent encore* (#3902), et leur gain sous charge n'est pas établi : 3,63 s au
+  rapport de version, au-dessus des 3,18 s de la référence prise sur un autre jeu, cinq échantillons
+  dispersés de 1,99 s, contre 2,06 s à la remesure d'avant la correction, qui ne touche pas cet écran
+  (commit `69a264c76`). La ventilation sous cinquante donne 2,47 s, contre 3,26 et 3,10 s à ses deux
+  séances d'avant et 3,16 s à L1. Sous cette charge, `indicators` y prend 1,68 s et `index-history`
+  1,78 s, contre 1,41 et 1,27 s à L1. Sans charge, les deux lectures menées ensemble font gagner.
+
+Relevés bruts : `docs/measures/diagnostics/compared-version-after.json` et
+`compared-ventilation-after.json`.
+
+*Réserves.* La référence d'US-5860 est prise sur le jeu de référence, qui n'a pas été remesuré :
+l'écart à sa colonne mêle le changement et le jeu ; seules les colonnes de ventilation comparent le
+même jeu et le même outil. Elles portent ensemble les deux parts du lot, serveur et front, que rien ne
+sépare. Une séance de chaque, cinq échantillons pour la saisie et les indicateurs, vingt pour
+l'ouverture. Entre L1 et cette remesure l'année a changé, et avec elle la date des indicateurs. Le
+poste n'était pas seul : la plateforme de service et les bases de test d'autres créneaux tournaient,
+presque au repos aux deux relevés faits ; charge du poste (32 processeurs) de 2,3 à 4,4 au début et à
+la fin des séances. Le rapport de version compte deux écritures refusées (un 503, une connexion
+coupée) et 29 gestes gelés sur 1 444 ; la ventilation, aucun refus. Le témoin n'a pas de taux
+horaires pour 2027 (#7857) : les relevés ont abouti et aucune écriture n'y est refusée pour un taux
+manquant, mais un effet sur les durées n'a pas été cherché.
+
+**Non établi par ce lot.** Les durées sur le jeu de référence, où rien n'a été remesuré, donc si
+les trois étapes y tiennent leur objectif ; la part du serveur et celle du front, prises
+séparément ; l'écart entre la durée de `compareRevisions` mesurée dans le processus et celle de
+l'appel à travers l'API.
 
 **Hors périmètre.** L'option 3 de #3168. Relever un objectif du tableau 15. La conception du
 cache des indicateurs (#3628, close).
@@ -1761,7 +2181,9 @@ corrigé, **afin de** publier une version dont aucune opération n'est hors d'at
 - propre à l'US : `make check-measures` passe.
 
 **Notes de réalisation.** Dernière US : elle attend toutes les autres, et celles que la reprise
-du cadrage aura ajoutées après US-5380. La mesure prend le poste pour elle seule.
+du cadrage aura ajoutées après US-5380 — US-5860, seule ajoutée le 2026-12-31. Les causes que la
+reprise porte à EP-50 — le ramasse-miettes de Python, la réserve de connexions — sont de celles
+dont la note nomme l'issue : le lot l'ouvre, sous EP-50, si elle n'existe pas. La mesure prend le poste pour elle seule.
 
 **Hors périmètre.** Tenir chaque objectif du tableau 15 sur le jeu de référence (« Ce qui n'en
 fait pas partie »).
@@ -1914,7 +2336,11 @@ tableur.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
-  grille, qu'il rejoue ; sinon le critère se ferme avec le chiffre relevé par US-5720.
+  grille, qu'il rejoue ; sinon le critère se ferme avec le chiffre relevé par US-5720. Fermé avec
+  le chiffre de la remesure (décision de l'auteur du 2026-12-31) : à la médiane, aucun des deux
+  seuils n'est dépassé — 1,27 à 1,56 s pour 2 s sur le jeu de référence, 159 à 219 ms pour 1 s
+  sur le projet des cibles. Au 95ᵉ centile à vingt-cinq utilisateurs, le filtre fait 2 335 ms
+  pour 2 000, le tri et la recherche 1 944 : EP-50 le rejuge.
 - propre à l'US : un geste fait pendant que la relecture du précédent court n'est pas refusé : il
   est pris à sa suite, et la grille montre à la fin l'état que le service porte.
 - propre à l'US : ce que la page montre hors de la grille et qu'un geste change — les totaux, les
@@ -2635,6 +3061,11 @@ les quatre de `updateTaskFacet` passent par `update_task_facet`, les inscription
 `setNodeTracking`, et tous par `read_inert` et `Write.count`. Écriture entière sur DA.2511-c01 :
 lot ou poste retiré, de 46 à 30 et de 46 à 32 ; inscriptions retirées, de 45 à 36.
 
+*Depuis US-5410/L1 (2026-12-31)*, chaque saisie en envoie une de plus, qui lit avant tout verrou si
+une tâche de fond écrit dans le projet, pour la refuser sans attendre le marquage. Les comptes
+ci-dessous sont ceux de la livraison d'US-5770 ; `test_inert_statements.py` tient ceux d'aujourd'hui,
+un de plus chacun : 32 pour un libellé, 35 pour un lot posé, 62, 62 et 58 pour une ligne.
+
 Un libellé, requête entière, avant puis après :
 
 | Ce que les instructions servent | Avant | Après |
@@ -2894,6 +3325,37 @@ lot relit son remède d'abord.
 
 ---
 
+## US-5870 — Un téléchargement d'artefact trop lent n'emporte plus le délai d'un job de la file
+
+- **statut** : fini
+- **exigences** : aucune — #7546
+- **opérations** : aucune
+- **issue** : #7818
+
+**En tant que** développeur, **je veux** qu'un téléchargement d'artefact trop lent n'emporte plus
+le délai du job, **afin que** la file ne rejette pas un lot sans défaut.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7546, décisions de l'auteur du 2026-12-27 et du 2026-12-31) : chaque étape
+  `actions/download-artifact` d'un job que la file joue a un délai propre, de l'ordre de
+  3 minutes, et est rejouée une fois quand ce délai est atteint ou qu'elle échoue ; un second
+  échec fait échouer le job en nommant l'artefact.
+- propre à l'US : les délais des jobs ne changent pas, et aucune action tierce n'est ajoutée.
+- propre à l'US : l'entrée de #7546 dans `tools/queue-known.toml` dit la correction.
+
+**Notes de réalisation.** Vu dans la file d'`epic/EP-49` le 2026-12-26 (passage 52021907136,
+`chart / check (kind)`, 728 s) puis dans celle d'`epic/EP-40` le 2026-12-31 (passage
+52977228898, `service / paths (3/5)`, 1 223 s), pour 3 à 26 s d'ordinaire. La seconde occurrence
+ouvre le lot (décision du 2026-12-27) ; la reprise du 2026-12-31, qui borne les causes de
+performance gardées dans l'EPIC, ne porte pas sur la file. Le lot ne prend pas le poste et
+n'attend rien.
+
+**Hors périmètre.** La cause de la lenteur, non établie. #7806, `make queue-report` et les
+passages annulés, reporté. Les dépôts d'artefacts (#7514).
+
+---
+
 ## US-5840 — Le défilement vers une tâche, dans la mesure, a la borne des autres attentes et dit pourquoi il échoue
 
 - **statut** : fini
@@ -2918,3 +3380,118 @@ deux à vingt-cinq utilisateurs le 2026-12-29 (US-5720/L4) ; la cause du dépass
 un défaut du produit, qui revient au tri. L'attente précède le geste, hors des durées mesurées.
 
 **Hors périmètre.** Prendre la mesure. Chercher la cause du dépassement.
+
+---
+
+## US-5860 — Le service coupe la compilation JIT dans ses sessions, et les totaux d'un avenant se lisent par leur index quel que soit le plan
+
+- **statut** : fini
+- **exigences** : aucune — deux causes établies par la remesure d'US-5380
+  (`docs/measures/diagnostics/after.md`)
+- **opérations** : `listCostStructures`, `mergeCostStructure`, et celles du parcours de
+  `make measure-version`
+- **issue** : #7808
+
+**En tant qu'**utilisateur d'une plateforme chargée, **je veux** que chaque page ne paie plus une
+compilation et la lecture d'une partition entière, **afin que** les grilles s'ouvrent plus vite
+sous la charge.
+
+**Critères d'acceptation.**
+
+- propre à l'US : toute session que le service ouvre sur sa base a `jit` à `off` — API, worker,
+  migrations, commandes —, par les options du moteur, à côté du fuseau horaire ; un test le lit
+  sur une session. Ni le Compose, ni le chart, ni la base de Keycloak ne changent.
+- propre à l'US : l'instruction des totaux par catégorie (`_category_totals`) lit les lignes des
+  structures nommées par leur index, au plan calculé sur ses valeurs comme au plan générique ; un
+  test de plan le tient dans les trois états d'une partition que demande `docs/dev/sql.md` —
+  jamais analysée, analysée à une seule valeur, analysée à plusieurs —, et ce qu'elle lit de la
+  partition ne croît pas avec le nombre de révisions du projet.
+- propre à l'US : elle n'ajoute aucune instruction à une page — les comptes d'instructions que
+  tient US-5750 ne changent pas.
+- propre à l'US : les réponses sont inchangées — aucune fixture ne change.
+- propre à l'US : `make measure-version` est joué avant et après, dans la même séance, sur le jeu
+  de référence restauré, poste seul ; le temps de l'API par requête et la médiane de
+  `GET …/structures` vont aux notes de l'US, face aux 0,591 s et aux 402 ms de la remesure
+  d'US-5380 ; le rapport brut est versionné sous `docs/measures/diagnostics/`. Aucun seuil de
+  gain : le lot note le chiffre obtenu (décision de l'auteur du 2026-12-31).
+- propre à l'US : les notes disent si les partitions de PRJ-001 étaient analysées au moment de la
+  mesure.
+- propre à l'US : les chiffres de cette mesure remplacent ceux d'US-5380 pour la règle du seuil
+  (« Conduite ») des lots qui la suivent.
+
+**Notes de réalisation.** La remesure d'US-5380 a isolé chaque cause par un passage, le réglage
+posé pour tout le serveur : sans JIT, 0,499 s par requête pour 0,591 (−16 %) ; au plan calculé sur
+ses valeurs, 0,472 s (−20 %) ; les deux, 0,356 s (−40 %). Un seul passage par configuration ; le
+temps par requête ne varie que de 0,3 % entre les deux passages de la plateforme.
+`GET …/structures` prend 24 % du temps de l'API : 290 ms par appel sous charge au plan générique,
+qui lit 3,6 millions de lignes pour 9 998 voulues ; 18 ms au bon plan, sans JIT. Le coût suit le
+nombre de révisions du projet : c'est la part propre au volume de PRJ-001, et le profil d'usage
+standard peut n'en rien montrer.
+
+Aucune commande du service n'analyse les partitions après une restauration, et la mesure part
+aussitôt après elle ; #7767 et #7780 montrent qu'une partition jamais analysée change un plan. La
+remesure ne dit pas l'état de celles de PRJ-001 : d'où le critère qui le demande.
+
+`planned_with` ajoute trois instructions par réglage (`docs/dev/sql.md`, « Sans réglage, par
+l'écriture de la requête ») : la requête tient son index par sa forme. Les réglages `jit` posés
+requête par requête (`BY_THE_INDEX`, `platform/database.py`) restent.
+
+US-5860, lot unique (2026-12-31). Les moteurs du service ouvrent leurs sessions avec `jit=off`, à
+côté du fuseau horaire ; la restauration le fait pour ses connexions directes, et la sauvegarde
+comme la restauration pour `pg_dump` et `pg_restore` sur la base du service, non sur celle de
+Keycloak. Les totaux d'un avenant se lisent structure par structure, par leur index. **Un état n'est
+pas tenu** : le plan générique gardé d'une partition analysée minuscule la lit en séquence, une fois
+par structure, même grossie, jusqu'à sa prochaine analyse.
+
+La mesure : `make measure-version` avant (`f1b610c49`, le même service et les mêmes outils qu'à la
+remesure d'US-5380) puis après (`4b1c5c0ec`), dans la même séance, le jeu de référence restauré
+avant chacune, `pg_stat_statements` chargé comme à la référence. Un passage par configuration : comme
+le dit `after.md`, seul le temps par requête soutient un effet. Les rapports et leur résumé sont sous
+`docs/measures/diagnostics/` (`jit-before-version.json`, `jit-after-version.json`,
+`jit-summary.json`). **Ces chiffres remplacent ceux d'US-5380 pour la règle du seuil.**
+
+| Sous cinquante utilisateurs | Objectif (s) | Avant | Après |
+|---|---|---|---|
+| temps de l'API par requête (s) | — | 0,600 | 0,374 (−38 %) |
+| `GET …/structures`, médiane / p95 (ms) | — | 404 / 1 009 | 48 / 676 |
+| instruction des totaux, moyenne (ms) | — | 282,9 | 9,0 |
+| exécution PostgreSQL, dont compilation (s) | — | 620, dont 200 | 112, dont 0 |
+| ouvrir une grille (médiane, s) | 1 | 1,70 | 1,11 |
+| recalcul après une saisie | 1 | 2,39 | 1,45 |
+| indicateurs | 1 | 5,58 | 3,18 |
+| vue de portefeuille | 2 | 10,27 | 7,23 |
+| ouvrir une grille comparée | 2 | 3,88 | 2,70 |
+| filtrer, trier, chercher | 2 | 1,34 | 1,02 |
+| recalcul d'une grille comparée | 2 | 5,55 | 5,16 |
+| plan de charge ou projection | 2 | 1,47 | 1,14 |
+| marquer une révision | 60 | 7,66 | 5,52 |
+| importer des coûts | 300 | 5,30 | 4,85 |
+| exporter le planning | 30 | 0,51 | 0,40 |
+
+Face à la remesure d'US-5380 : 0,591 s par requête et 402 ms à `GET …/structures` ; 0,356 s avec les
+deux réglages forcés sur tout le serveur. Aucune étape non atteinte, aucun 503 hors d'un marquage.
+La charge après est plus courte (401 s contre 513, 4 467 requêtes servies dans la fenêtre contre
+5 258, les temps d'exécution de PostgreSQL ne se comparent donc qu'à cette réserve près) et refuse 6
+saisies sur 181, pour 1 tolérée, contre 4 sur 231, pour 2 : deux connexions coupées dans chacune, le
+reste des 503 pendant le marquage.
+
+**L'état des partitions de PRJ-001.** La restauration ne les analyse pas. L'autovacuum en a analysé
+douze sur seize avant la première écriture de la charge, dans les deux passages : nœuds, lignes de
+devis, structures, tâches, liens de tâches, abandons de devis propre, calendriers, catégories,
+indicateurs, taux, rôles et évaluations de risque ; la dernière à l'être a été celle des lignes de
+devis (heures UTC ; avant : 17:47:43, pour 17:48:50 ; après : 18:07:02, pour 18:08:18). Les quatre
+autres — `risk_review`, `risk_reference_share`, `structure_reading`, `task_link_conflict`, de 0 à 10
+lignes chacune — ne l'ont jamais été jusqu'à la fin des deux passages. La mesure ne dit donc rien
+d'une partition de nœuds ou de lignes de devis jamais analysée, que tiennent les tests de plan.
+
+**Réserve.** Le poste n'était pas tout à fait seul : la plateforme de service d'une autre session
+tournait. Ses conteneurs prennent en moyenne moins d'un cinquième de cœur pendant la charge des deux
+passages, avec des pointes à cinq cœurs pendant la préparation du premier, hors de la charge. Un
+navigateur y enregistrait des vidéos : observé au lancement, non relevé. L'« avant » s'écarte de
+1,5 % de la remesure en temps par requête (0,600 s contre 0,591), là où `after.md` relève 0,3 % entre
+ses deux passages de la plateforme. Le `jit on` relevé à la fin de chaque passage est le réglage du
+serveur, que les sessions du service coupent.
+
+**Hors périmètre.** Le ramasse-miettes de Python, la réserve de connexions, le nombre de
+processus de l'API : EP-50. Le réglage de PostgreSQL au serveur. L'analyse des partitions après
+une restauration.

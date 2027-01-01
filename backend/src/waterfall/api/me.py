@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from waterfall.api.access_roles import KNOWN_PERMISSIONS
 from waterfall.api.authentication import Caller, OwnAccountWriter, ServicesOf, Transaction
 from waterfall.api.contract.models import DisplayPreferences, GridPreferences, UserSelf
+from waterfall.api.contract.version import CONTRACT_VERSION
 from waterfall.api.nodes import CONSULT
 from waterfall.api.users import account_fields
 from waterfall.core.access_roles.interface import (
@@ -80,11 +81,13 @@ def user_self(
     """Describe the account to the person who holds it, with its roles and their permissions.
 
     The permissions are the effective ones, those a request is evaluated against, so that the
-    front presents nothing the API would refuse (WF-ADM-0110).
+    front presents nothing the API would refuse (WF-ADM-0110). With the version of the contract the
+    service serves, which no operation gives without authentication (#6815).
     """
     return UserSelf.model_validate(
         {
             **account_fields(account, roles),
+            "contract_version": CONTRACT_VERSION,
             "display_preferences": shown_preferences(account.display_preferences),
             "permissions": list(permissions),
         }

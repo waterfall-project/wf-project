@@ -3961,8 +3961,8 @@ export interface components {
         };
         /** @description The signed-in account, its display preferences (WF-ADM-0040) and its effective permissions. It does not carry the commands of the accounts table: an account is not administered through `getMe`. */
         UserSelf: components["schemas"]["UserAccount"] & {
-            /** @description The version of the contract that the installation serves, that of `info.version`: a client generated from the contract compares it with its own before acting (WF-ARC-0120; #6815). Read under authentication alone: `getInstallation`, public, does not give it. Declared in this version of the contract, and required as soon as the service returns it (US-5320/L2). */
-            contract_version?: string;
+            /** @description The version of the contract that the installation serves, that of `info.version`: a client generated from the contract compares it with its own before acting (WF-ARC-0120; #6815). Read under authentication alone: `getInstallation`, public, does not give it. */
+            contract_version: string;
             display_preferences?: components["schemas"]["DisplayPreferences"];
             /** @description The account's effective permissions, the union of those of its roles, evaluated on each request (WF-ADM-0090, WF-ADM-0110) and returned so that the front knows what to present (WF-IHM-0090): a function the account cannot view is not presented. Empty for an account without a role (WF-ADM-0180). */
             permissions: components["schemas"]["PermissionCode"][];

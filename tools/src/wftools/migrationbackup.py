@@ -90,10 +90,9 @@ SETTINGS = {
 }
 """The settings of the run that are no secret: those of the witness (EP-05)."""
 BACKUP = """
-import pathlib, sys, tempfile, time
+import pathlib, sys, tempfile, time, uuid
 from sqlalchemy import text
 from waterfall import schema
-from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, create_database_engine
 from waterfall.platform.logs import PLATFORM, logging_context
 from waterfall.platform.queue import DEPOSIT_TIMEOUT, TaskQueue
@@ -104,7 +103,7 @@ schema.declared()
 settings = load_worker_settings()
 database = Database(create_database_engine(settings.database_url.get_secret_value()))
 queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=DEPOSIT_TIMEOUT)
-with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+with logging_context(correlation_id=str(uuid.uuid4()), actor=PLATFORM):
     with database.transaction() as session:
         task = submit(session, queue, "backup", None)
 asked = text("SELECT status FROM background_task WHERE id = :task")

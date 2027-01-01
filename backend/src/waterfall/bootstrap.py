@@ -71,7 +71,7 @@ from waterfall.core.users.interface import (
 )
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.audit import Act
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.installation import (
@@ -201,7 +201,7 @@ def install(settings: InstallationSettings, out: IO[str]) -> int:
     engine = create_database_engine(settings.database_url.get_secret_value())
     keycloak = Keycloak(settings)
     try:
-        with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
             return _install(engine, keycloak, settings, out)
     finally:
         keycloak.close()

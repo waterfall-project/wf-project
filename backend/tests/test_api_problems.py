@@ -34,6 +34,7 @@ from waterfall.api.contract.models import (
     Problem,
 )
 from waterfall.api.problems import VARIANT_TAGS
+from waterfall.platform.correlation import FORM
 from waterfall.platform.errors import (
     BadRequestError,
     ConflictError,
@@ -343,12 +344,10 @@ INVALID_SHAPES: list[dict[str, Any]] = [
 def test_a_typed_parameter_of_a_shape_the_contract_does_not_give_is_an_internal_error(
     app: FastAPI, params: dict[str, Any]
 ) -> None:
-    response = TestClient(app, raise_server_exceptions=False).post(
-        "/refusals", json=params, headers={"X-Correlation-ID": "trace-shape"}
-    )
+    response = TestClient(app, raise_server_exceptions=False).post("/refusals", json=params)
     problem = problem_of(response)
     assert (response.status_code, problem.code.value) == (500, "INTERNAL_ERROR")
-    assert problem.correlation_id == "trace-shape"
+    assert problem.correlation_id == response.headers["X-Correlation-ID"]
     assert problem.params is None
 
 
@@ -411,9 +410,9 @@ def test_a_typed_parameter_given_as_none_is_left_out_but_an_open_one_travels(
 def test_the_correlation_identifier_of_the_request_is_in_the_envelope_and_the_header(
     app: FastAPI,
 ) -> None:
-    response = TestClient(app).get("/fail/missing", headers={"X-Correlation-ID": "trace-42"})
-    assert problem_of(response).correlation_id == "trace-42"
-    assert response.headers["X-Correlation-ID"] == "trace-42"
+    response = TestClient(app).get("/fail/missing")
+    assert FORM.fullmatch(response.headers["X-Correlation-ID"])
+    assert problem_of(response).correlation_id == response.headers["X-Correlation-ID"]
 
 
 @pytest.mark.story("US-3020")
@@ -459,16 +458,13 @@ def test_a_deadlock_is_a_503_write_interrupted_without_parameter_on_any_route(
 def test_an_unexpected_exception_is_a_500_with_a_correlation_and_no_detail(
     app: FastAPI, logs: Logs
 ) -> None:
-    response = TestClient(app, raise_server_exceptions=False).get(
-        "/fail/unexpected", headers={"X-Correlation-ID": "trace-500"}
-    )
+    response = TestClient(app, raise_server_exceptions=False).get("/fail/unexpected")
     problem = problem_of(response)
     assert (response.status_code, problem.code.value) == (500, "INTERNAL_ERROR")
-    assert problem.correlation_id == "trace-500"
-    assert response.headers["X-Correlation-ID"] == "trace-500"
+    assert problem.correlation_id == response.headers["X-Correlation-ID"]
     assert found_in(response.text) == []
     (failure,) = logs.named("request.failed")
-    assert failure["correlation_id"] == "trace-500"
+    assert failure["correlation_id"] == problem.correlation_id
     assert failure["actor"] == "anonymous"
     assert "RuntimeError" in failure["exception"]
     ours = [record["event"] for record in logs.records if record["event"].startswith("request.")]
@@ -497,16 +493,15 @@ def test_an_unexpected_exception_under_a_real_server_is_logged_once_with_its_cor
         while not server.started:
             time.sleep(0.01)
         port = server.servers[0].sockets[0].getsockname()[1]
-        response = httpx2.get(
-            f"http://127.0.0.1:{port}/fail/unexpected", headers={"X-Correlation-ID": "live-1"}
-        )
+        response = httpx2.get(f"http://127.0.0.1:{port}/fail/unexpected")
     finally:
         server.should_exit = True
         thread.join(timeout=30)
-    assert (response.status_code, problem_of(response).correlation_id) == (500, "live-1")
+    correlation = response.headers["X-Correlation-ID"]
+    assert (response.status_code, problem_of(response).correlation_id) == (500, correlation)
     traces = [record for record in logs.records if "exception" in record]
     assert [record["event"] for record in traces] == ["request.failed"]
-    assert traces[0]["correlation_id"] == "live-1"
+    assert traces[0]["correlation_id"] == correlation
     assert found_in(logs.text) == []
 
 

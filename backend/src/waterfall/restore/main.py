@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from waterfall import __version__
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.components import database_accepted
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine
 from waterfall.platform.keycloak import Keycloak as KeycloakClient
 from waterfall.platform.keycloak_admin import INSTALLATION_CLIENT, KeycloakAdmin
@@ -124,7 +124,7 @@ def restore_test() -> int:
     configure_logging(settings.log_level, secrets=settings.secret_values())
     production = Database(create_database_engine(settings.database_url.get_secret_value()))
     try:
-        with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
             logger.info("restore_test.starting", version=__version__)
             try:
                 return 0 if trial(settings, production)() else 1

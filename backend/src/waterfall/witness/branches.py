@@ -18,6 +18,9 @@ and never by an ``INSERT``, as the platform writes, by the project manager of th
 - twenty risks declared in it, each with its own estimate, born whole, which adds a task and its
   line, changes the quantity of a line, and abandons a task, each risk others than the one before.
 
+All of it is dated at the last event of the chronology of the witness, whatever the day of the
+loading: its revisions are priced at a year the witness has hourly rates for.
+
 Its identifiers are derived from a namespace of its own, those a module draws drawn in order
 (``drawn_in_order``), so that two loadings give the same ones. Run again on a platform that holds
 it, it writes nothing and succeeds. It is no part of the reference set of WF-QUA-0040
@@ -66,7 +69,7 @@ from waterfall.core.revisions.interface import (
 )
 from waterfall.core.risks.interface import RiskEntry, RiskLoad, load_risk
 from waterfall.platform.audit import Act
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
@@ -74,6 +77,7 @@ from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.keycloak_admin import FRONT_CLIENT
 from waterfall.platform.logs import PLATFORM, get_logger, logging_context
 from waterfall.platform.settings import load_witness_settings
+from waterfall.witness import timeline
 from waterfall.witness.description import Witness
 from waterfall.witness.estimate_lines import LINES_FILE, write_lines
 from waterfall.witness.filling import Duration, LineRow, Moment, TaskRow
@@ -230,7 +234,7 @@ def load_branches(settings: WitnessSettings, risks: int = RISKS) -> int:
     try:
         with (
             TIME_ZONE.reading_from(stored_in(database)),
-            logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
+            logging_context(correlation_id=new_correlation_id(), actor=PLATFORM),
         ):
             return _load(database, witness, risks)
     finally:
@@ -265,7 +269,9 @@ def write_branches(session: Session, witness: Witness, risks: int = RISKS) -> bo
     if projects_present(session, {PROJECT_ID}):
         return False
     create_project_partitions(session, PROJECT_ID)
-    act = witness.act
+    # At the instant of the last event of the chronology, not of the loading: the year a revision
+    # is priced at is that of its opening, and the witness has its hourly rates up to that one.
+    act = timeline.at(witness, timeline.read(witness).events[-1].occurred_at)
     manager = project_manager(witness)
     load_project(session, ProjectLoad(PROJECT_ID, ProjectDraft(LABEL, code=CODE)), act)
     entries = (ContributorEntry(manager.user_id, MANAGER),)

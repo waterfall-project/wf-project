@@ -213,9 +213,9 @@ def test_an_inscription_made_while_the_backup_ran_is_written_back_once_and_the_b
     during: list[UUID] = []
     reach = backup.reached
 
-    def reached_while_backing_up(address: str) -> None:
+    def reached_while_backing_up(address: str, *, database: str) -> None:
         during.append(inscribe(installation.database, "Pendant la sauvegarde"))
-        reach(address)
+        reach(address, database=database)
 
     monkeypatch.setattr(backup, "reached", reached_while_backing_up)
     backup_task = take()
@@ -522,7 +522,10 @@ def test_a_keeping_made_before_the_client_was_kept_is_written_back_without_it(
             )
         )
         connection.execute(
-            text("ALTER TABLE restoring.background_task DROP COLUMN requested_client")
+            text(
+                "ALTER TABLE restoring.background_task DROP COLUMN requested_client, "
+                "DROP COLUMN requested_reference"
+            )
         )
     owner.dispose()
     second = restore(installation, backup_task, tmp_path)

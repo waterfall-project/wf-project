@@ -46,8 +46,8 @@ class ProgressTask:
 class SummariesAsked:
     """What a reading asks the physical progress of: the summaries of a structure it gives.
 
-    ``tasks`` every task of the structure, by its node; ``tallies`` what a reading of the tasks
-    alone read already of the nodes each bears, none for a reading that did not; ``earnable`` the
+    ``tasks`` every task of the structure, by its node; ``tallies`` what a reading of the
+    rows read already of the nodes each bears, none for a reading that did not; ``earnable`` the
     budgeted amounts each task bears, the provisions left out, for a reading that holds the figures
     of every line of the structure, as the short path of a write does (``CountedReading``, US-5770).
     """

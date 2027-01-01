@@ -41,6 +41,7 @@ from waterfall.core.backups.interface import keep_for_restoration
 from waterfall.core.backups.tables import Backup
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.audit import AuditEntry
+from waterfall.platform.correlation import REFERENCE_HEADER
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.maintenance import DEADLINE, Maintenance, Restoring
@@ -232,7 +233,8 @@ def test_a_restoration_asked_of_the_api_is_run_by_its_service_alone_and_inscribe
     take()
     backup = taken(installation)
     after = inscribe(installation.database, "Après la sauvegarde")
-    answer = service.api.post(RESTORES, json=asked(backup), headers=service.headers)
+    headers = {**service.headers, REFERENCE_HEADER: "erp-42"}
+    answer = service.api.post(RESTORES, json=asked(backup), headers=headers)
     assert answer.status_code == 202
     task_id = answer.json()["task_id"]
     assert UUID(task_id) in queue.restores().waiting()
@@ -265,8 +267,9 @@ def test_a_restoration_asked_of_the_api_is_run_by_its_service_alone_and_inscribe
         last = session.scalars(select(AuditEntry).order_by(*latest).limit(1)).one()
         kept = session.scalar(select(AuditEntry.id).where(AuditEntry.id == after))
     assert (last.action, str(last.object_id)) == ("restore", backup["backup_id"])
-    # Its author acted through the front, which the maintenance and the task both keep (US-5310).
+    # The maintenance and the task both keep the client and the reference of the call (US-5310).
     assert (last.client_id, ended.requested_client) == ("waterfall-front", "waterfall-front")
+    assert (last.client_reference, ended.requested_reference) == ("erp-42", "erp-42")
     assert kept == after
     assert not queue.restores().waiting()
 
@@ -483,17 +486,19 @@ def newer_backup(installation: Installation) -> tuple[UUID, str]:
 
 @pytest.mark.requirement("WF-ARC-0090-A")
 @pytest.mark.story("US-5310")
+@pytest.mark.story("US-5320")
 def test_a_restoration_interrupted_in_maintenance_starts_again_and_lifts_it_at_its_end(
     installation: Installation, take: Take, service: Service
 ) -> None:
     # A restoration interrupted once the maintenance is held — the realm not applied again —
     # leaves the maintenance and its entry: taken over, it starts again from the beginning, its
     # attempt counted in the maintenance, and lifts it once it has ended. The journal names the
-    # restoration once, under the client of its request, read again from the maintenance.
+    # restoration once, under the client and the reference the maintenance kept.
     service.provider.failing = 1
     take()
     backup = taken(installation)
-    service.api.post(RESTORES, json=asked(backup), headers=service.headers)
+    headers = {**service.headers, REFERENCE_HEADER: "erp-42"}
+    service.api.post(RESTORES, json=asked(backup), headers=headers)
     assert service.restorer.step()
     held = service.maintenance.current()
     assert held is not None
@@ -503,7 +508,8 @@ def test_a_restoration_interrupted_in_maintenance_starts_again_and_lifts_it_at_i
     assert service.maintenance.current() is None
     with installation.database.transaction() as session:
         restored = session.scalars(select(AuditEntry).where(AuditEntry.action == "restore")).all()
-    assert [each.client_id for each in restored] == ["waterfall-front"]
+    named = [(each.client_id, each.client_reference) for each in restored]
+    assert named == [("waterfall-front", "erp-42")]
     assert service.provider.steps.count("keep_for_restoration") == 2
 
 

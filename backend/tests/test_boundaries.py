@@ -94,6 +94,7 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "subprojects",
         "work_breakdown",
         "lifecycle",
+        "changes",
         "attachments",
         "skeleton",
         "days",

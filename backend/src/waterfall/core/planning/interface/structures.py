@@ -56,6 +56,7 @@ from waterfall.core.planning.writing import (
     facts_of,
     hold_before_lock,
     judge_revision,
+    refuse_before_lock,
     writing,
 )
 from waterfall.core.revisions.interface import (
@@ -256,6 +257,7 @@ def _opened(
     main_id = aimed_structure(session, project_id, revision_id, None)
     if main_id is None:
         raise NotFoundError(NOT_FOUND)
+    refuse_before_lock(session, project_id, revision_id)
     judge_revision(session, project_id, revision_id)
     main = facts_of(session, Place(project_id, revision_id, main_id), lock=True)
     imposed = None if load is None else load.structure_id

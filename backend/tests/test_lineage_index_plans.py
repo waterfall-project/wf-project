@@ -14,11 +14,11 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from plans_support import PLANS, explained
 from project_rows import MARKED, insert_revision, insert_structure, projects_with_partitions
 from sqlalchemy import event, text, update
 from sqlalchemy.orm import Session
 from test_revision_facts_plans import scans
-from test_subproject_guard_plans import PLANS, explained
 
 from waterfall.core.planning.inscriptions import delete_orphan_inscriptions
 from waterfall.core.planning.interface import (

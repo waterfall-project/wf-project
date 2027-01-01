@@ -27,7 +27,8 @@ la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux 
 contrat d'EP-49 »). `1.12.0` depuis le contrat d'EP-40 (US-5440/L1, « La version 1.12.0 : le contrat
 d'EP-40 »). `1.13.0` depuis le contrat d'EP-47 (US-5320/L1, « La version 1.13.0 : le contrat
 d'EP-47 »). `1.14.0` depuis le tri du journal d'audit par client (US-5310/L1, « La version 1.14.0 :
-le journal se trie par client »).
+le journal se trie par client »). `1.15.0` depuis que `getMe` exige la version servie (US-5320/L2,
+« La version 1.15.0 : la version servie est exigée »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -16346,6 +16347,18 @@ ordre croissant, avant elles en ordre décroissant, comme pour `project` et `obj
 **Le service sert ce que la 1.13.0 déclarait du client.** `AuditEvent.client`, le filtre `client` et
 la facette `AuditFacets.clients` sont servis par ce lot ; `client_reference` reste nul jusqu'à
 US-5320/L2. L'exemple `audit_events_sorted_by_client` est engendré par `wftools.mocktechnical`.
+
+### La version 1.15.0 : la version servie est exigée (US-5320, #6815)
+
+**`info.version` passe de `1.14.0` à `1.15.0`** : le second temps décidé par « La version 1.13.0 : le
+contrat d'EP-47 » (« La version servie »). `UserSelf.contract_version` entre dans `required` : le
+service la rend. Rien n'est retiré ni renommé : un client de la `1.14.0` lit la `1.15.0`. Écartées :
+la `1.14.0` inchangée, une version ne nommant qu'un contrat, et la `2.0.0`, rien n'étant rompu.
+
+**Le service sert ce que la 1.13.0 déclarait encore.** Il tire toujours l'identifiant de
+corrélation, sans lire celui d'une requête, inscrit `X-Client-Reference`, quand elle a la forme,
+dans les journaux et dans `AuditEvent.client_reference`, et rend `contract_version`, qui vaut
+`info.version`.
 
 ## Organisation des fichiers
 

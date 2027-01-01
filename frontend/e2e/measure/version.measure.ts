@@ -31,16 +31,24 @@
  * entries refused as frozen before any marking or beyond the share of the load the revision stood
  * frozen). Not a path: it plays alone, in its project `measure-version` (`playwright.config.ts`),
  * which no goal of the chain plays.
+ *
+ * With `E2E_MEASURE_VENTILATION` (`make measure-version MEASURE_VENTILATION=<file>`, US-5430), no
+ * report of a version is taken: the journey is played without load, then under it, and each request
+ * of the API of the steps of a compared grid and of the indicators is written to that file
+ * (`ventilation.ts`): the second test plays then, and the first, the report's, is skipped; without
+ * it, the reverse.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { type APIRequestContext, type Browser, test } from "@playwright/test";
 
 import { LOADED } from "../bounds";
+import { inService } from "../mode";
 import { type LocalPerson, resetGridPreferences } from "../service/realm";
 import { settle } from "../usable";
 import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
+import { apiAnswered } from "./api-log";
 import { cacheRead } from "./cache-read";
 import {
   type Caller,
@@ -57,6 +65,7 @@ import {
   type Refusal,
   type Volumes,
 } from "./load-check";
+import type { FrontCall } from "./front-calls";
 import { placeAndTasks, prepareLoad, startLoad, stopLoad } from "./load-users";
 import type { Interval } from "./report";
 import { listedProjects, openPortfolio, PORTFOLIO_STEP } from "./portfolio-screen";
@@ -74,6 +83,7 @@ import {
 } from "./steps";
 import { type Measured, OPERATION_OF_STEP, type VersionReport, versionReport } from "./version";
 import { currentOf, keptReads, markedOf, type RevisionRef, revisionsOf, spread } from "./volumes";
+import { callsOf, type Level, type Played, ventilationText } from "./ventilation";
 import {
   INDICATORS_STEP,
   indicatorsFromSpending,
@@ -306,10 +316,114 @@ function written(report: string, measured: VersionReport): void {
   console.log(`The report of the version: ${report}`);
 }
 
+/** The operations of table 15 whose steps are ventilated (US-5430). */
+const VENTILATED: ReadonlySet<string> = new Set([
+  "open-compared-grid",
+  "recompute-compared",
+  "indicators",
+]);
+
+/**
+ * The passes of one level, one unmeasured then the measured ones, as `screens` plays them, and the
+ * calls of the API of each step ventilated.
+ */
+async function ventilated(
+  browser: Browser,
+  calls: APIRequestContext,
+  { person, player, target }: Measurer,
+  file: string,
+): Promise<Level> {
+  const played: { step: string; span: Interval; settled: number }[] = [];
+  const started = Date.now();
+  for (let pass = -1; pass < PASSES; pass += 1) {
+    console.log(`Ventilation, pass ${pass < 0 ? "unmeasured" : String(pass + 1)}`);
+    await resetGridPreferences(browser, calls, person);
+    const steps: { step: string; span: Interval | undefined; settled?: number }[] = [
+      ...(await journey(player, target, `v${String(pass)}`)),
+    ];
+    await screen(player, WORKLOAD_STEP, workloadFromPlanning);
+    await screen(player, SPENDING_STEP, spendingFromWorkload);
+    const indicators = await screen(player, INDICATORS_STEP, indicatorsFromSpending);
+    steps.push({ ...indicators, settled: Date.now() });
+    for (const { step, span, settled } of pass < 0 ? [] : steps) {
+      if (VENTILATED.has(OPERATION_OF_STEP[step] ?? "")) {
+        if (span === undefined || settled === undefined) {
+          throw new Error(`${step} not reached: no step to ventilate`);
+        }
+        played.push({ step, span, settled });
+      }
+    }
+  }
+  const front = readFileSync(`${file}.calls`, "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => JSON.parse(line) as FrontCall);
+  const api = apiAnswered(started, Date.now(), 0);
+  const level: Record<string, Played[]> = {};
+  for (const { step, span, settled } of played) {
+    (level[step] ??= []).push({
+      usable: span.end - span.start,
+      calls: callsOf(span, settled, front, api),
+    });
+  }
+  return level;
+}
+
+/** The ventilation without load, then under it, written to `file`. */
+async function ventilation(
+  browser: Browser,
+  calls: APIRequestContext,
+  origin: string,
+  file: string,
+): Promise<void> {
+  // The front appends to it: what an earlier measure left is not of this one.
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.calls`, "");
+  const { measurer, users, volumes } = await prepared(browser, calls, origin);
+  const alone = await ventilated(browser, calls, measurer, file);
+  let summary: LoadSummary | undefined;
+  let refusals: readonly Refusal[];
+  let loaded: Level;
+  let durationSeconds: number;
+  const started = Date.now();
+  try {
+    startLoad();
+    loaded = await ventilated(browser, calls, measurer, file);
+    durationSeconds = (Date.now() - started) / 1000;
+  } finally {
+    ({ summary, refusals } = stopLoad());
+  }
+  const failures = loadFailures(
+    summary,
+    { users, duration_s: durationSeconds, frozen_s: 0 },
+    refusals,
+    [],
+  );
+  if (failures.length > 0) {
+    throw new Error(`The load did not run as asked: ${failures.join("; ")}`);
+  }
+  const conditions = {
+    taken_at: new Date().toISOString(),
+    project: PROJECT,
+    ...volumes,
+    users,
+    passes: PASSES,
+    load: { ...summary, duration_s: Math.round(durationSeconds), refusals },
+  };
+  writeFileSync(file, ventilationText(conditions, { alone, loaded }));
+  console.log(`The ventilation: ${file}`);
+}
+
+const VENTILATION = process.env.E2E_MEASURE_VENTILATION ?? "";
+
 test(
   "measures each operation of table 15 the service serves under the load of fifty " +
     "users, and writes the report of the version [WF-QUA-0060-A]",
   async ({ browser, playwright }, testInfo) => {
+    test.skip(
+      !inService || VENTILATION !== "",
+      "a ventilation is asked: no report of a version is taken",
+    );
     // A bound of its working alone: an hour to prepare and to play the screens, and twenty minutes
     // for each background task of each pass.
     test.setTimeout(60 * 60_000 + 3 * TASK_PASSES * 20 * 60_000);
@@ -392,6 +506,25 @@ test(
           scale: scaleRead(process.env.E2E_MEASURE_SCALE ?? ""),
         }),
       );
+    } finally {
+      await calls.dispose();
+    }
+  },
+);
+
+test(
+  "ventilates the requests of the API of the compared grids and of the indicators, without load " +
+    "then under it [US-5430]",
+  async ({ browser, playwright }, testInfo) => {
+    test.skip(
+      !inService || VENTILATION === "",
+      "asked by make measure-version MEASURE_VENTILATION=<file>",
+    );
+    test.setTimeout(60 * 60_000);
+    const origin = new URL(String(testInfo.project.use.baseURL)).origin;
+    const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+    try {
+      await ventilation(browser, calls, origin, VENTILATION);
     } finally {
       await calls.dispose();
     }

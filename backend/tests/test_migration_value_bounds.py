@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from estimate_support import Bearer, insert_line, role_image_row, write_reference
-from migrations_support import install_before_0077, without_branches
+from migrations_support import install_before_0077, without_branches, without_technical_accounts
 from planning_support import node_row
 from project_rows import insert_project, insert_revision, insert_structure
 from sqlalchemy import func, insert, select, text, update
@@ -247,6 +247,7 @@ def test_the_migration_goes_through_on_a_database_the_witness_is_loaded_on(
     # loaded by its command, holds every check and its headcounts fit the type: the checks are
     # dropped, the type given back, then posed and validated, changed, on its rows again.
     without_branches(owner)
+    without_technical_accounts(owner)
     downgrade(owner, "0071")
     assert constraints(owner) == {}
     assert headcount_type(owner, "revision_role") == UNBOUNDED

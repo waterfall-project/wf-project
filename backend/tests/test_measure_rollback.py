@@ -22,7 +22,7 @@ from waterfall.core.history.tables import UndoEntry
 from waterfall.core.planning.interface import NodeFilters, Place, list_nodes
 from waterfall.core.planning.tables import Node, Task, TaskLink
 from waterfall.core.revisions.tables import CostStructure, Revision
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -121,7 +121,7 @@ def test_a_revision_opened_by_the_measure_leaves_the_current_one_and_nothing_els
     target = Target(_place(tree), int(tree.revision["lock_version"]), tree.stage.manager.user_id)
     before = _state(tree.stage.database)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         measure = measure_opening(tree.stage.database, target, 2)
 
     assert _state(tree.stage.database) == before

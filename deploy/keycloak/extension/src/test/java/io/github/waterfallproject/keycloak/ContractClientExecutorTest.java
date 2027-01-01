@@ -28,6 +28,16 @@ class ContractClientExecutorTest {
   }
 
   @Test
+  void onlyAChallengeByS256IsAProof() {
+    String challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    assertTrue(ContractClientExecutor.isProved(challenge, "S256"));
+    assertFalse(ContractClientExecutor.isProved(challenge, "plain"));
+    assertFalse(ContractClientExecutor.isProved(challenge, null));
+    assertFalse(ContractClientExecutor.isProved(null, "S256"));
+    assertFalse(ContractClientExecutor.isProved(null, null));
+  }
+
+  @Test
   void aRefreshTokenThatCannotBeReadIsLeftToKeycloak() {
     assertFalse(ContractClientExecutor.isOffline("not-a-token"));
   }

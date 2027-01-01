@@ -13,13 +13,14 @@ against the contract.
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from access_rows import cited
+from access_rows import cited, role, technical_account
 from actual_costs_import_support import (
     CODE,
     SUBPROJECT,
@@ -31,15 +32,17 @@ from actual_costs_import_support import (
     subproject,
 )
 from fastapi.testclient import TestClient
-from imports_trial import apply, import_worker, read, run
-from projects_support import Scene
+from imports_trial import apply, import_worker, path, read, run
+from projects_support import Person, Scene, contribute
 from projects_support import scene as make_scene
+from realm import KEY
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-from support import ContractClient, wait_for_a_lock
+from support import ContractClient, Logs, bearer, wait_for_a_lock
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
+from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.costs import writing
 from waterfall.core.costs.interface import (
     ACTUAL_COSTS_FORMAT,
@@ -57,6 +60,7 @@ from waterfall.core.projects.interface import (
     lock_project,
 )
 from waterfall.platform.audit import Act, AuditEntry
+from waterfall.platform.correlation import HEADER, REFERENCE_HEADER
 from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 
@@ -568,6 +572,42 @@ def test_an_application_is_inscribed_in_the_journal_with_its_kind_and_not_in_the
     assert (applied["revision_id"], applied["structure_id"]) == (None, None)
 
 
+@pytest.mark.story("US-5320")
+@pytest.mark.requirement("WF-OBS-0020-A")
+@pytest.mark.parametrize(
+    "reference",
+    [
+        ({REFERENCE_HEADER: "erp-42"}, "erp-42"),
+        ({}, None),
+        ({REFERENCE_HEADER: "two words"}, None),
+    ],
+    ids=["given", "none", "without the form"],
+)
+def test_an_application_is_inscribed_by_the_worker_under_the_reference_its_client_gave(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    logs: Logs,
+    reference: tuple[dict[str, str], str | None],
+) -> None:
+    # The answer is 202: the worker inscribes the act later, under the correlation of the request
+    # that asked for it and, beside, the reference its client gave. The opening was given none.
+    sent, kept = reference
+    found = analysed(api, stage, worker, APRIL)
+    asked = api.post(
+        f"{path(stage, found['import_id'])}/apply",
+        headers={**stage.participant.headers, **sent},
+        json={"confirmed": True},
+    )
+    assert asked.status_code == 202, asked.text
+    run(worker)
+    with stage.database.transaction() as session:
+        (entry,) = session.scalars(select(AuditEntry).where(AuditEntry.action == "import_apply"))
+        assert (entry.correlation_id, entry.client_reference) == (asked.headers[HEADER], kept)
+    ended = {each["kind"]: each.get("client_reference") for each in logs.named("task.succeeded")}
+    assert ended == {"import_analysis": None, "import_apply": kept}
+
+
 @pytest.mark.requirement("WF-CRE-0020-A")
 def test_an_application_reads_the_subprojects_under_the_lock_of_the_project(
     api: ContractClient, stage: Scene, worker: Worker, database: Database
@@ -745,3 +785,42 @@ def test_the_lines_held_are_read_in_batches_of_documents_and_all_found(
         found = sorted(key for key in held)
 
     assert [number for number, _item in found] == numbers
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+@pytest.mark.usefixtures("lot")
+def test_a_technical_account_deposits_and_applies_an_import_on_its_projects_alone(
+    api: ContractClient, stage: Scene, worker: Worker, realm: TestRealm
+) -> None:
+    # « Doté du seul droit d'importer les coûts réels, contributeur d'un projet, il y dépose et
+    # applique un import ; le journal d'audit nomme ce compte. La même opération sur un projet dont
+    # il n'est pas contributeur est refusée. » : by the contract alone, under its own client.
+    held = role(
+        stage.database, "Import des coûts", permissions=("actual_costs.read", "actual_costs.write")
+    )
+    user_id = technical_account(stage.database, "Import compta", idp_subject="kc-import")
+    with stage.database.transaction() as session:
+        session.add(UserAccessRole(user_account_id=user_id, access_role_id=held))
+    token = realm.token("kc-import", KEY, claims={"azp": "import-compta"})
+    program = Person(bearer(token), user_id)
+    acting = replace(stage, manager=program)
+
+    # What it deposits is its own; the project is none of its own yet, and does not exist for it.
+    refused = opening(api, acting, APRIL)
+    assert (refused.status_code, refused.json()["code"]) == (404, "NOT_FOUND")
+    contribute(stage.database, stage.project["project_id"], program, "contributor")
+    imported(api, replace(acting, participant=program), worker, APRIL)
+
+    assert len(lines(stage)) > 0
+    [entry] = log(api, stage)["items"]
+    assert entry["actor"] == cited(user_id, "Import compta")
+    with stage.database.transaction() as session:
+        [inscribed] = session.scalars(
+            select(AuditEntry).where(AuditEntry.action == "import_apply")
+        ).all()
+        assert (inscribed.actor_user_id, inscribed.actor_display_name) == (user_id, "Import compta")
+        assert inscribed.client_id == "import-compta"
+    # And nothing else there is its to read: the only right it has is this one.
+    project = f"/api/v1/projects/{stage.project['project_id']}"
+    denied = api.get(f"{project}/contributors", headers=program.headers)
+    assert (denied.status_code, denied.json()["code"]) == (404, "NOT_FOUND")

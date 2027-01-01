@@ -67,7 +67,7 @@ from waterfall.core.users.interface import (
     read_installation_administrator,
 )
 from waterfall.migrations.runner import upgrade
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.installation import THE_ROW, Installation
 from waterfall.platform.logs import PLATFORM, configure_logging, get_logger, logging_context
@@ -336,7 +336,7 @@ def main(arguments: Sequence[str] = ()) -> int:
         sys.stderr.write(f"waterfall-restore {COMMAND}: {error}\n")
         return 2
     configure_logging(settings.log_level, secrets=settings.secret_values())
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         return anonymize(settings, sys.stdout, sys.stderr)
 
 

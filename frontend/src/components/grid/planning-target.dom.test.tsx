@@ -173,7 +173,7 @@ describe("the task the address targets in a comparison", () => {
           filters={{ kinds: ["task"] }}
           query={NO_QUERY}
           preferences={undefined}
-          comparing
+          base="base"
           target={base}
         />
       </NextIntlClientProvider>,
