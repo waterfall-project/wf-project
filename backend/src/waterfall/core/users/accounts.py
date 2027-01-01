@@ -333,17 +333,22 @@ def find_active_accounts(session: Session, user_ids: Collection[UUID]) -> list[U
     )
 
 
-def find_active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> list[UUID]:
-    """Give, of the accounts given, the identifiers of those active that already signed in."""
-    return list(
-        session.scalars(
-            select(UserAccount.id).where(
-                UserAccount.id.in_(user_ids),
-                UserAccount.state == "active",
-                UserAccount.first_signed_in_at.is_not(None),
-            )
-        )
+def find_active_persons(
+    session: Session, user_ids: Collection[UUID], *, signed_in_only: bool
+) -> list[UUID]:
+    """Give, of the accounts given, the identifiers of those active that designate a person.
+
+    A technical account never does (WF-ADM-0210). With ``signed_in_only``, those that already
+    signed in alone.
+    """
+    query = select(UserAccount.id).where(
+        UserAccount.id.in_(user_ids),
+        UserAccount.state == "active",
+        UserAccount.origin != TECHNICAL,
     )
+    if signed_in_only:
+        query = query.where(UserAccount.first_signed_in_at.is_not(None))
+    return list(session.scalars(query))
 
 
 def find_account_of_subject(session: Session, subject: str) -> UserAccount | None:

@@ -19,9 +19,10 @@ every account of a copy of the production anonymised at once, before it is opene
 administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
 deactivation —, which refuses a token whose sign-in comes before it (#668, #835); how many accounts
-are active (US-4420); the moment it first signed in, and the active accounts that did, among which
-the administrators are counted (WF-ADM-0120, US-3550); the active accounts found by their
-displayed name (US-3590); what its holder sets alone, its preferences and its avatar
+are active (US-4420); the moment it first signed in, and the active accounts of persons, signed in
+or not, among which the administrators are counted (WF-ADM-0120, US-3550); the active
+accounts found by their displayed name (US-3590); what its holder sets alone, its preferences
+and its avatar
 (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of the readings of the accounts, read and
 written whole, when a reading is due, and kept through a restoration (``sync_schedule``,
 WF-ADM-0070, US-3040, WF-ADM-0160); and the administrator the bootstrap created (WF-EXP-0020). An
@@ -43,7 +44,7 @@ from waterfall.core.users.accounts import (
     find_account,
     find_account_of_subject,
     find_active_accounts,
-    find_active_signed_in_accounts,
+    find_active_persons,
     find_local_account_of_platform_at,
     lock_account_at,
     note_first_sign_in,
@@ -204,7 +205,7 @@ __all__ = [
     "account_commands",
     "active_accounts",
     "active_accounts_in_nodes",
-    "active_signed_in_accounts",
+    "active_persons",
     "add_account_of_provider",
     "address_holder",
     "address_taken",
@@ -501,15 +502,18 @@ def count_active_accounts(session: Session) -> int:
     return session.scalar(active) or 0
 
 
-def active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
-    """Keep, of the accounts given, those that are active and already signed in (WF-ADM-0120).
+def active_persons(
+    session: Session, user_ids: Collection[UUID], *, signed_in_only: bool = True
+) -> frozenset[UUID]:
+    """Keep, of the accounts given, those of persons that are active (WF-ADM-0120).
 
-    An account that never signed in — a successor given the administration, the administrator of
-    the bootstrap before its first request — is left out (US-3550).
+    A technical account, which designates nobody, is left out (WF-ADM-0210). So is, unless
+    ``signed_in_only`` is false, an account that never signed in — a successor given the
+    administration, the administrator of the bootstrap before its first request (US-3550).
     """
     if not user_ids:
         return frozenset()
-    return frozenset(find_active_signed_in_accounts(session, user_ids))
+    return frozenset(find_active_persons(session, user_ids, signed_in_only=signed_in_only))
 
 
 def active_accounts_in_nodes(

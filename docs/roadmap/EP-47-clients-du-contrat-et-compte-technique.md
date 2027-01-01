@@ -700,7 +700,7 @@ d'aller plus loin :
 
 ## US-5300 — Le dernier administrateur est toujours une personne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0120-A`
 - **opérations** : `setUserActivation`, `setUserAccessRoles`
 - **issue** : #7751

@@ -1,17 +1,19 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The last administrator: an active account always holds the administration (WF-ADM-0120).
+"""The last administrator: an active person always holds the administration (WF-ADM-0120).
 
-An administrator is an active account, already signed in, that holds, by its roles that are not
-deleted, the four permissions of the administration: to consult and to change the accounts, to
-consult and to change the roles — without a permission to consult, its screens answer 404
+An administrator is an active account of a person, already signed in, that holds, by its roles that
+are not deleted, the four permissions of the administration: to consult and to change the accounts,
+to consult and to change the roles — without a permission to consult, its screens answer 404
 (US-3550). A successor who never signed in does not count: the administrator who gave it the role
-may not leave before its first sign-in. An installation with no administrator counted — the
-bootstrap's, before its first request — is refused nothing for having none after. Every write
-that may take one of them from an account — a role changed or deleted, the roles of an account
-set, an account deactivated — runs under one advisory lock of transaction, always the same, and
-reads the administrators under it: two such writes never decide each on what the other is
-changing.
+may not leave before its first sign-in. A technical account, a program that acts by itself
+(WF-ADM-0210), is never counted, whatever it holds: its roles and its deactivation are never refused
+for the sake of the rule, and it never takes the place of a person. An installation with no
+administrator counted — the bootstrap's, before its first request — is refused nothing for having
+none after. Every write that may take one of them from an account — a role changed or deleted, the
+roles of an account set, an account deactivated — runs under one advisory lock of transaction,
+always the same, and reads the administrators under it: two such writes never decide each on what
+the other is changing.
 
 The reading of the accounts of the provider holds that lock for all its writes, which it commits
 together (WF-ARC-0090): a write of the administration asked meanwhile waits for it. That wait is
@@ -33,8 +35,7 @@ from waterfall.core.access_roles.tables import (
 )
 from waterfall.core.users.interface import (
     LAST_ADMINISTRATOR_CONDITION,
-    active_accounts,
-    active_signed_in_accounts,
+    active_persons,
 )
 from waterfall.platform.database import bound_lock_waits
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
@@ -74,11 +75,11 @@ def bound_administration_waits(session: Session) -> None:
 
 
 def administrators(session: Session, *, signed_in_only: bool = True) -> frozenset[UUID]:
-    """Give the active accounts, already signed in, that hold the four permissions of it.
+    """Give the active persons, already signed in, that hold the four permissions of it.
 
     ``signed_in_only=False`` drops the condition of the first sign-in: the anonymisation of a copy
-    keeps every active account that holds the administration, signed in or not — it is not the
-    guard of WF-ADM-0120.
+    keeps every active account of a person that holds the administration, signed in or not — it
+    is not the guard of WF-ADM-0120.
     """
     holders = session.scalars(
         select(UserAccessRole.user_account_id)
@@ -89,9 +90,7 @@ def administrators(session: Session, *, signed_in_only: bool = True) -> frozense
         .group_by(UserAccessRole.user_account_id)
         .having(func.count(distinct(Permission.code)) == len(ADMINISTRATION))
     ).all()
-    if not signed_in_only:
-        return active_accounts(session, holders)
-    return active_signed_in_accounts(session, holders)
+    return active_persons(session, holders, signed_in_only=signed_in_only)
 
 
 def sole_administrator(session: Session) -> UUID | None:
