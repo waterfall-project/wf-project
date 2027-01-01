@@ -118,6 +118,20 @@ class Tree:
         return next(item for item in self.items() if item["node_id"] == node_id)
 
 
+def starts_in_november(tree: Tree, year: int) -> None:
+    """Start the planning on the first Monday of November of a year, before any task is made.
+
+    Thirty days of three a week from there cross into the next year, and thirty days of five do
+    not, whatever the year: a ``Tree`` starts on ``DAY``, a fixed date, which leaves the year of
+    the revisions behind (#7847).
+    """
+    first = date(year, 11, 1)
+    monday = first + timedelta(days=-first.weekday() % 7)
+    with tree.stage.owner.begin() as connection:
+        structure = CostStructure.id == UUID(tree.structure_id)
+        connection.execute(update(CostStructure).where(structure).values(planning_start_on=monday))
+
+
 def scheduled_at(tree: Tree) -> datetime:
     """Read the instant the dates of the structure were last computed."""
     with tree.stage.database.transaction() as session:
