@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from amendments_support import on
-from estimate_support import YEAR, Costing, Lines, costing
+from estimate_support import YEAR, Costing, Lines, costing, task_in
 from history_support import delete
 from merges_support import client
 from nodes_support import mark
@@ -223,14 +223,7 @@ def adding_150_modifying_100(project: Costed, own: Any) -> None:
 
 def adding_1000_in_the_next_year(project: Costed, own: Any) -> None:
     """Write an own estimate that adds a line of 1 000 under a task scheduled in the next year."""
-    task = own.made(
-        "Ajout",
-        task={
-            "scheduling_mode": "manual",
-            "start": {"date": f"{YEAR + 1}-01-05"},
-            "finish": {"date": f"{YEAR + 1}-01-15"},
-        },
-    )
+    task = own.made("Ajout", task=task_in(YEAR + 1))
     Lines(own).made(task, **material(project.costs, "Ajout 0", "1000.00"))
 
 
