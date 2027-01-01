@@ -1748,6 +1748,70 @@ et les bases de test de deux autres (jusqu'à 1 cœur chacune) tournaient ; char
 processeurs) de 2,2 à 8,3 pendant la mesure, 5,2 au début et 5,9 à la fin. Un premier lancement a
 échoué à la préparation des comptes (une page de Keycloak absente en 30 s), avant toute mesure.
 
+US-5430/L2, part du serveur (2027-01-01) : où va le temps **dans** `compareRevisions`, ce qui en a
+été corrigé, et le chiffre de #3532. Mesuré par `make measure-core ONLY="current indicators"
+RUNS=9`, sur le **témoin** seul, dans le processus : ni API, ni réseau, ni charge, ni jeu de
+référence. Médiane (pire) de neuf passages, en ms, la comparaison du témoin telle que chaque grille
+la demande, sur les champs que son écran nomme :
+
+| `compareRevisions` | Avant | dont SQL / Python / rendu | Requêtes | Après | dont SQL / Python / rendu | Requêtes |
+|---|---|---|---|---|---|---|
+| planning, `kinds=task` | 949 (1 070) | 179 / 732 / 9 | 70 | 526 (649) | 80 / 440 / 7 | 49 |
+| devis, `sort_by=base_amount` | 1 162 (1 276) | 131 / 990 / 35 | 78 | 573 (605) | 47 / 470 / 25 | 49 |
+| devis, sans filtre ni tri | 647 (745) | 61 / 560 / 27 | 52 | 538 (566) | 45 / 473 / 23 | 49 |
+| reste à engager, `progress` et `include_differences` | 1 131 (1 227) | 114 / 944 / 48 | 70 | 555 (621) | 44 / 480 / 33 | 49 |
+
+Chaque part est sa propre médiane : leur somme n'est pas celle du total. Le temps est dans Python, de
+77 à 87 % de l'appel avant ; PostgreSQL et le rendu n'en font pas le quart.
+
+- *La base relue depuis ses lignes.* La base est marquée, donc immuable, et sa lecture est gardée
+  (US-2270), mais un filtre ou un tri renvoyait aux lignes des deux structures. `kinds`,
+  `progress`, `include_differences` et le tri s'appliquent désormais à l'union faite sur la lecture
+  gardée (`read_whole`, `core/estimate/comparing.py`) ; les autres filtres lisent toujours les lignes.
+- *Les lignes relues pour trier.* Le tri rechargeait les lignes déjà lues : il se fait sur elles.
+- *Les lignes relues pour les calendriers.* Toute lecture entière d'une structure relisait nœuds et
+  rôles pour nommer le calendrier de chaque tâche, puis lisait l'agrégat par tâche, qui les nomme
+  aussi, pour l'avancement physique : il se lit une fois. `listNodes` y gagne les mêmes requêtes.
+- *Les champs ordonnés à chaque nœud* (`projected`) le sont une fois par demande.
+
+Ce qui reste est surtout la lecture de la révision en cours, qui change et n'est pas gardée.
+
+*Réserves.* Avant et après, même outil et même jeu, le témoin rechargé à chaque fois, mais deux
+exécutions à 45 minutes d'écart (charge du poste, 32 processeurs, à la fin de chacune : 2,4 et 1,9) :
+l'exclusivité a attendu une suite de tests. « Avant » est le `backend/src` de `6c910bef9`, remis
+sous l'outil du lot. La dispersion va de 190 à 354 ms avant et de 93 à 215 ms après : l'écart de la
+grille sans filtre ni tri, 109 ms, n'en sort pas. Une première paire, sans la correction des
+calendriers et plus chargée, donnait 779 → 588, 969 → 695, 583 → 612 et 943 → 685 ms.
+
+**#3532 : ne pas corriger.** La règle du seuil demande si la lecture gardée projetée par `fields`
+pèse dans une étape hors de son objectif. `listNodes` n'est appelée sur une révision marquée par
+aucune étape du parcours. Sur la révision marquée du témoin (5 997 nœuds, neuf passages, avant les
+corrections), elle prend 82 ms (pire 158), contre 367 ms projetée depuis les lignes et 10 ms rendue
+entière : la projection coûte donc quelque 70 ms. L'issue se ferme sur ce chiffre, pris au témoin et
+non au jeu de référence. La grille de devis comparée sans tri ni filtre, que L1 laissait à mesurer,
+est à la troisième ligne du tableau. Elle et, depuis ce lot, toutes les comparaisons du parcours
+relisent le document de la base, environ 70 ms sous un profil bruité de la base de test ; mais
+l'union compare chaque valeur de chaque nœud, et projeter sans relire n'y épargnerait rien. Branche
+écartée : garder un document découpé par champ, que rien dans le parcours ne lirait.
+
+**Indicateurs et évolution des indices lus ensemble.** À froid, les deux calculent bien deux fois la
+maille du projet : le cache n'a pas de verrou (`core/indicators/caching.py`), et l'évolution lit
+toutes les mailles, celle-là comprise. Lus l'un après l'autre, le second la trouve gardée, mais met
+autant de temps à calculer les autres (504 ms contre 622 quand il la recalcule, à deux processus).
+Médiane, sur neuf passages, du premier départ à la fin des deux, en ms :
+
+| | L'un après l'autre | Ensemble |
+|---|---|---|
+| un processus | 998 | 960 |
+| deux processus | 991 | 622 |
+
+Ensemble, le gain est de 0,37 s si deux processus les servent, et presque nul si un seul les sert.
+Aucune correction au serveur : un verrou du cache n'est pas petit.
+
+**Non établi par ce lot.** L'effet à travers l'API, sous cinquante utilisateurs et sur le jeu de
+référence, donc si les trois étapes tiennent leur objectif ; l'écart entre ces durées et les 1,8 à
+2,1 s que L1 a vues sans charge à travers l'API.
+
 **Hors périmètre.** L'option 3 de #3168. Relever un objectif du tableau 15. La conception du
 cache des indicateurs (#3628, close).
 

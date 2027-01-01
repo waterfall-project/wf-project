@@ -415,8 +415,9 @@ def test_every_path_asks_the_physical_progress_once_and_gives_the_same(
 ) -> None:
     # The physical progress of the summaries (US-1680) is asked once a reading — the objects of a
     # write, the rows, the tasks alone —, never once a task, for every summary it gives; a
-    # reading of the rows hands on the tallies it read for the calendars (US-5430). Each path gives the summaries the same shares, the
-    # indicators' answer to what the first reading asked, and computed: none is left null.
+    # reading of the rows hands on the tallies it read for the calendars (US-5430). Each path gives
+    # the summaries the same shares, the indicators' answer to what the first reading asked, and
+    # computed: none is left null.
     asked: list[SummariesAsked] = []
 
     def watch(_session: Session, summaries: SummariesAsked) -> dict[UUID, PhysicalShare]:
