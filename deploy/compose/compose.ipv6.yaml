@@ -11,7 +11,7 @@
 # nor the host's.
 services:
   ipv6-client:
-    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
     # The port of the platform, which its address carries, is the client's too.
     command: ["python", "/opt/egress.py", "door", "${WATERFALL_HTTPS_PORT:-443}:[fd57:5600::1]:${WATERFALL_HTTPS_PORT:-443}"]
     user: "65534:65534"
