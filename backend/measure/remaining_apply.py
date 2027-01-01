@@ -76,8 +76,13 @@ _PERMISSIONS = (*PROJECT_CONSULTATIONS, "remaining.write", ALL_PROJECTS_READ)
 _MILLISECOND = 1000
 _NOTES = (
     (
-        "the task of applyImport, run as the worker runs it, in process: one user, each pass "
-        "rolled back, the file read from memory, without object storage, queue or commit"
+        "the task of applyImport, what the handler of the worker calls, in process: one user, each "
+        "pass rolled back, the file read from memory, without object storage, queue or commit"
+    ),
+    (
+        "unlike the worker, whose effect is not measured: permissions given instead of its check "
+        "of the account and the project; the confirmation played in the transaction of the task, "
+        "which holds its locks already; no savepoint around the task"
     ),
     (
         "the worker's session bounds neither a statement nor a wait: the bounds are those of the "
@@ -85,7 +90,7 @@ _NOTES = (
     ),
     (
         "locked_ms: from the first statement that takes a lock to the end of the transaction; "
-        "rows_ms: from the first write or lock of a row of a task or of a node"
+        "rows_ms: from the first write, or the first lock, of a row of a task or of a node"
     ),
 )
 

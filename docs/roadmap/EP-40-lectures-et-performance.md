@@ -1739,13 +1739,21 @@ charge de la file de fusion (#6309).
 fraîchement chargé, PRJ-001 ; 4 883 lignes lues, aucune rejetée, 904 tâches terminées, 905 rejeux
 du moteur ; deux passages, sans passage d'échauffement.
 
+Restent hors du chiffre, ou diffèrent de ce que fait le worker, sans que leur effet soit mesuré :
+le fichier est lu en mémoire, sans stockage objet ni file ; les permissions de l'import sont données
+au chef de projet, à la place du contrôle du compte et du projet que fait le worker
+(`require_active_account`, `require_project` sur les permissions relues du compte) ; la confirmation
+— export, dépôt, analyse, `apply_import` — se joue dans la même transaction que la tâche, qui
+détient donc déjà ses verrous quand le chronomètre part ; le point de sauvegarde dont le worker
+entoure une tâche (`backend/src/waterfall/worker/runner.py`) n'est pas reproduit.
+
 | | Premier passage | Second passage | Borne |
 |---|---|---|---|
 | durée de la tâche | 424 s | 395 s | 300 s (import) |
 | dont les 904 appels de `set_line_remaining` | 375 s | 363 s | aucune |
 | plus longue instruction | 0,03 s | 0,14 s | 30 s |
 | tenue des verrous, depuis le premier pris | 423 s | 394 s | 10 s |
-| depuis la première écriture d'une tâche ou d'un nœud | 413 s | 385 s | 10 s |
+| depuis la première écriture ou le premier verrou d'une ligne de tâche ou de nœud | 413 s | 385 s | 10 s |
 | instructions | 182 485 | 182 485 | aucune |
 
 La règle du seuil : la tâche dépasse l'objectif de cinq minutes d'un import, et tient ses verrous
@@ -1754,6 +1762,11 @@ que la mesure, à un utilisateur, n'a pas joué. **#4886 est à corriger par US-
 en un seul rejeu du moteur. Pour L2 : la tâche n'écrit aujourd'hui aucune entrée de l'historique
 annulable (son écrivain n'a pas de session), lu dans le code et non mesuré. La session du worker n'a
 ni borne d'instruction ni borne de verrou.
+
+Pour L2 encore : hors des appels de `set_line_remaining`, il reste 49 s au premier passage et 31 s
+au second (424 − 375, 395 − 363), presque entièrement sous verrou, la tenue suivant la durée totale
+à une seconde près. Un seul rejeu du moteur peut donc ne pas ramener la tenue sous dix secondes. La
+mesure ne dit pas à quoi ce reste est passé.
 
 **Hors périmètre.** Le changement de calendrier d'un rôle, qui passe par le même recalcul et que
 la garde d'US-5400 précède.

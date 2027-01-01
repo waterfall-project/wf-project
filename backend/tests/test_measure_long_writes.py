@@ -6,6 +6,7 @@ The tool is no requirement's: its tests cite the story whose criteria it carries
 """
 
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -14,10 +15,11 @@ from estimate_support import Lines, costing
 from nodes_support import Tree, opened
 from projects_support import scene as make_scene
 from remaining_import_support import labour, material
-from remaining_support import in_progress, line_named
+from remaining_support import in_progress
 from sqlalchemy import func, select, text
 
 import measure.__main__
+import measure.role_move
 from measure.__main__ import DEFAULT_PARTS, PARTS, main
 from measure.remaining_apply import measure_remaining_apply
 from measure.role_move import choose, measure_role_move, move_once
@@ -30,6 +32,7 @@ from waterfall.core.cost_settings.interface import (
     set_hourly_rate,
 )
 from waterfall.core.cost_settings.tables import CostCategory
+from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.exchanges.tables import ImportReport
 from waterfall.core.planning.interface import Place
 from waterfall.core.planning.tables import Task
@@ -50,8 +53,12 @@ if TYPE_CHECKING:
     from projects_support import Scene
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
     from support import ContractClient
 
+    from measure.report import Measure
+    from waterfall.api.authentication import CallingAccount
+    from waterfall.api.contract.models import ResourceRoleUpdate
     from waterfall.platform.database import Database
     from waterfall.platform.queue import TaskQueue
 
@@ -133,14 +140,23 @@ def test_the_move_of_a_role_is_measured_and_leaves_the_role_as_it_was(
         total, longest = float(row["total_ms"]), float(row["longest_statement_ms"])
         assert float(row["statements"]) > 0
         assert 0 < longest <= total
-        assert float(row["rows_ms"]) <= float(row["locked_ms"]) <= total
+        assert 0 < float(row["locked_ms"]) <= total
+        assert float(row["rows_ms"]) <= float(row["locked_ms"])
     # Rolled back: the role keeps its category and its counter, and the same move is chosen again.
     assert _role(database, costs.role) == before
     assert choose(database, _target(stage, tree), utc_now().year).category_id == second
 
 
-def test_a_move_repriced_the_line_inside_its_transaction(
-    api: ContractClient, stage: Scene, costs: Costing, database: Database
+def _amounts(session: Session) -> list[Decimal]:
+    return list(session.scalars(select(EstimateLine.base_amount)))
+
+
+def test_a_move_reprices_the_line_inside_its_transaction_and_not_beyond(
+    api: ContractClient,
+    stage: Scene,
+    costs: Costing,
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     tree = Tree(api, stage, opened(api, stage))
     lines = Lines(tree)
@@ -148,15 +164,30 @@ def test_a_move_repriced_the_line_inside_its_transaction(
     _second_labour_category(database, costs)
     target = _target(stage, tree)
     move = choose(database, target, utc_now().year)
+    with database.transaction() as session:
+        before = _amounts(session)
+    inside: list[Decimal] = []
+    patch = measure.role_move.patch_resource_role
+
+    def patched(
+        role_id: UUID, body: ResourceRoleUpdate, account: CallingAccount, session: Session
+    ) -> object:
+        answered = patch(role_id, body, account, session)
+        inside.extend(_amounts(session))
+        return answered
+
+    monkeypatch.setattr(measure.role_move, "patch_resource_role", patched)
 
     with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
         watched, replayed = move_once(database, move, target.manager_id)
 
     assert replayed == 1
     assert watched.longest_statement
-    assert line_named(tree, "Raccordement")["estimate_line"]["cost_category_id"] == str(
-        costs.labour
-    )
+    # Two times ten hours at 65.00, priced again at the 91.00 of the other category, then undone.
+    assert before == [Decimal("1300.00")]
+    assert inside == [Decimal("1820.00")]
+    with database.transaction() as session:
+        assert _amounts(session) == before
 
 
 def test_a_structure_without_a_labour_line_is_said_to_have_no_role_to_move(
@@ -257,20 +288,41 @@ def test_a_watched_block_times_its_longest_statement(database: Database) -> None
 def test_the_two_parts_are_played_when_asked_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    asked: list[str] = []
+    played: list[str] = []
 
-    def passage(*positional: object, **_rest: object) -> tuple[()]:
-        asked.append(str(positional[3]))
-        return ()
+    def part(name: str) -> object:
+        def measured(*_positional: object) -> tuple[Measure, ...]:
+            played.append(name)
+            return ()
 
-    def located(_database: object, _code: str) -> None:
+        return measured
+
+    def nothing(*_positional: object) -> None:
         return None
 
+    target = SimpleNamespace(place=None, manager_id=None)
+    cache = SimpleNamespace(close=lambda: None)
     assert {"role-move", "remaining-apply"} <= set(PARTS) - set(DEFAULT_PARTS)
-    monkeypatch.setattr(measure.__main__, "_passage", passage)
+    # The passage itself is played: what it reads of the platform before its parts is replaced.
     monkeypatch.setattr(measure.__main__, "address_from_environment", lambda: "postgresql://x@h/d")
-    monkeypatch.setattr(measure.__main__, "locate", located)
-    out = tmp_path / "report.json"
+    monkeypatch.setattr(measure.__main__, "database_of", nothing)
 
-    assert main(["--only", "role-move", "--only", "remaining-apply", "--json", str(out)]) == 0
-    assert asked == ["['role-move', 'remaining-apply']"]
+    def located(*_positional: object) -> SimpleNamespace:
+        return target
+
+    def cached() -> SimpleNamespace:
+        return cache
+
+    monkeypatch.setattr(measure.__main__, "locate", located)
+    monkeypatch.setattr(measure.__main__, "stored_in", nothing)
+    monkeypatch.setattr(measure.__main__, "TIME_ZONE", SimpleNamespace(read_from=nothing))
+    monkeypatch.setattr(measure.__main__, "enter_rates_of_the_run", nothing)
+    monkeypatch.setattr(measure.__main__, "cache_from_environment", cached)
+    monkeypatch.setattr(measure.__main__, "measure_role_move", part("role-move"))
+    monkeypatch.setattr(measure.__main__, "measure_remaining_apply", part("remaining-apply"))
+    out = str(tmp_path / "report.json")
+
+    assert main(["--only", "role-move", "--json", out]) == 0
+    assert played == ["role-move"]
+    assert main(["--only", "remaining-apply", "--json", out]) == 0
+    assert played == ["role-move", "remaining-apply"]
