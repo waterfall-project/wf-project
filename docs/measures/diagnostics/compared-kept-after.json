@@ -1,0 +1,185 @@
+{
+  "subject": {
+    "set": "witness",
+    "project": "PRJ-001",
+    "runs": 9,
+    "taken_at": "2027-01-01T05:51:43+00:00",
+    "cores": 32,
+    "commit": "e68ecd534d4821a7fa485d9e0a0e39cd5c962bee"
+  },
+  "measures": [
+    {
+      "name": "marked revision read whole from its rows",
+      "summary": {
+        "runs": 9,
+        "median_ms": 278.6,
+        "worst_ms": 373.0,
+        "spread_ms": 109.0
+      },
+      "facts": {
+        "nodes": 5997
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision made and kept",
+      "summary": {
+        "runs": 1,
+        "median_ms": 396.1,
+        "worst_ms": 396.1,
+        "spread_ms": 0.0
+      },
+      "facts": {
+        "body_mb": 7.85,
+        "kept_mb": 0.322
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read as kept",
+      "summary": {
+        "runs": 9,
+        "median_ms": 10.2,
+        "worst_ms": 12.7,
+        "spread_ms": 2.9
+      },
+      "facts": {
+        "kept_over_rows": 0.037
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read whole from its rows, projected",
+      "summary": {
+        "runs": 9,
+        "median_ms": 251.2,
+        "worst_ms": 323.1,
+        "spread_ms": 93.9
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read as kept, projected",
+      "summary": {
+        "runs": 9,
+        "median_ms": 65.1,
+        "worst_ms": 68.4,
+        "spread_ms": 4.3
+      },
+      "facts": {
+        "kept_over_rows": 0.259
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "volume of the readings kept",
+      "facts": {
+        "bytes_per_node": 53.7,
+        "revision_mb": 0.537,
+        "platform_gb": 58.0,
+        "share_of_200_gb": 0.29,
+        "share_of_150_gb": 0.387
+      },
+      "rows": [],
+      "notes": [
+        "10000 nodes a revision, 180 marked revisions a project, 600 projects (§4.6.2), at the bytes by node of PRJ-001 kept"
+      ]
+    },
+    {
+      "name": "mark the current revision",
+      "summary": {
+        "runs": 9,
+        "median_ms": 4578.5,
+        "worst_ms": 4636.0,
+        "spread_ms": 151.0
+      },
+      "facts": {
+        "keep_median_ms": 372.7,
+        "with_keeping_median_ms": 4951.1
+      },
+      "rows": [],
+      "notes": [
+        "the minute of table 15 is the bound of a marking (§4.6.2)"
+      ]
+    },
+    {
+      "name": "comparison of two marked revisions from the rows",
+      "summary": {
+        "runs": 9,
+        "median_ms": 888.4,
+        "worst_ms": 916.3,
+        "spread_ms": 99.9
+      },
+      "facts": {
+        "body_mb": 9.48
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "comparison of two marked revisions, their readings made",
+      "summary": {
+        "runs": 1,
+        "median_ms": 938.2,
+        "worst_ms": 938.2,
+        "spread_ms": 0.0
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "comparison of two marked revisions from the readings kept",
+      "summary": {
+        "runs": 9,
+        "median_ms": 357.5,
+        "worst_ms": 448.3,
+        "spread_ms": 114.4
+      },
+      "facts": {
+        "kept_over_rows": 0.402,
+        "same_body": true
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "filtered readings of a marked revision, rows against the document",
+      "facts": {
+        "under_the_third": 0
+      },
+      "rows": [
+        {
+          "filter": "kinds=task",
+          "rows_ms": 69.2,
+          "document_ms": 73.6,
+          "document_over_rows": 1.064,
+          "under_the_third": false
+        },
+        {
+          "filter": "search=revue&progress=not_started,started",
+          "rows_ms": 123.6,
+          "document_ms": 71.2,
+          "document_over_rows": 0.576,
+          "under_the_third": false
+        },
+        {
+          "filter": "max_level=2",
+          "rows_ms": 109.8,
+          "document_ms": 68.0,
+          "document_over_rows": 0.62,
+          "under_the_third": false
+        }
+      ],
+      "notes": [
+        "document: the least a filter of the reading kept costs, without ancestors, totals nor sort; over the third of the rows, the filtered reading keeps the rows (#3168)"
+      ]
+    }
+  ]
+}
