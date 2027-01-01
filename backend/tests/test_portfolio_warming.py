@@ -9,7 +9,9 @@ the task. The views are those the measure reads, as their routes call the core.
 
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from itertools import pairwise
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
+from uuid import uuid4
 
 import pytest
 from installed_reference import install
@@ -43,10 +45,10 @@ from waterfall.platform.cache import (
 from waterfall.platform.database import create_database_engine, utc_now
 from waterfall.platform.installation import TIME_ZONE
 from waterfall.platform.logs import logging_context
-from waterfall.platform.maintenance import MaintenanceHeldError
+from waterfall.platform.maintenance import MaintenanceHeldError, Restoring
 from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
 from waterfall.platform.tasks import BackgroundTask, pending_task
-from waterfall.worker import portfolio_warm, schedule
+from waterfall.worker import portfolio_warm, runner, schedule
 from waterfall.worker.portfolio_warm import LEAST, MARGIN, WarmTask
 from waterfall.worker.runner import Timing, Worker
 from waterfall.worker.schedule import deposit_due, deposit_warming, portfolio_cold
@@ -73,6 +75,8 @@ TODAY = date(2026, 11, 19)
 TTL = 3600
 STATES: tuple[ProjectState, ...] = ("in_progress", "pricing", "completed")
 KIND = "portfolio_warm"
+# The kinds whose end the delay after a failed warming reads.
+type Ended = Literal["portfolio_warm", "restore"]
 
 
 @pytest.fixture
@@ -214,10 +218,8 @@ def test_a_view_opened_before_the_end_of_the_warming_is_computed_for_its_reader(
 def test_the_key_of_the_day_expires_before_every_entry_even_one_written_before(
     fabrics: Portfolio, cache: IndicatorsCache, queue: TaskQueue, task: WarmTask
 ) -> None:
-    # « sans intervalle froid en régime établi » : the key gone, a sweep, a minute later at most,
-    # deposits the warming before the first entry expires. The entries a view had written, soon to
-    # expire, are written again for the whole period, without which they would expire first.
-    assert Timing().redeposit_every + Timing().block < MARGIN
+    # « sans intervalle froid en régime établi » : the entries a view had written, soon to expire,
+    # are written again for the whole period, without which they would expire before the key.
     old = IndicatorsCache(cache.client, MARGIN * 4)
     opened(fabrics, old)
     before = entries(cache.client)
@@ -279,8 +281,8 @@ def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
 ) -> None:
     # « la première ouverture d'une vue après […] une restauration » : the entries of the cache are
     # those of the projects replaced; the key that says the day warmed goes, in a Redis that the
-    # restoration leaves in place, and the worker deposits the warming at its first sweep after the
-    # maintenance, without the planned command.
+    # restoration leaves in place, and the sweep of the worker deposits the warming, without the
+    # planned command.
     today = current_day(utc_now())
     keep_warmed(queue.client, today, 600)
     take()
@@ -300,7 +302,158 @@ def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
         assert pending_task(session, KIND) in queue.waiting()
 
 
+# --- The loop of the worker ----------------------------------------------------------------------
+
+
+class _Clock:
+    """A clock the test moves, in place of that of the loop, of the task and of the key."""
+
+    def __init__(self) -> None:
+        self.elapsed = 0.0
+
+    def monotonic(self) -> float:
+        return self.elapsed
+
+    def perf_counter(self) -> float:
+        return self.elapsed
+
+    def now(self) -> datetime:
+        return NOW + timedelta(seconds=self.elapsed)
+
+
+def test_the_loop_of_the_worker_warms_again_before_the_first_entry_expires(
+    owner: Engine,
+    database: Database,
+    queue: TaskQueue,
+    redis_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # « sans intervalle froid en régime établi » : the loop of the worker over an hour, its reads of
+    # an empty queue taking their time on the clock, a warming twenty seconds, as on the reference
+    # set. Each warming ends before the first entry of the one before expires, ``ttl`` seconds after
+    # it was written.
+    install(owner)
+    queue.prepare()
+    clock = _Clock()
+    ttl, duration = 600, 20
+    started: list[float] = []
+    kept: dict[date, float] = {}
+
+    def warm_day(*_: Any) -> int:
+        started.append(clock.elapsed)
+        clock.elapsed += duration
+        return 0
+
+    def keep(_client: Redis, day: date, seconds: int) -> None:
+        kept[day] = clock.elapsed + seconds
+
+    read = queue.read
+
+    def timed(consumer: str, block: int) -> Any:
+        if clock.elapsed > 3600:
+            raise KeyboardInterrupt
+        entries = read(consumer, 1)
+        if not entries:
+            clock.elapsed += block / 1000
+        return entries
+
+    monkeypatch.setattr(queue, "read", timed)
+    monkeypatch.setattr(runner, "time", clock)
+    monkeypatch.setattr(portfolio_warm, "time", clock)
+    monkeypatch.setattr(portfolio_warm, "utc_now", clock.now)
+    monkeypatch.setattr(portfolio_warm, "keep_warmed", keep)
+    monkeypatch.setattr(portfolio_warm.portfolio_interface, "warm_day", warm_day)
+    monkeypatch.setattr(schedule, "utc_now", clock.now)
+
+    def warmed(_client: Redis, day: date) -> bool:
+        return clock.elapsed < kept.get(day, 0)
+
+    monkeypatch.setattr(schedule, "is_warmed", warmed)
+    worker = Worker(database, queue, {KIND: WarmTask(SecretStr(redis_url), ttl)}, "warming")
+    worker.at_sweep = partial(deposit_warming, database, queue)
+    with pytest.raises(KeyboardInterrupt):
+        worker.run()
+    assert len(started) > 3600 // ttl
+    for before, after in pairwise(started):
+        assert after + duration < before + ttl, started
+
+
+def test_the_worker_sweeps_as_soon_as_it_sees_a_maintenance_lifted(
+    database: Database, queue: TaskQueue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # « Le préchauffage part […] à la fin d'une restauration » : without waiting for the minute.
+    # The maintenance is held through the first two reads, then lifted.
+    worker = Worker(database, queue, {}, "warming", Timing(0, 0.1, redeposit_every=3600))
+    steps: list[bool] = []
+    swept: list[int] = []
+    held = Restoring(uuid4(), {}, None, "restoration", 1)
+
+    def step() -> bool:
+        if len(steps) == 4:
+            raise KeyboardInterrupt
+        steps.append(len(steps) < 2)
+        return False
+
+    monkeypatch.setattr(worker, "step", step)
+    monkeypatch.setattr(worker, "restoring", lambda: held if steps and steps[-1] else None)
+    worker.at_sweep = lambda: swept.append(len(steps))
+    with pytest.raises(KeyboardInterrupt):
+        worker.run()
+    # At its start, then after the third read, the first to find the maintenance lifted.
+    assert swept == [0, 3]
+
+
 # --- When it is due ------------------------------------------------------------------------------
+
+
+def ended(
+    database: Database, queue: TaskQueue, kind: Ended, at: datetime, code: str | None
+) -> None:
+    """Write a task of a kind ended at an instant: failed with a code, succeeded without one."""
+    queue.prepare()
+    task_id = deposit(database, queue, kind)
+    values: dict[str, Any] = {"status": "succeeded", "progress": 100, "finished_at": at}
+    if code is not None:
+        values |= {"status": "failed", "problem": {"code": code}}
+    with database.transaction() as session:
+        session.execute(update(BackgroundTask).where(BackgroundTask.id == task_id).values(values))
+
+
+@pytest.mark.usefixtures("cache", "fabrics")
+def test_a_warming_that_failed_is_deposited_again_after_its_delay_alone(
+    database: Database, queue: TaskQueue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A warming that fails writes no key: deposited at each sweep, it would never end.
+    ended(database, queue, KIND, NOW, "COMPONENT_UNAVAILABLE")
+
+    def swept(after: int) -> bool:
+        monkeypatch.setattr(schedule, "utc_now", lambda: NOW + timedelta(seconds=after))
+        deposit_warming(database, queue)
+        with database.transaction() as session:
+            return pending_task(session, KIND) is not None
+
+    assert not swept(60)
+    assert not swept(LEAST - 1)
+    assert swept(LEAST)
+
+
+@pytest.mark.parametrize("kind", [KIND, "restore"])
+@pytest.mark.usefixtures("cache", "fabrics")
+def test_a_success_or_a_restoration_since_a_failed_warming_lifts_its_delay(
+    database: Database, queue: TaskQueue, kind: Ended
+) -> None:
+    ended(database, queue, KIND, NOW, "INTERNAL_ERROR")
+    assert not due(database, queue.client)
+    ended(database, queue, kind, NOW + timedelta(seconds=1), None)
+    assert due(database, queue.client, NOW + timedelta(seconds=2))
+
+
+@pytest.mark.usefixtures("cache", "fabrics")
+def test_a_warming_a_restoration_interrupted_does_not_delay_the_next(
+    database: Database, queue: TaskQueue
+) -> None:
+    ended(database, queue, KIND, NOW, "TASK_INTERRUPTED_BY_RESTORE")
+    assert due(database, queue.client)
 
 
 @pytest.mark.usefixtures("cache", "fabrics")

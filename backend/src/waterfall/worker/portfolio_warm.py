@@ -8,7 +8,8 @@ restoration, on the next day, and once the key has expired. It computes every en
 still kept (``RefreshingCache``), then writes the key, which expires ``MARGIN`` before the first of
 them: an entry lives ``indicators_cache_ttl`` seconds, ten minutes by default, and is written again
 before it expires, in the order of the time before. A warming that did not go to its end, or whose
-entries Redis did not take, writes no key, and another is deposited.
+entries Redis did not take, writes no key, and another is deposited; after one that failed,
+``LEAST`` seconds later at the soonest.
 
 The reading is a transaction of its own, frozen and read only (``frozen_reading``): it holds the
 locks of a reading, which no request waits for, and a revision abandoned meanwhile does not stop it.
@@ -44,7 +45,8 @@ if TYPE_CHECKING:
 # the one before at most, a read of its queue, and as long for a task it runs first.
 MARGIN = 120
 # The shortest time between two warmings, in seconds: under a validity of LEAST + MARGIN, the
-# entries expire before they are written again, rather than the worker do nothing else.
+# entries expire before they are written again, rather than the worker do nothing else. It spaces
+# too a warming from one that failed (``waterfall.worker.schedule``).
 LEAST = 300
 
 logger = get_logger(__name__)

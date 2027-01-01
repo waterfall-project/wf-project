@@ -251,7 +251,8 @@ class Worker:
         # Where the tasks it ends are counted, if anywhere (``count_in``).
         self.metrics: WorkerMetrics | None = None
         self.maintenance = Maintenance.of(database, queue)
-        # What it does besides at each sweep, its start included, out of maintenance, if anything.
+        # What it does besides at each sweep, its start and the end of a maintenance included, out
+        # of maintenance, if anything.
         self.at_sweep: Callable[[], None] | None = None
         # Where the next look for the entries left pending starts: each look goes on from the last.
         self.sweep = SWEEP_START
@@ -262,14 +263,22 @@ class Worker:
         return self
 
     def run(self) -> None:
-        """Take and run the tasks, until the process is stopped."""
+        """Take and run the tasks, until the process is stopped.
+
+        A sweep every ``redeposit_every``, and as soon as a maintenance seen held is seen lifted:
+        after each step, hence a read of the queue later at most.
+        """
         logger.info("worker.started", consumer=self.consumer)
         self.queue.prepare()
         self.redeposit()
         redeposited = time.monotonic()
+        held = False
         while True:
             self.step()
-            if time.monotonic() - redeposited >= self.timing.redeposit_every:
+            holding = self.restoring() is not None
+            lifted = held and not holding
+            held = holding
+            if lifted or time.monotonic() - redeposited >= self.timing.redeposit_every:
                 self.redeposit()
                 redeposited = time.monotonic()
 

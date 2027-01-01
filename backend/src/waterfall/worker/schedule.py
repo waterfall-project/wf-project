@@ -17,8 +17,9 @@ starts itself rather than queue: it makes the Job of the test (``waterfall.worke
 and writes its task, ended. The filling of the reserve of partitions is due while the reserve holds
 fewer sets than its size (US-2830/L4): a creation that takes one deposits it too. The warming of
 the views of the portfolio is due while no key of Redis says the current day warmed (US-5390): after
-a start on an empty Redis, after a restoration, on the next day, and as the entries expire. The
-worker deposits that one too, at its start and at each of its sweeps (``deposit_warming``).
+a start on an empty Redis, after a restoration, on the next day, and as the entries expire; one
+that failed is not deposited again before ``portfolio_warm.LEAST``. The worker deposits that one
+too, at its start, at each of its sweeps and once a maintenance is lifted (``deposit_warming``).
 A task of a kind is never deposited while one of that kind is queued or running, and two
 schedules, run together, deposit it once: they wait on one advisory lock. A backup is deposited
 as ``startBackup`` does, by the same function that takes the same locks in the same order and
@@ -60,7 +61,15 @@ from waterfall.platform.metrics import (
     keep_business_reading,
     kept_business_metrics,
 )
-from waterfall.platform.tasks import ScheduledKind, TaskKind, last_submitted, pending_task, submit
+from waterfall.platform.tasks import (
+    ScheduledKind,
+    TaskKind,
+    last_finished,
+    last_submitted,
+    pending_task,
+    submit,
+)
+from waterfall.worker.portfolio_warm import LEAST
 from waterfall.worker.restore_test import start_restore_test
 
 if TYPE_CHECKING:
@@ -141,19 +150,37 @@ def portfolio_cold(redis: Redis) -> Callable[[Session, datetime], bool]:
 
     Not before the installation is bootstrapped: it has no time zone, hence no current day, and no
     project. Nor when Redis does not answer: nothing could be written there, and what else is due is
-    not held back.
+    not held back. Nor just after a warming that failed (``failed_lately``).
     """
 
     def due(session: Session, now: datetime) -> bool:
         if not is_bootstrapped(session):
             return False
         try:
-            return not is_warmed(redis, projects_interface.current_day(now))
+            warmed = is_warmed(redis, projects_interface.current_day(now))
         except RedisError:
             logger.warning("portfolio_warm.state_unread", exc_info=True)
             return False
+        return not warmed and not failed_lately(session, now)
 
     return due
+
+
+def failed_lately(session: Session, now: datetime) -> bool:
+    """Tell whether a warming failed less than ``LEAST`` seconds ago, nothing done since.
+
+    A warming that fails writes no key: due at once, it would be deposited at each sweep, without
+    end. A warming that succeeded since, or a restoration, which replaces what it read, lifts the
+    wait.
+    """
+    failed = last_finished(session, "portfolio_warm", "failed")
+    if failed is None or now - failed >= timedelta(seconds=LEAST):
+        return False
+    since = (
+        last_finished(session, "portfolio_warm", "succeeded"),
+        last_finished(session, "restore", "succeeded"),
+    )
+    return all(each is None or each < failed for each in since)
 
 
 def warming(redis: Redis) -> Planned:
@@ -164,10 +191,11 @@ def warming(redis: Redis) -> Planned:
 def deposit_warming(database: Database, queue: TaskQueue) -> None:
     """Deposit the warming if it is due, as the schedule does, without waiting for it.
 
-    The worker calls it at its start and at each of its sweeps, a minute apart: a minute is less
+    The worker calls it at its start, once a maintenance is lifted, and at each of its sweeps, a
+    minute apart: a minute is less
     than what the key leaves before the entries expire (``portfolio_warm.MARGIN``), so that they
     are written again in time, which the schedule, minutes apart, does not. A maintenance held
-    meanwhile leaves it to the first sweep after.
+    meanwhile leaves it to the sweep made once it is lifted.
     """
     with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
         try:

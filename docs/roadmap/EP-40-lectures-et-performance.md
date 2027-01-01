@@ -1376,12 +1376,19 @@ renumérote à sa reprise. Ce que le lot a tranché :
   (`WF-DAT-0130-A`). Chaque passage réécrit toutes les entrées, même gardées, qui sinon
   expireraient avant la clé. Le délai se donne désormais au worker comme à l'API (Compose, chart) ;
   sous 420 secondes, les vues sont froides entre deux passages, espacés d'au moins cinq minutes.
-- **Une restauration supprime la clé**, que Redis garde à travers elle ; le premier balayage après
-  la maintenance, une minute au plus, dépose le préchauffage. Une clé déjà là au démarrage ne fait
-  rien recalculer.
+- **Une restauration supprime la clé**, que Redis garde à travers elle. Le worker balaie dès qu'il
+  constate la maintenance levée, sans attendre la minute : il la relit après chaque lecture de la
+  file, soit cinq secondes au plus après la levée, et dépose alors le préchauffage. Une clé déjà là
+  au démarrage ne fait rien recalculer.
+- **Un préchauffage échoué** n'écrit pas de clé : il n'est redéposé que cinq minutes après sa fin,
+  pas à chaque balayage. Un préchauffage réussi ou une restauration depuis lèvent ce délai, et un
+  préchauffage qu'une restauration a interrompu ne le pose pas.
 - **Le worker traite une tâche à la fois** : un marquage, un import ou une ouverture de révision
-  déposés pendant le préchauffage l'attendent, vingt secondes sur trois cents projets ; et une tâche
-  qui occupe le seul worker plus de deux minutes laisse les vues se refroidir jusqu'à sa fin.
+  déposés pendant le préchauffage l'attendent, vingt secondes sur trois cents projets. À l'inverse,
+  la clé échue à 480 secondes, le balayage et la lecture de la file en prennent au pire 65 : il n'en
+  reste que 55, préchauffage compris, avant l'expiration des entrées. Une tâche, ou une file, qui
+  occupe le seul worker à ce moment peut donc laisser les vues froides à partir d'environ une
+  minute, jusqu'à la fin du préchauffage qui la suit.
 - La performance du jour lit la révision retenue par `day_reading_of` (#7835).
 
 La mesure sur le jeu de référence (2027-01-01, rapport brut

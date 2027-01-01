@@ -270,6 +270,21 @@ def last_submitted(session: Session, kind: TaskKind | ScheduledKind) -> datetime
     return session.scalar(select(func.max(BackgroundTask.submitted_at)).where(*kept))
 
 
+def last_finished(
+    session: Session, kind: TaskKind | ScheduledKind, status: Literal["succeeded", "failed"]
+) -> datetime | None:
+    """Give when the latest task of a kind that ended in a status ended.
+
+    A task a restoration interrupted (``INTERRUPTED``) is not counted: it did not fail of itself.
+    """
+    kept = (
+        BackgroundTask.kind == kind,
+        BackgroundTask.status == status,
+        BackgroundTask.problem["code"].astext.is_distinct_from(INTERRUPTED["code"]),
+    )
+    return session.scalar(select(func.max(BackgroundTask.finished_at)).where(*kept))
+
+
 def record_ran(
     session: Session, task_id: UUID, kind: ScheduledKind, result: Mapping[str, Any]
 ) -> None:
