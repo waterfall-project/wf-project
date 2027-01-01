@@ -9,6 +9,8 @@
  * of the contract: each rate of the latest year the grid rates, to the years of the run after it.
  * A year the latest one reaches is left as it is, and a category the latest year leaves without a
  * rate stays without one. The holder is an account of its own, retired once the rates are entered.
+ * An interrupted entry is not taken up again: a year begun cannot be told from a gap meant to be
+ * there, so the installation is created anew.
  */
 import { type APIRequestContext, type Browser, expect } from "@playwright/test";
 
