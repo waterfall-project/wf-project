@@ -1887,7 +1887,7 @@ puis une fois la ventilation, l'outil de L1. Médiane (pire), en secondes :
   commit `69a264c76`) : il n'est pas établi qu'il tienne seul sous la charge.
 - *La saisie comparée le dépasse encore* (#3914) : 2,61 s au rapport de version, 3,33 s à la
   ventilation sous cinquante. Il reste deux appels en série : `PATCH …/task`, qui redate (1,10 s sans
-  charge, 1,82 s sous cinquante), puis `compareRevisions` (0,90 et 1,40 s). Les douze autres
+  charge, 1,89 s sous cinquante), puis `compareRevisions` (0,90 et 1,41 s). Les douze autres
   relectures de l'écran ont disparu.
 - *Les indicateurs le dépassent encore* (#3902), et leur gain sous charge n'est pas établi : 3,63 s au
   rapport de version, au-dessus des 3,18 s de la référence prise sur un autre jeu, cinq échantillons
@@ -1907,11 +1907,14 @@ l'ouverture. Entre L1 et cette remesure l'année a changé, et avec elle la date
 poste n'était pas seul : la plateforme de service et les bases de test d'autres créneaux tournaient,
 presque au repos aux deux relevés faits ; charge du poste (32 processeurs) de 2,3 à 4,4 au début et à
 la fin des séances. Le rapport de version compte deux écritures refusées (un 503, une connexion
-coupée) et 29 gestes gelés sur 1 444 ; la ventilation, aucun refus.
+coupée) et 29 gestes gelés sur 1 444 ; la ventilation, aucun refus. Le témoin n'a pas de taux
+horaires pour 2027 (#7857) : les relevés ont abouti et aucune écriture n'y est refusée pour un taux
+manquant, mais un effet sur les durées n'a pas été cherché.
 
-**Non établi par ce lot.** L'effet à travers l'API, sous cinquante utilisateurs et sur le jeu de
-référence, donc si les trois étapes tiennent leur objectif ; l'écart entre ces durées et les 1,8 à
-2,1 s que L1 a vues sans charge à travers l'API.
+**Non établi par ce lot.** Les durées sur le jeu de référence, où rien n'a été remesuré, donc si
+les trois étapes y tiennent leur objectif ; la part du serveur et celle du front, prises
+séparément ; l'écart entre la durée de `compareRevisions` mesurée dans le processus et celle de
+l'appel à travers l'API.
 
 **Hors périmètre.** L'option 3 de #3168. Relever un objectif du tableau 15. La conception du
 cache des indicateurs (#3628, close).
