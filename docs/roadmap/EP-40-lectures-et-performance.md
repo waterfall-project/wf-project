@@ -1586,7 +1586,7 @@ et de `keeping` (BCH-12), secondaires et non mesurés.
 
 ## US-5410 — Le marquage ne tient plus les verrous des tâches au-delà du délai de verrou de l'API
 
-- **statut** : fini
+- **statut** : en cours
 - **exigences** : aucune — #6753 ; le critère 3 d'US-5080 (EP-39) sur le jeu de référence
 - **opérations** : `markRevision`, `getBackgroundTask`, `updateTaskFacet`
 - **issue** : #7593
@@ -1705,10 +1705,9 @@ et des journaux de l'API et du worker, et les deux rapports, `marking-before-ver
   sur une révision marquée (#7843), qui échoue si la fusion ne rejuge plus les conditions d'avant la
   tâche. Le marquage interrompu et la lecture à l'octet d'une révision marquée sont tenus par
   `test_revision_mark.py` et `test_reading_bodies.py`.
-  `test_risk_occurrence_locks.py` (#7645) faisait se croiser le worker
-  d'une survenance et un abandon ou un marquage demandés pendant sa tâche, que la garde refuse
-  désormais sans verrou : il demande la survenance une fois les tâches lues, seul croisement
-  qui reste.
+- **Un test adapté** : `test_risk_occurrence_locks.py` (#7645) faisait se croiser le worker d'une
+  survenance et un abandon ou un marquage demandés pendant sa tâche, que la garde refuse désormais
+  sans verrou. Il demande la survenance une fois les tâches lues, seul croisement qui reste.
 
 **Hors périmètre.** La durée du marquage au-delà de son objectif. L'ouverture d'une révision.
 
