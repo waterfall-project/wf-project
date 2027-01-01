@@ -8,7 +8,8 @@ point d'entrée `password-setup-link`, les règles de politique `not-last-name` 
 autrement, le gestionnaire des liens `execute-actions` de la console, qui les refuse tous
 (US-3020, #970), le point d'entrée `server-version`, qui rend la version de Keycloak au seul
 compte de service (US-2890, #4641), et la règle de client `waterfall-contract-client`, qui impose à
-un client du contrat l'accord de la personne et la durée de jeton du royaume (US-5270). Ce fichier complète le
+un client du contrat l'accord de la personne, la preuve de possession et la durée de jeton du royaume,
+et lui refuse un jeton d'accès par le navigateur (US-5270). Ce fichier complète le
 [guide](README-fr.md) et les règles de [Python](python.md), dont il reprend la forme ; il ne
 recopie ni la conception d'EP-03, ni la documentation de Keycloak.
 

@@ -4,21 +4,23 @@
 
 Run by ``make test-keycloak``. A client that has the scope ``waterfall-api`` is held by the rule
 ``waterfall-contract-client`` of the extension, which the realm delivered puts in its client
-policies: whoever declared it, and however, it asks the person for her consent, and its access
-tokens live no longer than those of the realm. Each way by which such a client obtains a token in
-the name of a person is tried here, but one: the grant by the assertion of another provider, which
-the rule refuses as well, and which no provider of the realm offers. Each client is made by its
-test, as an administrator makes one, and says nothing of the consent; what the API does of their
-tokens is in ``test_keycloak_contract_access.py``.
+policies: whoever declared it, and however, it asks the person for her consent, proves that it
+holds the code it exchanges, receives no access token by the browser, and its access tokens live no
+longer than those of the realm. Each way by which such a client obtains a token in the name of a
+person is tried here, but one: the grant by the assertion of another provider, which the rule
+refuses as well, and which no provider of the realm offers. Each client is made by its test, as an
+administrator makes one, and says nothing of the consent; what the API does of their tokens is in
+``test_keycloak_contract_access.py``.
 """
 
+import base64
 import html
 import json
 import re
 import time
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, cast
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from uuid import uuid4
 
 import httpx2
@@ -55,6 +57,10 @@ CONFIDENTIAL = "test-only-program"
 LIFESPAN = "access.token.lifespan"
 DEVICE = {"oauth2.device.authorization.grant.enabled": "true"}
 EXCHANGE = {"standard.token.exchange.enabled": "true"}
+# The setting of a client by which Keycloak itself asks for the proof of possession.
+PROOF = "pkce.code.challenge.method"
+# A challenge that is no secret of these tests: that of the example of RFC 7636, appendix B.
+CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 # A client declared by hand with the tools of Keycloak, in the container that applies the realm.
 KCADM = """
 exec /opt/keycloak/bin/kcadm.sh create clients -r waterfall -f - --no-config \
@@ -172,6 +178,30 @@ def received(response: httpx2.Response) -> dict[str, list[str]]:
     return parse_qs(parts.query or parts.fragment)
 
 
+def parameters_of(address: str) -> dict[str, str]:
+    """Give the parameters of a request for authorization, each once."""
+    return {name: values[0] for name, values in parse_qs(urlsplit(address).query).items()}
+
+
+def unproved(address: str) -> dict[str, str]:
+    """Give the parameters of a request for authorization without its proof of possession."""
+    held = parameters_of(address)
+    return {name: held[name] for name in held if not name.startswith("code_challenge")}
+
+
+def authorization_address(parameters: dict[str, str]) -> str:
+    """Give the address of a request for authorization that carries these parameters."""
+    return f"{realm_address()}/protocol/openid-connect/auth?{urlencode(parameters)}"
+
+
+def pushed(parameters: dict[str, str]) -> str:
+    """Push a request for authorization to the realm beforehand; give its reference."""
+    address = f"{realm_address()}/protocol/openid-connect/ext/par/request"
+    answer = httpx2.post(address, data=parameters, timeout=30)
+    assert answer.status_code == 201, answer.text
+    return cast("str", answer.json()["request_uri"])
+
+
 class ConsentingBrowser(FrontBrowser):
     """The browser of a person whom a program other than the front sends to the realm."""
 
@@ -187,7 +217,15 @@ class ConsentingBrowser(FrontBrowser):
         """Go where the program sends her; give the answer of the realm and the PKCE verifier."""
         hints = {"client_id": client_id, "redirect_uri": RETURN, **parameters}
         address, verifier = self.authorization(**hints)
-        return self.followed(self._send("GET", address)), verifier
+        return self.opened(address), verifier
+
+    def opened(self, address: str) -> httpx2.Response:
+        """Open an address of the realm; give its page, or what it sends back to the program."""
+        return self.followed(self._send("GET", address))
+
+    def sent_back(self, address: str) -> str:
+        """Open an address of the realm that sends her back to the front; give the code."""
+        return self.returned(self._send("GET", address))
 
     def asked(self, client_id: str, **parameters: str) -> tuple[httpx2.Response, str]:
         """Go where the program sends her, and be asked for her consent."""
@@ -252,6 +290,7 @@ def browser(person: Account) -> ConsentingBrowser:
 # --- The consent, whatever the administrator wrote ------------------------------------------------
 
 
+@pytest.mark.requirement("WF-ARC-0120-A")
 @pytest.mark.story("US-5270")
 def test_a_client_declared_without_a_word_of_the_consent_asks_for_it_and_the_front_does_not(
     person: Account, program: str
@@ -348,15 +387,134 @@ def test_a_silent_request_obtains_nothing_before_the_consent(
 def test_a_request_pushed_beforehand_asks_for_the_consent(
     browser: ConsentingBrowser, program: str
 ) -> None:
-    protocol = f"{realm_address()}/protocol/openid-connect"
     address, verifier = browser.authorization(client_id=program, redirect_uri=RETURN)
-    parameters = {name: values[0] for name, values in parse_qs(urlsplit(address).query).items()}
-    pushed = httpx2.post(f"{protocol}/ext/par/request", data=parameters, timeout=30)
-    assert pushed.status_code == 201, pushed.text
-    reference = pushed.json()["request_uri"]
-    page = browser.get(f"{protocol}/auth?client_id={program}&request_uri={reference}")
+    reference = pushed(parameters_of(address))
+    page = browser.opened(authorization_address({"client_id": program, "request_uri": reference}))
     assert_consent_asked(page)
     lent(program, browser.answer(page, "accept"), verifier)
+
+
+# --- The proof of possession, and what the browser carries ----------------------------------------
+
+
+def assert_unproved(response: httpx2.Response) -> None:
+    """Check that the rule refuses a request for its proof, and not Keycloak for another cause."""
+    refused = received(response)
+    assert refused["error"] == ["invalid_request"]
+    assert "needs a proof of possession" in refused["error_description"][0]
+    assert "code" not in refused
+
+
+@pytest.mark.requirement("WF-ARC-0120-A")
+@pytest.mark.story("US-5270")
+@pytest.mark.parametrize(
+    ("settings", "credentials"),
+    [
+        ({}, {}),
+        ({"publicClient": False, "secret": CONFIDENTIAL}, {"client_secret": CONFIDENTIAL}),
+    ],
+    ids=["public", "confidential"],
+)
+def test_a_client_obtains_a_code_with_a_proof_of_possession_alone_whatever_it_is_set_to(
+    settings: dict[str, object], credentials: dict[str, str], browser: ConsentingBrowser
+) -> None:
+    # « un client porteur du périmètre waterfall-api n'obtient pas de code d'autorisation sans
+    # preuve de possession S256, quel que soit son réglage, public ou confidentiel » (#7811)
+    with declared(acting_client(**settings)) as (key, client_id):
+        address, _ = browser.authorization(client_id=client_id, redirect_uri=RETURN)
+        bare = unproved(address)
+        plain = {"code_challenge": CHALLENGE, "code_challenge_method": "plain"}
+        assert_unproved(browser.opened(authorization_address(bare)))
+        assert_unproved(browser.opened(authorization_address(bare | plain)))
+        # A challenge without its method is ``plain``.
+        unnamed = bare | {"code_challenge": CHALLENGE}
+        assert_unproved(browser.opened(authorization_address(unnamed)))
+        # « À sa première connexion par un client déclaré autre que le front, la personne se voit
+        # demander son accord ; si elle le refuse, le client n'obtient aucun jeton. »
+        page, _ = browser.asked(client_id)
+        assert received(browser.answer(page, "cancel"))["error"] == ["access_denied"]
+        page, verifier = browser.asked(client_id)
+        held = lent(client_id, browser.answer(page, "accept"), verifier, **credentials)
+        assert claims(held["access_token"])["aud"] == SCOPE
+        # Once she consented, a request without the proof obtains nothing more; nor does the rule
+        # write the setting on the client.
+        assert_unproved(browser.opened(authorization_address(bare)))
+        assert PROOF not in read_client(client_id)["attributes"]
+        # Set to ``plain``, Keycloak would take it.
+        changed(key, attributes={PROOF: "plain"})
+        assert_unproved(browser.opened(authorization_address(bare | plain)))
+
+
+def request_object(parameters: dict[str, str]) -> str:
+    """Give the parameters of a request for authorization as a request object, not signed."""
+    parts = [json.dumps(part).encode() for part in ({"alg": "none"}, parameters)]
+    return ".".join([*(base64.urlsafe_b64encode(part).decode().rstrip("=") for part in parts), ""])
+
+
+@pytest.mark.story("US-5270")
+@pytest.mark.parametrize("way", ["request object", "pushed request"])
+def test_the_proof_of_possession_is_read_where_keycloak_takes_it(
+    way: str, browser: ConsentingBrowser, program: str
+) -> None:
+    def carried(inside: dict[str, str], beside: dict[str, str]) -> httpx2.Response:
+        """Ask by a request whose parameters are inside, with others beside it in the address."""
+        given = (
+            {"request": request_object(inside)}
+            if way == "request object"
+            else {"request_uri": pushed(inside)}
+        )
+        return browser.opened(authorization_address(beside | given))
+
+    address, verifier = browser.authorization(client_id=program, redirect_uri=RETURN)
+    proved, bare = parameters_of(address), unproved(address)
+    assert_unproved(carried(bare, bare))
+    # The proof of the address is not the one Keycloak takes when the request holds another.
+    plain = bare | {"code_challenge": CHALLENGE, "code_challenge_method": "plain"}
+    assert_unproved(carried(plain, proved))
+    # And that of the request serves without one in the address: the code is bound to it.
+    page = carried(proved, bare)
+    assert_consent_asked(page)
+    lent(program, browser.answer(page, "accept"), verifier)
+
+
+@pytest.mark.story("US-5270")
+def test_a_client_of_the_contract_receives_no_access_token_by_the_browser(
+    browser: ConsentingBrowser,
+) -> None:
+    # « aucun jeton d'accès n'est rendu par le navigateur à un client porteur du périmètre
+    # waterfall-api […] code id_token restant admis » (#7810)
+    with declared(acting_client(implicitFlowEnabled=True)) as (_, client_id):
+        browser.consented(client_id)
+        for response_type in ("code token", "token code", "code id_token token"):
+            hybrid = {"response_type": response_type, "nonce": uuid4().hex}
+            refused = received(browser.sent(client_id, **hybrid)[0])
+            assert refused["error"] == ["unauthorized_client"], response_type
+            assert "no access token by the browser" in refused["error_description"][0]
+            assert not {"access_token", "code"} & refused.keys()
+        answer, verifier = browser.sent(client_id, response_type="code id_token", nonce=uuid4().hex)
+        given = received(answer)
+        assert {"code", "id_token"} <= given.keys()
+        assert "access_token" not in given
+        assert claims(lent(client_id, answer, verifier)["access_token"])["aud"] == SCOPE
+        # « none » gives neither a code nor a token, and passes.
+        nothing = received(browser.sent(client_id, response_type="none")[0])
+        assert not {"error", "code", "access_token", "id_token"} & nothing.keys()
+
+
+@pytest.mark.story("US-5270")
+def test_the_rule_asks_the_front_for_no_proof_of_possession(browser: ConsentingBrowser) -> None:
+    # The front proves it by its own setting, which Keycloak judges first: taken away for a while,
+    # a request without the proof shows that the rule leaves the front alone.
+    front = read_client("waterfall-front")
+    assert front["attributes"][PROOF] == "S256"
+    address, _ = browser.authorization()
+    changed(front["id"], attributes={PROOF: ""})
+    try:
+        assert browser.sent_back(authorization_address(unproved(address)))
+    finally:
+        changed(front["id"], attributes={PROOF: "S256"})
+    assert read_client("waterfall-front")["attributes"][PROOF] == "S256"
+    exchanged(*browser.signed_in_again())
 
 
 # --- The other grants -----------------------------------------------------------------------------
@@ -613,6 +771,7 @@ def test_an_offline_token_lent_before_the_scope_serves_no_more_even_after_the_co
 # --- The withdrawal, the application of the realm -------------------------------------------------
 
 
+@pytest.mark.requirement("WF-ARC-0120-A")
 @pytest.mark.story("US-5270")
 def test_a_withdrawn_consent_ends_the_tokens_of_its_client_and_leaves_the_front_signed_in(
     admin: httpx2.Client, person: Account, program: str

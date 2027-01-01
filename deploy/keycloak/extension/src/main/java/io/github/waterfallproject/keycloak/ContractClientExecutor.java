@@ -9,7 +9,9 @@ import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.protocol.oidc.OIDCConfigAttributes;
+import org.keycloak.protocol.oidc.endpoints.request.AuthorizationEndpointRequest;
 import org.keycloak.protocol.oidc.grants.device.clientpolicy.context.DeviceAuthorizationRequestContext;
+import org.keycloak.protocol.oidc.utils.OIDCResponseType;
 import org.keycloak.representations.idm.ClientPolicyExecutorConfigurationRepresentation;
 import org.keycloak.services.clientpolicy.ClientPolicyContext;
 import org.keycloak.services.clientpolicy.ClientPolicyException;
@@ -32,8 +34,11 @@ import org.keycloak.util.TokenUtil;
  *       the scope after it was made, or whose setting was changed since;
  *   <li>a grant that gives a token in the name of a person without showing her the page of the
  *       consent is refused;
- *   <li>no implicit flow, whatever its token would live: the request for authorization that asks for
- *       a token by it is refused;
+ *   <li>no access token comes by the browser: a request for authorization by the implicit flow is
+ *       refused, whatever its token would live, and so is one by a hybrid flow whose answer carries
+ *       an access token; {@code code id_token}, whose answer carries none, is not;
+ *   <li>no request for authorization without a proof of possession (PKCE) by {@code S256}, whatever
+ *       the client is set to; the setting is not written on the client;
  *   <li>an access token never lives longer than the realm says, a service account's included;
  *   <li>no offline token, where the policy of the realm that refuses them does not see the scopes:
  *       the device grant, and the refresh of one lent before the client had the scope.
@@ -69,7 +74,7 @@ public final class ContractClientExecutor
           TOKEN_EXCHANGE_REQUEST,
           DEVICE_AUTHORIZATION_REQUEST,
           DEVICE_TOKEN_REQUEST -> {
-        refuseImplicitFlow(context);
+        refuseUnsafeAuthorization(context);
         refuseLongerToken(client, context);
         refuseOfflineToken(client, context);
         if (!client.isConsentRequired()) {
@@ -96,13 +101,48 @@ public final class ContractClientExecutor
         || client.getClientScopes(false).containsKey(SCOPE);
   }
 
-  private static void refuseImplicitFlow(ClientPolicyContext context) throws ClientPolicyException {
-    if (context instanceof AuthorizationRequestContext request
-        && request.getParsedResponseType().isImplicitFlow()) {
+  /**
+   * Refuses a request for authorization that would give an access token by the browser, or a code
+   * without a proof of possession.
+   *
+   * <p>Both are read in the request as Keycloak holds it, and binds the code to it: the parameters
+   * of the address, those of a request object or of a pushed request laid over them. Those of the
+   * address alone ({@code getRequestParameters()}) would not say what Keycloak does.
+   */
+  private static void refuseUnsafeAuthorization(ClientPolicyContext context)
+      throws ClientPolicyException {
+    if (!(context instanceof AuthorizationRequestContext authorization)) {
+      return;
+    }
+    OIDCResponseType responseType = authorization.getParsedResponseType();
+    if (responseType.isImplicitFlow()) {
       throw refused(
           OAuthErrorException.UNAUTHORIZED_CLIENT,
           "A client of the scope " + SCOPE + " does not use the implicit flow");
     }
+    if (responseType.hasResponseType(OIDCResponseType.TOKEN)) {
+      throw refused(
+          OAuthErrorException.UNAUTHORIZED_CLIENT,
+          "A client of the scope " + SCOPE + " receives no access token by the browser");
+    }
+    AuthorizationEndpointRequest request = authorization.getAuthorizationEndpointRequest();
+    if (!isProved(request.getCodeChallenge(), request.getCodeChallengeMethod())) {
+      throw refused(
+          OAuthErrorException.INVALID_REQUEST,
+          "A client of the scope " + SCOPE + " needs a proof of possession (PKCE) by S256");
+    }
+  }
+
+  /**
+   * Tells whether a request for authorization carries a proof of possession that hides its secret.
+   *
+   * @param challenge the {@code code_challenge}, whose form Keycloak has judged; {@code null} for
+   *     none
+   * @param method the {@code code_challenge_method}; {@code null} for none, which is {@code plain}
+   *     (RFC 7636, section 4.3)
+   */
+  static boolean isProved(String challenge, String method) {
+    return challenge != null && OAuth2Constants.PKCE_METHOD_S256.equals(method);
   }
 
   private void refuseLongerToken(ClientModel client, ClientPolicyContext context)
