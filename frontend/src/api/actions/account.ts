@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The server actions of the account of the user (`putMyAvatar`, `deleteMyAvatar`): the screens
- * of the account ask the server of Next, which calls the API (§4.3.1), and get back the outcome
- * the one decoder makes of its answer (`src/api/problem.ts`). The API judges the size of the
- * image. The public account of a demonstration sends neither (`src/session/public-account.ts`).
+ * The server actions of the account of the user (`putMyAvatar`, `deleteMyAvatar`,
+ * `revokeMyClientGrant`): the screens of the account ask the server of Next, which calls the API
+ * (§4.3.1), and get back the outcome the one decoder makes of its answer (`src/api/problem.ts`).
+ * The API judges the size of the image. The public account of a demonstration sends none
+ * (`src/session/public-account.ts`).
  */
 "use server";
 
@@ -62,4 +63,27 @@ export async function removeAvatar(): Promise<Settled> {
     return by === "public" ? REFUSED_TO_PUBLIC_ACCOUNT : by;
   }
   return applied(await decode(() => serverClient().DELETE("/me/avatar")));
+}
+
+/**
+ * Withdraw the agreement the account gave a client of the contract (WF-SEC-0020), named by its
+ * identifier, free text the client of the API encodes in the address. The API withdraws it at the
+ * identity provider first, and says nothing done when the provider does not record it (503). The
+ * page is rendered again once it is done, and for an agreement already withdrawn elsewhere (404):
+ * the list reads it no more.
+ */
+export async function revokeClientGrant(clientId: string): Promise<Settled> {
+  const by = await writer();
+  if (by !== "ordinary") {
+    return by === "public" ? REFUSED_TO_PUBLIC_ACCOUNT : by;
+  }
+  const outcome = await decode(() =>
+    serverClient().DELETE("/me/client-grants/{client_id}", {
+      params: { path: { client_id: clientId } },
+    }),
+  );
+  if (outcome.kind === "done" || (outcome.kind === "refused" && outcome.problem.status === 404)) {
+    refresh();
+  }
+  return settled(outcome);
 }

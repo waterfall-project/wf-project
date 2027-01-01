@@ -68,6 +68,19 @@
     "signIn": "Sign-in",
     "signInHelp": "Your sign-in credentials are set and changed on the page of your account at the identity provider.",
     "realmPage": "Open my account at the identity provider",
+    "clientGrants": {
+      "title": "Authorised clients",
+      "help": "The programs you let act in your name by signing in through them. You can withdraw that agreement.",
+      "none": "You have given your agreement to no client.",
+      "unread": "The list of authorised clients cannot be read. Reload the page to try again.",
+      "revoke": "Withdraw agreement",
+      "revokeNamed": "Withdraw agreement from {name}",
+      "confirmTitle": "Withdraw your agreement from {name}?",
+      "confirmEffect": "{name} will no longer act in your name from its next request, and will ask for your agreement again the next time you sign in through it. Your Waterfall session goes on.",
+      "keep": "Keep",
+      "revoked": "The agreement given to {name} is withdrawn.",
+      "alreadyRevoked": "{name} no longer had your agreement."
+    },
     "avatar": {
       "current": "Your avatar",
       "initials": "No picture: your initials stand in for it.",
