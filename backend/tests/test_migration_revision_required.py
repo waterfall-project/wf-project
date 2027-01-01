@@ -404,7 +404,7 @@ def test_after_each_step_of_the_requirement_a_write_of_a_marked_revision_is_refu
                 answers.append(tried(_deletion(table, through, marked)))
 
     if way == "up":
-        upgrade(empty_engine)
+        upgrade(empty_engine, REQUIRED)
     else:
         downgrade(empty_engine, KEYED)
     # Up: for each table, the pose, the function that fills it, a validation by partition and that
