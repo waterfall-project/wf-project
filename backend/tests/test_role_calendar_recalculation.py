@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from estimate_support import Costing, Lines, add_role, costing
+from estimate_support import YEAR, Costing, Lines, add_role, costing
 from installed_reference import holding
 from nodes_support import Tree, faults, instant, mark, opened, refusal
 from planning_support import DAY
@@ -381,6 +381,15 @@ def test_a_role_change_carrying_a_project_beyond_fifteen_years_is_refused_naming
     assert dates_and_amounts(setting.tree) == before
 
 
+def starts_in_november(setting: Setting, year: int) -> None:
+    """Start the planning on the first Monday of November of a year: 30 days of three cross it."""
+    first = date(year, 11, 1)
+    monday = first + timedelta(days=-first.weekday() % 7)
+    with setting.stage.owner.begin() as connection:
+        structure = CostStructure.id == UUID(setting.tree.structure_id)
+        connection.execute(update(CostStructure).where(structure).values(planning_start_on=monday))
+
+
 @pytest.mark.story("US-3320")
 def test_a_role_change_that_prices_a_line_past_its_column_is_refused_at_the_field(
     setting: Setting, costs: Costing
@@ -391,6 +400,7 @@ def test_a_role_change_that_prices_a_line_past_its_column_is_refused_at_the_fiel
     # of the next one projected at 3 %. Each day changed is named for the calendar, its
     # ``/calendar_id`` for the role.
     inflated(setting, "0.03")
+    starts_in_november(setting, YEAR)
     task = task_of_r(setting, "Câblage", {"duration": {"value": "30", "unit": "d"}})
     most = {"cost_category_id": str(costs.material), "unit_disbursement": "999999999999.99"}
     setting.lines.made(task, quantity="1", **most)
