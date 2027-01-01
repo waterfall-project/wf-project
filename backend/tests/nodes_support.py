@@ -40,7 +40,7 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     from realm import TestRealm
     from support import ContractClient
@@ -248,7 +248,7 @@ def mark(stage: Scene, revision: dict[str, Any], label: str = "v1.0") -> None:
 
 
 @contextmanager
-def marking_on(day: date) -> Iterator[None]:
+def marking_on(day: date) -> Generator[None]:
     """Have ``mark`` date what it marks at nine in the morning of ``day``, whenever the test runs.
 
     For a reference written before reviews marked at set days: a new revision opens from the last
