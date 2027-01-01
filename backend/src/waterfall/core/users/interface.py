@@ -36,6 +36,7 @@ from sqlalchemy import func, select
 
 from waterfall.core.resource_settings.interface import node_labels
 from waterfall.core.users.accounts import (
+    NewTechnicalAccount,
     Stamp,
     address_holder,
     address_taken,
@@ -148,7 +149,7 @@ from waterfall.core.users.sync_schedule import (
     write_sync_schedule,
 )
 from waterfall.core.users.tables import TECHNICAL, UserAccount
-from waterfall.core.users.technical import attach, unattached
+from waterfall.core.users.technical import add, attach, unattached
 from waterfall.platform.database import contains
 from waterfall.platform.errors import NOT_FOUND, ConflictError, NotFoundError
 
@@ -187,6 +188,7 @@ __all__ = [
     "Identity",
     "IdentityChange",
     "KeptAdministrator",
+    "NewTechnicalAccount",
     "NodeCriterion",
     "NodeKey",
     "NotAdmitted",
@@ -239,6 +241,7 @@ __all__ = [
     "language_faults",
     "latest_report",
     "list_accounts",
+    "load_technical_account",
     "lock_account_for_change",
     "no_judge",
     "note_account_change",
@@ -615,6 +618,15 @@ def attach_technical_account(
     label another technical account bears (409), nothing written (WF-ADM-0210).
     """
     return _account(session, attach(session, client_id, label, declared, act))
+
+
+def load_technical_account(session: Session, new: NewTechnicalAccount, act: Act) -> Account:
+    """Write the technical account the witness imposes, which no provider holds, and inscribe it.
+
+    Under its identifier, for the witness alone: the service attaches the accounts the provider
+    declares (``attach_technical_account``).
+    """
+    return _account(session, add(session, new, act))
 
 
 def create_local_account(

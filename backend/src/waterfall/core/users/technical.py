@@ -66,7 +66,11 @@ def attach(
         unknown = FieldError("/client_id", UNKNOWN_TECHNICAL_ACCOUNT)
         raise UnprocessableError(VALIDATION_FAILED, fields=(unknown, *faults))
     refuse(faults)
-    new = NewTechnicalAccount(found.subject, label)
+    return add(session, NewTechnicalAccount(found.subject, label), act)
+
+
+def add(session: Session, new: NewTechnicalAccount, act: Act) -> UserAccount:
+    """Write a technical account, active and without a role, and inscribe it."""
     account = add_technical_account(session, new, Stamp(act.author, act.at))
     inscribe(session, "user_create", account, act, {"origin": TECHNICAL})
     return account

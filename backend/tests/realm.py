@@ -6,8 +6,8 @@ The tokens it signs go through the validation of the service as they are, agains
 over HTTP: what is tried is the code that validates, not a stand-in of it. What depends on
 Keycloak itself — its administration API, its sessions — is tried against the platform
 (``test_keycloak_*.py``); the realm of test answers only the few calls of the administration API
-by which a test says what the realm answers (``synchronization``), and the version of Keycloak the
-extension gives (``version``).
+by which a test says what the realm answers (``synchronization``, ``service_accounts``), and the
+version of Keycloak the extension gives (``version``).
 """
 
 import json
@@ -16,6 +16,7 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, Any
+from urllib.parse import parse_qs, urlsplit
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -70,6 +71,9 @@ class TestRealm:
         # The accounts of the realm, by subject, which the realm lends and takes back as the
         # administration API does (the language of an account): until a test gives them, none.
         self.accounts: dict[str, dict[str, Any]] | None = None
+        # The service accounts of the clients of the realm, their subjects by client: the search by
+        # user name lists them, the free search does not. Until a test gives them, none is listed.
+        self.service_accounts: dict[str, str] | None = None
         # The version the extension gives the service account: until a test sets it, the realm
         # answers neither it nor the token of the service account, as one without the extension.
         self.version: str | None = None
@@ -105,8 +109,7 @@ class TestRealm:
 
             def do_POST(self) -> None:
                 self.rfile.read(int(self.headers.get("Content-Length", 0)))
-                answers = (realm.synchronization, realm.accounts, realm.version, realm.version_body)
-                if all(answer is None for answer in answers):
+                if not realm.administers():
                     self.send_error(501)
                 elif self.path == TOKEN_PATH:
                     self._answer(b'{"access_token": "service", "expires_in": 300}')
@@ -118,9 +121,9 @@ class TestRealm:
                     self.send_error(404)
 
             def do_GET(self) -> None:
-                subject = self.path.removeprefix(f"{ADMIN_PATH}/users/")
-                if realm.accounts is not None and subject in realm.accounts:
-                    self._answer(json.dumps(realm.accounts[subject]).encode())
+                read = realm.read_accounts(self.path)
+                if read is not None:
+                    self._answer(json.dumps(read).encode())
                     return
                 if realm.synchronization is not None and self.path.startswith(
                     f"{ADMIN_PATH}/components"
@@ -152,6 +155,26 @@ class TestRealm:
             target=self._server.serve_forever, kwargs={"poll_interval": POLL_INTERVAL}, daemon=True
         )
         self._thread.start()
+
+    def administers(self) -> bool:
+        """Tell whether a test gave the realm something to answer the administration API."""
+        given = (self.synchronization, self.accounts, self.service_accounts)
+        return any(answer is not None for answer in (*given, self.version, self.version_body))
+
+    def read_accounts(self, path: str) -> object | None:
+        """Read an account, or the service accounts a search by user name lists; else ``None``.
+
+        A free search leaves the service accounts out, and gives none.
+        """
+        subject = path.removeprefix(f"{ADMIN_PATH}/users/")
+        if self.accounts is not None and subject in self.accounts:
+            return self.accounts[subject]
+        if self.service_accounts is None or not path.startswith(f"{ADMIN_PATH}/users?"):
+            return None
+        if "username" not in parse_qs(urlsplit(path).query):
+            return []
+        held = self.service_accounts.items()
+        return [{"id": subject, "username": f"service-account-{key}"} for key, subject in held]
 
     def read_version(self) -> tuple[bytes, HTTPStatus]:
         """Answer a request of the version: the body the extension sends and its status."""

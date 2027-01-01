@@ -293,6 +293,16 @@ entry with the epic that lifts it, and its readings of the loaded witness are co
 examples of the contract (`projects.json`, `revisions.json`, `contributors.json`,
 `subprojects.json`, `work_breakdown.json`, the transitions) but for those states.
 
+The witness also bears a **technical account** (`witness/technical_account.py`, US-5290), the one of
+the example `technical_account_attached.json`: attached by the platform, holding the sole right to
+import the actual costs and contributing to PRJ-001, beside the accounts of `contributors.json`. The
+journal keeps the application of an import it made under its own client, the one of
+`audit_events_by_client.json`, and not under `waterfall-front`, which the loader binds to all that a
+person does (#7829); that import is of the journal alone: the imports and the costs stay those of
+the examples. That role, "Import des coûts réels" alone, is not the one the examples
+`me_technical.json`, `user_technical.json`, `user_technical_relabelled.json` and
+`users_technical.json` give this account, "Pilotage de projet".
+
 The chronology is a file of the slice, `fixtures/api/project_state_transitions.json`, which
 `make mock-data` writes beside the examples (`wftools.mockchronology`, from `CHRONOLOGY` of
 `wftools.mockwitness`, US-0990/L1): the events of the witness in their order, each with its instant

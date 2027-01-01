@@ -544,6 +544,8 @@ ASKED: dict[str, tuple[str, ...]] = {
     "listUsers": ("users.read",),
     "getUser": ("users.read",),
     "createUser": ("users.write",),
+    "listDeclaredTechnicalAccounts": ("users.write",),
+    "attachTechnicalAccount": ("users.write",),
     "updateUser": ("users.read", "users.write"),
     "setUserActivation": ("users.read", "users.write"),
     "anonymizeUser": ("users.read", "users.write"),

@@ -28,6 +28,7 @@ from support import WITNESS, captured_logs
 from test_witness import load, wipe
 from witness_support import PRJ_001, copied_description, example, read
 
+from waterfall.core.access_roles.interface import actor_of
 from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.projects.tables import (
     Contributor,
@@ -73,6 +74,9 @@ CONTRIBUTORS = {
     UUID("01926f3a-7c00-7000-8000-000000000306"): True,
     UUID("01926f3a-7c00-7000-8000-000000000304"): True,
 }
+# Its technical account, a contributor too, which the examples of the project do not list (US-5290).
+TECHNICAL = UUID("01926f3a-7c00-7000-8000-000000000390")
+TECHNICAL_CLIENT = "suivi-engagements"
 # What the slice does not reach, by object: the fields of an example the loaded witness differs
 # from, each with the EPIC that lifts it. The author is the platform, never the account the example
 # names; the counter of writes and the commands follow the writes and the state of the object.
@@ -220,9 +224,52 @@ def test_the_people_of_the_witness_act_through_the_front_and_the_platform_throug
     witness: Database,
 ) -> None:
     by_person = AuditEntry.actor_user_id.is_not(None)
+    others = AuditEntry.actor_user_id.is_distinct_from(TECHNICAL)
     with witness.transaction() as session:
-        read = session.execute(select(by_person, AuditEntry.client_id).distinct()).all()
+        read = session.execute(
+            select(by_person, AuditEntry.client_id).where(others).distinct()
+        ).all()
     assert {tuple(each) for each in read} == {(True, "waterfall-front"), (False, None)}
+
+
+@pytest.mark.story("US-5290")
+def test_the_technical_account_of_the_witness_acts_under_its_own_client(witness: Database) -> None:
+    # #7829 : the loader binds the front to what is done in the name of an account; not to this.
+    [described] = [
+        each
+        for each in example("audit_events_by_client")["items"]
+        if each["actor"]["user_id"] == str(TECHNICAL)
+    ]
+    with witness.transaction() as session:
+        [entry] = session.scalars(
+            select(AuditEntry).where(AuditEntry.actor_user_id == TECHNICAL)
+        ).all()
+        assert entry.client_id == TECHNICAL_CLIENT == described["client"]
+        assert entry.actor_display_name == described["actor"]["display_name"]
+        assert (entry.action, entry.params) == ("import_apply", described["params"])
+        named = (str(entry.object_id), entry.object_label)
+        assert named == (described["object"]["object_id"], described["object"]["label"])
+        assert (entry.project_id, entry.project_code) == (PRJ_001, "PRJ-001")
+
+
+@pytest.mark.requirement("WF-ADM-0210-A")
+def test_the_technical_account_of_the_witness_is_attached_with_the_right_to_import_alone(
+    witness: Database,
+) -> None:
+    with witness.transaction() as session:
+        account = session.get_one(UserAccount, TECHNICAL)
+        assert (account.origin, account.state) == ("technical", "active")
+        assert account.label == example("technical_account_attached")["label"]
+        assert actor_of(session, TECHNICAL).permissions == (
+            "actual_costs.read",
+            "actual_costs.write",
+        )
+        kind = session.scalar(
+            select(Contributor.kind).where(
+                Contributor.project_id == PRJ_001, Contributor.user_account_id == TECHNICAL
+            )
+        )
+    assert kind == "contributor"
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
@@ -230,7 +277,11 @@ def test_no_account_of_the_witness_bears_an_address_outside_waterfall_test(
     witness: Database,
 ) -> None:
     with witness.transaction() as session:
-        addresses = list(session.scalars(select(UserAccount.email)))
+        addresses = list(
+            session.scalars(select(UserAccount.email).where(UserAccount.id != TECHNICAL))
+        )
+        # A technical account has none.
+        assert session.get_one(UserAccount, TECHNICAL).email is None
     assert len(addresses) == len(CONTRIBUTORS)
     assert all(address and address.endswith("@waterfall.test") for address in addresses)
     assert len(set(addresses)) == len(addresses)
@@ -288,11 +339,20 @@ def test_the_revisions_read_are_the_examples_but_for_what_the_slice_does_not_rea
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
-def test_the_contributors_read_are_the_example(
+def test_the_contributors_read_are_the_example_and_the_technical_account(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/contributors")
-    assert body == example("contributors")
+    expected = example("contributors")
+    [technical] = [each for each in body["items"] if each["user_id"] == str(TECHNICAL)]
+    assert (technical["display_name"], technical["kind"]) == (
+        "Suivi des engagements",
+        "contributor",
+    )
+    assert [each for each in body["items"] if each != technical] == expected["items"]
+    # One version further, for its inscription.
+    assert body["lock_version"] == expected["lock_version"] + 1
+    assert without(body, {"items", "lock_version"}) == without(expected, {"items", "lock_version"})
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")

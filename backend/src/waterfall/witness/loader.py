@@ -98,7 +98,8 @@ def load_slices(session: Session, witness: Witness) -> list[str]:
 
     The partitions of the projects first, before any slice writes (``projects.partition``, and the
     slice of the portfolio's own). What the people of the witness did, they did on the screen: the
-    journal names the front as their client, and none for the platform (US-5310).
+    journal names the front as their client, and none for the platform (US-5310); its technical
+    account binds its own (``technical_account``, #7829).
     """
     projects.partition(session, witness)
     portfolio.partition(session, witness)

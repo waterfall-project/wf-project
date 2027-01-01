@@ -166,7 +166,9 @@ def test_every_account_is_anonymised_and_the_journal_forgets_them_the_rest_kept(
     assert anonymize_copy(monkeypatch, database_url, provider) == 0
     assert held_by_table(owner, but=CHANGED) == kept
     with Session(owner) as session:
-        accounts = session.scalars(select(UserAccount)).all()
+        # The persons: a technical account, which the witness has one of, is tried below.
+        persons = select(UserAccount).where(UserAccount.origin != "technical")
+        accounts = session.scalars(persons).all()
         assert len(accounts) == len(copy) + len(anonymised_before)
         others = [account for account in accounts if account.id not in held]
         assert {
@@ -209,12 +211,15 @@ def test_every_account_is_anonymised_and_the_journal_forgets_them_the_rest_kept(
         assert all(account.sessions_closed_at == account.anonymized_at for account in now)
         closed = {account.sessions_closed_at for account in now}
         assert {each.sessions_closed_at for each in administering} == closed
+        program = select(UserAccount.id).where(UserAccount.origin == "technical").scalar_subquery()
         named = session.scalars(
             select(AuditEntry.id).where(
                 or_(
-                    AuditEntry.actor_display_name.is_not(None),
+                    AuditEntry.actor_display_name.is_not(None)
+                    & AuditEntry.actor_user_id.is_distinct_from(program),
                     AuditEntry.object_kind.in_(ACCOUNT_KINDS)
-                    & AuditEntry.object_label.is_not(None),
+                    & AuditEntry.object_label.is_not(None)
+                    & (AuditEntry.object_id != program),
                 )
             )
         ).all()
@@ -268,7 +273,7 @@ def test_a_technical_account_keeps_its_label_and_is_deactivated_even_an_administ
         rows_of = select(UserAccount).where(UserAccount.origin == "technical")
         found_after = {
             each.label: (each.id, each.state, each.anonymized_at, each.sessions_closed_at is None)
-            for each in session.scalars(rows_of)
+            for each in session.scalars(rows_of.where(UserAccount.id.in_((plain, administering))))
         }
         named = session.execute(
             select(AuditEntry.actor_display_name, AuditEntry.object_label).where(

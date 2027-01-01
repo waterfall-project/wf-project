@@ -297,6 +297,16 @@ ses lectures du témoin chargé sont comparées aux exemples du contrat (`projec
 `revisions.json`, `contributors.json`, `subprojects.json`, `work_breakdown.json`, les transitions)
 à ces états près.
 
+Le témoin porte aussi un **compte technique** (`witness/technical_account.py`, US-5290), celui de
+l'exemple `technical_account_attached.json` : rattaché par la plateforme, doté du seul droit
+d'importer les coûts réels et contributeur de PRJ-001, en plus des comptes de `contributors.json`.
+Le journal garde l'application d'un import faite par lui sous son propre client, celle de
+`audit_events_by_client.json`, et non sous `waterfall-front`, que le chargeur lie à tout ce qu'une
+personne fait (#7829) ; cet import n'est qu'au journal : les imports et les coûts restent ceux des
+exemples. Ce rôle, « Import des coûts réels » seul, n'est pas celui que donnent à ce compte les
+exemples `me_technical.json`, `user_technical.json`, `user_technical_relabelled.json` et
+`users_technical.json`, « Pilotage de projet ».
+
 La chronologie est un fichier de la tranche, `fixtures/api/project_state_transitions.json`, que
 `make mock-data` écrit à côté des exemples (`wftools.mockchronology`, de `CHRONOLOGY` de
 `wftools.mockwitness`, US-0990/L1) : les événements du témoin dans leur ordre, chacun avec son
