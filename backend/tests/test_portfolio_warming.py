@@ -8,9 +8,11 @@ the task. The views are those the measure reads, as their routes call the core.
 """
 
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import pytest
+from installed_reference import install
 from portfolio_support import Portfolio, portfolio
 from projects_support import scene as make_scene
 from pydantic import SecretStr
@@ -38,15 +40,16 @@ from waterfall.platform.cache import (
     is_warmed,
     keep_warmed,
 )
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import create_database_engine, utc_now
 from waterfall.platform.installation import TIME_ZONE
 from waterfall.platform.logs import logging_context
+from waterfall.platform.maintenance import MaintenanceHeldError
 from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
-from waterfall.platform.tasks import BackgroundTask
+from waterfall.platform.tasks import BackgroundTask, pending_task
 from waterfall.worker import portfolio_warm, schedule
-from waterfall.worker.portfolio_warm import MARGIN, WarmTask
+from waterfall.worker.portfolio_warm import LEAST, MARGIN, WarmTask
 from waterfall.worker.runner import Timing, Worker
-from waterfall.worker.schedule import Planned, deposit_due, portfolio_cold
+from waterfall.worker.schedule import deposit_due, deposit_warming, portfolio_cold
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -211,8 +214,10 @@ def test_a_view_opened_before_the_end_of_the_warming_is_computed_for_its_reader(
 def test_the_key_of_the_day_expires_before_every_entry_even_one_written_before(
     fabrics: Portfolio, cache: IndicatorsCache, queue: TaskQueue, task: WarmTask
 ) -> None:
-    # A key that outlived the entries would leave the views cold with nothing due: the entries a
-    # view had written, soon to expire, are written again for the whole period.
+    # « sans intervalle froid en régime établi » : the key gone, a sweep, a minute later at most,
+    # deposits the warming before the first entry expires. The entries a view had written, soon to
+    # expire, are written again for the whole period, without which they would expire first.
+    assert Timing().redeposit_every + Timing().block < MARGIN
     old = IndicatorsCache(cache.client, MARGIN * 4)
     opened(fabrics, old)
     before = entries(cache.client)
@@ -224,13 +229,13 @@ def test_the_key_of_the_day_expires_before_every_entry_even_one_written_before(
     assert MARGIN * 4 < left <= min(after.values()) - MARGIN + 1
 
 
-def test_a_validity_shorter_than_the_margin_writes_the_entries_and_no_key(
+def test_a_validity_of_some_seconds_does_not_have_the_worker_warm_without_end(
     fabrics: Portfolio, cache: IndicatorsCache, queue: TaskQueue, task: WarmTask
 ) -> None:
     short = WarmTask(task.redis_url, MARGIN)
     assert worked(fabrics.stage.database, queue, short)[0] == "succeeded"
     assert entries(cache.client)
-    assert queue.client.exists(WARMED) == 0
+    assert MARGIN < queue.client.ttl(WARMED) <= LEAST
 
 
 @pytest.mark.usefixtures("cache")
@@ -274,7 +279,8 @@ def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
 ) -> None:
     # « la première ouverture d'une vue après […] une restauration » : the entries of the cache are
     # those of the projects replaced; the key that says the day warmed goes, in a Redis that the
-    # restoration leaves in place, and the warming is due again.
+    # restoration leaves in place, and the worker deposits the warming at its first sweep after the
+    # maintenance, without the planned command.
     today = current_day(utc_now())
     keep_warmed(queue.client, today, 600)
     take()
@@ -284,6 +290,12 @@ def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
     assert service.restorer.step()
     assert read_task(installation, answer.json()["task_id"]).status == "succeeded"
     assert not is_warmed(queue.client, today)
+    install(create_database_engine(installation.owner["waterfall"]))
+    worker = Worker(installation.database, queue, {}, "warming", Timing(0, 0.1))
+    worker.at_sweep = partial(deposit_warming, installation.database, queue)
+    worker.redeposit()
+    with installation.database.transaction() as session:
+        assert pending_task(session, KIND) in queue.waiting()
 
 
 # --- When it is due ------------------------------------------------------------------------------
@@ -294,7 +306,7 @@ def test_the_schedule_deposits_the_warming_while_the_day_is_not_warmed_and_one_a
     database: Database, queue: TaskQueue, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(schedule, "utc_now", lambda: NOW)
-    plan = (Planned(KIND, portfolio_cold(queue.client)),)
+    plan = (schedule.warming(queue.client),)
 
     def scheduled() -> list[str]:
         with logging_context(correlation_id="schedule"):
@@ -313,6 +325,24 @@ def test_the_schedule_deposits_the_warming_while_the_day_is_not_warmed_and_one_a
         session.execute(update(BackgroundTask).where(BackgroundTask.kind == KIND).values(ended))
     keep_warmed(queue.client, TODAY, TTL)
     assert scheduled() == []
+
+
+@pytest.mark.usefixtures("cache", "fabrics")
+def test_the_worker_deposits_the_warming_at_its_sweeps_and_leaves_it_while_a_maintenance_is_held(
+    database: Database, queue: TaskQueue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A maintenance held between the sweep and the deposit refuses the write: the worker goes on.
+    def held(*_: Any) -> Any:
+        raise MaintenanceHeldError
+
+    with monkeypatch.context() as patched:
+        patched.setattr(schedule, "submit", held)
+        deposit_warming(database, queue)
+    with database.transaction() as session:
+        assert pending_task(session, KIND) is None
+    deposit_warming(database, queue)
+    with database.transaction() as session:
+        assert pending_task(session, KIND) is not None
 
 
 @pytest.mark.usefixtures("cache", "fabrics")

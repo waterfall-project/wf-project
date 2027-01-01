@@ -433,12 +433,14 @@ backup still listed spared. One more kind is scheduled by one line of `planned`
 (`worker/schedule.py`). The warming of the views of the portfolio (`portfolio_warm`,
 `worker/portfolio_warm.py`, US-5390) is one: `warm_day` of `core/portfolio` computes and writes every
 entry of the cache of the indicators that the views of the day read, then the worker writes the key
-`waterfall:portfolio-warm`, which holds the day warmed. The planned command deposits it while that
-key lacks or names another day: Redis empty at the start, a restore — which deletes it —, the next
-day, entries expired. The key expires thirty seconds before the entries, which live
-`WATERFALL_INDICATORS_CACHE_TTL` seconds, ten minutes by default: the warming is thus made again every
-ten minutes, and that delay is kept a multiple of the period of the planned command. A view opened
-meanwhile computes for itself, without waiting.
+`waterfall:portfolio-warm`, which holds the day warmed. The worker, at its start then at each
+sweep, a minute after the one before (`Worker.at_sweep`), and the planned command deposit it while
+that key lacks or names another day: Redis empty at the start, a restore — which deletes it —, the
+next day, the key expired. It expires two minutes before the entries, which live
+`WATERFALL_INDICATORS_CACHE_TTL` seconds, ten minutes by default: they are written again before they
+expire, every eight to nine minutes. Under 420 seconds, the warming is made again every five minutes
+only, and the views are cold in between. A view opened before the end of the warming computes for
+itself, without waiting.
 Whoever opens the queue says how long it waits for Redis: a request or the scheduler
 `TaskQueue.connect(adresse, timeout=DEPOSIT_TIMEOUT)`, one second, so that a mute Redis does not
 hold back the response; the worker `WORKER_TIMEOUT`, longer than each of its reads. An error the

@@ -251,6 +251,8 @@ class Worker:
         # Where the tasks it ends are counted, if anywhere (``count_in``).
         self.metrics: WorkerMetrics | None = None
         self.maintenance = Maintenance.of(database, queue)
+        # What it does besides at each sweep, its start included, out of maintenance, if anything.
+        self.at_sweep: Callable[[], None] | None = None
         # Where the next look for the entries left pending starts: each look goes on from the last.
         self.sweep = SWEEP_START
 
@@ -481,7 +483,8 @@ class Worker:
     def redeposit(self) -> None:
         """Deposit again the pending tasks the stream no longer names, but those that run.
 
-        Not in maintenance: the database is being replaced.
+        Then do what the worker does besides at each sweep (``at_sweep``). Not in maintenance: the
+        database is being replaced.
         """
         if self.restoring() is not None:
             return
@@ -501,3 +504,5 @@ class Worker:
             self.queue.deposit(task_id)
         if lost:
             logger.warning("queue.redeposited", count=len(lost))
+        if self.at_sweep is not None:
+            self.at_sweep()

@@ -12,8 +12,8 @@ cause, the class of the error (``indicators.cache_unavailable``); the caller com
 
 The views of the portfolio are warmed (US-5390): a task of the worker writes the entries of the day
 by ``RefreshingCache``, then ``WARMED``, a key beside the entries whose document is the day warmed.
-It expires before them: while it is there, the entries written with it are. The planned command
-deposits the task when it lacks or names another day, and a restoration deletes it, the entries of
+It expires before them, unless they live but a few minutes. The worker and the planned command
+deposit the task when it lacks or names another day, and a restoration deletes it, the entries of
 the database it replaced being those of no project any longer.
 """
 

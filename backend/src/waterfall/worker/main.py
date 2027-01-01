@@ -12,6 +12,7 @@ settings (WF-SEC-0010).
 
 import signal
 import sys
+from functools import partial
 from typing import TYPE_CHECKING
 
 from waterfall import __version__, schema
@@ -52,7 +53,7 @@ from waterfall.worker.partition_reserve import ReserveTask
 from waterfall.worker.portfolio_warm import WarmTask
 from waterfall.worker.purge import PurgeTask
 from waterfall.worker.runner import Timing, Worker
-from waterfall.worker.schedule import deposit_due, keep_business_metrics, planned
+from waterfall.worker.schedule import deposit_due, deposit_warming, keep_business_metrics, planned
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -95,7 +96,7 @@ def handlers(
     which the schedule deposits (EP-13, "Une commande planifiée unique"); the copy of a backup, the
     task a scheduled backup deposits once verified (US-2910/L3); the filling of the reserve of
     partitions, which a creation of a project and the schedule deposit (US-2830/L4); the warming of
-    the views of the portfolio, the schedule's too (US-5390).
+    the views of the portfolio, which the schedule and the worker itself deposit (US-5390).
     """
     imports = exchanges.ImportTasks.of(settings, metrics)
     return {
@@ -195,6 +196,9 @@ def _run(settings: WorkerSettings, metrics: WorkerMetrics) -> int:
         try:
             timing = Timing(unknown_kind_wait=settings.unknown_kind_wait_seconds)
             worker = Worker(database, queue, handlers(settings, metrics), timing=timing)
+            # At its start, then a minute apart: the views of the portfolio do not wait for the
+            # planned command to be warm after a start, a restoration or an expiry (US-5390).
+            worker.at_sweep = partial(deposit_warming, database, queue)
             return serve(worker.count_in(metrics))
         finally:
             queue.close()

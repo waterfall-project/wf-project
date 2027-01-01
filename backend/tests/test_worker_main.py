@@ -423,6 +423,23 @@ def test_the_schedule_deposits_the_warming_for_the_day_of_the_time_zone_of_the_i
     assert (warming.status, warming.requested_by) == ("queued", None)
 
 
+@pytest.mark.story("US-5390")
+@pytest.mark.usefixtures("logs", "platform_environment", "scheduled", "unwarmed")
+def test_the_worker_deposits_the_warming_at_its_start_without_the_planned_command(
+    database: Database, owner: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # « Le préchauffage part au démarrage du worker » : its first sweep, before any task.
+    install(owner)
+    monkeypatch.setenv("WATERFALL_METRICS_PORT", str(free_port()))
+
+    def stopped(_worker: Worker) -> bool:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(Worker, "step", stopped)
+    assert worker_main.main([]) == 0
+    assert tasks_of(database)["portfolio_warm"].status == "queued"
+
+
 @pytest.mark.story("US-2830")
 @pytest.mark.usefixtures("scheduled")
 def test_a_schedule_whose_interval_is_no_positive_number_says_so_and_returns_two(

@@ -25,9 +25,9 @@ order (#981):
    the installation, applied again over the database restored (#954, #955, #991); the local
    accounts anonymised again leave it;
 6. every session is closed again, and the views of the portfolio are said no longer warmed: the
-   entries of the cache are those of the projects replaced, and the schedule has them written again
-   (US-5390); then the restoration is inscribed in the journal, the last of its inscriptions; what
-   runs it ends the task, then lifts the maintenance.
+   entries of the cache are those of the projects replaced, and the worker has them written again
+   at its first sweep after the maintenance (US-5390); then the restoration is inscribed in the
+   journal, the last of its inscriptions; what runs it ends the task, then lifts the maintenance.
 
 Taken up after an interruption, it starts again from the beginning, the maintenance held
 (WF-ARC-0090): what it reads of the task and of who asked for it, the maintenance keeps. So does it

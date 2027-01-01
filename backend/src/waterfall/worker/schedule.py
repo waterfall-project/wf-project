@@ -17,7 +17,8 @@ starts itself rather than queue: it makes the Job of the test (``waterfall.worke
 and writes its task, ended. The filling of the reserve of partitions is due while the reserve holds
 fewer sets than its size (US-2830/L4): a creation that takes one deposits it too. The warming of
 the views of the portfolio is due while no key of Redis says the current day warmed (US-5390): after
-a start on an empty Redis, after a restoration, on the next day, and as the entries expire.
+a start on an empty Redis, after a restoration, on the next day, and as the entries expire. The
+worker deposits that one too, at its start and at each of its sweeps (``deposit_warming``).
 A task of a kind is never deposited while one of that kind is queued or running, and two
 schedules, run together, deposit it once: they wait on one advisory lock. A backup is deposited
 as ``startBackup`` does, by the same function that takes the same locks in the same order and
@@ -47,10 +48,12 @@ from waterfall.core.projects import interface as projects_interface
 from waterfall.core.revisions import interface as revisions_interface
 from waterfall.core.users import interface as users_interface
 from waterfall.platform.cache import is_warmed
+from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.installation import is_bootstrapped
 from waterfall.platform.locks import SCHEDULE_LOCK
-from waterfall.platform.logs import get_logger
+from waterfall.platform.logs import PLATFORM, get_logger, logging_context
+from waterfall.platform.maintenance import MaintenanceHeldError
 from waterfall.platform.metrics import (
     BusinessReading,
     bound_waiting,
@@ -119,7 +122,7 @@ def planned(settings: ScheduleSettings, redis: Redis) -> tuple[Planned, ...]:
             held=backups_interface.lock_backup_deposit,
         ),
         Planned("partition_reserve", reserve_short(settings.partition_reserve_size)),
-        Planned("portfolio_warm", portfolio_cold(redis)),
+        warming(redis),
         *restore_test_planned(settings),
     )
 
@@ -151,6 +154,26 @@ def portfolio_cold(redis: Redis) -> Callable[[Session, datetime], bool]:
             return False
 
     return due
+
+
+def warming(redis: Redis) -> Planned:
+    """Plan the warming of the views of the portfolio, whose day ``redis`` says."""
+    return Planned("portfolio_warm", portfolio_cold(redis))
+
+
+def deposit_warming(database: Database, queue: TaskQueue) -> None:
+    """Deposit the warming if it is due, as the schedule does, without waiting for it.
+
+    The worker calls it at its start and at each of its sweeps, a minute apart: a minute is less
+    than what the key leaves before the entries expire (``portfolio_warm.MARGIN``), so that they
+    are written again in time, which the schedule, minutes apart, does not. A maintenance held
+    meanwhile leaves it to the first sweep after.
+    """
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        try:
+            deposit_due(database, queue, (warming(queue.client),))
+        except MaintenanceHeldError:
+            logger.info("portfolio_warm.held_back", reason="maintenance")
 
 
 def restore_test_planned(settings: ScheduleSettings) -> tuple[Planned, ...]:

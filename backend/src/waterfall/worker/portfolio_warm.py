@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The task ``portfolio_warm``: write the cache the views of the portfolio read (US-5390, #5164).
 
-The schedule deposits it while no key says the current day warmed (``waterfall.worker.schedule``):
-after a start on an empty Redis, after a restoration, on the next day, and once the key has expired.
-It computes every entry again, even one still kept (``RefreshingCache``), then writes the key, which
-expires ``MARGIN`` before the first of them: an entry lives ``indicators_cache_ttl`` seconds, ten
-minutes by default, and a key that outlived them would leave the views cold without a word. A
-warming that did not go to its end, or whose entries Redis did not take, writes no key, and the
-schedule deposits another.
+The worker, at its start and at each sweep, and the schedule deposit it while no key says the
+current day warmed (``waterfall.worker.schedule``): after a start on an empty Redis, after a
+restoration, on the next day, and once the key has expired. It computes every entry again, even one
+still kept (``RefreshingCache``), then writes the key, which expires ``MARGIN`` before the first of
+them: an entry lives ``indicators_cache_ttl`` seconds, ten minutes by default, and is written again
+before it expires, in the order of the time before. A warming that did not go to its end, or whose
+entries Redis did not take, writes no key, and another is deposited.
 
 The reading is a transaction of its own, frozen and read only (``frozen_reading``): it holds the
 locks of a reading, which no request waits for, and a revision abandoned meanwhile does not stop it.
@@ -40,9 +40,12 @@ if TYPE_CHECKING:
     from waterfall.platform.settings import Settings
     from waterfall.platform.tasks import Task
 
-# How long before the first entry the key expires, in seconds: the planner calls the schedule at its
-# own period, which drifts by some seconds, and the worker then takes as long to write them again.
-MARGIN = 30
+# How long before the first entry the key expires, in seconds: a sweep of the worker, a minute after
+# the one before at most, a read of its queue, and as long for a task it runs first.
+MARGIN = 120
+# The shortest time between two warmings, in seconds: under a validity of LEAST + MARGIN, the
+# entries expire before they are written again, rather than the worker do nothing else.
+LEAST = 300
 
 logger = get_logger(__name__)
 
@@ -70,7 +73,7 @@ class WarmTask:
                 projects = portfolio_interface.warm_day(frozen, cache, at)
             seconds = time.monotonic() - started
             # Counted from the start, before the first entry is written.
-            left = self.ttl - MARGIN - math.ceil(seconds)
+            left = max(self.ttl - MARGIN, LEAST) - math.ceil(seconds)
             if left > 0:
                 keep_warmed(queue.client, projects_interface.current_day(at), left)
         except RedisError as error:

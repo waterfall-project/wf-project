@@ -1352,25 +1352,25 @@ clos sans code, et EP-50 porte la vue sous la charge.
 À froid, les huit vues prennent de 6,51 à 16,00 s : c'est ce que le préchauffage (US-5390/L2) doit
 prendre à sa charge. Aucune issue n'est fermée par ce lot.
 
-US-5390/L2 (2027-01-01). Le genre `portfolio_warm` (migration `0086`) est déposé par la commande
-planifiée tant que la clé `waterfall:portfolio-warm` ne nomme pas le jour courant, au fuseau de
-l'installation. La branche `epic/EP-47`, tirée d'EP-40, a ses propres `0086` à `0088` : elle se
+US-5390/L2 (2027-01-01). Le genre `portfolio_warm` (migration `0086`) est déposé par le worker et
+par la commande planifiée tant que la clé `waterfall:portfolio-warm` ne nomme pas le jour courant, au
+fuseau de l'installation. La branche `epic/EP-47`, tirée d'EP-40, a ses propres `0086` à `0088` : elle se
 renumérote à sa reprise. Ce que le lot a tranché :
 
-- **La clé expire avant les entrées.** Une entrée du cache vit `WATERFALL_INDICATORS_CACHE_TTL`
-  secondes, dix minutes par défaut : une clé gardée la journée aurait laissé les vues froides sans
-  que rien ne soit dû. Elle expire trente secondes avant la première entrée, et le préchauffage se
-  refait donc **toutes les dix minutes environ**, non aux seuls démarrage, restauration et
-  changement de jour que nomme la conception. Chaque passage réécrit toutes les entrées, même
-  gardées, qui sinon expireraient avant la clé. Le délai se donne désormais au worker comme à l'API
-  (Compose, chart).
-- **Une restauration supprime la clé**, que Redis garde à travers elle. Une clé déjà là au
-  démarrage ne fait rien recalculer.
-- **Le premier passage n'est pas immédiat.** La commande planifiée passe toutes les cinq minutes, et
-  sous Compose d'abord cinq minutes après le démarrage : jusque-là, une vue se calcule pour qui
-  l'ouvre.
+- **La clé expire deux minutes avant les entrées**, et le worker regarde s'il y a lieu de
+  préchauffer à son démarrage, puis à chaque balayage, une minute après le précédent : les entrées
+  sont réécrites avant d'expirer, toutes les huit à neuf minutes, sans intervalle froid. Le passage
+  de la commande planifiée, toutes les cinq minutes, n'y suffisait pas ; faire vivre les entrées
+  au-delà de `WATERFALL_INDICATORS_CACHE_TTL` est écarté, ce délai bornant chaque entrée
+  (`WF-DAT-0130-A`). Chaque passage réécrit toutes les entrées, même gardées, qui sinon
+  expireraient avant la clé. Le délai se donne désormais au worker comme à l'API (Compose, chart) ;
+  sous 420 secondes, les vues sont froides entre deux passages, espacés d'au moins cinq minutes.
+- **Une restauration supprime la clé**, que Redis garde à travers elle ; le premier balayage après
+  la maintenance, une minute au plus, dépose le préchauffage. Une clé déjà là au démarrage ne fait
+  rien recalculer.
 - **Le worker traite une tâche à la fois** : un marquage, un import ou une ouverture de révision
-  déposés pendant le préchauffage l'attendent.
+  déposés pendant le préchauffage l'attendent, vingt secondes sur trois cents projets ; et une tâche
+  qui occupe le seul worker plus de deux minutes laisse les vues se refroidir jusqu'à sa fin.
 - La performance du jour lit la révision retenue par `day_reading_of` (#7835).
 
 La mesure sur le jeu de référence (2027-01-01, rapport brut
@@ -1393,7 +1393,7 @@ fois, dans cet ordre ; durées en secondes, médiane et pire passage :
 
 La requête de plus de deux vues est la relecture du fuseau de l'installation, qu'un processus fait
 une fois par minute. C'est le noyau seul, à un utilisateur, le cache de PostgreSQL chaud et sans
-l'attente de la commande planifiée : l'ouverture à travers l'API après un vrai démarrage n'est pas
+l'attente du worker : l'ouverture à travers l'API après un vrai démarrage n'est pas
 mesurée. La performance passe de 2 790 à 2 606 requêtes, la révision retenue n'étant plus cherchée.
 
 **Hors périmètre.** Les vues à une date passée, lues des révisions marquées. L'export du
