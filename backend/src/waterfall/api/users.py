@@ -25,8 +25,14 @@ and before the state of the account, before the provider is asked, and again und
 it has answered; such an account lists its link and its invitation to him unavailable, lacking
 ``holds_account_permissions`` (US-4390).
 
+A technical account, declared in the provider by the operator, is attached here among those it
+declares and none of Waterfall's is yet, under its label (WF-ADM-0210): the list and the attachment
+ask it out of any transaction too, and for the permission to change the accounts alone. Its secret
+is neither asked for nor given: no operation of the contract has a place for it.
+
 Every transaction of a route of this module that changes an account (``updateUser``,
-``anonymizeUser``, ``createPasswordSetupLink``, ``resendInvitation``, ``createUser``) takes first
+``anonymizeUser``, ``createPasswordSetupLink``, ``resendInvitation``, ``createUser``,
+``attachTechnicalAccount``) takes first
 the lock of the rule of the last administrator, as the guarded writes and the reading of the
 accounts of the provider do (WF-ADM-0120, #2227): such a route, holding the row of an account then
 waiting for the row of its author, never waits on a reading that holds that author and waits for
@@ -59,9 +65,11 @@ from waterfall.api.authentication import (
 )
 from waterfall.api.contract.base import Text
 from waterfall.api.contract.models import (
+    DeclaredTechnicalAccount,
     PaginationMeta,
     PasswordSetupLink,
     SortOrder,
+    TechnicalAccountAttach,
     User,
     UserActivationWrite,
     UserAnonymizationWrite,
@@ -109,6 +117,7 @@ from waterfall.core.users.interface import (
     address_holder,
     address_taken,
     anonymize_account,
+    attach_technical_account,
     attachment_faults,
     change_account,
     changes_local_address,
@@ -125,6 +134,7 @@ from waterfall.core.users.interface import (
     read_account,
     refuse,
     set_account_activation,
+    unattached_technical_accounts,
 )
 from waterfall.platform.audit import Act
 from waterfall.platform.audit_columns import AuditColumnFilters
@@ -149,6 +159,7 @@ CHANGE = "users.write"
 # accounts alone does not give himself the administration.
 ROLES_CHANGE = "access_roles.write"
 LOCAL = "local"
+TECHNICAL = "technical"
 READ = [Depends(Requires(CONSULTATION))]
 CREATE = [Depends(Requires(CHANGE))]
 WRITE = [Depends(Requires(CONSULTATION, CHANGE))]
@@ -240,6 +251,7 @@ def users(session: Session, actor: Actor, accounts: Sequence[Account]) -> list[U
             is_anonymized=account.anonymized_at is not None,
             is_last_administrator=account.user_id == last,
             is_local=account.origin == LOCAL,
+            is_technical=account.origin == TECHNICAL,
         )
         commands = account_commands(
             state,
@@ -463,6 +475,50 @@ def post_user(
     )
 
 
+@router.get(
+    "/technical-accounts/declared",
+    operation_id="listDeclaredTechnicalAccounts",
+    dependencies=CREATE,
+)
+def get_declared_technical_accounts(services: ServicesOf) -> list[DeclaredTechnicalAccount]:
+    """List the technical accounts the provider declares and none of Waterfall's is (WF-ADM-0210).
+
+    In the order of the identifiers of their clients. While the provider does not answer, 503:
+    never an empty list, which would say it declares none.
+    """
+    declared = services.keycloak_admin.list_service_accounts()
+    with services.database.transaction() as session:
+        left = unattached_technical_accounts(session, declared)
+    return [
+        DeclaredTechnicalAccount.model_validate({"client_id": each.client_id, "name": each.name})
+        for each in left
+    ]
+
+
+@router.post(
+    "/technical-accounts",
+    operation_id="attachTechnicalAccount",
+    dependencies=CREATE,
+    status_code=201,
+    response_model_exclude_unset=True,
+)
+def post_technical_account(
+    body: TechnicalAccountAttach, account: Caller, actor: Acting, services: ServicesOf
+) -> User:
+    """Attach a technical account the provider declares, active and without a role (WF-ADM-0210).
+
+    What it declares is read again, out of any transaction (#669): what the caller chose from may
+    be old. The provider is told nothing, so that a refusal has nothing to undo there.
+    """
+    declared = services.keycloak_admin.list_service_accounts()
+    act = Act(account.user_id, utc_now())
+    with account_transaction(services) as session:
+        attached = attach_technical_account(
+            session, body.client_id.root, body.label.root, declared, act
+        )
+        return users(session, actor, [attached])[0]
+
+
 def invite(admin: KeycloakAdmin, subject: str, user_id: UUID) -> Invitation:
     """Have the extension mail the holder of a local account the link of its password.
 
@@ -490,18 +546,19 @@ def invite(admin: KeycloakAdmin, subject: str, user_id: UUID) -> Invitation:
 
 
 def identity_change(body: UserUpdate) -> IdentityChange:
-    """Read the change of an account; a name, a first name or an address sent null is refused."""
+    """Read the change of an account; a name, an address or a label sent null is refused."""
     sent = body.model_fields_set
     refuse(
         tuple(
             FieldError(f"/{name}", VALIDATION_FAILED)
-            for name in ("last_name", "first_name", "email")
+            for name in ("last_name", "first_name", "email", "label")
             if name in sent and getattr(body, name) is None
         )
     )
     org_node_id = None if body.org_node_id is None else body.org_node_id.root
     detaches = "org_node_id" in sent and org_node_id is None
-    return IdentityChange(body.last_name, body.first_name, body.email, org_node_id, detaches)
+    label = None if body.label is None else body.label.root
+    return IdentityChange(body.last_name, body.first_name, body.email, org_node_id, detaches, label)
 
 
 @router.patch(
@@ -513,7 +570,9 @@ def identity_change(body: UserUpdate) -> IdentityChange:
 def patch_user(
     user_id: UUID, body: UserUpdate, account: Caller, actor: Acting, services: ServicesOf
 ) -> User:
-    """Change the names and the address of a local account, the attachment of any (WF-ADM-0050).
+    """Change the names and the address of a local account, the attachment of a person's.
+
+    A technical account changes its label alone, which the provider does not hold (WF-ADM-0210).
 
     For a local account Waterfall is the authority (WF-ADM-0050): its new identity is carried to
     the provider, which signs it in and mails it by its address (#810), out of any transaction

@@ -681,7 +681,13 @@ def test_the_witness_loads_the_contributors_of_its_project_under_the_counter_of_
     project_id = json.loads((WITNESS / "project.json").read_text(encoding="utf-8"))["value"]
     answer = api.get(f"{PROJECTS}/{project_id['project_id']}/contributors", headers=reader.headers)
     assert answer.status_code == 200
-    assert answer.json() == value
+    # And its technical account, one version further (``test_witness_projects``, US-5290).
+    body = answer.json()
+    assert {each["user_id"]: each for each in body["items"]}.items() >= {
+        each["user_id"]: each for each in value["items"]
+    }.items()
+    assert len(body["items"]) == len(value["items"]) + 1
+    assert body["lock_version"] == value["lock_version"] + 1
     other = api.get(
         f"{PROJECTS}/01926f3a-7c00-7000-8000-000000000002/contributors", headers=reader.headers
     )
