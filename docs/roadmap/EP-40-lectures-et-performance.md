@@ -2144,7 +2144,7 @@ figé : une issue « contrat ». L'activité de la révision (`Revision.activity
 
 ## US-5460 — Le marquage d'une révision de dix mille objets est éprouvé à l'écran, au volume
 
-- **statut** : fini
+- **statut** : en cours
 - **exigences** : `WF-IHM-0080-A`
 - **opérations** : `markRevision`, `getBackgroundTask`, `listNodes`
 - **issue** : #7607
@@ -2169,12 +2169,18 @@ mille objets avec ses branches.
 **Réalisation (2027-01-01).** `frontend/e2e/reference/marking.spec.ts`, sur le jeu de référence
 0.3.0 migré : dix mille objets comptés par `listNodes`, marquage lancé par l'écran, grille de
 planning ouverte pendant qu'il court, son état « En cours » et sa barre lus dans le panneau, puis la
-tâche relue par `listBackgroundTasks`, encore `running`. Le marquage dure de 4,6 à 7,0 s ; la grille
-est dessinée environ 1,2 s après la demande, la relecture vient environ 2,6 s après (poste au calme). La barre reste à
-0 % : le marquage ne rapporte aucune étape (`report_progress` ne sert qu'à l'ouverture). Un marquage
-ne s'annule pas et le parcours ne peut pas restaurer l'archive : il ouvre une nouvelle révision en
-cours (environ 10 s), laisse une révision marquée de plus et un chef de projet de plus sur PRJ-001,
-le dit en en-tête, et se rejoue sans restauration.
+tâche relue par `listBackgroundTasks`, encore `running`. Le marquage dure de 4,6 à 7,0 s, dont 7,0 s
+à charge 15 ; au poste calme, la grille est dessinée environ 1,2 s après la demande et la relecture
+vient environ 2,6 s après. Deux passages entiers ont réussi avec `portfolio.spec.ts` en parallèle.
+La barre reste à 0 % : le marquage ne rapporte aucune étape (`report_progress` ne sert qu'à
+l'ouverture). Un marquage ne s'annule pas et le parcours ne restaure pas l'archive : il ouvre une
+nouvelle révision en cours, laisse une révision marquée de plus et un chef de projet de plus sur
+PRJ-001, le dit en en-tête, et se rejoue sans restauration. Le jeu ainsi laissé ne passe plus
+`make service-reference-check`, qui compte exactement les révisions marquées, et
+`make service-reference-backup`, qui le vérifie d'abord, le refuse.
+
+Le critère propre à l'US — « il restaure l'archive, ou abandonne ce qu'il a ouvert » — n'est pas
+tenu tel quel : le parcours ne fait ni l'un ni l'autre. Il attend une décision de l'auteur (#7607).
 
 **Hors périmètre.** La durée du marquage (tableau 15, US-5480). La tenue de ses verrous (US-5410).
 

@@ -8,13 +8,18 @@
  * long a marking takes —, then its success. The marking reports no step of its own: its bar stays
  * at zero until its end.
  *
+ * A failure of the "running" assertion once the grid is drawn, or of the running state in the
+ * panel, means the marking ended before the grid: widening a bound would change nothing to it.
+ *
  * What it leaves on the set, which it does not restore — a marking is not undone, and the archive
  * is restored by `make service-reference-restore` alone, which drops the platform the paths play
  * on: PRJ-001 holds one marked revision more, « Parcours US-5460 … », and a new revision in
  * progress opened from it, of the same objects; the account of the worker is one of its project
- * managers, beside those it had. It can be played again without a restoration: it marks whatever
- * revision is in progress, and opens one first if a run stopped between the marking and the
- * opening left none. A restoration brings back the set as engendered.
+ * managers, beside those it had. This path can be played again without a restoration: it marks
+ * whatever revision is in progress, and opens one first if a run stopped between the marking and
+ * the opening left none. The set left, though, no longer passes `make service-reference-check`,
+ * which counts its marked revisions exactly, and `make service-reference-backup`, which checks it
+ * first, refuses it. A restoration brings back the set as engendered.
  */
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
