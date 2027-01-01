@@ -342,7 +342,8 @@ function walk(event: KeyboardEvent<HTMLElement>) {
  * Enter or a click chooses — one write (`updateUser`) —, the node as asked shown until the server
  * answers. A deactivated node the account stays attached to is shown by its label
  * (`org_node_label`) as the one chosen and cannot be chosen again; the label alone when the
- * session may not write the accounts, or the account is anonymised.
+ * session may not write the accounts, the account is anonymised, or it is a technical account,
+ * which has no node (WF-ADM-0210).
  *
  * Only the list shows « CODE · Label » set in by depth: the account lists the label of its node
  * (`org_node_label`) and no code, so the deactivated node kept and the read-only cell show the
@@ -368,7 +369,8 @@ export function AttachmentCell({
   const [open, setOpen] = useState(false);
   const asked = writes?.asked.get(user.user_id);
   const busy = useListReading() || writes?.busy.has(user.user_id) === true;
-  if (writes === undefined || user.anonymized_at !== null) {
+  // A technical account has no node of organisation (WF-ADM-0210).
+  if (writes === undefined || user.anonymized_at !== null || user.origin === "technical") {
     return <Attachment user={user} />;
   }
   const chosen =

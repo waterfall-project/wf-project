@@ -21,7 +21,7 @@ import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { UserList } from "./account-lists";
 import type { User, UserSort } from "./admin-grids";
 import { authorsOf } from "./audit-address";
-import { readAccountState, USER_KEPT } from "./user-address";
+import { readAccountState, USER_KEPT, USER_ORIGINS } from "./user-address";
 
 // Filters folded into the bar of the table of the accounts (#2916): the panel, closed by default
 // and kept with the settings of the grid, and the chips of the filters on, built from the address.
@@ -57,7 +57,7 @@ function list(
           page={users.meta}
           query={query}
           preferences={preferences}
-          origins={page.search.includes("origins=local") ? ["local"] : []}
+          origins={USER_ORIGINS.filter((origin) => page.search.includes(`origins=${origin}`))}
           nodes={[]}
           orgNode={undefined}
           roles={[]}
@@ -112,6 +112,23 @@ describe("the panel of the filters of the table of the accounts", () => {
       screen.queryByRole("button", { name: /Nœud d’organisation/ }) ??
         screen.queryByRole("combobox", { name: /Nœud d’organisation/ }),
     ).not.toBeNull();
+  });
+
+  it("filters on the technical accounts as on the three other origins, and tells it as a chip [WF-ADM-0210-A] [US-5290]", async () => {
+    const { rerender } = render(list({ filters_open: true }));
+    await userEvent.click(screen.getByRole("button", { name: /^Filtrer par origine/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Compte technique" }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(lastAddress()).toBe("/admin/users?origins=technical");
+    });
+    page.search = "origins=technical";
+    rerender(list({ filters_open: true }));
+    expect(
+      within(screen.getByRole("list", { name: "Filtres actifs" })).getByText(
+        "Origine : Compte technique",
+      ),
+    ).toBeVisible();
   });
 
   it("is closed by default, its button saying it and naming the panel it controls [WF-IHM-0060-A]", () => {

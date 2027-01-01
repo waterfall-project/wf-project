@@ -702,7 +702,7 @@ describe("the filters of the journal", () => {
     render(
       journal({
         users: [],
-        named: { ...NAMED, account: { first_name: "Camille", last_name: "Martin" } },
+        named: { ...NAMED, account: { first_name: "Camille", last_name: "Martin", label: null } },
       }),
     );
     const author = screen.getByRole("combobox", { name: "Auteur" });

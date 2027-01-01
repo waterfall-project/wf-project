@@ -550,6 +550,13 @@ describe("the audit log, the author chosen", () => {
     expect(queriesOf("GET /users/{user_id}")).toHaveLength(1);
   });
 
+  it("names a technical account chosen that no facet nor line names by its label [WF-ADM-0210-A] [US-5290] #7783", async () => {
+    server.answers = { ...server.answers, "GET /users/{user_id}": "user_technical" };
+    const page = await journal({ user_id: "01926f3a-7c00-7000-8000-000000000390" });
+    expect(text(page)).toContain("Suivi des engagements");
+    expect(text(page)).not.toContain("Compte anonymisé");
+  });
+
   it("reads no account for an author the journal names [WF-ADM-0060-A]", async () => {
     server.answers = { ...server.answers, "GET /users/{user_id}": "user_deactivated" };
     await journal({ user_id: CAMILLE });

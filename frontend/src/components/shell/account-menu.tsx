@@ -72,7 +72,7 @@ import { ACCOUNT_ICONS } from "./function-display";
  */
 export type MenuAccount = Pick<
   components["schemas"]["UserSelf"],
-  "user_id" | "first_name" | "last_name" | "email" | "has_avatar" | "avatar_version"
+  "user_id" | "first_name" | "last_name" | "label" | "email" | "has_avatar" | "avatar_version"
 >;
 
 /** The account, and its display preferences: `default` included. */

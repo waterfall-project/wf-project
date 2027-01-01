@@ -66,7 +66,8 @@ function AccountName({ entry }: { readonly entry: Skipped }) {
   return entry.first_name === null || entry.last_name === null ? (
     <AnonymizedName />
   ) : (
-    naming.person(entry)
+    // The reading never follows a technical account (WF-ADM-0210): a person, by its names.
+    naming.person({ ...entry, label: null })
   );
 }
 

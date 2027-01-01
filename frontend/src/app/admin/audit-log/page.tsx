@@ -146,7 +146,7 @@ async function readChosenAuthor(
   );
   return user === undefined
     ? undefined
-    : { first_name: user.first_name, last_name: user.last_name };
+    : { first_name: user.first_name, last_name: user.last_name, label: user.label };
 }
 
 /** A page of the journal, as the contract gives it. */
