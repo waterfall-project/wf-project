@@ -116,9 +116,17 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
   d'US-5860, quand le noyau la rend en 1,30 s à chaud et à un utilisateur (US-5390/L1,
   `docs/measures/diagnostics/portfolio-core.json`). L'écart n'est pas ventilé. Les trois lectures
   du jour projet par projet — #4165, #4177, #4313 — sont fermées par EP-40 avec leur chiffre
-  (décision de l'auteur du 2027-01-01) : elles se rouvrent si la ventilation les désigne.
+  (décision de l'auteur du 2027-01-01) : elles se rouvrent si la ventilation les désigne ;
+- #3902 — l'écran des indicateurs : 3,63 s pour une seconde sous cinquante utilisateurs au témoin
+  après US-5430/L2, aucun gain établi sous la charge. `indicators` et `index-history` partent
+  ensemble, ce qui gagne sans charge (1,97 → 1,16 s) ; à froid, chacune calcule alors la même
+  maille du projet, le cache n'ayant pas de verrou. À rejuger sous la charge : garder, revenir à la
+  série, ou empêcher le double calcul au serveur (décision de l'auteur du 2027-01-01) ;
+- #3914 — la saisie dans une grille comparée : 2,61 s pour deux sous cinquante utilisateurs au
+  témoin après US-5430/L2, contre 5,43 s avant. Il reste deux appels en série, l'écriture qui
+  redate (1,89 s) puis la comparaison (1,41 s) (décision de l'auteur du 2027-01-01).
 
-Les trois derniers sont à rejuger sous la charge avant toute correction. Les trois premiers
+#7711, #7712 et #7713 sont à rejuger sous la charge avant toute correction. Les trois premiers
 n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
 0.4.1, qui nomme l'issue de chaque objectif dépassé (US-5480 d'EP-40, US-5850 d'EP-47).
 
