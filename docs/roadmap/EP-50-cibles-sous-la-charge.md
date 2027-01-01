@@ -58,7 +58,9 @@ la 0.4.1, et sa propre fusion publie la 0.4.2.
 - la compilation JIT et le plan des totaux d'un avenant — EP-40, US-5860 ;
 - changer un objectif du tableau 15 ou les conditions de WF-QUA-0060 ;
 - le verrou qui fait s'attendre les saisies d'une même révision (`FOR UPDATE` de sa structure,
-  3 % du temps par requête) — voulu par la conception, chiffré au rapport d'EP-40.
+  3 % du temps par requête) — voulu par la conception, chiffré au rapport d'EP-40 ;
+- les instabilités et les mineurs de revue prioritaires de la 0.4.2 — EP-57, un petit EPIC à part
+  (décision de l'auteur du 2026-12-31), qui se ferme avant la fusion de celui-ci.
 
 ## Exigences réalisées
 
@@ -119,6 +121,22 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
 Les trois derniers sont à rejuger sous la charge avant toute correction. Les trois premiers
 n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
 0.4.1, qui nomme l'issue de chaque objectif dépassé (US-5480 d'EP-40, US-5850 d'EP-47).
+
+Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné),
+reportés hors d'EP-40 — ils touchent le code que cet EPIC reprend, la mesure et la plateforme de
+service :
+
+- #7693 — `make measure` supprime les données de la plateforme de service avant de refuser une
+  valeur invalide de `MEASURE_PASSES` ou de `RUNS` ; deux mineurs de la mesure des pages ;
+- #7688 — le réglage de PostgreSQL de la plateforme de service : un commentaire trop exclusif, et
+  un test qui ne lit que la forme `-c` ;
+- #7702 — deux commentaires de `playwright.config.ts` disent que la mesure n'enregistre aucune
+  trace, ce qui n'est plus exact ;
+- #7682 — `make measure-reference` peut prendre le rapport complet d'un passage antérieur, resté
+  en place après une mesure en échec. EP-40 l'a contourné pour sa mesure de départ (décision de
+  l'auteur du 2026-12-29) ; la correction de l'outil vient ici (décision du 2026-12-31). À placer
+  au cadrage avant la première mesure de l'EPIC : l'issue note qu'un outil changé entre deux
+  mesures les rend incomparables.
 
 ## Conception
 

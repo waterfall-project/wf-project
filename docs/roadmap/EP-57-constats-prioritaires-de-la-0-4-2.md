@@ -1,0 +1,133 @@
+---
+id: EP-57
+titre: Solder les instabilités et les mineurs prioritaires avant de marquer la 0.4.2 — les tests et la chaîne qui échouent sans cause, l'exploitation et les textes de ce que la 0.4.1 livre, dans un EPIC qui reste ouvert jusqu'au marquage
+statut: à planifier
+depend_de: EP-47
+famille: front, back, plateforme
+issue:
+---
+
+# EP-57 — Constats prioritaires de la 0.4.2
+
+## Objet
+
+L'auteur constate le 2026-12-31 qu'il lui faut, à chaque version, un EPIC gardé ouvert jusque peu
+avant le marquage, pour y ranger les mineurs de revue prioritaires, instabilités comprises. Cet
+EPIC est celui de la version 0.4.2 : un petit EPIC à part (décision de l'auteur du même jour),
+entre EP-47 et EP-50, pour qu'EP-50 garde son objet — les cibles sous la charge — et que les
+instabilités soient corrigées avant ses lots, qu'elles rejetteraient de la file.
+
+Il reçoit dix-sept des trente-six constats ouverts qui n'avaient pas d'EPIC désigné, ventilés par
+l'auteur le 2026-12-31 : ceux qui coûtent à chaque fusion, et ceux qu'un exploitant de la 0.4.1
+rencontre. Les autres vont à EP-50, à EP-46 et à EP-55. Comme toute version 0.4.x, il se livre
+dans `main`.
+
+## Ce qui en fait partie
+
+- **les instabilités des tests et de la chaîne** : onze constats, vus en chaîne, dans la file ou
+  au palier complet du poste, sur des tests que le lot en cours ne touchait pas ;
+- **l'exploitation et les textes de ce que la 0.4.1 livre** : six constats — un réglage qui manque
+  au chart, un message d'une commande d'exploitation, une page, et les phrases de la spécification
+  et du contrat qu'une décision déjà prise a laissées en retard ;
+- **ce que la version relève en chemin** : les mineurs de revue prioritaires et les instabilités
+  vus jusque peu avant le marquage de la 0.4.2, par des lots ajoutés.
+
+## Ce qui n'en fait pas partie
+
+- les cibles sous la charge, leurs mesures et la montée de version en 0.4.2 — EP-50, qui reçoit
+  aussi les quatre constats de son code (#7693, #7688, #7702, #7682) ;
+- les mineurs de revue qui ne sont pas prioritaires — EP-55, dans la 0.5.0 ;
+- les défauts d'affichage — EP-56 ;
+- #7781, la sonde de vie qui dépasse sa borne sur un poste chargé — il reste sous surveillance
+  (décision de l'auteur du 2026-12-31) ;
+- toute fonction nouvelle.
+
+## Exigences réalisées
+
+À établir au cadrage. Deux constats touchent le texte d'une exigence, qui revient à l'auteur :
+`WF-ADM-0070-A` (#7616) et `WF-ADM-0180-A` (#7543).
+
+| Exigence | Titre | Portée | US |
+|---|---|---|---|
+
+## Opérations du contrat
+
+À établir au cadrage. Au moins la description de `startIdentitySync` (#7617) : son texte seul,
+aucun schéma.
+
+## Préalables
+
+- EP-47 livré : la 0.4.1 est marquée.
+- La décision de l'auteur sur #7543 : `WF-ADM-0180-A` ne dit pas si un fournisseur d'identité
+  suspendu ou retiré doit laisser ses comptes actifs.
+
+## Conduite
+
+À établir au cadrage. Ce qu'il tranche avant d'écrire les US :
+
+- le regroupement en grappes, un lot par grappe : les deux parcours des coûts du référentiel
+  (#7150, #7625), les tests du front qui lisent trop tôt (#6723, #6853), les nouveaux essais de
+  la chaîne (#7323, #7627) ;
+- la règle d'une instabilité (`docs/dev/agents.md`) : la correction traite la cause, et n'élargit
+  pas un délai sans la mesure qui le justifie ; #7540 se reproduit d'abord, son journal gardé ;
+- le lot qui tire `develop` de la 0.4.1 marquée et l'apprend à la chaîne — `ci.yml`,
+  `front-cache.yml` et `images.yml` ne connaissent que `main` et `epic/**` : l'auteur pense le
+  placer entre EP-47 et EP-50, et dit s'il se range ici ;
+- sa fermeture : avant la fusion d'EP-50, qui porte la montée en 0.4.2, et ce que devient un
+  constat qui arrive après.
+
+## Définition de fini
+
+À établir au cadrage ; au moins : chaque instabilité reçue est corrigée à sa cause, ou fermée avec
+sa raison, et son entrée connue retirée ; aucune ne rejette une pull request de la file pendant
+les lots d'EP-50 ; un annuaire en `ldaps` signé par une autre autorité interne se raccorde sous le
+chart (#7542).
+
+## Constats reçus
+
+Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné). Ils
+se rattachent à l'issue de l'EPIC à son ouverture.
+
+Les instabilités des tests et de la chaîne :
+
+- #6633 — reçu d'EP-36 : `test_each_process_closes_the_services_it_opened_when_it_stops` lit une
+  trace non JSON sur stderr ;
+- #6723 — reçu d'EP-36 : `org-gestures.dom.test.tsx` lit la ligne refusée avant qu'elle soit
+  posée ;
+- #6853 — reçu d'EP-37 : `lazy-markdown-editor.dom.test.tsx` dépasse l'attente d'un `findBy`
+  dans la suite entière chargée ;
+- #7150 — reçu d'EP-36 : `reference-costs.spec.ts:610`, le dialogue d'une nature ne s'ouvre pas
+  en 15 s ;
+- #7625 — reçu d'EP-49 : `reference-costs.spec.ts:546`, « Désactiver » pressé ne fait partir
+  aucune action du serveur en 15 s ;
+- #7539 — reçu d'EP-34 : `entry.spec.ts:140`, la saisie au clavier d'une ligne du devis laisse la
+  ligne suivante hors de la fenêtre, dans la file ;
+- #7323 — reçu d'EP-48 : `chart / check (kind)` échoue quand l'image de Garage tarde à se tirer ;
+- #7336 — sans EPIC : la préparation de `make measure-version` attend plus de 15 s la connexion
+  d'un utilisateur de la charge à Keycloak ;
+- #7627 — reçu d'EP-49 : un 503 de GitHub à la lecture du calendrier de Kubernetes fait échouer
+  le job `floor` de la publication, sans nouvel essai ;
+- #7806 — reçu d'EP-40 : `make queue-report` ne lit pas un passage de la file annulé par le délai
+  d'un job ;
+- #7540 — reçu d'EP-49 : PostgreSQL redémarre en récupération pendant des `DROP DATABASE` sur la
+  plateforme de service ; hypothèse non vérifiée, `init: true` manquant aussi au Compose de
+  production.
+
+L'exploitation et les textes :
+
+- #7542 — reçu d'EP-49 : le chart n'a pas de réglage pour que Keycloak se fie à une autorité
+  interne de plus ;
+- #7550 — reçu d'EP-49 : `waterfall-check-components` finit sur une trace quand le fichier
+  d'autorité TLS est absent ou illisible ;
+- #7615 — reçu d'EP-49 : deux phrases de la page « raccorder un fournisseur », et un nettoyage de
+  test muet ;
+- #7616 — reçu d'EP-49, spécification : le Vérif de `WF-ADM-0070-A` ne dit pas qu'un annuaire
+  vidé arrête la lecture, depuis la décision de l'auteur du 2026-12-27 ;
+- #7617 — reçu d'EP-49, contrat : `startIdentitySync` ne dit pas que la lecture s'arrête quand un
+  annuaire ne rend personne ;
+- #7543 — reçu d'EP-49, spécification : suspendre ou retirer un fournisseur externe laisse ses
+  comptes actifs, et `WF-ADM-0180-A` ne dit pas si c'est voulu.
+
+## Conception
+
+À établir au cadrage.

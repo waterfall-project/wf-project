@@ -113,6 +113,11 @@ Modifications du contrat que la conception arrêtera, faites avant le code qui l
 EP-44 et EP-45 dans `main`. La révision de la spécification qui porte #6412, #6411 et #6770, pour
 les lots qui en dépendent.
 
+L'EPIC appartient à la version 0.5.0 (décision de l'auteur du 2026-12-31). Sa branche,
+`epic/EP-46`, se tire de `develop` et s'y fusionne (README, « Branches »). Sa conception date du
+2026-12-18, avant qu'EP-40 ne reprenne la lecture des grilles : elle se relit contre le code
+d'EP-40, une fois celui-ci dans `main`, avant que le plan de lots ne s'établisse.
+
 ## Définition de fini
 
 Retenue par l'auteur le 2026-12-18. Constatée sur `epic/EP-46`, avant sa fusion dans
@@ -260,6 +265,17 @@ Décidé par l'auteur le 2026-12-18, sur ce que la page réunie laissait sans r�
 Relevés le même jour et sans objet : créer une tâche en réestimation est déjà permis par
 `WF-RAE-0040-A`, sous la permission du reste à engager ; la grille réestime sur les grandeurs du
 devis, les jours n'existant que dans le fichier.
+
+Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné),
+reportés hors d'EP-40 — ils sont dans les grilles que cet EPIC réunit (`components/grid/`), et se
+reprennent à son plan de lots :
+
+- #7762 — une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
+  « Annuler » défait la duplication ;
+- #7763 — les totaux d'une vue filtrée peuvent rester en retard quand le filtre change pendant
+  l'écriture d'une cellule ; à reproduire d'abord ;
+- #7773 — au reste à engager, l'aperçu d'une duplication refusée en partie propose un plan périmé
+  après une cellule validée.
 
 ## Conception
 

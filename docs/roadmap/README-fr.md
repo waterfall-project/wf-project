@@ -196,6 +196,13 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | en cours | EP-39, EP-40 |
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | livré | EP-45 |
 | [EP-50](EP-50-cibles-sous-la-charge.md) | Cibles sous la charge et profils de dimensionnement | à planifier | EP-40, EP-47 |
+| [EP-51](EP-51-echanges-ms-project-enrichis.md) | Échanges MS Project enrichis | à planifier | EP-46 |
+| [EP-52](EP-52-suppression-des-projets-et-du-referentiel.md) | Suppression des projets et des objets du référentiel | à planifier | EP-40 |
+| [EP-53](EP-53-graphe-des-risques-a-actualiser.md) | Graphe des risques à actualiser | à planifier | rien |
+| [EP-54](EP-54-historique-d-une-tache-ou-d-une-ligne.md) | Historique d'une tâche ou d'une ligne | à planifier | EP-40, EP-46 |
+| [EP-55](EP-55-mineurs-de-revue-de-la-0-5-0.md) | Mineurs de revue de la 0.5.0 | à planifier | EP-50 |
+| [EP-56](EP-56-uniformisation-des-pages.md) | Uniformisation des pages | à planifier | EP-46 |
+| [EP-57](EP-57-constats-prioritaires-de-la-0-4-2.md) | Constats prioritaires de la 0.4.2 | à planifier | EP-47 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
@@ -235,6 +242,19 @@ exports livrés ne suivent plus la spécification. Il reçoit d'EP-34 les correc
 le bloquant B5 compris, pour que le collage ne se réécrive qu'une fois ; il dépend d'EP-08, et seule
 la saisie d'une suite de tâches en bas du planning (#4328) reste hors du MVP. Le 2026-12-09, EP-31
 livré, l'auteur la fait entrer dans EP-42 (US-4450).
+
+La ventilation du 2026-12-31 range la suite par version (décisions de l'auteur du même jour). La
+0.4.0 est publiée, et ses versions de correction vont directement dans `main` : la 0.4.1 porte
+EP-40 et EP-47 ; la 0.4.2, EP-50 et EP-57, un petit EPIC à part qui reçoit les instabilités et
+les mineurs de revue prioritaires et reste ouvert jusqu'au marquage. La 0.5.0 se prépare à part,
+sur `develop` (« Branches »), sans toucher à la version courante. Elle porte EP-46, cadré le
+2026-12-18 et à relire contre le code d'EP-40 ; EP-41, dont la recette se tient sur une version
+candidate ; et six EPIC amorcés ce jour, « à planifier », sans US ni conception : EP-51, les
+échanges MS Project enrichis ; EP-52, la suppression des projets et des objets du référentiel ;
+EP-53, le graphe des risques à actualiser ; EP-54, l'historique d'une tâche ou d'une ligne ;
+EP-55, les mineurs de revue, gardé ouvert jusqu'au marquage de la version ; EP-56,
+l'uniformisation des pages. EP-46 ayant été cadré tôt, la conception d'un EPIC ne se pose plus
+qu'à l'approche de son tour.
 
 L'ordre de la liste n'est pas celui des numéros, et c'est voulu : un identifiant ne se
 renumérote pas. La répartition des exigences a fait passer le référentiel avant les projets —
@@ -429,7 +449,8 @@ livraison.
 | Branche | Reçoit | Tirée de |
 |---|---|---|
 | `main` | la fusion d'une branche d'EPIC à sa livraison, et les modifications de la spécification, du contrat ou de la roadmap qui ne servent aucun EPIC en cours | — |
-| `epic/EP-nn` | les pull requests des lots de cet EPIC, et les modifications du contrat que sa conception prévoit | `main`, au premier lot, une fois livrés les EPIC dont il dépend ; par exception, la branche de l'EPIC dont il dépend (ci-dessous) |
+| `develop` | la fusion des branches des EPIC de la version en préparation, à leur livraison, les révisions de la spécification et du contrat qui servent cette version, et le cadrage détaillé de ses EPIC | `main` ; elle la reprend après chaque fusion dans `main`, et la rejoint au marquage de la version |
+| `epic/EP-nn` | les pull requests des lots de cet EPIC, et les modifications du contrat que sa conception prévoit | `main` — ou `develop`, pour un EPIC de la version en préparation —, au premier lot, une fois livrés les EPIC dont il dépend ; par exception, la branche de l'EPIC dont il dépend (ci-dessous) |
 | `lot/<identifiant du lot>` | le travail d'un lot, et lui seul | la branche de son EPIC |
 
 Un EPIC en cours a sa branche d'intégration dès son premier lot — entre l'ouverture de ses
@@ -439,6 +460,20 @@ la livraison de l'un emporte les lots à moitié faits d'un autre. `main` ne re�
 des EPIC livrés et des documents relus : elle n'est jamais dans un état intermédiaire. Après
 chaque fusion dans `main`, les branches des EPIC encore en cours la reprennent, et c'est à
 ce moment que se règlent leurs conflits, non à la livraison.
+
+Depuis le 2026-12-31 (décision de l'auteur), une version se prépare à part de la version publiée.
+`main` porte la version courante et ses corrections : les EPIC des 0.4.x s'y fusionnent
+directement. `develop`, branche permanente, porte la version suivante, la 0.5.0 : les branches de
+ses EPIC s'en tirent, la reprennent après chacune de ses fusions et s'y fusionnent, sous les mêmes
+règles de file de fusion que `main`. Les « Préalables » d'un tel EPIC le disent, et c'est là qu'un
+agent le lit ; sans cette ligne, la branche d'un EPIC se tire de `main`. `develop`
+reprend `main` après chaque fusion, comme une branche d'EPIC, et la version se marque quand
+`develop` rejoint `main`. Une révision de la spécification ou du contrat qui sert un EPIC de la
+0.5.0 va dans `develop`, non dans `main` (décision de l'auteur du 2026-12-31) : `main` ne décrit
+que ce que la version courante fait. L'amorce d'un EPIC de la 0.5.0 — son fichier « à planifier »,
+sans US — s'écrit dans `main`, et `develop` la reçoit en la reprenant. Son cadrage détaillé, les
+US et la conception, va dans `develop`, avec la spécification qu'il cite (décision de l'auteur du
+2026-12-31) : `make roadmap` lit chaque critère contre la spécification de la même branche.
 
 Par exception, décidée par l'auteur au cadrage et écrite dans les « Préalables » de l'EPIC, la
 branche d'un EPIC se tire de la branche de l'EPIC dont il dépend, dès le lot de celui-ci qui lui
