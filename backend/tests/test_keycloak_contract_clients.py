@@ -405,6 +405,7 @@ def assert_unproved(response: httpx2.Response) -> None:
     assert "code" not in refused
 
 
+@pytest.mark.requirement("WF-ARC-0030-A")
 @pytest.mark.requirement("WF-ARC-0120-A")
 @pytest.mark.story("US-5270")
 @pytest.mark.parametrize(
@@ -420,6 +421,8 @@ def test_a_client_obtains_a_code_with_a_proof_of_possession_alone_whatever_it_is
 ) -> None:
     # « un client porteur du périmètre waterfall-api n'obtient pas de code d'autorisation sans
     # preuve de possession S256, quel que soit son réglage, public ou confidentiel » (#7811)
+    # WF-ARC-0030-A : « par le flux du code d’autorisation avec preuve de possession, au nom de la
+    # personne qui s’y connecte ».
     with declared(acting_client(**settings)) as (key, client_id):
         address, _ = browser.authorization(client_id=client_id, redirect_uri=RETURN)
         bare = unproved(address)
