@@ -9,9 +9,10 @@ the 500 the ``consumption_year_bound`` constraint gave (#4439, #5762). Nothing i
 structure without a line so dated stays admitted; creating a line under such a task is refused.
 Every answer is checked against the contract.
 
-The structures start their planning on Monday the 2nd of November 2026, but those of the refusals
-start it on Monday the 27th of December 2100 (``far``): a manual task of January 2101 is then
-within the fifteen years of the horizon.
+The structures start their planning on Monday the 2nd of November 2026, or in November of the year
+of the tests where a task must cross into the next one (``starts_in_november``), but those of the
+refusals start it on Monday the 27th of December 2100 (``far``): a manual task of January 2101 is
+then within the fifteen years of the horizon.
 """
 
 from datetime import date
@@ -20,9 +21,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from estimate_support import Costing, Lines, add_role, costing
+from estimate_support import YEAR, Costing, Lines, add_role, costing
 from history_support import counter
-from nodes_support import Tree, faults, opened, refusal
+from nodes_support import Tree, faults, opened, refusal, starts_in_november
 from paste_support import apply as apply_paste
 from paste_support import planned
 from projects_support import PROJECTS, Scene
@@ -186,22 +187,24 @@ def test_a_line_of_a_task_from_november_to_march_is_consumed_the_year_the_task_s
     api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing
 ) -> None:
     # « Une ligne portée par une tâche à cheval sur deux années est chiffrée en deux parts » : cent
-    # jours ouvrés depuis le 2 novembre 2026, dont 44 en 2026 et 56 en 2027, la plus grande part
-    # est celle de la seconde année; l'année de consommation reste celle du début de la tâche
-    # (#3976). Les montants sont toujours chiffrés en deux parts : ni le montant de base ni le
-    # montant de la seule année du début. Les filtres retiennent la ligne sur 2026.
+    # jours ouvrés depuis le premier lundi de novembre de l'année, dont moins de la moitié avant
+    # janvier : la plus grande part est celle de la seconde année; l'année de consommation reste
+    # celle du début de la tâche (#3976). Les montants sont toujours chiffrés en deux parts : ni le
+    # montant de base ni le montant de la seule année du début. Les filtres retiennent la ligne sur
+    # l'année du début.
     inflate(api, stage, "0.03")
+    starts_in_november(tree, YEAR)
     task = tree.made("Études", task={"duration": {"value": "100", "unit": "d"}})
     lines.made(task, **material(costs))
     line = the_line(tree)["estimate_line"]
-    assert line["consumption_year"] == 2026
+    assert line["consumption_year"] == YEAR
     assert line["base_amount"] == "1000.00"
     assert line["reestimated_amount"] != line["base_amount"]
     assert Decimal("1000.00") < Decimal(line["reestimated_amount"]) < Decimal("1030.00")
     on = "?kinds=estimate_line&consumption_year_min={}&consumption_year_max={}"
-    assert len(tree.items(on.format(2026, 2026))) == 1
-    assert len(tree.items(on.format(2000, 2026))) == 1
-    assert tree.items(on.format(2027, 2100)) == []
+    assert len(tree.items(on.format(YEAR, YEAR))) == 1
+    assert len(tree.items(on.format(2000, YEAR))) == 1
+    assert tree.items(on.format(YEAR + 1, 2100)) == []
 
 
 @pytest.mark.requirement("WF-DEV-0040-A")
@@ -392,10 +395,12 @@ def test_a_role_that_prices_a_line_past_its_column_is_refused_at_the_role_as_a_y
 ) -> None:
     # Le champ que la requête porte : un rôle changé dont le calendrier fait déborder un montant
     # de la tâche est refusé à `/resource_role_id`, comme une année hors bornes. Une tâche de
-    # trente jours du lundi au vendredi finit en 2026 ; du lundi au mercredi, elle déborde sur 2027
-    # et la part de la ligne de débours à son plus, projetée à 3 %, passe sa colonne.
+    # trente jours depuis novembre, du lundi au vendredi, finit dans l'année ; du lundi au
+    # mercredi, elle déborde sur la suivante et la part de la ligne de débours à son plus,
+    # projetée à 3 %, passe sa colonne.
     inflate(tree.api, tree.stage, "0.03")
     three_days = add_role(tree.stage.database, "TRI", (8, 8, 8, 0, 0, 0, 0))
+    starts_in_november(tree, YEAR)
     task = tree.made("Câblage", task={"duration": {"value": "30", "unit": "d"}})
     held = {"quantity": "1", "hours": "1", "resource_role_id": str(costs.role)}
     labour = lines.made(task, **held)["nodes"][0]

@@ -24,7 +24,7 @@ from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.settings import WitnessSettings
-from waterfall.witness import branches
+from waterfall.witness import branches, timeline
 from waterfall.witness.description import Witness
 from waterfall.witness.main import main
 from waterfall.witness.portfolio_slice import NOT_STARTED
@@ -127,6 +127,9 @@ def test_the_project_is_written_beside_the_witness_each_risk_adding_changing_aba
             (each for each in structures if each.kind == "risk"), key=lambda each: each.id
         )
         assert len(owns) == _RISKS
+        # Priced at the year of the chronology, which has its rates, whatever the day of the run.
+        last = timeline.read(_witness()).events[-1]
+        assert current.reference_year == last.occurred_at.year
         assert _tasks(session, main_structure.id) == _TASKS
         _, tasks, lines = branches.described(_witness())
         for rank in range(1, _RISKS + 1):
