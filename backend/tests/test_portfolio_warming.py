@@ -290,7 +290,9 @@ def test_a_restoration_beside_a_redis_still_warm_has_the_portfolio_warmed_again(
     assert service.restorer.step()
     assert read_task(installation, answer.json()["task_id"]).status == "succeeded"
     assert not is_warmed(queue.client, today)
-    install(create_database_engine(installation.owner["waterfall"]))
+    owner = create_database_engine(installation.owner["waterfall"])
+    install(owner)
+    owner.dispose()
     worker = Worker(installation.database, queue, {}, "warming", Timing(0, 0.1))
     worker.at_sweep = partial(deposit_warming, installation.database, queue)
     worker.redeposit()
