@@ -1,0 +1,25 @@
+The tactical communication station is a project in progress, managed against its baseline. Its follow-up takes place in the working revision, derived from the December review.
+First step, the Kanban board. It sorts tasks into three columns: not started, started, finished. No percentage is entered: a task is started, or it is not.
+The factory acceptance of batch 3 has begun. We select its card, then, in its menu, “Démarrer” (start).
+Waterfall asks for the date of the event, and suggests today's. Let's enter 15 December, then confirm.
+The card joins the “Démarrées” (started) column. The task keeps its start date, and its lines are now offered for re-estimation.
+By default, the remaining-to-commit grid shows only started tasks. The factory acceptance of batch 3 has just entered it, with its two lines.
+Each line reads from left to right: its budgeted amount, that of the baseline; its workload and amount as re-estimated at the previous review; and finally its current workload and re-estimated amount.
+Re-estimation is entered on quantities. The acceptance will require 140 hours of test technician, instead of 120: the re-estimated amount follows, and goes from 8,568 to 9,996 euros.
+At the top of the page, the indicators follow. The project's remaining-to-commit rises by the same amount, as does the variance from the previous review; the margin on the baseline budget falls by the same amount.
+The integration of the batch 3 cabinets, for its part, is complete. Let's enter a zero remaining-to-commit on its last open line.
+Waterfall understands that the task is ending, and asks for its finish date: 14 December.
+The task is finished: it no longer counts in the remaining-to-commit, and its lines can no longer be changed. Reopening it would go through the Kanban board.
+The “Tâches non démarrées” (tasks not started) button brings up the other tasks: one of them can be re-estimated even before it has begun.
+From this page, “Charge” and “Dépenses” open the workload plan and the spending forecast, computed this time on the remaining-to-commit of the working revision.
+The month's review is done. We mark the revision, naming it like the previous ones: “Revue de janvier 2027” (January 2027 review).
+The January review joins the history, read-only. The project no longer has a working revision: the next one will be opened for the following review.
+What did this review change? In the history, on the row of the December review, “Comparer à la révision lue” (compare with the revision being read) offers three grids. Let's choose the schedule.
+The banner recalls it: the January review, which we are reading, is compared with its base, the December review. Rows that differ are highlighted, and marked with an M when modified, with a plus when added.
+“Écarts seulement” (differences only) folds everything that has not changed.
+Let's display progress and the actual start and finish dates.
+Our two actions are there: the cabinet integration, finished on 14 December, and the factory acceptance, started on the 15th. Hovering over a modified cell, Waterfall recalls the base value: here, not started.
+The comparison follows us from one grid to the next. On the remaining-to-commit, with the same base, the test technician's workload: 140 hours, against 120 in December.
+At the foot of the grid, the total, that of the base, and their difference. “Écarts de montants” (amount differences) breaks this difference down by cost type and by sub-project.
+The base is changed from the banner. Let's choose the project's baseline, amendment number one: the comparison then measures everything that separates the project from its commitment.
+Start, re-estimate, finish, mark, then compare: in Waterfall, each review keeps what it changed, and shows it.
