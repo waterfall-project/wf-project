@@ -96,6 +96,7 @@ insertion by US-3970/L1; the rows copied by US-3990/L1; the grid of the remainin
 US-4010/L1.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
@@ -161,7 +162,13 @@ from waterfall.core.planning.paste_writing import (
 )
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tree import LINE, TASK, Tree, read_tree
-from waterfall.core.planning.writing import NodesWritten, facts_of, judge_revision, writing
+from waterfall.core.planning.writing import (
+    NodesWritten,
+    facts_of,
+    judge_revision,
+    refuse_before_lock,
+    writing,
+)
 from waterfall.platform.errors import (
     NOT_FOUND,
     NotFoundError,
@@ -546,7 +553,9 @@ def apply_paste(
     ``docs/api/DECISIONS.md``, #3401).
     """
     facts = facts_of(session, place, lock=False)
+    refuse_before_lock(session, place.project_id, place.revision_id)
     judge_revision(session, place.project_id, place.revision_id)
+    writer = replace(writer, holds_revision=True)
     kept = read_plan(
         session, confirmation.paste_id, place.structure_id, author_of(writer), writer.act.at
     )

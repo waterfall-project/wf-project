@@ -215,6 +215,41 @@ Relevés par US-5270/L2 et US-5270/L3, le 2026-12-31, et tranchés par l'auteur 
 - #7798 — la page d'exploitation renvoie à une page de la 0.4.0 qui n'existe pas ; la formule est
   corrigée par US-5290/L3, et ici dans le critère d'US-5270.
 
+Relevés par US-5270/L4 et par la revue d'US-5310/L1, le 2026-12-31, et tranchés par l'auteur le même
+jour :
+
+- #7826 — sous Compose, un retour à la 0.4.0 s'arrête sur `migrate`, qui refuse le schéma migré ;
+  option 1, la page donne la suite de commandes du retour, jouée une fois, la sauvegarde en repli
+  écrit, par US-5880 ; un `migrate` qui accepte un schéma plus récent est reporté ;
+- #7831 — la page de mise à jour n'explique pas l'attente de verrou des migrations `0081` et
+  suivantes ; option 1, l'avertissement décrit une fois, par US-5880 ;
+- #7829 — le témoin du back n'a aucune inscription faite par le client du compte technique ;
+  option 1, par US-5290/L2.
+
+Relevés par US-5880, US-5290/L2, US-5290/L3, US-5270/L5 et US-5300, le 2027-01-01, et tranchés par
+l'auteur le même jour :
+
+- #7848 — après un retour à la 0.4.0, les comptes et le journal d'audit répondent 500 si un compte
+  technique a été rattaché ; option 1, la page le dit et la note de la version aussi, par US-5850 ;
+- #7849 — la montée sous Compose recrée PostgreSQL, et la note ne dit pas le retour ; par US-5850 ;
+- #7850 — le compte public venu d'un annuaire en lecture seule, avant un retour ; une phrase de
+  renvoi, par US-5850 ;
+- #7862 — ce que devient le compte rattaché d'un client suspendu, supprimé ou redéclaré ; la page
+  d'exploitation le dit, par US-5850 ;
+- #7853 — aucun essai n'affirme que les opérations du compte technique interrogent le fournisseur
+  hors transaction ; par US-5320/L3 ;
+- #7860 — le contrat ne dit pas que le dernier administrateur est le compte d'une personne ; une
+  précision de description, par US-5320/L3 ;
+- #7859 — le refus du dernier administrateur ne dit pas qu'il faut une personne ; par US-5310/L2 ;
+- #7864 — l'aide renvoie à un bouton « Chercher » qui n'est plus à l'écran ; par US-5310/L2 ;
+- #7854 — un code d'autorisation est encore émis sans preuve par l'adresse de réinitialisation,
+  sans donner de jeton ; option 1, le critère de #7811 est tenu et son texte précisé ;
+- #7865 — la fin de la lecture des comptes techniques déclarés n'est pas annoncée dans un cas ;
+  reporté à un EPIC du front que l'auteur désignera ;
+- #7878 — un essai de la table des étiquettes de variantes a pris 243 s sans la marque `heavy`,
+  une seule mesure sur un poste chargé ; reporté avec #7873 d'EP-40, à un EPIC que l'auteur
+  désignera.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -377,6 +412,13 @@ référence que le client a donnée à son appel (#6815).
 **`background_task.requested_client`**, texte, nul : le client de la requête qui a demandé la
 tâche, à côté de son demandeur (`requested_by`), pour que l'inscription d'un acte servi après coup
 le porte (US-5310) ; nul pour une tâche que la plateforme demande.
+
+**`background_task.requested_reference`**, texte, nul : la référence que le client a donnée à la
+requête qui a demandé la tâche, à côté de `requested_client`, pour que l'inscription d'un acte
+servi après coup la porte — l'import de coûts réels qu'un programme applique, flux du parcours de
+preuve. Le contrat réserve le nul au client qui n'a rien donné, ou une valeur mal formée : il ne
+change pas (US-5320/L2, décision de l'auteur du 2027-01-01, qui écarte une exception écrite au
+contrat et le rangement dans les données de la tâche).
 
 ### Modules touchés
 
@@ -612,7 +654,7 @@ d'aller plus loin :
 - propre à l'US (#7797, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` ne peut pas employer le flux implicite, quelle que soit la durée de jeton que le royaume donne à ce flux ; un test contre Keycloak le tient, le réglage du royaume abaissé.
 - propre à l'US (#7815, décision de l'auteur du 2026-12-31) : un retour à la 0.4.0 ne coupe pas la connexion — la page de mise à jour donne la commande qui retire du royaume la politique `waterfall-contract-client` avant le retour, et celle qui la retire après coup, quand Keycloak répond déjà 500 ; `make chart-upgrade` joue la première avant son retour, un essai joue la seconde sur un royaume bloqué ; la famille `chart` se réveille quand le royaume livré ou l'extension changent.
 - propre à l'US (#7810, décision de l'auteur du 2026-12-31) : aucun jeton d'accès n'est rendu par le navigateur à un client porteur du périmètre `waterfall-api` — la règle refuse aussi le flux hybride dont la réponse porte un jeton d'accès (`code token`, `code id_token token`), `code id_token` restant admis ; un test contre Keycloak joue les trois.
-- propre à l'US (#7811, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` n'obtient pas de code d'autorisation sans preuve de possession `S256`, quel que soit son réglage, public ou confidentiel ; un test contre Keycloak le tient, et la page de mise à jour dit qu'un client déjà déclaré sans elle est refusé après la montée.
+- propre à l'US (#7811, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` n'obtient aucun jeton sans preuve de possession `S256`, quel que soit son réglage, public ou confidentiel — une demande d'autorisation sans elle est refusée, et un code émis par un autre chemin, l'adresse de réinitialisation ouverte directement, ne s'échange pas (#7854, décision de l'auteur du 2027-01-01) ; un test contre Keycloak le tient, et la page de mise à jour dit qu'un client déjà déclaré sans elle est refusé après la montée.
 - écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
 
@@ -674,6 +716,7 @@ d'aller plus loin :
 - propre à l'US (#6014) : son libellé est obligatoire, unique parmi les comptes techniques, et modifiable ; il tient lieu de nom partout où un compte s'affiche — listes, contributeurs, auteur d'une révision, journal.
 - propre à l'US (décision du 2026-12-19) : il n'a ni rattachement à un nœud d'organisation, ni langue, ni avatar ; ses refus lui sont rendus dans la langue par défaut de l'installation.
 - propre à l'US (#6014) : son origine, « compte technique », se lit à l'écran des comptes et se filtre comme les trois autres.
+- propre à l'US (#7829, décision de l'auteur du 2026-12-31) : le compte technique des données témoins du back a une inscription au journal d'audit faite sous son propre client ; un essai l'affirme.
 - propre à l'US (#6014) : il se désactive et se réactive comme tout compte, et ses actes lui restent attribués ; l'anonymisation lui est refusée, et l'écran ne la propose pas ; aucun lien de fixation de mot de passe ne lui est proposé.
 - propre à l'US (#6014) : la lecture des comptes du fournisseur d'identité ne le crée pas, ne le modifie pas et ne le désactive pas.
 - propre à l'US (#6014) : il s'inscrit parmi les contributeurs d'un projet, et y est proposé, comme tout compte actif.
@@ -770,7 +813,7 @@ d'aller plus loin :
 
 ## US-5330 — Le service d'API reste hors de l'entrée publique, et un client du contrat ne joint que lui
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-SEC-0010-A`
 - **opérations** : aucune
 - **issue** : #7744
@@ -794,7 +837,31 @@ d'aller plus loin :
 
 **Choix du lot L2 (2026-12-31), sous Compose.** Un réseau de Docker ouvre tous les ports de qui le rejoint. L'API et Caddy rejoignent donc seuls le réseau interne des clients, `contract-clients`, et l'API sert ses métriques à une adresse à part (`WATERFALL_METRICS_HOST`), celle d'un nom qu'elle ne porte que sur le réseau de la plateforme : le moyen des exportateurs et du port de gestion de Keycloak. Le client demande son jeton par Caddy, qui répond sur ce réseau au domaine de la plateforme : Keycloak le rejoignant ouvrirait sa console et le royaume `master`. Un mandataire devant l'API est écarté : un composant et un certificat de plus.
 
+**Choix du lot L3 (2026-12-31).** La règle de chaque composant nomme ceux qui l'emploient, comme celles de L1 : Prometheus prend Grafana et l'API, qui le lisent ; Alertmanager le seul Prometheus qui lui envoie les alertes, celui du chart ou les pods de `prometheus.exportersFrom`. Ni Grafana ni l'API ne lisent Alertmanager, qui ne lit pas Prometheus.
+
 **Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation, hors Prometheus et Alertmanager, qu'un client du contrat lisait sans compte (#7790, US-5330/L3).
+
+---
+
+## US-5880 — La page de mise à jour dit un retour à la 0.4.0 qui aboutit sous Compose, et ce que veut dire un avertissement de verrou
+
+- **statut** : fini
+- **exigences** : aucune — #7826, #7831
+- **opérations** : aucune
+- **issue** : #7836
+
+**En tant qu'** exploitant d'une installation sous Compose, **je veux** savoir comment revenir à la 0.4.0 après une montée et ce que dit un avertissement de verrou pendant elle, **afin de** monter en 0.4.1 avec un filet.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7826, décision de l'auteur du 2026-12-31) : `docs/exploitation/mise-a-jour.md` donne la suite de commandes qui ramène un Compose de production à la 0.4.0 sans rejouer `migrate`, le retrait de la politique des clients du contrat à sa place, et la remontée.
+- propre à l'US (#7826) : le lot joue cette suite une fois, de la 0.4.0 publiée aux images de la branche puis retour — la connexion, un projet et une grille ouverts, une cellule écrite et relue sous la 0.4.0 revenue — ; la page dit ce qui a été joué et à quel commit. Aucun essai nouveau n'entre dans la chaîne.
+- propre à l'US (#7826) : si la 0.4.0 ne tient pas sur le schéma migré, la page dit que le retour sous Compose passe par la restauration de la sauvegarde prise avant la montée, et ne promet plus de retour en place.
+- propre à l'US (#7831, décision de l'auteur du 2026-12-31) : la page décrit une fois l'avertissement d'attente d'un verrou d'une migration, pour toute table — sa cause, et que la montée reprend seule.
+
+**Notes de réalisation.** Sous Compose, `docker compose up` de la 0.4.0 relance `migrate`, qui refuse le schéma migré, et l'API et le front ne démarrent pas (US-5270/L4, 2026-12-31) ; lancés par `up --no-deps`, les services de la 0.4.0 laissent l'administrateur se connecter, rien d'autre n'ayant été éprouvé. Sous Helm, le retour ne rejoue pas les migrations, et `make chart-upgrade` l'éprouve.
+
+**Hors périmètre.** Un `migrate` qui accepte un schéma plus récent que le sien (option 3 de #7826) : reporté à un EPIC que l'auteur désignera. Le Compose, les images et les migrations.
 
 ---
 

@@ -20,7 +20,6 @@ describe("the note of a page read whole out of the closed list", () => {
   });
 
   it.each([
-    "compared",
     "submenu",
     "undoneStructure",
     "undoneRisk",

@@ -62,7 +62,7 @@ from waterfall.core.backups.interface import (
     rotate,
 )
 from waterfall.platform.audit import Act
-from waterfall.platform.database import engine_url, once_committed, utc_now
+from waterfall.platform.database import NO_COMPILATION, engine_url, once_committed, utc_now
 from waterfall.platform.errors import UnavailableError
 from waterfall.platform.logs import get_logger
 from waterfall.platform.settings import RealmSettings
@@ -147,13 +147,18 @@ def digest(path: Path) -> str:
     return hashed.hexdigest()
 
 
-def connection(address: str, service_file: Path) -> dict[str, str]:
+def connection(address: str, service_file: Path, database: str = DATABASES[0]) -> dict[str, str]:
     """Give the tools of PostgreSQL a database by their environment: nothing on a command line.
 
     The address goes whole, its query included — ``sslmode``, ``sslrootcert``, a ``host`` that
     names a socket —, to a file of connection services that the environment names; the password,
     in the address or in its query, goes by ``PGPASSWORD``. A listing of the processes shows
     neither, and the command the worker runs is its own, never a value it was given.
+
+    A session on the database of the service compiles no statement (``NO_COMPILATION``, US-5860),
+    which ``PGOPTIONS`` says: the ``options`` of the address, which libpq would take over it, are
+    left out, as the engines of the service leave them. A session on the database of the identity
+    provider (``database``) keeps its own setting.
     """
     url = engine_url(address)
     given = url.password if url.password is not None else url.query.get("password")
@@ -163,6 +168,9 @@ def connection(address: str, service_file: Path) -> dict[str, str]:
     for key, values in url.normalized_query.items():
         if key != "password":
             keywords[key] = values[-1]
+    serving = database == DATABASES[0]
+    if serving:
+        keywords.pop("options", None)
     for key, value in keywords.items():
         _refuse_unwritable(key, value)
     lines = [f"[{SERVICE}]", *(f"{key}={value}" for key, value in keywords.items())]
@@ -173,6 +181,8 @@ def connection(address: str, service_file: Path) -> dict[str, str]:
         "PGSERVICE": SERVICE,
         "PGCONNECT_TIMEOUT": str(CONNECT_TIMEOUT),
     }
+    if serving:
+        environment["PGOPTIONS"] = NO_COMPILATION
     if isinstance(given, str) and given:
         environment["PGPASSWORD"] = given
     return environment
@@ -224,17 +234,17 @@ def dump(
     """
     allowed = DUMP_DEADLINE if timeout is None else min(timeout, DUMP_DEADLINE)
     path = folder / f"{name}.dump"
-    environment = connection(address, folder / f"{name}.service")
+    environment = connection(address, folder / f"{name}.service", name)
     with path.open("wb") as written:
         try:
             done = _pg_dump(written, environment, allowed, snapshot)
         except subprocess.TimeoutExpired:
-            reached(address)
+            reached(address, database=name)
             logger.exception("backup.dump_timed_out", database=name, seconds=allowed)
             raise DumpError(name) from None
     if done.returncode != 0:
         said = done.stderr.decode(errors="replace").strip()
-        reached(address)
+        reached(address, database=name)
         logger.error("backup.dump_failed", database=name, said=said)
         raise DumpError(name)
     return Dumped(name, path, path.stat().st_size, digest(path))
@@ -269,25 +279,32 @@ def _pg_dump(
     )
 
 
-def connect(address: str, unreached: str = UNREACHED) -> psycopg.Connection[TupleRow]:
+def connect(
+    address: str, unreached: str = UNREACHED, database: str = DATABASES[0]
+) -> psycopg.Connection[TupleRow]:
     """Connect to a database; unavailable if the connection fails (503).
 
     ``unreached`` names the event the journal of the service gets then: the backup's, or the
-    restoration's.
+    restoration's. ``database`` names the one reached: a session on the service's compiles no
+    statement (``NO_COMPILATION``, US-5860), one on the identity provider's is left as it is.
     """
     conninfo = engine_url(address).set(drivername="postgresql")
+    # ``None`` is left out by the driver: the ``options`` of the address then stand.
+    options = NO_COMPILATION if database == DATABASES[0] else None
     try:
         return psycopg.connect(
-            conninfo.render_as_string(hide_password=False), connect_timeout=CONNECT_TIMEOUT
+            conninfo.render_as_string(hide_password=False),
+            connect_timeout=CONNECT_TIMEOUT,
+            options=options,
         )
     except psycopg.OperationalError as error:
         logger.warning(unreached, error=type(error).__name__)
         raise unavailable_database() from error
 
 
-def reached(address: str, unreached: str = UNREACHED) -> None:
+def reached(address: str, unreached: str = UNREACHED, database: str = DATABASES[0]) -> None:
     """Tell that a database answers; unavailable if it does not (503), ``unreached`` journaled."""
-    with connect(address, unreached) as connection:
+    with connect(address, unreached, database) as connection:
         connection.execute("SELECT 1")
 
 
@@ -400,7 +417,7 @@ class BackupTask:
         with tempfile.TemporaryDirectory(prefix="waterfall-backup-") as work:
             folder = Path(work)
             revision = schema_revision(self.databases["waterfall"])
-            reached(self.databases["identity_provider"])
+            reached(self.databases[DATABASES[1]], database=DATABASES[1])
             dumps, inventory = self._dumped(folder, deadline)
             path = folder / "backup.tar"
             archive(path, manifest(taken_at, revision, dumps, inventory), dumps)

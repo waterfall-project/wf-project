@@ -103,6 +103,7 @@ from waterfall.core.projects.interface.lifecycle import (
     next_state,
     no_background_task_running,
     read_next_state,
+    refuse_while_task_runs,
     set_reference_revision,
     stored_lock_version,
 )
@@ -355,6 +356,7 @@ __all__ = [
     "read_next_state",
     "read_project",
     "read_work_breakdown",
+    "refuse_while_task_runs",
     "register_attachments",
     "register_cost_facts",
     "register_estimate_facts",

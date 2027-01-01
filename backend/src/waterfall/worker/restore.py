@@ -172,7 +172,7 @@ def replace(name: str, dump: Path, address: str, folder: Path) -> None:
     that stops answering is unavailable (503), one that answers and refuses the dump an internal
     error (#907).
     """
-    with connect(address, UNREACHED) as session:
+    with connect(address, UNREACHED, name) as session:
         made = table_of_contents(name, dump, folder)
         for schema in sorted({"public", *made}):
             session.execute(
@@ -180,7 +180,7 @@ def replace(name: str, dump: Path, address: str, folder: Path) -> None:
             )
         session.execute("CREATE SCHEMA public")
         session.execute("SELECT pg_catalog.lo_unlink(oid) FROM pg_catalog.pg_largeobject_metadata")
-    environment = connection(address, folder / f"{name}.service")
+    environment = connection(address, folder / f"{name}.service", name)
     with dump.open("rb") as read:
         done = subprocess.run(
             [
@@ -204,7 +204,7 @@ def replace(name: str, dump: Path, address: str, folder: Path) -> None:
             check=False,
         )
     if done.returncode != 0:
-        reached(address, UNREACHED)
+        reached(address, UNREACHED, name)
         logger.error(
             "restore.replace_failed",
             database=name,

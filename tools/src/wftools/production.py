@@ -42,6 +42,7 @@ gives them; no file holds them. Then it holds that:
   page of the front that names them;
 - the exporters of PostgreSQL and Redis reach their components, which accept no connection in the
   clear, and say them up where Prometheus collects them, ``pg_up`` and ``redis_up`` (US-4410);
+  Prometheus says it collects the API, ``up{job="api"}`` (#7800);
 - Keycloak counts the sign-ins, a refused one — a wrong password tried first — and the successful
   one, in the metrics of the events of the users, ``keycloak_user_events_total`` of the realm
   waterfall, which Prometheus reads on its interface of management (US-4410);
@@ -123,8 +124,10 @@ from wftools.productiondoor import (
     check_metrics_hidden,
 )
 from wftools.productionmetrics import (
+    API_UP,
     EXPORTERS,
     USER_EVENTS,
+    check_collected,
     check_exporters,
     check_sign_in_events,
     events_command,
@@ -540,6 +543,8 @@ def trial(
     print("  the owner of the tables, waterfall, is no superuser")
     check_exporters(compose, read)
     print(f"  the exporters read PostgreSQL and Redis ({', '.join(EXPORTERS.values())})")
+    check_collected(compose, read)
+    print(f"  Prometheus collects the API ({API_UP})")
     try:
         check_clear_refused(_output(read, transport_command(compose)))
     except TransportError as error:

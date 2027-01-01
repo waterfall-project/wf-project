@@ -6,7 +6,8 @@ Who reaches what inside the cluster (US-5330, WF-SEC-0010): the NetworkPolicy of
 client of the contract — a program the operator deploys beside the platform — could reach by its
 address. The API takes the front and the pods the operator labels as clients; PostgreSQL, Redis and
 the object storage take the components of the platform that use them, each named, and no client;
-every point of metrics takes the collection alone. A standard resource of Kubernetes
+every point of metrics takes the collection alone; Prometheus, which asks no account, takes Grafana
+and the API, and Alertmanager the Prometheus that sends it the alerts. A standard resource of Kubernetes
 (WF-CMP-0020), which holds only on a cluster whose network plugin applies it
 (docs/exploitation/clients-du-contrat.md).
 
@@ -23,7 +24,7 @@ installation. */}}
 waterfall/contract-client: "true"
 {{- end -}}
 
-{{/* Who collects the metrics, as the peers of a NetworkPolicy: the pods of the Prometheus of the
+{{/* Who collects the metrics, and sends the alerts to Alertmanager, as the peers of a NetworkPolicy: the pods of the Prometheus of the
 chart, or, when the operator's collects (prometheus.enabled false), those prometheus.exportersFrom
 gives, none by default. Under the key peers, since fromYaml reads a map. */}}
 {{- define "waterfall.collectors" -}}

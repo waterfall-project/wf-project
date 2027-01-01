@@ -5,7 +5,9 @@
  * its screen shows, then, once a gesture of structure, a paste that created rows, an undo or a redo
  * is written, the nodes alone, read anew by a
  * server action (`readPlanningNodes`, `readEstimateNodes`) over the page left as it is — neither
- * the revisions, nor the risks, nor the project are asked again. The page puts `GridReading` around
+ * the revisions, nor the risks, nor the project are asked again. A grid compared to a base reads
+ * its comparison so, after these gestures and after its cells too (`readWritten`, US-5430),
+ * whose answers carry no mark. The page puts `GridReading` around
  * its header and its grid: the grid shows the last reading and asks the next (`useGridReading`),
  * the subtitle of the header counts what it holds (`StructureSummary`).
  *
@@ -19,9 +21,9 @@
  * nodes are read anew at once, once.
  *
  * The page is still read whole, by `router.refresh()`, where the nodes would not say all that
- * changes, for the reasons of a closed list (`whole-readings.ts`): of them, this module holds a
- * grid compared to a base and an own estimate updated before it is written (`whole`, which also
- * carries the amendment in arrears), a grid that empties or takes its first row,
+ * changes, for the reasons of a closed list (`whole-readings.ts`): of them, this module holds an
+ * own estimate updated before it is written (`whole`, which also carries the amendment in
+ * arrears), a grid that empties or takes its first row,
  * and a reading of the nodes refused or lost, which would leave the rows of before the gesture.
  *
  * What is read is held in a store of the screen, whose identity never changes: a context whose
@@ -57,7 +59,7 @@ import {
   type StructurePath,
 } from "./nodes";
 import { usePageRead } from "./page-reading";
-import { ReachedVersion } from "./reached-version";
+import { ReachedVersion, useVersionNow } from "./reached-version";
 import type { UpdatedFirstReading, WholeReading } from "./whole-readings";
 
 /** What was read of the nodes since the page, and what is being read. */
@@ -173,8 +175,8 @@ export interface PageReading<Row> {
    * skeleton generated, until the page is read anew —; none otherwise.
    */
   readonly generated?: NodeRows<Row> | undefined;
-  /** Why the nodes alone would not say what a gesture changes, if so (`wholeReading`). */
-  readonly whole: WholeReading | undefined;
+  /** Why the nodes alone would not say what a gesture changes, if so (`updatedFirstReading`). */
+  readonly whole: UpdatedFirstReading | undefined;
 }
 
 /** How a grid reads its nodes alone once a gesture is written. */
@@ -202,17 +204,12 @@ export interface ShownReading<Row> {
   /** The instant of the last calculation of the dates, once the nodes were read alone. */
   readonly scheduledAt: string | undefined;
   readonly rereads: NodesReading;
-}
-
-/**
- * Why a grid reads its page whole after a gesture, if it does: compared to a base, or on a
- * structure updated before it is written (`updatedFirstReading`).
- */
-export function wholeReading(
-  comparing: boolean | undefined,
-  updatedFirst: UpdatedFirstReading | undefined,
-): WholeReading | undefined {
-  return comparing === true ? "compared" : updatedFirst;
+  /**
+   * Read them for the cells written, whose answers do not say all the grid shows — compared to a
+   * base —: at the version they moved the structure on to, unless a reading asked at that version
+   * is under way — that of the paste or of the gesture that wrote them.
+   */
+  readonly readWritten: () => void;
 }
 
 /** The nodes read alone over the page shown, if any were. */
@@ -283,6 +280,7 @@ export function useGridReading<Row extends GridNode>(
 ): ShownReading<Row> {
   const store = useContext(ReadingContext);
   const askCards = useAskCards() ?? NO_CARDS;
+  const versionNow = useVersionNow();
   const { read: readWhole, reading: refreshing } = usePageRead();
   const carried = useCarried(store);
   const own = readOver(carried, page);
@@ -364,6 +362,16 @@ export function useGridReading<Row extends GridNode>(
     },
     [store, askCards, readWhole],
   );
+  const readWritten = useCallback(() => {
+    const structure = current.current?.page.structure.structure_id;
+    const version = structure === undefined ? undefined : versionNow?.(structure);
+    const { asked, written } = store?.get() ?? NOTHING;
+    const since = written?.structure === structure ? written?.version : undefined;
+    const underWay = asked !== undefined && since !== undefined && since >= (version ?? Infinity);
+    if (!underWay) {
+      void readNodes(version);
+    }
+  }, [store, versionNow, readNodes]);
   const behind = isBehind(carried, page);
   const reading = isAsked(carried, page);
   useEffect(() => {
@@ -375,5 +383,6 @@ export function useGridReading<Row extends GridNode>(
     nodes,
     scheduledAt: own?.scheduledAt,
     rereads: { read: readNodes, reading: reading || behind || refreshing, knows },
+    readWritten,
   };
 }

@@ -26,7 +26,7 @@ import pytest
 from estimate_support import YEAR, Costing, Lines, costing
 from history_support import counter
 from installed_reference import holding
-from nodes_support import Tree, faults, opened, refusal
+from nodes_support import Tree, faults, opened, refusal, starts_in_november
 from paste_support import apply as apply_paste
 from paste_support import planned
 from projects_support import PROJECTS, Scene
@@ -536,6 +536,7 @@ def test_a_duration_that_carries_a_written_line_beyond_its_column_is_refused_at_
     # over three years at 3 %: the shares of the next two, projected, carry the re-estimated amount
     # past its twelve digits. The refusal is at the duration, the field that redates it.
     assert inflated(api, stage, "0.03").status_code == 200
+    starts_in_november(tree, YEAR)
     task = tree.made("Câblage")
     at_its_limit(lines, costs, task)
     before = kept_line(tree)
@@ -554,6 +555,7 @@ def test_a_mode_sent_with_a_duration_that_carries_a_line_beyond_its_column_is_na
     # #3303: the mode and the duration both redate the task: each is named, in the order of DATING
     # (scheduling_mode, duration); nothing is written.
     assert inflated(api, stage, "0.03").status_code == 200
+    starts_in_november(tree, YEAR)
     task = tree.made("Câblage")
     at_its_limit(lines, costs, task)
     before = kept_line(tree)
@@ -629,8 +631,12 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 def thirty_days_at_its_limit(
     api: ContractClient, stage: Scene, lines: Lines, costs: Costing
 ) -> dict[str, Any]:
-    """Give a task of thirty days of this year a line at its most, the project inflating at 3 %."""
+    """Give a task of thirty days of this year a line at its most, the project inflating at 3 %.
+
+    From November: the thirty days stay in the year, and a longer task leaves it.
+    """
     assert inflated(api, stage, "0.03").status_code == 200
+    starts_in_november(lines.tree, YEAR)
     task = lines.tree.made("Câblage", task=THIRTY_DAYS)
     at_its_limit(lines, costs, task)
     return task
@@ -688,6 +694,7 @@ def test_a_paste_that_carries_a_written_line_past_its_column_is_refused_without_
     # counter, none of the cells: no field of the request carries the change, and the refusal
     # names none (docs/api/DECISIONS.md); nothing is written. The line halved, the paste is made.
     assert inflated(api, stage, "0.03").status_code == 200
+    starts_in_november(tree, YEAR)
     task = tree.made("Câblage")
     at_its_limit(lines, costs, task)
     before = kept_line(tree)

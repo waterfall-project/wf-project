@@ -68,6 +68,7 @@ import {
   type NodeKind,
   type NodeRow,
   type NodeRows,
+  type NodesAnswer,
   type NodeSortColumn,
   projectNodes,
   type StructurePath,
@@ -89,7 +90,8 @@ import {
 import { type BreakdownItem, breakdownItems } from "@/components/grid/planning-attachment";
 import { type GridQuery, readGridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
-import { askStructureNodes, nodesQuery } from "@/components/grid/structure-nodes";
+import { startReading } from "@/components/start-reading";
+import { askComparedNodes, askStructureNodes } from "@/components/grid/structure-nodes";
 import {
   type PageSearchParams,
   pageSearch,
@@ -330,6 +332,61 @@ function readStructure(
 }
 
 /**
+ * The structures of the revision, asked at once: a page that reads something else by what they list
+ * hands the same reading to `readGridScreen`, and does not wait for the nodes (US-5430).
+ */
+export function readStructures({ revision }: GridAddress): Promise<readonly CostStructure[]> {
+  return startReading(
+    readOrFail("listCostStructures", () =>
+      serverClient().GET("/projects/{project_id}/revisions/{revision_id}/structures", {
+        params: { path: { project_id: revision.projectId, revision_id: revision.revisionId } },
+      }),
+    ),
+  );
+}
+
+/**
+ * Whether each node of a structure bears a difference: on a differential or an own estimate alone.
+ * The own estimate of a risk occurred is consumed: it bears none, and is read as the main structure
+ * is (`NodeDifference`, WF-RIS-0060).
+ */
+function bearsDifferences(read: CostStructure): boolean {
+  return read.kind !== "main" && !(read.kind === "risk" && read.is_merged);
+}
+
+/** The commands of entry a structure lists available to the caller. */
+export function availableCommands(read: CostStructure): ReadonlySet<StructureCommand> {
+  return new Set(
+    read.available_commands.filter((offer) => offer.is_available).map(({ command }) => command),
+  );
+}
+
+/**
+ * Ask the nodes as the address sorts and narrows them, by the risk retained besides; without it
+ * when the server judges that it is none occurred of the project: the risks occurred were not
+ * listed to judge it (`retainedOrigin`), the grid is read unfiltered, and its filter shows none,
+ * to be chosen anew. The answer, with the filters and the origin it was asked by.
+ */
+async function askFiltered(
+  asked: Promise<GridQuery<NodeSortColumn>>,
+  requested: Promise<OriginFilter | undefined>,
+  filtersOf: (search: string | undefined) => NodeFilters,
+  ask: (
+    sort: GridQuery<NodeSortColumn>["sort"],
+    filters: NodeFilters,
+  ) => Promise<Answer<NodesAnswer>>,
+) {
+  const { sort, search } = await asked;
+  const origin = await requested;
+  const unfiltered = filtersOf(search);
+  const filters = { ...unfiltered, ...originQuery(origin) };
+  const answer = await ask(sort, filters);
+  return origin?.kind === "risk" && refusesRisk(answer)
+    ? { answer: await ask(sort, unfiltered), filters: unfiltered, origin: undefined }
+    : { answer, filters, origin };
+}
+
+/**
  * The structure of a revision a grid reads (`readStructure`), and its nodes as the address asks
  * them: sorted, searched, restricted to the filtered sub-project and to the lot or the post
  * `breakdown` names, of the kinds the grid renders, the fields it reads alone — asked of the server
@@ -338,8 +395,9 @@ function readStructure(
  * of the shell to say (`readOrFail`): a grid left empty would say the revision has nothing. The one
  * exception is the risk of the origin filter that the server finds no risk occurred of the project
  * (`UNKNOWN_RISK`): the nodes are read without the filter, which is then said lifted (`origin`).
- * The structures are read at once; what is asked of the nodes waits for the session, whose
- * preferences may sort them.
+ * What is asked of the nodes waits for the structures, which say the one read and its version —
+ * read ahead of the nodes, which a page read over a write of another would else show at a version
+ * newer than its rows —, and for the session when its preferences may sort them.
  */
 async function readStructureNodes<N extends NodeField, T extends TaskField, L extends LineField>(
   at: GridAddress,
@@ -355,67 +413,43 @@ async function readStructureNodes<N extends NodeField, T extends TaskField, L ex
   breakdown: BreakdownFilter | undefined,
   requested: Promise<OriginFilter | undefined>,
   asked: Promise<GridQuery<NodeSortColumn>>,
+  listed: Promise<readonly CostStructure[]>,
 ) {
   const { revision, context } = at;
   const client = serverClient();
   const path = { project_id: revision.projectId, revision_id: revision.revisionId };
-  const structures = await readOrFail("listCostStructures", () =>
-    client.GET("/projects/{project_id}/revisions/{revision_id}/structures", {
-      params: { path },
-    }),
-  );
+  const structures = await listed;
   const read = readStructure(structures, at, chooses);
-  const { sort, search } = await asked;
-  const subproject = context.parameters.get("subproject_id");
   const structure = { ...path, structure_id: read.structure_id };
-  // Read on a differential or an own estimate alone, where each node bears a difference.
-  // The own estimate of a risk occurred is consumed: it bears no difference, and is read as the
-  // main structure is (`NodeDifference`, WF-RIS-0060).
-  const differential = read.kind !== "main" && !(read.kind === "risk" && read.is_merged);
-  const difference = byDifference && differential ? readDifferenceFilter(at.address) : undefined;
-  const origin = await requested;
-  const filtersOf = (by: OriginFilter | undefined): NodeFilters => ({
+  const difference =
+    byDifference && bearsDifferences(read) ? readDifferenceFilter(at.address) : undefined;
+  // Compared on the main structure alone, which a base is a revision of.
+  const base = read.kind === "main" ? context.base : undefined;
+  const subproject = context.parameters.get("subproject_id");
+  const filtersOf = (search: string | undefined): NodeFilters => ({
     ...(kinds === undefined ? {} : { kinds: [...kinds] }),
     ...(search === undefined ? {} : { search }),
     ...(subproject === null ? {} : { subproject_id: subproject }),
     ...(progress === undefined ? {} : { progress }),
     ...narrowed,
     ...breakdownQuery(breakdown),
-    ...originQuery(by),
     ...differenceQuery(difference),
   });
-  // Compared on the main structure alone, which a base is a revision of.
-  const base = read.kind === "main" ? context.base : undefined;
-  const listNodes = (filters: NodeFilters) =>
+  const nodes = await askFiltered(asked, requested, filtersOf, (sort, filters) =>
     base === undefined
       ? askStructureNodes(client, structure, fields, sort, filters)
-      : client.GET("/projects/{project_id}/revisions/comparison", {
-          params: {
-            path: { project_id: revision.projectId },
-            query: {
-              from_revision_id: base,
-              to_revision_id: revision.revisionId,
-              ...nodesQuery(fields, sort, filters),
-              ...(exposesDifferences ? { include_differences: true } : {}),
-            },
-          },
-        });
-  let shown = origin;
-  let answered = await listNodes(filtersOf(origin));
-  if (origin?.kind === "risk" && refusesRisk(answered)) {
-    // The risks occurred were not listed to judge it (`retainedOrigin`), and the server judges it
-    // not one: the grid is read unfiltered, and its filter shows none, to be chosen anew.
-    shown = undefined;
-    answered = await listNodes(filtersOf(undefined));
-  }
-  const filters = filtersOf(shown);
+      : askComparedNodes(client, path, base, fields, sort, {
+          ...filters,
+          ...(exposesDifferences ? { include_differences: true } : {}),
+        }),
+  );
   const answer = await readOrFail(base === undefined ? "listNodes" : "compareRevisions", () =>
-    Promise.resolve(answered),
+    Promise.resolve(nodes.answer),
   );
   return {
     label: read.label,
     kind: read.kind,
-    differential,
+    differential: bearsDifferences(read),
     structure,
     structureVersion: read.lock_version,
     planningStart: read.planning_start_on,
@@ -423,16 +457,14 @@ async function readStructureNodes<N extends NodeField, T extends TaskField, L ex
     structures: chooses
       ? { read: listedStructure(read), listed: structures.map(listedStructure) }
       : undefined,
-    commands: new Set(
-      read.available_commands.filter((offer) => offer.is_available).map(({ command }) => command),
-    ),
+    commands: availableCommands(read),
     gated: gatedCommands(read),
     nodes: projectNodes(answer, fields, kinds),
     summaryDepth: answer.meta.summary_depth,
     scheduledAt: answer.meta.scheduled_at,
-    filters,
+    filters: nodes.filters,
     difference,
-    origin: shown,
+    origin: nodes.origin,
   };
 }
 
@@ -530,19 +562,35 @@ async function readOccurredRisks({
 }
 
 /**
+ * What the address asks of the nodes, its sort that of the settings kept when it says none: they
+ * are waited for then alone, on a grid that sorts.
+ */
+async function gridQuery(
+  { address }: GridAddress,
+  sortable: readonly NodeSortColumn[],
+  settings: Promise<GridPreferences | undefined>,
+): Promise<GridQuery<NodeSortColumn>> {
+  const said = readGridQuery(address, sortable);
+  return sortable.length === 0 || said.sort !== undefined
+    ? said
+    : readGridQuery(address, sortable, (await settings)?.sort);
+}
+
+/**
  * Read what a grid of a revision shows. The settings the account keeps for the grid — `null`
  * once set back to its defaults, as none —, whose sort serves when the address says nothing of
- * the sort; the session, the structures, the reading context and the work breakdown are read
- * together, and only the nodes wait for the session.
+ * the sort; the session, the structures (`listed`), the reading context and the work breakdown are
+ * read together, and only the nodes of a grid the session may sort wait for it.
  */
 export async function readGridScreen<N extends NodeField, T extends TaskField, L extends LineField>(
   at: GridAddress,
   grid: GridReading<N, T, L>,
+  listed: Promise<readonly CostStructure[]> = readStructures(at),
 ): Promise<GridScreen<NodeRow<N, T, L>>> {
   const settings = requestSession().then(
     (session) => session?.display_preferences?.grids?.[grid.key] ?? undefined,
   );
-  const asked = settings.then((kept) => readGridQuery(at.address, grid.sortable, kept?.sort));
+  const asked = gridQuery(at, grid.sortable, settings);
   const breakdownFilter = grid.byBreakdown === true ? readBreakdownFilter(at.address) : undefined;
   // The nodes are read for the filtered sub-project alone (`listNodes`): no date (#302).
   const context = readProjectContext(at.pathname, at.context, ["subproject_id"]);
@@ -559,7 +607,7 @@ export async function readGridScreen<N extends NodeField, T extends TaskField, L
       ? (occurred ?? Promise.resolve(undefined)).then((risks) => retainedOrigin(named, risks))
       : Promise.resolve(named);
   const [structure, reading, preferences, query, items, risks] = await Promise.all([
-    readStructureNodes(at, grid, breakdownFilter, requested, asked),
+    readStructureNodes(at, grid, breakdownFilter, requested, asked, listed),
     context,
     settings,
     asked,

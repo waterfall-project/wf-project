@@ -9,7 +9,8 @@ close:
 
 - the client, under the label, reaches the API, in HTTPS, its certificate checked against the
   authority of the platform, and nothing else: neither PostgreSQL, nor Redis, nor the object
-  storage, nor a point of metrics, which the API does not serve it on its own port either;
+  storage, nor a point of metrics, which the API does not serve it on its own port either, nor
+  Prometheus, nor Alertmanager, which ask no account (#7790);
 - the stranger, a pod of the same namespace without the label, reaches none of them.
 
 A NetworkPolicy holds only where the network plugin of the cluster applies it, which the trial
@@ -21,9 +22,10 @@ and holds nothing. That verdict owes nothing to the chart, whose own policies ma
 The trial of the transport, which runs after it, opens for itself what it tries from the pod of the
 API (``NetworkTrial.opened``).
 
-A listener that is down is reached by nobody, which would pass for closed: the container of the
-API, which the chart opens them to, first reaches PostgreSQL, Redis and the storage, and the
-Prometheus of the chart says it collects every point of metrics (``up``).
+A listener that is down is reached by nobody, which would pass for closed: those the chart opens
+each to first reach it. The container of the API reaches PostgreSQL, Redis, the storage and
+Prometheus, which says it collects every point of metrics (``up``); Grafana reaches Prometheus, and
+Prometheus Alertmanager.
 """
 
 import json
@@ -67,6 +69,13 @@ METRICS = {
     "redis-exporter": ("redis-exporter", 9121),
 }
 """Each listener, by the Service that leads to it and its port."""
+SUPERVISION = {"prometheus": ("prometheus", 9090), "alertmanager": ("alertmanager", 9093)}
+OPENED = (
+    ("deployment", "grafana", "prometheus"),
+    ("statefulset", "prometheus", "alertmanager"),
+)
+"""Who else the chart opens a part of the supervision to, by its workload: their images, which have
+no Python, connect by ``nc``."""
 JOBS = frozenset({"front", "api", "worker", "storage", "keycloak", "postgres", "redis"})
 """What the Prometheus of the chart collects, by the points of ``METRICS``."""
 
@@ -226,14 +235,17 @@ class NetworkTrial:
     def listening(self) -> None:
         """Hold that what must be closed listens, asked by those the chart opens it to."""
         api = f"deployment/{service(API)}"
-        listeners = {name: (service(host), port) for name, (host, port) in DATA.items()}
+        used = {**DATA, "prometheus": SUPERVISION["prometheus"]}
+        listeners = {name: (service(host), port) for name, (host, port) in used.items()}
 
         # An API just rolled out may still be unknown to the network plugin.
         if not self.until(
             lambda: set(self.probe(api, listeners).values()) == {"reached"}, POLICY_DELAY
         ):
-            message = f"the API does not reach each of {', '.join(DATA)}, which it uses"
+            message = f"the API does not reach each of {', '.join(used)}, which it uses"
             raise TrialError(message)
+        for kind, component, name in OPENED:
+            self.joins(f"{kind}/{service(component)}", component, name)
         address = f"https://{service('prometheus')}:9090/api/v1/query?query=up"
 
         def missing() -> set[str]:
@@ -244,12 +256,23 @@ class NetworkTrial:
             message = f"Prometheus does not collect {', '.join(sorted(missing()))}"
             raise TrialError(message)
         print("  the API reaches the data components, Prometheus every point of metrics")
+        print("  the API and Grafana reach Prometheus, and Prometheus reaches Alertmanager")
+
+    def joins(self, workload: str, component: str, name: str) -> None:
+        """Hold that a component the chart opens a part of the supervision to reaches it."""
+        host, port = SUPERVISION[name]
+        command = [*self.kubectl, "exec", workload, "--", "nc", "-z", "-w", "5"]
+        if not self.until(
+            lambda: self.read([*command, service(host), str(port)])[0] == 0, POLICY_DELAY
+        ):
+            message = f"{component} does not reach {name}, which the chart opens to it"
+            raise TrialError(message)
 
     def reaches(self) -> None:
         """Hold that the client reaches the API and nothing else, and the stranger nothing."""
         listeners = {
             name: (service(host), port)
-            for name, (host, port) in {API: (API, 8443), **DATA, **METRICS}.items()
+            for name, (host, port) in {API: (API, 8443), **DATA, **SUPERVISION, **METRICS}.items()
         }
         # Once the client reaches the API, the network plugin knows its address, and that of the
         # stranger, made before: a refusal then is that of the policies.

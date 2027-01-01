@@ -486,7 +486,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const writing = writingOf(commands);
   const turns = pasteTurnsOf(commands);
   const queue = turns?.queue;
-  const reread = useComparedReread(config.comparing);
+  const reread = useComparedReread(config.comparing, config.readWritten);
   // Found again by « Précédent », the grid reads its screen anew (US-3920).
   useReadOnReturn();
   const writes = useCellWrites<Row, Totals>(

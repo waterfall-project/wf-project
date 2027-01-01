@@ -28,6 +28,7 @@ from wftools import REPOSITORY, e2eimage, slots
 from wftools import registry as shared
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 WORKFLOWS = REPOSITORY / ".github" / "workflows"
@@ -125,7 +126,9 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
         text = json.dumps(content)
         if name == "e2e.yml":
             runs = [step["run"] for step in content["jobs"]["browsers"]["steps"] if "run" in step]
-            assert runs == ["make browser-age", "make e2e-compat"]
+            # The echo of a download that failed twice (#7546) runs nothing.
+            played = [run for run in runs if not run.startswith('echo "::error::')]
+            assert played == ["make browser-age", "make e2e-compat"]
             # The name of the artifact of the traces of the same job.
             text = text.replace("test-results-e2e-browsers", "")
         for forbidden in ("archive.ubuntu.com", "apt-get", "dpkg", "e2e-browsers", "--with-deps"):
@@ -387,6 +390,49 @@ def test_keycloak_is_built_once_per_run_and_loaded_by_the_parts() -> None:
     assert "-f deploy/compose/compose.keycloak-loaded.yaml" in printed.stdout, printed.stderr
 
 
+def played_by_the_queue(name: str) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Yield the jobs a workflow plays, those of the workflows it calls included."""
+    for job_name, job in workflow(name)["jobs"].items():
+        if str(job.get("uses", "")).startswith("./"):
+            yield from played_by_the_queue(job["uses"].rpartition("/")[2])
+        else:
+            yield f"{name}:{job_name}", job
+
+
+@pytest.mark.story("US-5870")
+def test_every_download_of_an_artifact_of_the_queue_is_bounded_and_tried_again_once() -> None:
+    # [US-5870] #7546: a download of 20 minutes took the whole delay of its job.
+    for action in (REPOSITORY / ".github" / "actions").glob("*/action.yml"):
+        # A step of a composite action takes no `timeout-minutes`.
+        assert "download-artifact" not in action.read_text(encoding="utf-8"), action
+    seen: set[str] = set()
+    for job, played in played_by_the_queue("ci.yml"):
+        found = played["steps"]
+        downloads = [i for i, s in enumerate(found) if "download-artifact" in s.get("uses", "")]
+        # Were every try to reach its bound, the job must still live to name the artifact.
+        if downloads:
+            bounds = [found[i]["timeout-minutes"] for i in downloads]
+            assert sum(bounds) < played["timeout-minutes"], job
+        # In pairs, the second right after the first: a download alone fails here.
+        assert downloads[1::2] == [i + 1 for i in downloads[::2]], job
+        for index in downloads[::2]:
+            first, again, said = found[index : index + 3]
+            seen.add(job.partition(":")[0])
+            assert first["continue-on-error"] is True, job
+            assert "continue-on-error" not in again, job
+            assert first["timeout-minutes"] == again["timeout-minutes"] <= 3, job
+            assert (first["uses"], first["with"]) == (again["uses"], again["with"]), job
+            retried = f"steps.{first['id']}.outcome == 'failure'"
+            assert again["if"] == " && ".join(filter(None, (first.get("if"), retried))), job
+            # Said only of the second failure, not of another step's; skipped, its outcome is not.
+            assert said["if"] == f"failure() && steps.{again['id']}.outcome == 'failure'", job
+            artifact = first["with"].get("name", first["with"].get("pattern"))
+            assert said["env"] == {"ARTIFACT": artifact}, job
+            assert re.fullmatch(r'echo "::error::[^$"]*\$ARTIFACT[^$"]*"', said["run"]), job
+    # The walk reaches the workflows that ci.yml calls.
+    assert seen >= {"back.yml", "chart.yml", "e2e.yml", "front.yml", "service.yml"}
+
+
 @pytest.mark.story("US-4830")
 def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in_the_fast_one() -> (
     None
@@ -419,10 +465,10 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
         "WATERFALL_KEYCLOAK_LOADED": "${{ inputs.tier == 'full' && '1' || '' }}"
     }
     downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
-    assert [s["with"]["name"] for s in downloaded] == ["${{ inputs.keycloak-artifact }}"]
-    assert {s["if"] for s in [*downloaded, found[loaded]]} == {"inputs.tier == 'full'"}
+    assert [s["with"]["name"] for s in downloaded] == ["${{ inputs.keycloak-artifact }}"] * 2
+    assert {s["if"] for s in [downloaded[0], found[loaded]]} == {"inputs.tier == 'full'"}
     # The archive is downloaded before it is loaded, and read where it was written.
-    assert found.index(downloaded[0]) < loaded
+    assert found.index(downloaded[-1]) < loaded
     assert found[loaded]["env"] == {
         "KEYCLOAK_ARCHIVE": f"{downloaded[0]['with']['path']}/keycloak-image.tar"
     }
@@ -504,10 +550,10 @@ def test_the_chart_and_the_trial_of_production_load_the_image_of_keycloak_of_the
     ):
         found = steps(name, job)
         downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
-        assert [s["with"]["name"] for s in downloaded] == ["${{ inputs.keycloak-artifact }}"]
+        assert [s["with"]["name"] for s in downloaded] == ["${{ inputs.keycloak-artifact }}"] * 2
         load = next(s for s in found if s.get("run") == "make load-keycloak")
         played = next(s for s in found if s.get("run") == target)
-        assert found.index(downloaded[0]) < found.index(load) < found.index(played)
+        assert found.index(downloaded[-1]) < found.index(load) < found.index(played)
         assert {downloaded[0].get("if"), load.get("if")} == {condition}
         assert load["env"] == {
             "KEYCLOAK_ARCHIVE": f"{downloaded[0]['with']['path']}/keycloak-image.tar"

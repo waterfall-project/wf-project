@@ -17,7 +17,12 @@ PODS = ("api", "keycloak", "storage", "front")
 """The components whose pods hold a listener that must not be reached, or the metrics of the API."""
 OPENING = "trial-transport-opening"
 """The policy of the trial that lets the pod of the API reach what the probe tries (US-5330)."""
-OPENED = {"api": (8443,), "storage": (3901, 3902, 3903, 3904), "front": (3000,)}
+OPENED = {
+    "api": (8443,),
+    "storage": (3901, 3902, 3903, 3904),
+    "front": (3000,),
+    "alertmanager": (9093,),
+}
 """The listeners the policies of the chart close to the pod of the API, by component."""
 
 

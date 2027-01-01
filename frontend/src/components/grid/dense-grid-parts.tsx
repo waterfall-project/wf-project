@@ -183,16 +183,21 @@ export function keepingUndo(
 }
 
 /**
- * How a grid reads its screen anew once its writes answered (`CellRules.reread`): compared to a
- * base, whose marks no write answers (US-2340), by `router.refresh`; out of a comparison, never —
- * the answers alone, as EP-02 has it.
+ * How a grid reads anew once its writes answered (`CellRules.reread`): compared to a base, whose
+ * marks no write answers (US-2340), its comparison alone where its screen carries that reading
+ * (`readWritten`, US-5430), its page whole by `router.refresh` elsewhere — the remaining to
+ * commit —; out of a comparison, never — the answers alone, as EP-02 has it.
  */
-export function useComparedReread(comparing: boolean | undefined): (() => void) | undefined {
+export function useComparedReread(
+  comparing: boolean | undefined,
+  readWritten: (() => void) | undefined,
+): (() => void) | undefined {
   const router = useRouter();
   return comparing === true
-    ? () => {
-        refreshPage(router, "compared");
-      }
+    ? (readWritten ??
+        (() => {
+          refreshPage(router, "otherScreen");
+        }))
     : undefined;
 }
 

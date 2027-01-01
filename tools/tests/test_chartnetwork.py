@@ -3,7 +3,8 @@
 """Who the chart lets reach what, and the trial that holds it on a cluster (US-5330).
 
 The API takes the front, the collection of the metrics and the pods the operator labels as clients
-of the contract; PostgreSQL, Redis and the object storage take the components that use them, and no
+of the contract; PostgreSQL, Redis and the object storage take the components that use them,
+Prometheus takes Grafana and the API, Alertmanager the Prometheus that alerts it, and none takes a
 client. The rules are read on the chart rendered (the marker ``chart``, ``make test-chart``): each
 component given the address of another must be let in, or an installation, an upgrade or a
 restoration breaks. What the network plugin of a cluster makes of them is held by ``make
@@ -167,6 +168,53 @@ def test_every_point_of_metrics_is_the_collection_s_alone(objects: Objects) -> N
     assert let_in(none, "worker") == {}
 
 
+def given_to(objects: Objects, address: str) -> set[str]:
+    """Give the components handed an address: in their pods, or in a ConfigMap they mount."""
+    found = re.compile(rf"\b{address}\b")
+    maps = {
+        item["metadata"]["name"]: json.dumps(item["data"])
+        for item in of_kind(objects, "ConfigMap").values()
+    }
+    given: set[str] = set()
+    for name, spec in pods_of(objects).items():
+        said = json.dumps([spec.get("initContainers", []), spec["containers"]])
+        mounted = [
+            volume["configMap"]["name"]
+            for volume in spec.get("volumes", [])
+            if "configMap" in volume
+        ]
+        if any(found.search(text) for text in (said, *(maps[each] for each in mounted))):
+            given.add(name)
+    return given
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize(
+    ("component", "port", "users"),
+    [
+        ("prometheus", 9090, ("grafana", "api")),
+        ("alertmanager", 9093, ("prometheus",)),
+    ],
+)
+def test_the_supervision_takes_the_components_that_read_it_and_no_client(
+    objects: Objects, component: str, port: int, users: tuple[str, ...]
+) -> None:
+    # #7790: neither asks an account, so no rule names a client, and every component given the
+    # address is let in.
+    assert let_in(objects, component) == {port: [selected(each) for each in users]}
+    assert given_to(objects, f"waterfall-{component}:{port}") == set(users)
+
+
+@pytest.mark.chart
+def test_the_prometheus_of_the_operator_reaches_the_alertmanager_of_the_chart_once_named() -> None:
+    given = rendered({**OPERATOR, "prometheus": {"enabled": False, "exportersFrom": PEERS}})
+    assert let_in(given, "alertmanager") == {9093: PEERS}
+    none = rendered(OPERATOR)
+    assert let_in(none, "alertmanager") == {}
+    # The chart deploys no Prometheus then, and closes none.
+    assert "prometheus" not in of_kind(none, "NetworkPolicy")
+
+
 @pytest.mark.chart
 def test_the_data_components_of_the_operator_are_theirs_to_close() -> None:
     values = {
@@ -178,7 +226,7 @@ def test_the_data_components_of_the_operator_are_theirs_to_close() -> None:
         "restoreTest": {"enabled": False},
     }
     closed = of_kind(rendered(values), "NetworkPolicy")
-    assert set(closed) == {"api", "front", "worker", "keycloak"}
+    assert set(closed) == {"api", "front", "worker", "keycloak", "prometheus", "alertmanager"}
 
 
 @pytest.mark.chart
@@ -268,7 +316,11 @@ class Cluster:
         self.reached: dict[str, set[str]] = {
             chartnetwork.CLIENT: {"api"},
             chartnetwork.STRANGER: set(),
-            "deployment/waterfall-api": set(chartnetwork.DATA),
+            "deployment/waterfall-api": {*chartnetwork.DATA, "prometheus"},
+        }
+        self.joined = {
+            ("deployment/waterfall-grafana", "waterfall-prometheus", "9090"),
+            ("statefulset/waterfall-prometheus", "waterfall-alertmanager", "9093"),
         }
         self.unresolved: set[str] = set()
         self.up = set(chartnetwork.JOBS)
@@ -285,6 +337,8 @@ class Cluster:
             self.closed = self.applies
         if words[0] == "get":
             return 0, "10.244.0.7"
+        if words[0] == "exec" and words[3] == "nc":
+            return int((words[1], *words[-2:]) not in self.joined), ""
         if words[0] == "exec":
             return 0, self.said(words[1], words[5], words[6:])
         return 0, ""
@@ -335,8 +389,12 @@ def test_a_client_labelled_reaches_the_api_alone_and_a_pod_without_the_label_not
 ) -> None:
     assert trial_on(cluster).hold() is True
     said = capsys.readouterr().out
-    assert "a client of the contract reaches api; closed to it: postgres, redis, storage" in said
+    assert (
+        "a client of the contract reaches api; closed to it: postgres, redis, storage, "
+        "prometheus, alertmanager, "
+    ) in said
     assert "a pod without the label of a client reaches nothing; closed to it: api, " in said
+    assert "Grafana reach Prometheus, and Prometheus reaches Alertmanager" in said
     labels = started(cluster)
     assert labels[chartnetwork.CLIENT].endswith(f",{chartnetwork.LABEL}")
     assert chartnetwork.LABEL not in labels[chartnetwork.STRANGER]
@@ -366,12 +424,37 @@ def test_the_trial_says_it_is_not_executed_where_the_cluster_applies_no_policy(
         (chartnetwork.STRANGER, {"api"}, "without the label of a client reaches api, not nothing"),
         (chartnetwork.STRANGER, {"redis"}, "label of a client reaches redis, not nothing"),
         ("deployment/waterfall-api", {"redis"}, "does not reach each of postgres, redis, storage"),
+        (
+            "deployment/waterfall-api",
+            {"postgres", "redis", "storage"},
+            "does not reach each of postgres, redis, storage, prometheus",
+        ),
+        (chartnetwork.CLIENT, {"api", "prometheus"}, "reaches api, prometheus, not api"),
+        (chartnetwork.CLIENT, {"api", "alertmanager"}, "reaches alertmanager, api, not api"),
+        (chartnetwork.STRANGER, {"prometheus"}, "client reaches prometheus, not nothing"),
+        (chartnetwork.STRANGER, {"alertmanager"}, "client reaches alertmanager, not nothing"),
     ],
 )
 def test_the_trial_fails_on_a_listener_open_or_closed_that_must_not_be(
     cluster: Cluster, pod_name: str, reached: set[str], said: str
 ) -> None:
     cluster.reached[pod_name] = reached
+    with pytest.raises(TrialError, match=said):
+        trial_on(cluster).hold()
+    assert cluster.ran[-1][1] == "delete"
+
+
+@pytest.mark.parametrize(
+    ("cut", "said"),
+    [
+        ("deployment/waterfall-grafana", "grafana does not reach prometheus"),
+        ("statefulset/waterfall-prometheus", "prometheus does not reach alertmanager"),
+    ],
+)
+def test_the_trial_fails_when_a_component_is_cut_from_the_supervision_it_uses(
+    cluster: Cluster, cut: str, said: str
+) -> None:
+    cluster.joined = {each for each in cluster.joined if each[0] != cut}
     with pytest.raises(TrialError, match=said):
         trial_on(cluster).hold()
     assert cluster.ran[-1][1] == "delete"
