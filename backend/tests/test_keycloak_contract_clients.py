@@ -514,23 +514,52 @@ def assert_code_refused(response: httpx2.Response) -> None:
     assert "needs a proof of possession" in response.json()["error_description"], response.text
 
 
+def password_forgotten(
+    browser: ConsentingBrowser, page: httpx2.Response, email: str
+) -> httpx2.Response:
+    """Ask by the page of the forgotten password, open the mail and choose another password.
+
+    All in the same browser. Give what comes next.
+    """
+    browser.followed(browser.submit(page, {"username": email}))
+    form = browser.opened(mailed_link(email, whole=True))
+    assert 'name="password-new"' in form.text, form.text
+    chosen = {"password-new": f"{PASSWORD}-2", "password-confirm": f"{PASSWORD}-2"}
+    return browser.followed(browser.submit(form, chosen))
+
+
+@pytest.mark.story("US-5270")
+def test_a_password_forgotten_from_the_login_page_keeps_the_proof_of_the_request(
+    person: Account, program: str
+) -> None:
+    browser = ConsentingBrowser()
+    with realm_set("resetPasswordAllowed", value=True):
+        login, verifier = browser.sent(program)
+        link = re.search(r'href="([^"]*login-actions/reset-credentials[^"]*)"', login.text)
+        assert link is not None, login.text
+        page = browser.opened(urljoin(realm_address(), html.unescape(link.group(1))))
+        page = password_forgotten(browser, page, person.email)
+        assert_consent_asked(page)
+        answer = browser.answer(page, "accept")
+    held = lent(program, answer, verifier)
+    read = claims(held["access_token"])
+    assert (read["aud"], read["sub"]) == (SCOPE, person.id)
+
+
 @pytest.mark.story("US-5270")
 def test_a_code_obtained_by_a_forgotten_password_gives_no_token(
     person: Account, program: str
 ) -> None:
-    # A link to the forgotten password opens a sign-in for the client without a request for
-    # authorization, where the rule asks for the proof: Keycloak gives a code bound to none (#7811).
+    # The address of the forgotten password, opened by itself, opens a sign-in for the client
+    # without a request for authorization, where the rule asks for the proof: Keycloak gives a code
+    # bound to none (#7811).
     # An ordinary request first: the rule writes the consent on the client, which this way shows.
     ConsentingBrowser().sent(program)
     browser = ConsentingBrowser()
     asked = urlencode({"client_id": program, "redirect_uri": RETURN})
     with realm_set("resetPasswordAllowed", value=True):
         page = browser.opened(f"{realm_address()}/login-actions/reset-credentials?{asked}")
-        browser.followed(browser.submit(page, {"username": person.email}))
-        form = browser.opened(mailed_link(person.email, whole=True))
-        assert 'name="password-new"' in form.text, form.text
-        chosen = {"password-new": f"{PASSWORD}-2", "password-confirm": f"{PASSWORD}-2"}
-        page = browser.followed(browser.submit(form, chosen))
+        page = password_forgotten(browser, page, person.email)
         assert_consent_asked(page)
         answer = browser.answer(page, "accept")
     # The code comes, and is worth nothing.
