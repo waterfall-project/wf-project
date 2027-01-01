@@ -138,10 +138,8 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   1,16 s sans charge, 3,63 s pour une seconde sous cinquante utilisateurs, la maille calculée deux
   fois à froid — ; la saisie comparée passe de 5,43 à 2,61 s pour deux, deux appels en série lui
   restent (décision de l'auteur du 2027-01-01) ;
-- #7883, un test d'historique des indices de la v0.4.0 qui a échoué une fois dans la famille
-  `migrations`, cause non établie : surveillé, sans lot ; à la seconde occurrence, un petit lot
-  l'inscrit aux échecs connus ou le corrige. #7881, la docstring de `migrationknown` : sans suite,
-  les entrées sont temporaires (décisions de l'auteur du 2027-01-01) ;
+- #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
+  l'auteur du 2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -1557,6 +1555,10 @@ rapport avec ce que je fais.
 - propre à l'US (#7845, #7857, décisions de l'auteur du 2027-01-01) : les tests du back, les
   parcours contre le service et les mesures ne dépendent pas de l'année où ils tournent — ils
   préparent les taux horaires de l'année, le témoin et les exemples du contrat inchangés.
+- propre à l'US (#7883, décision de l'auteur du 2027-01-01) : un test du back ne dépend pas non
+  plus de l'heure où il tourne. Le test d'historique des indices, qui échoue à coup sûr depuis le
+  2027-01-01 à 9 h UTC, est corrigé par US-5410/L6 dans `backend/tests` seul ; celui de la v0.4.0
+  est le onzième échec connu des migrations qu'inscrit US-5410/L5, et la 0.4.1 les retire.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
