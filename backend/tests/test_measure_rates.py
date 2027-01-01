@@ -70,6 +70,17 @@ def test_the_rates_of_the_latest_year_are_entered_for_the_year_and_the_day_after
     assert enter_rates_of_the_run(witness, author, _NEW_YEAR_EVE) == 0
 
 
+def test_on_the_first_day_of_a_year_the_year_before_is_entered_too(witness: Database) -> None:
+    source = _rates(witness, _latest(witness))
+    author = _author(witness)
+
+    entered = enter_rates_of_the_run(witness, author, datetime(2041, 1, 1, 7, 0, tzinfo=UTC))
+
+    assert entered == 2 * len(source)
+    assert _rates(witness, 2040) == source
+    assert _rates(witness, 2041) == source
+
+
 def test_a_rate_the_year_holds_already_is_kept(witness: Database) -> None:
     source = _rates(witness, _latest(witness))
     author = _author(witness)

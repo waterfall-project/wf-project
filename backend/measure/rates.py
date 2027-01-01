@@ -47,12 +47,13 @@ _EVERY_CATEGORY = HourlyRateFilters(states=frozenset({True, False}), with_inacti
 def enter_rates_of_the_run(database: Database, author: UUID, now: datetime) -> int:
     """Enter the default rates of the years of the run the platform lacks; give their number.
 
-    The years a revision opened during the passage may take: that of ``now``, and that of the day
-    after, for a passage that passes the new year or an installation whose time zone is ahead.
+    The years a revision opened during the passage may take: that of ``now``, that of the day
+    after, for a passage that passes the new year or an installation whose time zone is ahead, and
+    that of the day before, for one whose time zone is behind.
     ``author`` is who the rates are written by. One transaction; nothing is written when every
     category rated the latest year has a rate for them already.
     """
-    years = sorted({now.year, (now + timedelta(days=1)).year})
+    years = sorted({(now + timedelta(days=days)).year for days in (-1, 0, 1)})
     with database.transaction() as session:
         entered = sum(_entered(session, year, Act(author, now)) for year in years)
     if entered:

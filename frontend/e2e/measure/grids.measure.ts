@@ -51,8 +51,15 @@ import { dirname } from "node:path";
 import { type APIRequestContext, type Browser, expect, test } from "@playwright/test";
 
 import { ESTIMATE_SEARCH } from "../../bench/screens";
+import { enterRatesOfTheRun } from "../service/current-rates";
 import { API, frontTokens, type LocalPerson, REALM, resetGridPreferences } from "../service/realm";
-import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
+import {
+  administratorReady,
+  contributorsOf,
+  MEASURE_REALM_PAGE,
+  measureUsers,
+  renewedToken,
+} from "./accounts";
 import { apiAnswered, clockOffset } from "./api-log";
 import { one, userLevels } from "./levels";
 import { probedPass, probeGetMe, renewedBearer, renewedTokens } from "./probe";
@@ -255,6 +262,7 @@ test(
     const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
     try {
       await administratorReady(browser);
+      await enterRatesOfTheRun(browser, calls, MEASURE_REALM_PAGE);
       const { users, probe } = await measureUsers(browser, calls, USERS);
       if (codes === undefined) {
         await contributorsOf(browser, calls, PROJECT, users);
