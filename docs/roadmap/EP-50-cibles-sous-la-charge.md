@@ -124,7 +124,13 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
   série, ou empêcher le double calcul au serveur (décision de l'auteur du 2027-01-01) ;
 - #3914 — la saisie dans une grille comparée : 2,61 s pour deux sous cinquante utilisateurs au
   témoin après US-5430/L2, contre 5,43 s avant. Il reste deux appels en série, l'écriture qui
-  redate (1,89 s) puis la comparaison (1,41 s) (décision de l'auteur du 2027-01-01).
+  redate (1,89 s) puis la comparaison (1,41 s) (décision de l'auteur du 2027-01-01) ;
+- #7911 — aucune mesure ne joue les grilles de la structure principale sur un projet dont la
+  révision en cours porte des devis propres entiers, l'état d'un projet entre deux marquages dès
+  qu'un risque y est déclaré ou recomposé ; le profil standard n'a que des devis propres élagués.
+  Une mesure d'abord, sans correction décidée : 0, 5, 20 puis 30 devis propres entiers, à un
+  utilisateur puis sous la charge, en un passage de plus qui ne touche pas au profil existant
+  (décision de l'auteur du 2027-01-01).
 
 #7711, #7712 et #7713 sont à rejuger sous la charge avant toute correction. Les trois premiers
 n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
