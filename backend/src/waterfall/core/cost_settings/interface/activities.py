@@ -283,16 +283,18 @@ def activities_named(session: Session, activity_ids: Collection[UUID]) -> dict[U
     return {row[0]: ActivityNamed(*row) for row in rows}
 
 
-def activity_fault(session: Session, activity_id: UUID, pointer: str) -> FieldError | None:
+def activity_fault(
+    session: Session, activity_id: UUID, pointer: str, *, lock: bool = True
+) -> FieldError | None:
     """Judge an activity entered at ``pointer``: none if it is active, the refusal otherwise.
 
     Unknown, ``UNKNOWN_ACTIVITY``; deactivated, ``INACTIVE_REFERENCE_OBJECT``: it is no longer
     offered for entry (WF-REF-0200). The row is read ``FOR SHARE`` and held to the commit: a
     deactivation waits for the write that entered it, which it then leaves to its project.
+    ``lock`` false reads it without, for a refusal that writes nothing (US-5410).
     """
-    active = session.scalar(
-        select(Activity.is_active).where(Activity.id == activity_id).with_for_update(read=True)
-    )
+    stored = select(Activity.is_active).where(Activity.id == activity_id)
+    active = session.scalar(stored.with_for_update(read=True) if lock else stored)
     if active is None:
         return FieldError(pointer, UNKNOWN_ACTIVITY)
     if not active:

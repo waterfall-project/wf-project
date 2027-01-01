@@ -75,7 +75,7 @@ def create_declared_line(
     the declaration of the risk keeps its own, whose undoing takes the line away (US-4990).
     """
     creation = NodeCreation(task_id, None, after_given=False, kind=LINE, facet=entry)
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     return create_line_node(session, place, creation, unrecorded).nodes[0].node_id
 
 

@@ -845,7 +845,9 @@ def update_revision_description(
     session.flush()
 
 
-def revision_draft(session: Session, project_id: UUID, revision_id: UUID) -> None:
+def revision_draft(
+    session: Session, project_id: UUID, revision_id: UUID, *, lock: bool = True
+) -> None:
     """Refuse a write in a revision of a project that is marked (409, ``revision_draft``); or 404.
 
     Only a revision of the project is read, and locked: that of another project is absent, as an
@@ -855,12 +857,13 @@ def revision_draft(session: Session, project_id: UUID, revision_id: UUID) -> Non
     its project, never the project before the revision: the marking and the abandonment lock the
     revision, then the project they write (``set_current_revision``), and a write that locks the
     project as well calls this first. The opening, which locks the project, locks no revision.
+    ``lock`` false reads it as it stands, for a refusal that awaits nobody: what it lets through is
+    judged again under the lock (US-5410).
     """
-    status = session.scalar(
-        select(Revision.status)
-        .where(Revision.id == revision_id, Revision.project_id == project_id)
-        .with_for_update(read=True)
+    query = select(Revision.status).where(
+        Revision.id == revision_id, Revision.project_id == project_id
     )
+    status = session.scalar(query.with_for_update(read=True) if lock else query)
     if status is None:
         raise NotFoundError(NOT_FOUND)
     if status != DRAFT:
