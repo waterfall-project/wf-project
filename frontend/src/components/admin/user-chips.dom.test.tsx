@@ -217,7 +217,7 @@ const CASES: readonly Case[] = [
         search: `${user}=${STRANGER}`,
         asked: {
           authors: [],
-          named: [{ user_id: STRANGER, first_name: "Sacha", last_name: "Lemaire" }],
+          named: [{ user_id: STRANGER, first_name: "Sacha", last_name: "Lemaire", label: null }],
         },
         chip: `${heading} : Sacha Lemaire`,
         lifts: [user, kind],

@@ -602,14 +602,15 @@ son adresse nommée par la version de l'avatar (`?v=`), et les initiales sans el
 ### Le nom d'un compte
 
 Un nom de compte ne s'affiche que par `useAccountNaming`
-(`frontend/src/components/account/account-name.ts`) : `person` pour un compte par ses prénom et
-nom, `kept` pour le nom qu'une réponse a gardé de lui — l'auteur et l'objet d'une inscription du
-journal, l'auteur d'une transition, les colonnes d'audit d'un objet. L'API rend nuls les noms
-d'un compte anonymisé, sans phrase à leur place (WF-ADM-0060, WF-ARC-0110) : un nom nul se dit
-par le libellé neutre du catalogue (`accountName.anonymized`, « Compte anonymisé »), jamais par
+(`frontend/src/components/account/account-name.ts`) : `person` pour un compte par ses prénom et nom
+— un compte technique par son libellé (`label`), qui tient lieu de nom (WF-ADM-0210), ses initiales
+en venant aussi —, `kept` pour le nom qu'une réponse a gardé de lui — l'auteur et l'objet d'une
+inscription du journal, l'auteur d'une transition, les colonnes d'audit d'un objet. L'API rend nuls
+les noms d'un compte anonymisé, sans phrase à leur place (WF-ADM-0060, WF-ARC-0110) : un nom nul se
+dit par le libellé neutre du catalogue (`accountName.anonymized`, « Compte anonymisé »), jamais par
 un vide ni par l'identifiant du compte. Dans une cellule, ce libellé a un seul rendu,
-`AnonymizedName` (`KeptName` pour un nom gardé qui peut être nul, dans `anonymized-name.tsx`),
-grisé et marqué `data-anonymized` ; une option de `<select>`, qui ne porte que du texte, prend
+`AnonymizedName` (`KeptName` pour un nom gardé qui peut être nul, dans `anonymized-name.tsx`), grisé
+et marqué `data-anonymized` ; une option de `<select>`, qui ne porte que du texte, prend
 `kept(null)`.
 
 ### La coquille : barre latérale, barre du haut et menu du compte
@@ -2406,8 +2407,14 @@ n'est partie (`invitation_sent` faux), le compte créé le dit et offre aussitô
 (`anonymizeUser`), après une confirmation qui nomme le compte et dit l'action irréversible
 (`AlertDialog`, comme la suppression d'un rôle) ; un compte anonymisé est nommé par le libellé
 neutre du catalogue, et ses nom et prénom ne se saisissent pas, son origine fût-elle locale
-(WF-ADM-0060). Aucune suppression (WF-ADM-0060). Comme pour les rôles, une seule source du compte
-répondu le plus récent par sa `lock_version` (`UserCommands`, `user-commands.tsx`) : l'écriture
+(WF-ADM-0060). Aucune suppression (WF-ADM-0060). À côté de « Créer un compte local », « Rattacher un
+compte technique » (`technical-attachment.tsx`, US-5290, WF-ADM-0210) ouvre un dialogue qui lit, à
+son ouverture, les comptes déclarés et non rattachés (`listDeclaredTechnicalAccounts`), et rattache
+celui qu'on choisit sous un libellé (`attachTechnicalAccount`) : la liste vide renvoie à la
+documentation d'exploitation, aucun champ ne demande de secret. Un compte technique est nommé par
+son libellé, saisi dans la cellule du nom ; il n'a ni nœud, ni lien de fixation, ni anonymisation.
+Comme pour les rôles, une seule source du compte répondu le plus récent par sa `lock_version`
+(`UserCommands`, `user-commands.tsx`) : l'écriture
 suivante d'une ligne, quelle que soit sa cellule, part de sa version. Les écritures d'une ligne
 passent l'une après l'autre : un nom saisi pendant qu'une autre écriture de sa ligne est en route
 attend sa réponse et part de la version qu'elle a répondue, et l'interrupteur, les rôles et

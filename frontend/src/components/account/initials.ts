@@ -4,16 +4,26 @@
  * The initials of an account, which its avatar shows when it has no image, or until its image is
  * loaded (WF-ADM-0080): from its first and last names — the menu of the account, the screen of its
  * avatar, the table of the accounts —, or from the name the API gives it where it gives no other —
- * a contributor of a project (`Contributor.display_name`). An anonymised account has no name, and
+ * a contributor of a project (`Contributor.display_name`). A technical account is named by its
+ * label (WF-ADM-0210). An anonymised account has no name, and
  * no initials (WF-ADM-0060).
  */
 import type { components } from "@/api/generated/schema";
 
 /** What the initials are made of: the name of the account. */
-export type NamedAccount = Pick<components["schemas"]["User"], "first_name" | "last_name">;
+export type NamedAccount = Pick<
+  components["schemas"]["User"],
+  "first_name" | "last_name" | "label"
+>;
 
-/** The initials of a name, in the case of the language: a letter of each part; none without one. */
+/**
+ * The initials of a name, in the case of the language: a letter of each part; none without one. A
+ * technical account has a label in place of a name: the initials of its label (WF-ADM-0210).
+ */
 export function initials(account: NamedAccount, locale: string): string {
+  if (account.label !== null) {
+    return nameInitials(account.label, locale);
+  }
   const first = (text: string | null) => Array.from(text?.trim() ?? "")[0] ?? "";
   return `${first(account.first_name)}${first(account.last_name)}`.toLocaleUpperCase(locale);
 }

@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
+import type { components } from "@/api/generated/schema";
+import { example } from "@/test/fixtures";
+
 import { initials, nameInitials } from "./initials";
+
+type User = components["schemas"]["User"];
 
 describe("the initials of the name the API gives an account", () => {
   it.each([
@@ -22,6 +27,16 @@ describe("the initials of a compound name", () => {
   // its words are cut at the first and the last, which `initials` need not do.
   it("differ between the single name of a contributor and the two names of an account [WF-ADM-0080-A]", () => {
     expect(nameInitials("Anne Marie Le Gall", "fr")).toBe("AG");
-    expect(initials({ first_name: "Anne Marie", last_name: "Le Gall" }, "fr")).toBe("AL");
+    expect(initials({ first_name: "Anne Marie", last_name: "Le Gall", label: null }, "fr")).toBe(
+      "AL",
+    );
+  });
+});
+
+describe("the initials of a technical account", () => {
+  it("are those of its label, which stands for its name [WF-ADM-0210-A] [US-5290]", () => {
+    const [technical] = (example("users_technical") as { items: User[] }).items;
+    expect(technical).toMatchObject({ first_name: null, last_name: null });
+    expect(technical && initials(technical, "fr")).toBe("SE");
   });
 });

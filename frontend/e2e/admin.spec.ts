@@ -5,7 +5,7 @@ import { menuButton, openAudit, openFilters, pick } from "./check-menu";
 import { expect, type Page } from "@playwright/test";
 
 import { compile } from "./compile";
-import { setExpanded, sortUntilAddress } from "./hydration";
+import { openMenu, setExpanded, sortUntilAddress } from "./hydration";
 import { inService, test } from "./mode";
 import { grantRole } from "./service/realm";
 
@@ -409,6 +409,29 @@ test("offers the reading of the accounts of the identity provider in a region of
   await expect(reading.getByRole("button", { name: "Lire les comptes" })).toBeVisible();
   await expect(reading.getByText("Périodicité de la lecture")).toBeVisible();
   await expect(page.getByRole("button", { name: /état et commandes/ })).toHaveCount(0);
+});
+
+test("attaches a declared technical account under its label, asking no secret, and filters the accounts on the technical origin [WF-ADM-0210-A] [US-5290]", async ({
+  page,
+}) => {
+  // The fake back answers the attachment by its example and keeps nothing: what is proven is the
+  // way through the screen, and what it says.
+  await page.goto("/admin/users");
+  const dialog = page.getByRole("dialog", { name: "Rattacher un compte technique" });
+  await openMenu(page.getByRole("button", { name: "Rattacher un compte technique" }), dialog);
+  const declared = dialog.getByRole("combobox", { name: "Compte déclaré" });
+  await declared.selectOption("suivi-engagements");
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await dialog.getByRole("textbox", { name: "Libellé" }).fill("Suivi des engagements");
+  await dialog.getByRole("button", { name: "Rattacher", exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: WORKING });
+  await expect(page.getByRole("status", { name: "Commandes des comptes" })).toContainText(
+    "Compte technique «\u00a0Suivi des engagements\u00a0» rattaché",
+  );
+
+  await openFilters(page);
+  await pick(page, "Filtrer par origine", "Compte technique");
+  await expect(page).toHaveURL("/admin/users?origins=technical", { timeout: WORKING });
 });
 
 test("writes whether the panel of the filters of the accounts is open with the settings of the grid [WF-IHM-0060-A]", async ({

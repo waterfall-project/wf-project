@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The server actions of the accounts (FBS-1.1, US-0360): a local account created, an account
- * modified — the names of a local one —, deactivated or reactivated — never deleted
+ * The server actions of the accounts (FBS-1.1, US-0360): a local account created, a technical
+ * account attached (WF-ADM-0210), an account modified — the names of a local one, the label of a
+ * technical one —, deactivated or reactivated — never deleted
  * (WF-ADM-0060) —, anonymised once deactivated, its access roles attributed, each decoded into an
  * outcome (`src/api/problem.ts`); and the link by which the holder of a local account sets its
  * password, handed to who asked it (WF-ADM-0140). Every write answered reads the page anew: the
@@ -124,6 +125,28 @@ export async function setUserAccessRoles(
   );
 }
 
+/**
+ * The technical accounts the identity provider declares and that no account carries yet, to choose
+ * one to attach (WF-ADM-0210): a reading, which reads nothing anew.
+ */
+export async function listDeclaredTechnicalAccounts(): Promise<
+  Outcome<Schemas["DeclaredTechnicalAccount"][]>
+> {
+  return decode(() => serverClient().GET("/technical-accounts/declared"));
+}
+
+/**
+ * Attach a declared technical account under its label (WF-ADM-0210): born active and without a
+ * role. No secret is asked or given: it is declared and renewed at the identity provider.
+ */
+export async function attachTechnicalAccount(
+  account: Schemas["TechnicalAccountAttach"],
+): Promise<Outcome<User>> {
+  return readAnew(
+    await decode(() => serverClient().POST("/technical-accounts", { body: account })),
+  );
+}
+
 /** Ask the link by which the holder of a local account sets its password, given once. */
 export async function createPasswordSetupLink(
   userId: string,
@@ -178,11 +201,11 @@ const AUTHORS_FOUND = 20;
  * Find the accounts whose names or address hold a text, deactivated ones included — an anonymised
  * one has none left to find (WF-ADM-0060) —, in the order of the list, to choose the author a table
  * is filtered on (WF-IHM-0130, #936): a reading, which reads nothing anew. Each by its identifier
- * and its names, which the screen composes in its language.
+ * and its names — or its label, a technical account —, which the screen composes in its language.
  */
 export async function findAccounts(
   search: string,
-): Promise<Outcome<Pick<User, "user_id" | "first_name" | "last_name">[]>> {
+): Promise<Outcome<Pick<User, "user_id" | "first_name" | "last_name" | "label">[]>> {
   const outcome = await decode(() =>
     serverClient().GET("/users", {
       params: { query: { search, include_inactive: true, limit: AUTHORS_FOUND } },
@@ -191,10 +214,11 @@ export async function findAccounts(
   return outcome.kind === "done"
     ? {
         kind: "done",
-        data: outcome.data.items.map(({ user_id, first_name, last_name }) => ({
+        data: outcome.data.items.map(({ user_id, first_name, last_name, label }) => ({
           user_id,
           first_name,
           last_name,
+          label,
         })),
       }
     : outcome;

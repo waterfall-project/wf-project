@@ -65,7 +65,8 @@ export function UserBulkCommands({
           ))}
         </BulkChoice>
       )}
-      {nodes === undefined ? null : (
+      {/* A technical account has no node (WF-ADM-0210): no group holding one is attached. */}
+      {nodes === undefined || rows.some((row) => row.origin === "technical") ? null : (
         <BulkChoice
           label={t("bulk.attach")}
           apply={t("bulk.apply", { command: t("bulk.attach") })}

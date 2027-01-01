@@ -114,8 +114,9 @@ export const USER_GRID_KEY = "users";
 export const ACCESS_ROLE_GRID_KEY = "access_roles";
 
 /**
- * The last name of an account, or the neutral label of an anonymised one, which has none, after
- * its avatar: its image, or its initials (WF-ADM-0080).
+ * The last name of an account — the label of a technical account, which stands for its name
+ * (WF-ADM-0210) —, or the neutral label of an anonymised one, which has none, after its avatar:
+ * its image, or its initials (WF-ADM-0080).
  */
 function LastName({ user }: { readonly user: User }) {
   const locale = useLocale();
@@ -123,7 +124,7 @@ function LastName({ user }: { readonly user: User }) {
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <AccountAvatar holder={user} initials={initials(user, locale)} className="size-5" />
       <span className="truncate">
-        <KeptName name={user.last_name} />
+        <KeptName name={user.label ?? user.last_name} />
       </span>
     </span>
   );
@@ -156,11 +157,21 @@ function Origin({ user }: { readonly user: User }) {
 const COMMAND_WIDTH = 120;
 
 /**
+ * What the cell of a field holds of an account: its value; the label of a technical account in the
+ * cell of the last name, which stands for its name (WF-ADM-0210).
+ */
+function entered(user: User, field: "last_name" | "first_name" | "email"): string | null {
+  return field === "last_name" && user.origin === "technical" ? user.label : user[field];
+}
+
+/**
  * The entry of a name or of the address of a local account in its cell — the last name, the first
  * name or the address, never blank —, written after the writes of its row under way, from the
  * version they leave of the account (`updateUser`, `Renaming`): the name of an account of the
  * directory or of an identity provider is theirs, and is not entered, nor is their address
- * (WF-ADM-0050); an anonymised account has none to enter (WF-ADM-0060).
+ * (WF-ADM-0050); an anonymised account has none to enter (WF-ADM-0060). A technical account has
+ * neither name nor address: the cell of the last name enters its label (WF-ADM-0210), unique, a
+ * label another account bears being refused at the cell.
  */
 function naming(
   field: "last_name" | "first_name" | "email",
@@ -169,7 +180,9 @@ function naming(
   let answered = 0;
   return {
     kind: { type: "text", maxLength: field === "email" ? EMAIL_LENGTH : NAME_LENGTH },
-    in: (user) => user.origin === "local" && user.anonymized_at === null,
+    in: (user) =>
+      (user.origin === "local" && user.anonymized_at === null) ||
+      (user.origin === "technical" && field === "last_name"),
     // An address an account more entitled than the session would take (403, US-3560) is refused
     // for its value, as an address already held is, when the permission missing is another than
     // `users.write`: that one, lost in the course of the session, says nothing of the value.
@@ -183,14 +196,17 @@ function naming(
             problem.code === "PERMISSION_MISSING" &&
             problem.params?.missing_permission !== "users.write"
         : undefined,
-    value: (user) => user[field],
+    value: (user) => entered(user, field),
     write: async (shown, name): Promise<Outcome<RowsWritten<User, UserPage>>> => {
       if (name === null) {
         // A text entered is never emptied (`cell-values.ts`): a defect of the front.
         throw new Error("an account is never left without a name or an address");
       }
       const send = (user: User) =>
-        updateUser(user.user_id, { [field]: name, lock_version: user.lock_version });
+        updateUser(user.user_id, {
+          [user.origin === "technical" ? "label" : field]: name,
+          lock_version: user.lock_version,
+        });
       const outcome = await (rename === undefined ? send(shown) : rename(shown, send, field));
       if (outcome.kind !== "done") {
         return outcome;
@@ -293,7 +309,7 @@ export function userGrid(entry?: UserEntry): GridConfig<User, UserSort, UserPage
         width: 160,
         pinned: true,
         contract: "last_name",
-        value: (user) => user.last_name,
+        value: (user) => user.label ?? user.last_name,
         render: (user) => <LastName user={user} />,
         entry: entry === undefined ? undefined : naming("last_name", entry.rename),
       },

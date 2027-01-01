@@ -598,13 +598,14 @@ without it (US-4600).
 ### The name of an account
 
 The name of an account is displayed only through `useAccountNaming`
-(`frontend/src/components/account/account-name.ts`): `person` for an account by its first name
-and last name, `kept` for the name a response kept of it — the author and the object of an entry
-of the log, the author of a transition, the audit columns of an object. The API renders the names
-of an anonymised account as null, with no sentence in their place (WF-ADM-0060, WF-ARC-0110): a
-null name is said by the neutral label of the catalogue (`accountName.anonymized`, « Anonymised
-account »), never by a blank nor by the identifier of the account. In a cell, this label has a
-single rendering, `AnonymizedName` (`KeptName` for a kept name that may be null, in
+(`frontend/src/components/account/account-name.ts`): `person` for an account by its first name and
+last name — a technical account by its label (`label`), which stands for its name (WF-ADM-0210), its
+initials coming from it too —, `kept` for the name a response kept of it — the author and the object
+of an entry of the log, the author of a transition, the audit columns of an object. The API renders
+the names of an anonymised account as null, with no sentence in their place (WF-ADM-0060,
+WF-ARC-0110): a null name is said by the neutral label of the catalogue (`accountName.anonymized`, «
+Anonymised account »), never by a blank nor by the identifier of the account. In a cell, this label
+has a single rendering, `AnonymizedName` (`KeptName` for a kept name that may be null, in
 `anonymized-name.tsx`), greyed out and marked `data-anonymized`; an option of a `<select>`, which
 carries only text, takes `kept(null)`.
 
@@ -2396,8 +2397,14 @@ account says so and offers its setup link at once (#816). The « Anonymisation �
 `anonymize` command of a deactivated account (`anonymizeUser`), after a confirmation that names the
 account and says the action is irreversible (`AlertDialog`, like the deletion of a role); an
 anonymised account is named by the neutral label of the catalogue, and its surname and first name
-cannot be entered, even if its origin is local (WF-ADM-0060). No deletion (WF-ADM-0060). As for the
-roles, a single source of the most recently answered account by its `lock_version`
+cannot be entered, even if its origin is local (WF-ADM-0060). No deletion (WF-ADM-0060). Beside «
+Create a local account », « Attach a technical account » (`technical-attachment.tsx`, US-5290,
+WF-ADM-0210) opens a dialog that reads, as it opens, the accounts declared and not attached
+(`listDeclaredTechnicalAccounts`), and attaches the one chosen under a label
+(`attachTechnicalAccount`): an empty list sends to the operating documentation, no field asks for a
+secret. A technical account is named by its label, entered in the cell of the last name; it has no
+node, no password link and no anonymisation. As for the roles, a single source of the most recently
+answered account by its `lock_version`
 (`UserCommands`, `user-commands.tsx`): the next write of a row, whatever its cell, starts from its
 version. The writes of a row go one after the other: a name entered while another write of its row
 is under way waits for its answer and starts from the version it answered, and the switch, the
