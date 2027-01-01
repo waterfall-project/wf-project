@@ -16,7 +16,7 @@ import { WORKING } from "../bounds";
 import { compileAnswered } from "../compile";
 import { openMenu } from "../hydration";
 import { heldToTheContract } from "./contract";
-import { enterRatesOfTheRun } from "./current-rates";
+import { enterRatesOfTheRun, PREPARED_RATES } from "./current-rates";
 import type { components } from "../../src/api/generated/schema";
 import {
   accountAdministrator,
@@ -142,6 +142,8 @@ test("the installation holds the hourly rates of the year the paths are played i
   browser,
   playwright,
 }) => {
+  // An account to create and sign in, then a write per category and year of the run lacking one.
+  test.setTimeout(PREPARED_RATES);
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     await enterRatesOfTheRun(browser, calls);
