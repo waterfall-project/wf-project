@@ -151,9 +151,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7890, trois fichiers de tests du back qui posent des tâches un week-end à partir de 2028, et
   #7891, la docstring de `referencing_on` : reportés à un EPIC que l'auteur désignera — rien
   n'échoue avant 2028 (décision de l'auteur du 2027-01-01) ;
-- #7893, un parcours de `structure.spec.ts` qui a dépassé 90 s une fois dans la file, une infobulle
-  sur la cellule : surveillé, sans lot ; à la seconde occurrence, un lot (décision de l'auteur du
-  2027-01-01) ;
+- #7893, deux parcours de `structure.spec.ts` qui ont dépassé 90 s dans la file, une infobulle sur
+  la cellule : vu deux fois, sur `epic/EP-40` puis `epic/EP-47`, corrigé par US-5410/L7 (#7920) ;
+  `epic/EP-47` reprend le commit par cherry-pick (décisions de l'auteur du 2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -1681,6 +1681,10 @@ rapport avec ce que je fais.
   plus de l'heure où il tourne. Le test d'historique des indices, qui échoue à coup sûr depuis le
   2027-01-01 à 9 h UTC, est corrigé par US-5410/L6 dans `backend/tests` seul ; celui de la v0.4.0
   est le onzième échec connu des migrations qu'inscrit US-5410/L5, et la 0.4.1 les retire.
+- propre à l'US (#7893, décision de l'auteur du 2027-01-01) : le clic droit des parcours de la
+  grille de devis n'est plus recouvert par l'infobulle de l'en-tête « Libellé ». US-5410/L7
+  établit la cause et corrige la grille si une personne peut rencontrer le recouvrement, sinon le
+  geste des parcours ; l'entrée des échecs connus de la file est retirée.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
@@ -2207,7 +2211,7 @@ figé : une issue « contrat ». L'activité de la révision (`Revision.activity
 
 ## US-5460 — Le marquage d'une révision de dix mille objets est éprouvé à l'écran, au volume
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0080-A`
 - **opérations** : `markRevision`, `getBackgroundTask`, `listNodes`
 - **issue** : #7607
@@ -2231,6 +2235,23 @@ US-2830/L3 (EP-13), sur la plateforme de service ; le renvoi circulaire d'EP-09 
 corrigé par US-3490 (EP-36). Il manque le test qui cite `WF-IHM-0080-A` à ce volume. La révision
 en cours de PRJ-001 porte mille tâches et cinq mille lignes dans sa structure principale, et dix
 mille objets avec ses branches.
+
+**Réalisation (2027-01-01).** `frontend/e2e/reference/marking.spec.ts`, sur le jeu de référence
+0.3.0 migré : dix mille objets comptés par `listNodes`, marquage lancé par l'écran, grille de
+planning ouverte pendant qu'il court, son état « En cours » et sa barre lus dans le panneau, puis la
+tâche relue par `listBackgroundTasks`, encore `running`. Le marquage dure de 4,6 à 7,0 s, dont 7,0 s
+à charge 15 ; au poste calme, la grille est dessinée environ 1,2 s après la demande et la relecture
+vient environ 2,6 s après. Deux passages entiers ont réussi avec `portfolio.spec.ts` en parallèle.
+La barre reste à 0 % : le marquage ne rapporte aucune étape (`report_progress` ne sert qu'à
+l'ouverture). Un marquage ne s'annule pas et le parcours ne restaure pas l'archive : il ouvre une
+nouvelle révision en cours, laisse une révision marquée de plus et un chef de projet de plus sur
+PRJ-001, le dit en en-tête, et se rejoue sans restauration. Le jeu ainsi laissé ne passe plus
+`make service-reference-check`, qui compte exactement les révisions marquées, et
+`make service-reference-backup`, qui le vérifie d'abord, le refuse.
+
+L'auteur a accepté le parcours tel qu'il est le 2027-01-01 (#7607) : il se rejoue et dit ce qu'il
+laisse, et le jeu se restaure avant toute autre cible du jeu de référence. La barre à 0 % (#7914)
+est reportée hors de l'EPIC.
 
 **Hors périmètre.** La durée du marquage (tableau 15, US-5480). La tenue de ses verrous (US-5410).
 
