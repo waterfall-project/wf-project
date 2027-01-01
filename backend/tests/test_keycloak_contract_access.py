@@ -145,6 +145,7 @@ def test_an_account_of_each_origin_acts_by_a_declared_client_according_to_its_ro
     assert api.get(USERS, headers=program).status_code == 200
 
 
+@pytest.mark.requirement("WF-ARC-0120-A")
 @pytest.mark.story("US-5270")
 def test_a_person_obtains_by_a_declared_client_what_she_obtains_by_the_front_and_no_more(
     api: ContractClient, database: Database, person: Account
@@ -188,6 +189,7 @@ def test_a_role_withdrawn_is_missed_at_the_next_request_of_a_declared_client(
     assert api.get(ME, headers=program).status_code == 200
 
 
+@pytest.mark.requirement("WF-ARC-0120-A")
 @pytest.mark.story("US-5270")
 def test_a_token_lent_to_a_client_not_declared_for_the_api_is_refused(
     api: ContractClient, database: Database, person: Account
