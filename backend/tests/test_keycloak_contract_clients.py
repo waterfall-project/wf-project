@@ -35,7 +35,14 @@ from test_keycloak_authentication import (
 )
 from test_keycloak_door import in_realm_container
 from test_keycloak_master_admin import applied_again
-from test_keycloak_platform import PASSWORD, administering, claims, lasts, served_settings
+from test_keycloak_platform import (
+    PASSWORD,
+    administering,
+    claims,
+    lasts,
+    mailed_link,
+    served_settings,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
@@ -131,6 +138,27 @@ def given_the_scope(key: str) -> None:
         scopes = {scope["name"]: scope["id"] for scope in realm.get("/client-scopes").json()}
         answer = realm.put(f"/clients/{key}/default-client-scopes/{scopes[SCOPE]}")
     assert answer.status_code == 204, answer.text
+
+
+@contextmanager
+def realm_set(setting: str, value: int | None) -> Generator[int]:
+    """Give a setting of the realm a value for a while, then its own back.
+
+    ``None`` leaves the one the realm has. Give the value in force.
+    """
+    with administering() as realm:
+        kept = realm.get("").json()[setting]
+        if value is not None:
+            answer = realm.put("", json={setting: value})
+            assert answer.status_code == 204, answer.text
+    try:
+        yield kept if value is None else value
+    finally:
+        if value is not None:
+            # A token of its own: that of the administrator lives one minute.
+            with administering() as realm:
+                answer = realm.put("", json={setting: kept})
+            assert answer.status_code == 204, answer.text
 
 
 @pytest.fixture
@@ -480,6 +508,55 @@ def test_the_proof_of_possession_is_read_where_keycloak_takes_it(
     lent(program, browser.answer(page, "accept"), verifier)
 
 
+def assert_code_refused(response: httpx2.Response) -> None:
+    """Check that the rule refuses a code for its proof, and not Keycloak for another cause."""
+    assert refusal(response) == (400, "invalid_grant")
+    assert "needs a proof of possession" in response.json()["error_description"], response.text
+
+
+@pytest.mark.story("US-5270")
+def test_a_code_obtained_by_a_forgotten_password_gives_no_token(
+    person: Account, program: str
+) -> None:
+    # A link to the forgotten password opens a sign-in for the client without a request for
+    # authorization, where the rule asks for the proof: Keycloak gives a code bound to none (#7811).
+    # An ordinary request first: the rule writes the consent on the client, which this way shows.
+    ConsentingBrowser().sent(program)
+    browser = ConsentingBrowser()
+    asked = urlencode({"client_id": program, "redirect_uri": RETURN})
+    with realm_set("resetPasswordAllowed", value=True):
+        page = browser.opened(f"{realm_address()}/login-actions/reset-credentials?{asked}")
+        browser.followed(browser.submit(page, {"username": person.email}))
+        form = browser.opened(mailed_link(person.email, whole=True))
+        assert 'name="password-new"' in form.text, form.text
+        chosen = {"password-new": f"{PASSWORD}-2", "password-confirm": f"{PASSWORD}-2"}
+        page = browser.followed(browser.submit(form, chosen))
+        assert_consent_asked(page)
+        answer = browser.answer(page, "accept")
+    # The code comes, and is worth nothing.
+    code = received(answer)["code"][0]
+    grant = {"grant_type": "authorization_code", "redirect_uri": RETURN}
+    assert_code_refused(token(program, code=code, **grant))
+    # Signed in and her consent given this way, a request with the proof serves.
+    held = lent(program, *browser.sent(program))
+    assert claims(held["access_token"])["aud"] == SCOPE
+
+
+@pytest.mark.story("US-5270")
+def test_a_code_bound_to_no_proof_by_s256_gives_no_token_once_its_client_has_the_scope(
+    browser: ConsentingBrowser,
+) -> None:
+    with declared(acting_client(defaultClientScopes=["basic"])) as (key, client_id):
+        address, _ = browser.authorization(client_id=client_id, redirect_uri=RETURN)
+        plain = {"code_challenge": CHALLENGE, "code_challenge_method": "plain"}
+        request = authorization_address(unproved(address) | plain)
+        # Without the scope, Keycloak takes the proof by ``plain``, whose verifier is its challenge.
+        lent(client_id, browser.opened(request), CHALLENGE)
+        answer = browser.opened(request)
+        given_the_scope(key)
+        assert_code_refused(code_exchanged(client_id, answer, CHALLENGE))
+
+
 @pytest.mark.story("US-5270")
 def test_a_client_of_the_contract_receives_no_access_token_by_the_browser(
     browser: ConsentingBrowser,
@@ -672,28 +749,6 @@ def test_a_lifespan_lengthened_after_the_consent_stops_the_token_of_a_device(
         assert_refused_for_its_lifespan(refused, "invalid_grant")
 
 
-@contextmanager
-def implicit_lifespan(seconds: int | None) -> Generator[int]:
-    """Give the realm a lifespan of the tokens of the implicit flow for a while, then its own back.
-
-    ``None`` leaves the one the realm has. Give the lifespan in force.
-    """
-    setting = "accessTokenLifespanForImplicitFlow"
-    with administering() as realm:
-        kept = realm.get("").json()[setting]
-        if seconds is not None:
-            answer = realm.put("", json={setting: seconds})
-            assert answer.status_code == 204, answer.text
-    try:
-        yield kept if seconds is None else seconds
-    finally:
-        if seconds is not None:
-            # A token of its own: that of the administrator lives one minute.
-            with administering() as realm:
-                answer = realm.put("", json={setting: kept})
-            assert answer.status_code == 204, answer.text
-
-
 @pytest.mark.story("US-5270")
 @pytest.mark.parametrize(
     "lifespan", [None, 300], ids=["as delivered", "lowered to that of the other flows"]
@@ -704,7 +759,7 @@ def test_a_client_of_the_contract_uses_no_implicit_flow_however_long_its_token_l
     # « un client porteur du périmètre waterfall-api ne peut pas employer le flux implicite, quelle
     # que soit la durée de jeton que le royaume donne à ce flux » (#7797)
     with (
-        implicit_lifespan(lifespan) as in_force,
+        realm_set("accessTokenLifespanForImplicitFlow", lifespan) as in_force,
         declared(acting_client(implicitFlowEnabled=True)) as (_, client_id),
     ):
         # Delivered, the realm lends longer by this flow than by the others; lowered, it does not.

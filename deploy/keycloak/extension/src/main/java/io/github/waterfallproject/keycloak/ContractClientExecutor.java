@@ -11,12 +11,14 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.protocol.oidc.OIDCConfigAttributes;
 import org.keycloak.protocol.oidc.endpoints.request.AuthorizationEndpointRequest;
 import org.keycloak.protocol.oidc.grants.device.clientpolicy.context.DeviceAuthorizationRequestContext;
+import org.keycloak.protocol.oidc.utils.OAuth2Code;
 import org.keycloak.protocol.oidc.utils.OIDCResponseType;
 import org.keycloak.representations.idm.ClientPolicyExecutorConfigurationRepresentation;
 import org.keycloak.services.clientpolicy.ClientPolicyContext;
 import org.keycloak.services.clientpolicy.ClientPolicyException;
 import org.keycloak.services.clientpolicy.context.AuthorizationRequestContext;
 import org.keycloak.services.clientpolicy.context.TokenRefreshContext;
+import org.keycloak.services.clientpolicy.context.TokenRequestContext;
 import org.keycloak.services.clientpolicy.executor.ClientPolicyExecutorProvider;
 import org.keycloak.util.TokenUtil;
 
@@ -39,6 +41,9 @@ import org.keycloak.util.TokenUtil;
  *       an access token; {@code code id_token}, whose answer carries none, is not;
  *   <li>no request for authorization without a proof of possession (PKCE) by {@code S256}, whatever
  *       the client is set to; the setting is not written on the client;
+ *   <li>no token for a code bound to no such proof: Keycloak gives one without a request for
+ *       authorization to who signs in by the link of a forgotten password, and the code is worth
+ *       nothing;
  *   <li>an access token never lives longer than the realm says, a service account's included;
  *   <li>no offline token, where the policy of the realm that refuses them does not see the scopes:
  *       the device grant, and the refresh of one lent before the client had the scope.
@@ -75,6 +80,7 @@ public final class ContractClientExecutor
           DEVICE_AUTHORIZATION_REQUEST,
           DEVICE_TOKEN_REQUEST -> {
         refuseUnsafeAuthorization(context);
+        refuseUnprovedCode(context);
         refuseLongerToken(client, context);
         refuseOfflineToken(client, context);
         if (!client.isConsentRequired()) {
@@ -134,7 +140,32 @@ public final class ContractClientExecutor
   }
 
   /**
-   * Tells whether a request for authorization carries a proof of possession that hides its secret.
+   * Refuses the exchange of a code that is bound to no proof of possession by {@code S256}.
+   *
+   * <p>A code may come without a request for authorization, which {@link
+   * #refuseUnsafeAuthorization} judges: the page of the forgotten password, opened with the client
+   * and its return address, signs the person in for that client. Every code is exchanged by one
+   * grant, which raises this event after Keycloak has read the code, used it up, and compared the
+   * verifier with the challenge it is bound to, if any: a code bound by {@code S256} that comes
+   * here is proved.
+   */
+  private static void refuseUnprovedCode(ClientPolicyContext context) throws ClientPolicyException {
+    if (!(context instanceof TokenRequestContext exchange)) {
+      return;
+    }
+    OAuth2Code code = exchange.getParseResult().getCodeData();
+    if (!isProved(code.getCodeChallenge(), code.getCodeChallengeMethod())) {
+      throw refused(
+          OAuthErrorException.INVALID_GRANT,
+          "A code of a client of the scope "
+              + SCOPE
+              + " needs a proof of possession (PKCE) by S256");
+    }
+  }
+
+  /**
+   * Tells whether a request for authorization, or a code, carries a proof of possession that hides
+   * its secret.
    *
    * @param challenge the {@code code_challenge}, whose form Keycloak has judged; {@code null} for
    *     none
