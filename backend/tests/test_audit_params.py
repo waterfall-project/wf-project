@@ -60,7 +60,8 @@ if TYPE_CHECKING:
 CORRELATION = "req-params"
 # The moment the backups are taken, which their inscriptions bear.
 TAKEN_AT = datetime(2026, 10, 1, 1, 0, tzinfo=UTC)
-# The modules of the core that inscribe in the journal, each one called below.
+# The modules of the service that inscribe in the journal, each one called below or, where its
+# comment says so, tried by the test it names.
 WRITERS = {
     "waterfall.core.access_roles.attributions",
     "waterfall.core.access_roles.roles",
@@ -95,6 +96,10 @@ WRITERS = {
     "waterfall.core.users.provider",
     "waterfall.core.users.states",
     "waterfall.core.users.technical",
+    # The import the technical account of the witness applied, which the loader inscribes as its
+    # example reads it (US-5290): tried in test_witness_technical_account.py, its parameters read by
+    # the closed model of the contract.
+    "waterfall.witness.technical_account",
 }
 
 

@@ -56,7 +56,7 @@ from waterfall.core.users.interface import (
 )
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import AuditEntry
-from waterfall.platform.keycloak_admin import LocalIdentity, ProviderAccount
+from waterfall.platform.keycloak_admin import LocalIdentity, ProviderAccount, ServiceAccount
 from waterfall.platform.logs import logging_context
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker import identity_sync
@@ -689,6 +689,12 @@ LOCKED_ROUTES: dict[str, tuple[str, str, dict[str, Any] | None, int]] = {
         {"last_name": "Nouveau", "first_name": "Louis", "email": "louis@example.org"},
         201,
     ),
+    "attachTechnicalAccount": (
+        "POST",
+        "/technical-accounts",
+        {"client_id": "import", "label": "Import"},
+        201,
+    ),
 }
 
 
@@ -696,7 +702,8 @@ class Creating(Watching):
     """The administration client of the API, as a provider that creates what it is asked.
 
     The realm of test serves no administration API: the account of ``createUser`` is held under a
-    subject of its own, and its invitation said sent.
+    subject of its own, and its invitation said sent. It declares one technical account, that
+    ``attachTechnicalAccount`` attaches.
     """
 
     def create_account(self, identity: LocalIdentity) -> str | None:
@@ -707,6 +714,10 @@ class Creating(Watching):
     def send_invitation(self, subject: str) -> None:
         """Say the invitation sent."""
         del subject
+
+    def list_service_accounts(self) -> list[ServiceAccount]:
+        """Declare the technical account of the client ``import``."""
+        return [ServiceAccount("kc-import", "import", "service-account-import")]
 
 
 @pytest.fixture

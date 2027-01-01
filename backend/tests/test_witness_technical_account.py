@@ -15,6 +15,7 @@ from sqlalchemy import event, select
 from support import WITNESS
 from witness_support import PRJ_001
 
+from waterfall.api.contract.models import AuditParams
 from waterfall.core.access_roles.interface import actor_of
 from waterfall.core.projects.interface import (
     ContributorFilters,
@@ -78,6 +79,27 @@ def test_the_account_holds_the_import_alone_and_acts_under_its_own_client(
         ("user_create", None, None),
         ("user_access_roles_set", None, None),
     ]
+
+
+@pytest.mark.requirement("WF-SEC-0030-A")
+def test_the_parameters_the_slice_inscribes_are_those_the_contract_reads(
+    session: Session, loading: Witness
+) -> None:
+    assert technical_account.load(session, loading) is True
+    written = session.execute(
+        select(AuditEntry.action, AuditEntry.params)
+        .where((AuditEntry.object_id == ACCOUNT) | (AuditEntry.actor_user_id == ACCOUNT))
+        .order_by(AuditEntry.id)
+    ).all()
+    assert [action for action, _ in written] == [
+        "user_create",
+        "user_access_roles_set",
+        "import_apply",
+    ]
+    assert written[-1].params == {"import_kind": "actual_costs"}
+    for action, params in written:
+        read = AuditParams.model_validate(params)
+        assert read.model_dump(mode="json", exclude_unset=True) == params, action
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
