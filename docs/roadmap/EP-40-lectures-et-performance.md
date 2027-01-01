@@ -2144,7 +2144,7 @@ figé : une issue « contrat ». L'activité de la révision (`Revision.activity
 
 ## US-5460 — Le marquage d'une révision de dix mille objets est éprouvé à l'écran, au volume
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0080-A`
 - **opérations** : `markRevision`, `getBackgroundTask`, `listNodes`
 - **issue** : #7607
@@ -2179,8 +2179,9 @@ PRJ-001, le dit en en-tête, et se rejoue sans restauration. Le jeu ainsi laiss�
 `make service-reference-check`, qui compte exactement les révisions marquées, et
 `make service-reference-backup`, qui le vérifie d'abord, le refuse.
 
-Le critère propre à l'US — « il restaure l'archive, ou abandonne ce qu'il a ouvert » — n'est pas
-tenu tel quel : le parcours ne fait ni l'un ni l'autre. Il attend une décision de l'auteur (#7607).
+L'auteur a accepté le parcours tel qu'il est le 2027-01-01 (#7607) : il se rejoue et dit ce qu'il
+laisse, et le jeu se restaure avant toute autre cible du jeu de référence. La barre à 0 % (#7914)
+est reportée hors de l'EPIC.
 
 **Hors périmètre.** La durée du marquage (tableau 15, US-5480). La tenue de ses verrous (US-5410).
 

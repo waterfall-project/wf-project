@@ -9,7 +9,8 @@
  * at zero until its end.
  *
  * A failure of the "running" assertion once the grid is drawn, or of the running state in the
- * panel, means the marking ended before the grid: widening a bound would change nothing to it.
+ * panel, means the marking ended before being read only if the task reads `succeeded`, which no
+ * wider bound would change: a task still queued, or `failed`, is another defect.
  *
  * What it leaves on the set, which it does not restore — a marking is not undone, and the archive
  * is restored by `make service-reference-restore` alone, which drops the platform the paths play
@@ -19,7 +20,9 @@
  * whatever revision is in progress, and opens one first if a run stopped between the marking and
  * the opening left none. The set left, though, no longer passes `make service-reference-check`,
  * which counts its marked revisions exactly, and `make service-reference-backup`, which checks it
- * first, refuses it. A restoration brings back the set as engendered.
+ * first, refuses it. After `make e2e-reference`, the set is therefore restored
+ * (`make service-reference-restore`) before any other target of the reference set:
+ * `make service-reference-check` and `make service-reference-backup` refuse it until then.
  */
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
