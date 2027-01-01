@@ -140,6 +140,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   restent (décision de l'auteur du 2027-01-01) ;
 - #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
   l'auteur du 2027-01-01) ;
+- #7911, mesurer les grilles de la structure principale sur un projet dont la révision en cours
+  porte des devis propres entiers — l'état d'un projet entre deux marquages dès qu'un risque y est
+  déclaré ou recomposé — : reporté à EP-50 ; la mesure finale (US-5480) ne joue pas ce cas
+  (décision de l'auteur du 2027-01-01) ;
 - #7890, trois fichiers de tests du back qui posent des tâches un week-end à partir de 2028, et
   #7891, la docstring de `referencing_on` : reportés à un EPIC que l'auteur désignera — rien
   n'échoue avant 2028 (décision de l'auteur du 2027-01-01) ;
