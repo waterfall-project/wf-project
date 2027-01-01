@@ -130,6 +130,18 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   (décision de l'auteur du 2026-12-30) ;
 - #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
   reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
+- grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
+  performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
+  utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
+  US-5390/L3 est clos sans code et les trois issues fermées avec leur chiffre. Les 7,23 s de la vue
+  de portefeuille sous cinquante utilisateurs, non ventilées, vont à EP-50 (décision de l'auteur du
+  2027-01-01) ;
+- #7834, la courbe en S du jour qui peut répondre 404 quand une révision est abandonnée pendant sa
+  lecture, et #7841, la restauration d'un jeu de mesure qui supprime avant de savoir l'archive
+  lisible : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2027-01-01) ;
+- ajouter les taux horaires de 2027 au témoin, qui changerait les exemples du contrat : les parcours
+  (US-5410/L3) et les mesures (US-5410/L4) préparent les taux de l'année où ils tournent (#7857,
+  décision de l'auteur du 2027-01-01) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
   option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
@@ -1242,9 +1254,13 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
 - propre à l'US : par la règle du seuil (« Conduite »), chacune des lectures du jour projet par
   projet — l'empreinte (#4165), les indicateurs de la performance (#4177), la couverture des
   risques hors du cache (#4313) — est groupée si sa vue dépasse deux secondes à cache chaud sur
-  trois cents projets, et sinon fermée avec le chiffre mesuré.
+  trois cents projets, et sinon fermée avec le chiffre mesuré. Fermées avec leur chiffre (décision
+  de l'auteur du 2027-01-01) : la mesure du noyau d'US-5390/L1 les tient toutes sous deux
+  secondes, et l'écart à la vue sous la charge n'est pas ventilé — EP-50 le porte.
 - propre à l'US : la courbe en S du jour lit la révision que le périmètre a retenue, sans la
   re-choisir (#4339, décision de l'auteur du 2026-11-21).
+- propre à l'US (#7835, décision de l'auteur du 2027-01-01) : la performance du portefeuille lit
+  de même la révision que le périmètre a retenue ; un test le tient.
 - propre à l'US : le nombre de requêtes d'une vue du jour à cache chaud ne croît plus avec le
   nombre de projets pour les lectures groupées, et un test le porte.
 - propre à l'US : les sommes de chaque vue sont inchangées — les fixtures du portefeuille ne
@@ -1510,7 +1526,10 @@ rapport avec ce que je fais.
 
 - propre à l'US : une saisie concurrente du marquage, sur le même projet, est refusée aussitôt en
   nommant le traitement en cours (409 `no_background_task_running`, WF-IHM-0090), sans attendre
-  le verrou que le marquage tient, et jamais par un 503 `lock_not_obtained`.
+  le verrou que le marquage tient, et jamais par un 503 `lock_not_obtained`. Marquer, abandonner,
+  désigner ou ouvrir une révision et sortir d'un projet ne sont pas des saisies (#7833, décision de
+  l'auteur du 2027-01-01) ; ces cinq opérations, dont le contrat nomme la condition, reçoivent la
+  même garde par US-5410/L2, et les écritures dont le contrat ne la nomme pas gardent leur attente.
 - propre à l'US : la mesure sous charge, rejouée sur le témoin, ne relève plus aucune saisie qui
   attend le marquage ; s'il en reste, la tenue des verrous des tâches par le marquage de PRJ-001,
   relevée par `make measure-core`, est ramenée sous le délai de verrou des sessions de l'API — dix
@@ -1519,6 +1538,9 @@ rapport avec ce que je fais.
   intermédiaire, et la révision marquée est celle d'aujourd'hui, octet pour octet à la lecture.
 - propre à l'US : sa durée reste sous l'objectif d'une minute du tableau 15, mesurée avant et
   après.
+- propre à l'US (#7845, #7857, décisions de l'auteur du 2027-01-01) : les tests du back, les
+  parcours contre le service et les mesures ne dépendent pas de l'année où ils tournent — ils
+  préparent les taux horaires de l'année, le témoin et les exemples du contrat inchangés.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
