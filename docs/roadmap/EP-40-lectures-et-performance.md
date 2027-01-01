@@ -140,6 +140,12 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   restent (décision de l'auteur du 2027-01-01) ;
 - #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
   l'auteur du 2027-01-01) ;
+- #7890, trois fichiers de tests du back qui posent des tâches un week-end à partir de 2028, et
+  #7891, la docstring de `referencing_on` : reportés à un EPIC que l'auteur désignera — rien
+  n'échoue avant 2028 (décision de l'auteur du 2027-01-01) ;
+- #7893, un parcours de `structure.spec.ts` qui a dépassé 90 s une fois dans la file, une infobulle
+  sur la cellule : surveillé, sans lot ; à la seconde occurrence, un lot (décision de l'auteur du
+  2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
