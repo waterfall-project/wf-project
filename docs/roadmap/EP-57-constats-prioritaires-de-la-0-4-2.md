@@ -109,6 +109,13 @@ Les instabilités des tests et de la chaîne :
   le job `floor` de la publication, sans nouvel essai ;
 - #7806 — reçu d'EP-40 : `make queue-report` ne lit pas un passage de la file annulé par le délai
   d'un job ;
+- #7873 — reçu d'EP-40 le 2027-01-01 (décision de l'auteur) : la répartition des tests du back
+  n'a plus de place pour un test lourd de plus sur le témoin — `part_of` répartit chaque sorte en
+  partant de la première part, et les restes s'ajoutent. Vu deux fois, par US-5390/L1 (EP-40) et
+  US-5320/L2 (EP-47), qui ont retiré leur marque `heavy` ;
+- #7878 — reçu d'EP-47 le 2027-01-01 (décision de l'auteur), avec #7873 : un essai de la table des
+  étiquettes de variantes a pris 243 s sans la marque `heavy`, une seule mesure sur un poste
+  chargé ;
 - #7540 — reçu d'EP-49 : PostgreSQL redémarre en récupération pendant des `DROP DATABASE` sur la
   plateforme de service ; hypothèse non vérifiée, `init: true` manquant aussi au Compose de
   production.
