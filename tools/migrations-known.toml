@@ -66,3 +66,107 @@ tests = [
 ]
 message = "Extra items in the left set:"
 cause = "établie : 0083 ajoute les clés fk_task_project_id_cost_structure et fk_estimate_line_revision_id_node, en cascade, absentes de la liste du test"
+
+# Les tests datés de la 0.4.0 (#7874, US-5410/L5) : ils supposent l'année de leur écriture et échouent
+# depuis le 2027-01-01, sans incompatibilité de schéma. #7856 les corrige dans la branche, non dans le
+# tag. `intermittent` dit ici un autre emploi que le contrecoup : certains repasseront selon le jour,
+# et ne doivent pas être jugés périmés. US-5850 retire ces entrées à la publication de la 0.4.1.
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_decimal_precision.py::test_hours_per_day_that_carry_a_written_line_past_its_column_are_refused_at_the_constant",
+]
+message = 'AssertionError: \{"hours_per_day":"16",'
+cause = "établie : le test dépend du jour où il tourne ; le changement des heures par jour est accepté au lieu d'être refusé"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_decimal_precision.py::test_hours_of_the_default_calendar_that_carry_a_line_past_its_column_are_refused_at_each_day",
+]
+message = 'AssertionError: \{"calendar_id":"[0-9a-f-]+","label":"Calendrier standard",'
+cause = "établie : le test dépend du jour où il tourne ; les heures du calendrier par défaut sont acceptées au lieu d'être refusées"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_decimal_precision.py::test_a_default_calendar_designated_that_carries_a_line_past_its_column_has_no_field",
+]
+message = "KeyError: 'code'"
+cause = "établie : le test dépend du jour où il tourne ; la désignation est acceptée, sa réponse ne porte pas de code de refus"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_consumption_year.py::test_a_line_of_a_task_from_november_to_march_is_consumed_the_year_the_task_starts",
+]
+message = "assert '1000\\.00' != '1000\\.00'"
+cause = "établie : le test dépend du jour où il tourne ; les montants qu'il attend différents d'une année à l'autre sont égaux"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_consumption_year.py::test_a_role_that_prices_a_line_past_its_column_is_refused_at_the_role_as_a_year_is",
+]
+message = 'assert 200 == 422'
+cause = "établie : le test dépend du jour où il tourne ; le changement de rôle est accepté au lieu d'être refusé"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_consumption_year_redating.py::test_an_amount_beyond_its_column_wins_over_a_year_refused_before_it",
+]
+message = "At index 2 diff: \\{'projects': \\["
+cause = "établie : le test dépend du jour où il tourne ; le refus nomme un projet que le test n'attend pas"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_role_calendar_recalculation.py::test_a_role_change_that_prices_a_line_past_its_column_is_refused_at_the_field",
+]
+message = 'AssertionError: \{"calendar_id":"[0-9a-f-]+","label":"Semaine R",'
+cause = "établie : le test dépend du jour où il tourne ; le changement du calendrier du rôle est accepté au lieu d'être refusé"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_risk_severity.py::test_a_task_added_that_pushes_a_line_of_1000_into_the_next_year_counts_30_at_3_percent",
+  "tests/test_risk_occurred_cost.py::test_a_line_added_in_the_next_year_at_3_percent_is_followed_with_its_inflation_both_ways",
+]
+message = '"pointer":"/task/finish/date","code":"NON_WORKING_DAY"'
+cause = "établie : le test dépend du jour où il tourne ; la date de fin qu'il en déduit tombe un jour non travaillé"
+
+[[known]]
+version = "v0.4.0"
+part = "tests"
+issue = "#7876"
+intermittent = true
+tests = [
+  "tests/test_witness_branches.py::test_the_project_is_written_beside_the_witness_each_risk_adding_changing_abandoning",
+]
+message = 'branches\.refused +actor=platform code=HOURLY_RATE_MISSING'
+cause = "établie : le test dépend du jour où il tourne ; le chargement des branches demande un taux horaire de 2027 que le témoin n'a pas"
