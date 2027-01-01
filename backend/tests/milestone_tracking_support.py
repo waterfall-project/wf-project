@@ -16,7 +16,8 @@ from uuid import UUID
 from day_indicators_support import material
 from estimate_support import Lines, costing
 from indicators_support import marked, progressed
-from nodes_support import Tree, opened, put_facts
+from nodes_support import Tree, marking_on, opened, put_facts
+from planning_support import DAY
 from projects_support import PROJECTS
 from remaining_support import in_progress, task_named
 
@@ -49,7 +50,8 @@ class Project:
             work = tree.made(TESTS, task={"duration": {"value": "5", "unit": "d"}})
             lines.made(work, **material(costs, "Matériel essais", "1000", None))
 
-        self.tree = in_progress(api, stage, build).tree
+        with marking_on(DAY):  # The reference, before the reviews, marked from ``START`` on.
+            self.tree = in_progress(api, stage, build).tree
 
     @property
     def project_id(self) -> UUID:

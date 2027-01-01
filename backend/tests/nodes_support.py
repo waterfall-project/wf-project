@@ -5,13 +5,16 @@
 The main structure of the current revision of a project, its planning started on a Monday, read
 and written through the service as its manager does by default; the refusals read back, a
 contributor whose token carries a session of sign-in, the entries of the history, a state put
-around the service as US-1410 will, a revision marked as the worker marks it.
+around the service as US-1410 will, a revision marked as the worker marks it, at the real instant
+or on a set day.
 """
 
-from datetime import date, datetime, timedelta
+from contextlib import contextmanager
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+import pytest
 from access_rows import role
 from opening_support import opened_revision
 from planning_support import DAY
@@ -37,6 +40,8 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from realm import TestRealm
     from support import ContractClient
 
@@ -240,6 +245,20 @@ def mark(stage: Scene, revision: dict[str, Any], label: str = "v1.0") -> None:
     ):
         marked = UUID(revision["revision_id"])
         mark_revision(session, marked, label, None, Act(None, utc_now()))
+
+
+@contextmanager
+def marking_on(day: date) -> Iterator[None]:
+    """Have ``mark`` date what it marks at nine in the morning of ``day``, whenever the test runs.
+
+    For a reference written before reviews marked at set days: a new revision opens from the last
+    marked one, so a reference marked at the real instant, once past the day of the first review,
+    would be the one the next reviews open from, without what the earlier ones recorded (#7883).
+    """
+    at = datetime(day.year, day.month, day.day, 9, 0, tzinfo=UTC)
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(f"{__name__}.utc_now", lambda: at)
+        yield
 
 
 def put_facts(stage: Scene, node_id: str, **facts: object) -> None:
