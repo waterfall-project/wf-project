@@ -110,7 +110,7 @@ function estimateScreen(content: Promise<ReactNode>, comparing = false): ReactNo
           query={NO_QUERY}
           filters={{}}
           preferences={SHOWN}
-          comparing={comparing}
+          base={comparing ? "base" : undefined}
         />
       </CardsReading>
     </NextIntlClientProvider>

@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from costs_support import insert_cost_line, write_import
 from estimate_support import Bearer, insert_line, write_reference
 from installed_reference import install
-from migrations_support import install_before_0077, without_branches
+from migrations_support import install_before_0077, without_branches, without_technical_accounts
 from planning_support import insert_task
 from project_rows import insert_project, insert_revision, insert_structure, risk_row
 from sqlalchemy import func, insert, select, text, update
@@ -199,6 +199,7 @@ def test_the_migration_goes_through_on_a_database_the_witness_is_loaded_on(
     # descriptions —, loaded by its command, holds every check: they are dropped, then posed and
     # validated on its rows again.
     without_branches(owner)
+    without_technical_accounts(owner)
     downgrade(owner, "0072")
     assert posed(owner) == {}
     upgrade(owner)

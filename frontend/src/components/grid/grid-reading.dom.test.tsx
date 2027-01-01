@@ -47,7 +47,7 @@ interface Page {
   readonly tasks: number;
   readonly version?: number;
   readonly structure?: string;
-  readonly whole?: "compared" | "updatedFirst";
+  readonly whole?: "updatedFirst";
   readonly list?: NodeList;
 }
 
@@ -234,7 +234,6 @@ describe("the page read whole in the place of the nodes", () => {
 
   it.each([
     ["shows no row yet", { list: EMPTY }],
-    ["is compared to a base", { whole: "compared" as const }],
     ["shows a structure updated before it is written", { whole: "updatedFirst" as const }],
   ])("reads it at once when the grid %s [US-5740]", (_, page) => {
     render(view({ id: "a", tasks: 0, ...page }));

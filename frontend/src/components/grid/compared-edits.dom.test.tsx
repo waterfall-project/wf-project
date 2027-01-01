@@ -87,7 +87,7 @@ function comparedGrid(nodes: NodeList) {
         query={NO_QUERY}
         filters={{}}
         preferences={SHOWN}
-        comparing
+        base="base"
       />
     </NextIntlClientProvider>
   );

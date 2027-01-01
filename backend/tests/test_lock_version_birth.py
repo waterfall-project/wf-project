@@ -36,7 +36,12 @@ from waterfall.core.resource_settings.interface.duration_units import install_du
 from waterfall.core.resource_settings.tables import DurationUnit
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
-from waterfall.platform.keycloak_admin import InvitationFailure, KeycloakAdmin, LocalIdentity
+from waterfall.platform.keycloak_admin import (
+    InvitationFailure,
+    KeycloakAdmin,
+    LocalIdentity,
+    ServiceAccount,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,9 +58,6 @@ if TYPE_CHECKING:
 # The creations that do not bear the birth of a counter: a review is written against the risk that
 # exists, whose counter it advances (the review itself has none).
 ADVANCING = frozenset({"reviewRisk"})
-# The creations the contract declares before the service makes them: US-5290 serves this one, and
-# gives it its recipe (#7759).
-AWAITED = frozenset({"attachTechnicalAccount"})
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 REFERENCE = "/api/v1/reference"
 
@@ -140,6 +142,12 @@ class Recipes:
             last_name="Montgolfier",
             first_name="Jeanne",
             email="jeanne@mairie.local",
+        )
+
+    def attach_technical_account(self) -> Any:
+        """Attach the technical account the provider declares."""
+        return self.post(
+            "/api/v1/technical-accounts", self.admin, client_id="import-compta", label="Import"
         )
 
     def create_access_role(self) -> Any:
@@ -241,19 +249,14 @@ class Recipes:
         return Risks(self.api, self.made["costed"]).declared()
 
 
-def test_each_creation_of_the_contract_is_made_by_a_recipe_and_by_no_other(
-    services: Services,
-) -> None:
+def test_each_creation_of_the_contract_is_made_by_a_recipe_and_by_no_other() -> None:
     # [US-4560] the creations are read from the contract; a new one, or one gone, shows here.
     made = {
-        operation_of(name) for name in vars(Recipes) if name.startswith(("create_", "generate_"))
+        operation_of(name)
+        for name in vars(Recipes)
+        if name.startswith(("attach_", "create_", "generate_"))
     }
-    assert creations() - ADVANCING - AWAITED == made
-    # One served since is awaited no longer, and shows here too.
-    paths = create_app(services).openapi()["paths"].values()
-    served = {operation["operationId"] for item in paths for operation in item.values()}
-    assert creations() >= AWAITED
-    assert not AWAITED & served
+    assert creations() - ADVANCING == made
 
 
 class Providing(KeycloakAdmin):
@@ -267,6 +270,10 @@ class Providing(KeycloakAdmin):
     def send_invitation(self, subject: str) -> InvitationFailure | None:
         """Say the invitation sent."""
         del subject
+
+    def list_service_accounts(self) -> list[ServiceAccount]:
+        """Declare one technical account."""
+        return [ServiceAccount("kc-import", "import-compta", "service-account-import-compta")]
 
 
 @pytest.fixture
@@ -290,7 +297,7 @@ def test_a_resource_is_born_at_lock_version_1_by_each_creation_of_the_contract(
     admin = person(database, realm, *codes, name="Administrateur")
     recipes = Recipes(stage, api, admin, costing(database))
     recipes.made["costed"] = costed(api, stage, recipes.costs)
-    names = sorted(creations() - ADVANCING - AWAITED)
+    names = sorted(creations() - ADVANCING)
     # The ones that others rely on are made first, in the order the dependencies give.
     first = ["createOrgNode", "createCalendar", "createCostType", "createProject"]
     order = [*first, *(name for name in names if name not in first)]

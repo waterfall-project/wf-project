@@ -71,6 +71,7 @@ from waterfall.core.planning.writing import (
     hold_before_lock,
     judge_own_estimate_write,
     judge_revision,
+    refuse_before_lock,
 )
 from waterfall.platform.errors import ForbiddenError
 
@@ -282,6 +283,7 @@ def _turned(
     """
     project_id, revision_id = revision
     stack = _stack(revision_id, writer)
+    refuse_before_lock(session, project_id, revision_id)
     # What the facets hold before any structure, as every write of the tree (#2615).
     hold_before_lock(session)
     judge_revision(session, project_id, revision_id)

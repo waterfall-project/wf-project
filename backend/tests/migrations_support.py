@@ -136,6 +136,31 @@ def without_branches(owner: Engine) -> None:
             connection.execute(text(f'ALTER TABLE "{name}" ENABLE TRIGGER USER'))
 
 
+TECHNICAL_ACCOUNTS = [
+    text(
+        "DELETE FROM contributor USING user_account AS held "
+        "WHERE held.id = user_account_id AND held.origin = 'technical'"
+    ),
+    text(
+        "DELETE FROM user_access_role USING user_account AS held "
+        "WHERE held.id = user_account_id AND held.origin = 'technical'"
+    ),
+    text("DELETE FROM user_account WHERE origin = 'technical'"),
+]
+
+
+def without_technical_accounts(owner: Engine) -> None:
+    """Delete the technical accounts, and what names them, as owner.
+
+    ``0086`` (EP-47) refuses to be undone while the table of the accounts holds one (WF-ADM-0210),
+    and the witness holds one: a test that takes a loaded database below it takes it out first.
+    The journal, which no key ties to an account, keeps what it did.
+    """
+    with owner.begin() as connection:
+        for statement in TECHNICAL_ACCOUNTS:
+            connection.execute(statement)
+
+
 # The row of the installation and the settings of the reference, in SQL, as the schema holds them
 # from 0069 to 0076. The bootstrap of the code of now reads the link of a branch to its base, which
 # 0077 makes (EP-45): a test of a migration before it writes what it needs itself.

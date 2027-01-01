@@ -52,6 +52,7 @@ from waterfall.platform.keycloak_admin import (
     LocalIdentity,
     ProviderAccount,
     RealmAccount,
+    ServiceAccount,
     Synchronization,
 )
 from waterfall.platform.settings import ApiSettings
@@ -132,6 +133,11 @@ class Provider(Watching):
     def send_invitation(self, subject: str) -> InvitationFailure | None:
         """Say the invitation sent."""
         del subject
+
+    def list_service_accounts(self) -> list[ServiceAccount]:
+        """Declare one technical account, that of the client ``import``."""
+        self._note("list_service_accounts")
+        return [ServiceAccount("kc-import", "import", "service-account-import")]
 
     def change_identity(self, subject: str, identity: LocalIdentity) -> bool:
         """Take the identity."""
@@ -321,6 +327,11 @@ BOUNDED_ROUTES: dict[str, tuple[str, str, dict[str, Any] | None]] = {
         "POST",
         "/users",
         {"last_name": "Nouveau", "first_name": "Louis", "email": "louis@example.org"},
+    ),
+    "attachTechnicalAccount": (
+        "POST",
+        "/technical-accounts",
+        {"client_id": "import", "label": "Import"},
     ),
     "setUserActivation": (
         "PUT",

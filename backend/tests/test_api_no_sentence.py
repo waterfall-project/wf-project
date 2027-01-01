@@ -52,6 +52,10 @@ DATA = {
     "UserAccount.label": "a label",
     "AuditEvent.client": "an identifier of the provider",
     "AuditFacets.clients": "identifiers of the provider",
+    # A technical account the provider declares and that is not attached yet: its client, and the
+    # user name the provider gave the account, ``service-account-<client>`` (WF-ADM-0210).
+    "DeclaredTechnicalAccount.client_id": "an identifier of the provider",
+    "DeclaredTechnicalAccount.name": "a name of the provider",
     # The name of a person, as her account holds it, and as it is shown.
     "UserAccount.last_name": "a name",
     "UserAccount.first_name": "a name",

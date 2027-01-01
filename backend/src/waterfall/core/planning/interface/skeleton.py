@@ -186,10 +186,11 @@ def _judge_empty_first(session: Session, place: Place) -> None:
 
     ``main_structure_without_tasks`` comes first among the conditions of the command, ahead of
     the background task a write refuses on; a marked revision lacks ``revision_draft`` alone, which
-    the write names. Judged again under the lock of the structure, where it holds.
+    the write names. Read without a lock, which a marking may hold (US-5410), and judged again under
+    the lock of the structure, where it holds.
     """
     try:
-        revision_draft(session, place.project_id, place.revision_id)
+        revision_draft(session, place.project_id, place.revision_id, lock=False)
     except ConflictError:
         return
     if _has_tasks(session, place):

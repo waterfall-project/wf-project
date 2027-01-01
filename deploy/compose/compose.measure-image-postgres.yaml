@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The service platform with the memory of PostgreSQL left to its image, for a measure of what the
+# setting of compose.service.yaml does alone (US-5380, #7685): added to that file by the Makefile when
+# MEASURE_POSTGRES=image. Compose replaces an entrypoint whole: this one is that of
+# compose.service.yaml less shared_buffers, work_mem and effective_cache_size, and
+# tools/tests/test_measureplatform.py holds it to that.
+services:
+  postgres:
+    entrypoint:
+      - /bin/sh
+      - -c
+      - case "$$WATERFALL_API_PROCESSES" in ''|*[!0-9]*|0*) echo "WATERFALL_API_PROCESSES must be a whole number above zero, without leading zero" >&2; exit 1;; esac; exec docker-entrypoint.sh postgres -c max_locks_per_transaction=1024 -c max_connections=$$((15 * WATERFALL_API_PROCESSES + 200))

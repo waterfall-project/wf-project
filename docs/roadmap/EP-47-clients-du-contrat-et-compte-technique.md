@@ -226,6 +226,30 @@ jour :
 - #7829 — le témoin du back n'a aucune inscription faite par le client du compte technique ;
   option 1, par US-5290/L2.
 
+Relevés par US-5880, US-5290/L2, US-5290/L3, US-5270/L5 et US-5300, le 2027-01-01, et tranchés par
+l'auteur le même jour :
+
+- #7848 — après un retour à la 0.4.0, les comptes et le journal d'audit répondent 500 si un compte
+  technique a été rattaché ; option 1, la page le dit et la note de la version aussi, par US-5850 ;
+- #7849 — la montée sous Compose recrée PostgreSQL, et la note ne dit pas le retour ; par US-5850 ;
+- #7850 — le compte public venu d'un annuaire en lecture seule, avant un retour ; une phrase de
+  renvoi, par US-5850 ;
+- #7862 — ce que devient le compte rattaché d'un client suspendu, supprimé ou redéclaré ; la page
+  d'exploitation le dit, par US-5850 ;
+- #7853 — aucun essai n'affirme que les opérations du compte technique interrogent le fournisseur
+  hors transaction ; par US-5320/L3 ;
+- #7860 — le contrat ne dit pas que le dernier administrateur est le compte d'une personne ; une
+  précision de description, par US-5320/L3 ;
+- #7859 — le refus du dernier administrateur ne dit pas qu'il faut une personne ; par US-5310/L2 ;
+- #7864 — l'aide renvoie à un bouton « Chercher » qui n'est plus à l'écran ; par US-5310/L2 ;
+- #7854 — un code d'autorisation est encore émis sans preuve par l'adresse de réinitialisation,
+  sans donner de jeton ; option 1, le critère de #7811 est tenu et son texte précisé ;
+- #7865 — la fin de la lecture des comptes techniques déclarés n'est pas annoncée dans un cas ;
+  reporté à un EPIC du front que l'auteur désignera ;
+- #7878 — un essai de la table des étiquettes de variantes a pris 243 s sans la marque `heavy`,
+  une seule mesure sur un poste chargé ; reporté avec #7873 d'EP-40, à un EPIC que l'auteur
+  désignera.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
@@ -388,6 +412,13 @@ référence que le client a donnée à son appel (#6815).
 **`background_task.requested_client`**, texte, nul : le client de la requête qui a demandé la
 tâche, à côté de son demandeur (`requested_by`), pour que l'inscription d'un acte servi après coup
 le porte (US-5310) ; nul pour une tâche que la plateforme demande.
+
+**`background_task.requested_reference`**, texte, nul : la référence que le client a donnée à la
+requête qui a demandé la tâche, à côté de `requested_client`, pour que l'inscription d'un acte
+servi après coup la porte — l'import de coûts réels qu'un programme applique, flux du parcours de
+preuve. Le contrat réserve le nul au client qui n'a rien donné, ou une valeur mal formée : il ne
+change pas (US-5320/L2, décision de l'auteur du 2027-01-01, qui écarte une exception écrite au
+contrat et le rangement dans les données de la tâche).
 
 ### Modules touchés
 
@@ -599,7 +630,7 @@ d'aller plus loin :
 
 ## US-5270 — Un client du contrat déclaré dans le fournisseur d'identité agit au nom de la personne qui s'y connecte et y consent
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ARC-0120-A`, `WF-ARC-0030-A`
 - **opérations** : `getMe`
 - **issue** : #7741
@@ -623,13 +654,13 @@ d'aller plus loin :
 - propre à l'US (#7797, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` ne peut pas employer le flux implicite, quelle que soit la durée de jeton que le royaume donne à ce flux ; un test contre Keycloak le tient, le réglage du royaume abaissé.
 - propre à l'US (#7815, décision de l'auteur du 2026-12-31) : un retour à la 0.4.0 ne coupe pas la connexion — la page de mise à jour donne la commande qui retire du royaume la politique `waterfall-contract-client` avant le retour, et celle qui la retire après coup, quand Keycloak répond déjà 500 ; `make chart-upgrade` joue la première avant son retour, un essai joue la seconde sur un royaume bloqué ; la famille `chart` se réveille quand le royaume livré ou l'extension changent.
 - propre à l'US (#7810, décision de l'auteur du 2026-12-31) : aucun jeton d'accès n'est rendu par le navigateur à un client porteur du périmètre `waterfall-api` — la règle refuse aussi le flux hybride dont la réponse porte un jeton d'accès (`code token`, `code id_token token`), `code id_token` restant admis ; un test contre Keycloak joue les trois.
-- propre à l'US (#7811, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` n'obtient pas de code d'autorisation sans preuve de possession `S256`, quel que soit son réglage, public ou confidentiel ; un test contre Keycloak le tient, et la page de mise à jour dit qu'un client déjà déclaré sans elle est refusé après la montée.
+- propre à l'US (#7811, décision de l'auteur du 2026-12-31) : un client porteur du périmètre `waterfall-api` n'obtient aucun jeton sans preuve de possession `S256`, quel que soit son réglage, public ou confidentiel — une demande d'autorisation sans elle est refusée, et un code émis par un autre chemin, l'adresse de réinitialisation ouverte directement, ne s'échange pas (#7854, décision de l'auteur du 2027-01-01) ; un test contre Keycloak le tient, et la page de mise à jour dit qu'un client déjà déclaré sans elle est refusé après la montée.
 - écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 l'a réalisé (#7745, #7746).
 
 **Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client par `kcadm.sh`. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
 
-**Preuve du 2026-12-31 (US-5270/L1), Keycloak 26.8.3 et keycloak-config-cli 6.6.0 : l'option A tient.** La règle `waterfall-contract-client` de l'extension est un exécuteur de politique de client, que le royaume livré pose sur tout client (condition `any-client`) et qui juge elle-même si le client porte le périmètre, par défaut ou en option. À chaque demande d'autorisation et de jeton, elle écrit `consentRequired` sur le client avant que Keycloak ne le lise, dans la même requête : la page d'accord paraît dès la première demande d'un client déclaré sans y penser, ou à qui le périmètre est donné après coup, dont les jetons antérieurs ne se renouvellent plus avant l'accord. Elle refuse une durée de jeton d'accès supérieure à celle du royaume, au compte de service aussi, et les flux qui donnent un jeton au nom d'une personne sans lui montrer la page (mot de passe, CIBA, assertion d'un autre fournisseur). Elle refuse enfin le flux implicite, quelle que soit la durée que le royaume donne à ses jetons (US-5270/L3, #7797). Le jeton hors ligne est refusé par une politique de Keycloak (`client-scopes`, `reject-request`), et par la règle là où cette politique ne voit pas les périmètres : l'appareil, et le renouvellement d'un jeton hors ligne antérieur au périmètre. Ce qu'elle ne tient pas : un client à qui l'audience est donnée hors du périmètre, et la politique de Waterfall retirée à la main, jusqu'à l'application suivante, qui remplace aussi les politiques et profils ajoutés à la main. La politique se remet à chaque application du royaume. Tests : `backend/tests/test_keycloak_contract_clients.py` et `test_keycloak_contract_access.py`.
+**Preuve du 2026-12-31 (US-5270/L1), Keycloak 26.8.3 et keycloak-config-cli 6.6.0 : l'option A tient.** La règle `waterfall-contract-client` de l'extension est un exécuteur de politique de client, que le royaume livré pose sur tout client (condition `any-client`) et qui juge elle-même si le client porte le périmètre, par défaut ou en option. À chaque demande d'autorisation et de jeton, elle écrit `consentRequired` sur le client avant que Keycloak ne le lise, dans la même requête : la page d'accord paraît dès la première demande d'un client déclaré sans y penser, ou à qui le périmètre est donné après coup, dont les jetons antérieurs ne se renouvellent plus avant l'accord. Elle refuse une durée de jeton d'accès supérieure à celle du royaume, au compte de service aussi, et les flux qui donnent un jeton au nom d'une personne sans lui montrer la page (mot de passe, CIBA, assertion d'un autre fournisseur). Elle refuse le flux implicite, quelle que soit la durée que le royaume donne à ses jetons (US-5270/L3, #7797), le flux hybride dont la réponse porte un jeton d'accès, et une demande d'autorisation sans preuve de possession `S256` (US-5270/L5, #7810, #7811) : type de réponse et preuve se lisent dans la demande telle que Keycloak la retient et y lie le code (`AuthorizationEndpointRequest`), les paramètres d'un objet `request` ou d'une demande poussée (PAR) passant devant ceux de l'adresse. L'adresse de réinitialisation du mot de passe ouverte directement, quand l'exploitant ouvre la réinitialisation (`resetPasswordAllowed`, fermé par défaut en production), connecte la personne pour un client sans demande d'autorisation — le lien « mot de passe oublié » cliqué depuis la page de connexion, lui, garde la demande et sa preuve : par cette adresse, Keycloak émet encore un code, que la règle ne voit pas naître, mais ce code est sans valeur, l'échange d'un code qui n'est pas lié à une preuve `S256` étant refusé, d'où qu'il vienne. Le jeton hors ligne est refusé par une politique de Keycloak (`client-scopes`, `reject-request`), et par la règle là où cette politique ne voit pas les périmètres : l'appareil, et le renouvellement d'un jeton hors ligne antérieur au périmètre. Ce qu'elle ne tient pas : un client à qui l'audience est donnée hors du périmètre, et la politique de Waterfall retirée à la main, jusqu'à l'application suivante, qui remplace aussi les politiques et profils ajoutés à la main. La politique se remet à chaque application du royaume. Tests : `backend/tests/test_keycloak_contract_clients.py` et `test_keycloak_contract_access.py`.
 
 **Preuves que la conception confie à d'autres US, et qui ne sont pas faites ici.** « Aucune opération du contrat ne dépend du client qui l'appelle » : le test qui parcourt les opérations pour le tenir vient avec US-5320/L2 (#7739) ; à ce jour aucune garde ne lit le client, et le test d'US-5270 compare le front et un programme sur `getMe`, la liste et la création des comptes. Le réseau interne et l'entrée publique viennent avec US-5330. Un compte technique de la 0.4.0 accepté une fois rattaché vient avec US-5290 : le test d'ici s'arrête à la lecture du jeton d'un compte de service, refusé faute de rattachement.
 

@@ -146,6 +146,7 @@ def test_the_slices_of_the_projects_are_loaded_in_their_order_after_the_referenc
         "work_breakdown",
         "timelines",
         "revisions",
+        "technical_account",
         "portfolio",
     ]
     assert [name for name, _ in chronology.SLICES] == order
