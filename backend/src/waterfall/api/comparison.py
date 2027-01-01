@@ -42,10 +42,10 @@ from waterfall.api.nodes import (
     node_body,
     node_reading,
     nodes_body,
-    projected,
     read_body,
     totals_body,
 )
+from waterfall.api.projecting import projected
 from waterfall.api.queries import listed
 from waterfall.api.wire import base_body
 from waterfall.core.estimate.interface import (

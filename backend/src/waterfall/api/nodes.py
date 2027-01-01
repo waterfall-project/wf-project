@@ -27,7 +27,6 @@ import re
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
-from functools import lru_cache
 from typing import TYPE_CHECKING, Annotated, Any, cast
 from uuid import UUID
 
@@ -64,6 +63,7 @@ from waterfall.api.counting import cell_written
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.node_risks import unknown_risks
 from waterfall.api.numbering import resolved, rows_of
+from waterfall.api.projecting import projected
 from waterfall.api.queries import read_list, refuse_query
 from waterfall.api.wire import instant_of, money_of, text_of
 from waterfall.core.access_roles.interface import PERMISSION_MISSING
@@ -157,8 +157,6 @@ WHOLE_BOUNDS = ("payment_delay_days", "consumption_year")
 PERIODS = ("start", "finish", "started_on", "completed_on")
 # The properties ``fields`` may name: of a node, then of each facet, ``<facet>.<property>``.
 FACETS = {"task": TaskFacet, "estimate_line": EstimateLineFacet}
-# What every node returns, whatever ``fields`` names.
-ALWAYS = ("node_id", "row_number", "level", "lock_version")
 # The kind of a node that is a task, which its record does not repeat.
 TASK = NodeKind.task.value
 # The format of the body of a structure read whole, as this code writes it: a reading kept of
@@ -526,28 +524,6 @@ def record_body(record: NodeRecord, fields: frozenset[str] | None = None) -> dic
     """Write a node as the contract does, from its record: whole, or what ``fields`` names."""
     whole = _whole(record)
     return whole if fields is None else projected(whole, fields)
-
-
-@lru_cache(maxsize=32)
-def _named(fields: frozenset[str]) -> tuple[tuple[str, str, str], ...]:
-    """Give what ``fields`` names, in order, each with its facet and the property of it.
-
-    Ordered once for the thousands of nodes a reading writes, not once for each (US-5430).
-    """
-    parted = ((name, name.partition(".")) for name in sorted(fields))
-    return tuple((name, facet, held) for name, (facet, _, held) in parted)
-
-
-def projected(whole: dict[str, Any], fields: frozenset[str]) -> dict[str, Any]:
-    """Keep of a node written whole what ``fields`` names, and what every node returns."""
-    chosen = {name: whole[name] for name in ALWAYS}
-    for name, facet, held in _named(fields):
-        if not held:
-            if name in whole:
-                chosen[name] = whole[name]
-        elif isinstance(whole.get(facet), dict) and held in whole[facet]:
-            chosen.setdefault(facet, {})[held] = whole[facet][held]
-    return chosen
 
 
 def node_body(view: NodeView, fields: frozenset[str] | None = None) -> dict[str, Any]:
