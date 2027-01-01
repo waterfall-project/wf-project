@@ -151,9 +151,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7890, trois fichiers de tests du back qui posent des tâches un week-end à partir de 2028, et
   #7891, la docstring de `referencing_on` : reportés à un EPIC que l'auteur désignera — rien
   n'échoue avant 2028 (décision de l'auteur du 2027-01-01) ;
-- #7893, un parcours de `structure.spec.ts` qui a dépassé 90 s une fois dans la file, une infobulle
-  sur la cellule : surveillé, sans lot ; à la seconde occurrence, un lot (décision de l'auteur du
-  2027-01-01) ;
+- #7893, deux parcours de `structure.spec.ts` qui ont dépassé 90 s dans la file, une infobulle sur
+  la cellule : vu deux fois, sur `epic/EP-40` puis `epic/EP-47`, corrigé par US-5410/L7 (#7920) ;
+  `epic/EP-47` reprend le commit par cherry-pick (décisions de l'auteur du 2027-01-01) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -1637,6 +1637,10 @@ rapport avec ce que je fais.
   plus de l'heure où il tourne. Le test d'historique des indices, qui échoue à coup sûr depuis le
   2027-01-01 à 9 h UTC, est corrigé par US-5410/L6 dans `backend/tests` seul ; celui de la v0.4.0
   est le onzième échec connu des migrations qu'inscrit US-5410/L5, et la 0.4.1 les retire.
+- propre à l'US (#7893, décision de l'auteur du 2027-01-01) : le clic droit des parcours de la
+  grille de devis n'est plus recouvert par l'infobulle de l'en-tête « Libellé ». US-5410/L7
+  établit la cause et corrige la grille si une personne peut rencontrer le recouvrement, sinon le
+  geste des parcours ; l'entrée des échecs connus de la file est retirée.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
