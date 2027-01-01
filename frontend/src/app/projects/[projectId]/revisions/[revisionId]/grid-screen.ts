@@ -320,20 +320,15 @@ export function mainStructure(structures: readonly CostStructure[]): CostStructu
  */
 function readStructure(
   structures: readonly CostStructure[],
-  at: GridAddress,
+  { address }: GridAddress,
   chooses: boolean,
 ): CostStructure {
   const main = mainStructure(structures);
-  const named = namedStructure(at, chooses);
-  return named === undefined
-    ? main
-    : (structures.find((structure) => structure.structure_id === named) ?? notFound());
-}
-
-/** The structure the address names, for a grid that reads it; none, and it reads the main one. */
-function namedStructure({ address }: GridAddress, chooses: boolean): string | undefined {
   const named = chooses ? address.get(STRUCTURE_PARAMETER) : null;
-  return named === null || named === "" ? undefined : named;
+  if (named === null || named === "") {
+    return main;
+  }
+  return structures.find((structure) => structure.structure_id === named) ?? notFound();
 }
 
 /**
@@ -400,9 +395,9 @@ async function askFiltered(
  * of the shell to say (`readOrFail`): a grid left empty would say the revision has nothing. The one
  * exception is the risk of the origin filter that the server finds no risk occurred of the project
  * (`UNKNOWN_RISK`): the nodes are read without the filter, which is then said lifted (`origin`).
- * What is asked of the nodes waits for the structures, which say the one read, and for the session
- * when its preferences may sort them. A comparison reads the main structure, which the contract
- * gives every revision: it waits for no structure when the address names none (US-5430).
+ * What is asked of the nodes waits for the structures, which say the one read and its version —
+ * read ahead of the nodes, which a page read over a write of another would else show at a version
+ * newer than its rows —, and for the session when its preferences may sort them.
  */
 async function readStructureNodes<N extends NodeField, T extends TaskField, L extends LineField>(
   at: GridAddress,
@@ -423,6 +418,13 @@ async function readStructureNodes<N extends NodeField, T extends TaskField, L ex
   const { revision, context } = at;
   const client = serverClient();
   const path = { project_id: revision.projectId, revision_id: revision.revisionId };
+  const structures = await listed;
+  const read = readStructure(structures, at, chooses);
+  const structure = { ...path, structure_id: read.structure_id };
+  const difference =
+    byDifference && bearsDifferences(read) ? readDifferenceFilter(at.address) : undefined;
+  // Compared on the main structure alone, which a base is a revision of.
+  const base = read.kind === "main" ? context.base : undefined;
   const subproject = context.parameters.get("subproject_id");
   const filtersOf = (search: string | undefined): NodeFilters => ({
     ...(kinds === undefined ? {} : { kinds: [...kinds] }),
@@ -431,34 +433,16 @@ async function readStructureNodes<N extends NodeField, T extends TaskField, L ex
     ...(progress === undefined ? {} : { progress }),
     ...narrowed,
     ...breakdownQuery(breakdown),
+    ...differenceQuery(difference),
   });
-  const askCompared = (base: string) =>
-    askFiltered(asked, requested, filtersOf, (sort, filters) =>
-      askComparedNodes(client, path, base, fields, sort, {
-        ...filters,
-        ...(exposesDifferences ? { include_differences: true } : {}),
-      }),
-    );
-  const early =
-    context.base === undefined || namedStructure(at, chooses) !== undefined
-      ? undefined
-      : startReading(askCompared(context.base));
-  const structures = await listed;
-  const read = readStructure(structures, at, chooses);
-  const structure = { ...path, structure_id: read.structure_id };
-  const difference =
-    byDifference && bearsDifferences(read) ? readDifferenceFilter(at.address) : undefined;
-  // Compared on the main structure alone, which a base is a revision of.
-  const base = read.kind === "main" ? context.base : undefined;
-  const nodes = await (early ??
-    (base === undefined
-      ? askFiltered(
-          asked,
-          requested,
-          (search) => ({ ...filtersOf(search), ...differenceQuery(difference) }),
-          (sort, filters) => askStructureNodes(client, structure, fields, sort, filters),
-        )
-      : askCompared(base)));
+  const nodes = await askFiltered(asked, requested, filtersOf, (sort, filters) =>
+    base === undefined
+      ? askStructureNodes(client, structure, fields, sort, filters)
+      : askComparedNodes(client, path, base, fields, sort, {
+          ...filters,
+          ...(exposesDifferences ? { include_differences: true } : {}),
+        }),
+  );
   const answer = await readOrFail(base === undefined ? "listNodes" : "compareRevisions", () =>
     Promise.resolve(nodes.answer),
   );

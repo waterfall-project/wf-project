@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
 import { userEvent } from "@testing-library/user-event";
+import type { Editor } from "@tiptap/react";
 import { NextIntlClientProvider } from "next-intl";
 import { type ReactNode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,6 +30,8 @@ import { ESTIMATE_FIELDS } from "./estimate";
 import { EstimateGrid } from "./estimate-grid";
 import { GridReading, StructureSummary } from "./grid-reading";
 import { type NodeList, projectNodes } from "./nodes";
+import { PLANNING_FIELDS } from "./planning";
+import { PlanningGrid } from "./planning-grid";
 
 // A grid compared to a base whose screen carries the reading of its nodes (US-5430): once a cell or
 // a gesture is written, the comparison alone is read anew, by the request of the page, the page
@@ -50,6 +54,11 @@ const LINE = `PATCH ${NODES}/{node_id}/estimate-line` as const;
 const MOVE = `POST ${NODES}/move` as const;
 const DELETE = `DELETE ${NODES}/{node_id}` as const;
 const COMPARISON = "GET /projects/{project_id}/revisions/comparison";
+const TASK = `PATCH ${NODES}/{node_id}/task` as const;
+const PREVIEW = `POST ${NODES}/paste-preview` as const;
+const APPLY = `POST ${NODES}/paste` as const;
+const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo";
+const REDO = "POST /projects/{project_id}/revisions/{revision_id}/redo";
 const BASE = "01926f3a-7c00-7000-8000-000000000101";
 const STRUCTURE = {
   project_id: "01926f3a-7c00-7000-8000-000000000001",
@@ -124,6 +133,29 @@ async function mount() {
     );
     await Promise.resolve();
   });
+}
+
+/** The screen of the planning compared, as its page lays it out. */
+function mountPlanning(shown: NodeList = comparison) {
+  const nodes = projectNodes(shown, PLANNING_FIELDS, ["task"]);
+  render(
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <GridReading>
+        <PlanningGrid
+          page="page-1"
+          nodes={nodes}
+          structure={STRUCTURE}
+          structureVersion={1}
+          filters={{ kinds: ["task"] }}
+          query={{ sort: undefined, search: undefined, size: undefined }}
+          preferences={SHOWN}
+          base={BASE}
+          undoable
+          editable
+        />
+      </GridReading>
+    </NextIntlClientProvider>,
+  );
 }
 
 /** The cell of a row, by its index among the rows of the answer, and of a column, by its key. */
@@ -261,11 +293,90 @@ describe("what a grid compared to a base reads anew once it is written", () => {
     },
   );
 
-  it("reads the page whole when the comparison is refused [US-5430]", async () => {
-    const client = serve({
-      [LINE]: "estimate_line_redated",
-      [COMPARISON]: { problem: { code: "INTERNAL_ERROR", status: 500 } },
+  it("reads it once after a description written from the pane « Détails » of the planning, the page left as it is [US-5430]", async () => {
+    const client = serve({ [TASK]: "task_description_entered" });
+    mountPlanning();
+    await userEvent.click(cell(0, "label"));
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    const text = await screen.findByRole("textbox", { name: "Description de la tâche" });
+    await userEvent.click(text);
+    // The rich editor takes its text as a transaction, not as keys of the DOM.
+    const { editor } = text as unknown as { editor: Editor };
+    act(() => {
+      editor.view.dispatch(
+        editor.state.tr.insertText("Objectif", Selection.atEnd(editor.state.doc).from),
+      );
     });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(routes(client)).toEqual([TASK, COMPARISON]);
+    });
+    await settled();
+    expect(routes(client)).toEqual([TASK, COMPARISON]);
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("reads it once after a paste that creates rows, the page left as it is [US-5430]", async () => {
+    const client = serve({
+      [PREVIEW]: "paste_plan_inserting_reordered",
+      [APPLY]: "paste_applied_creating",
+    });
+    mountPlanning();
+    cell(0, "label").focus();
+    await userEvent.paste("Essais\nRéception\n");
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await userEvent.click(
+      await within(dialog).findByRole("button", { name: "Appliquer le collage" }),
+    );
+    await waitFor(() => {
+      expect(routes(client)).toEqual([PREVIEW, APPLY, COMPARISON]);
+    });
+    await settled();
+    expect(routes(client)).toEqual([PREVIEW, APPLY, COMPARISON]);
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an undo", "Annuler", UNDO, { [UNDO]: "undo_task_renamed" } as const],
+    ["a redo", "Rétablir", REDO, { [REDO]: "redo_task_renamed" } as const],
+  ])(
+    "reads it once after %s, the page left as it is [US-5430]",
+    async (_, command, sent, answers) => {
+      const client = serve(answers);
+      // The change is one of a node the grid compared shows: « Montage des armoires sur site »
+      // bears the identifier of the node the example undoes.
+      const { undone } = example("undo_task_renamed") as { undone: { node_ids: string[] } };
+      const renamed = indexOf("Montage des armoires sur site");
+      mountPlanning({
+        ...comparison,
+        items: comparison.items.map((node, at) =>
+          at === renamed ? { ...node, node_id: undone.node_ids[0] ?? "" } : node,
+        ),
+      });
+      await userEvent.click(screen.getByRole("button", { name: command }));
+      await waitFor(() => {
+        expect(routes(client)).toEqual([sent, COMPARISON]);
+      });
+      await settled();
+      expect(routes(client)).toEqual([sent, COMPARISON]);
+      expect(router.refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [
+      "refused",
+      { [COMPARISON]: { problem: { code: "INTERNAL_ERROR", status: 500 } } } as const,
+      undefined,
+    ],
+    [
+      "rejected, its server action not answering",
+      {},
+      (route: string) =>
+        route === COMPARISON ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(),
+    ],
+  ])("reads the page whole when the comparison is %s [US-5430]", async (_, answers, hold) => {
+    const client = serve({ [LINE]: "estimate_line_redated", ...answers }, hold);
     await mount();
     await enter("121");
     await waitFor(() => {

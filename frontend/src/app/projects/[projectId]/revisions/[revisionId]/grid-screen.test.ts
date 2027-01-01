@@ -201,26 +201,21 @@ describe("a grid compared to the base its address names", () => {
   const LISTED = "GET /projects/{project_id}/revisions/{revision_id}/structures";
   const SESSION = "GET /me";
 
-  it.each([
-    ["the structures of the revision", { sort_by: "label" }, LISTED],
-    ["the session, when the address says the sort", { sort_by: "label" }, SESSION],
-  ])(
-    "asks the comparison without waiting for %s [US-5430]",
-    async (_, search: Record<string, string>, late) => {
-      const answer = held();
-      server.timing = { hold: (route) => (route === late ? answer.until : undefined) };
-      const grid = read("estimate", { [BASE_PARAMETER]: REFERENCE, ...search });
-      await vi.waitFor(() => {
-        expect(callsOf(COMPARISON)).toHaveLength(1);
-      });
-      answer.release();
-      expect((await grid).nodes.comparison).toBeDefined();
+  it("asks the comparison without waiting for the session, when the address says the sort [US-5430]", async () => {
+    const answer = held();
+    server.timing = { hold: (route) => (route === SESSION ? answer.until : undefined) };
+    const grid = read("estimate", { [BASE_PARAMETER]: REFERENCE, sort_by: "label" });
+    await vi.waitFor(() => {
       expect(callsOf(COMPARISON)).toHaveLength(1);
-    },
-  );
+    });
+    answer.release();
+    expect((await grid).nodes.comparison).toBeDefined();
+    expect(callsOf(COMPARISON)).toHaveLength(1);
+  });
 
   it.each([
     ["the session, whose preference may sort the grid", {}, SESSION],
+    ["the structures, whose version is to be read ahead of the rows", { sort_by: "label" }, LISTED],
     ["the structures, when the address names one", { structure: MAIN }, LISTED],
   ])(
     "waits for %s, and asks the comparison once [US-5430]",
@@ -230,6 +225,7 @@ describe("a grid compared to the base its address names", () => {
       const grid = read("estimate", { [BASE_PARAMETER]: REFERENCE, ...search });
       await vi.waitFor(() => {
         expect(callsOf(late)).toHaveLength(1);
+        expect(callsOf(SESSION)).toHaveLength(1);
       });
       await new Promise((resolve) => setImmediate(resolve));
       expect(callsOf(COMPARISON)).toHaveLength(0);
