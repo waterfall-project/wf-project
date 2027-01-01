@@ -235,7 +235,7 @@ def test_the_application_counts_the_tasks_it_completes_and_leaves_none_completed
     (row,) = measured.rows
     total = float(row["total_ms"])
     assert 0 < float(row["in_completions_ms"]) <= total
-    assert float(row["rows_ms"]) <= float(row["locked_ms"]) <= total
+    assert 0 < float(row["rows_ms"]) <= float(row["locked_ms"]) <= total
     assert _states(database) == (0, 0)
 
 

@@ -1740,12 +1740,14 @@ fraîchement chargé, PRJ-001 ; 4 883 lignes lues, aucune rejetée, 904 tâches 
 du moteur ; deux passages, sans passage d'échauffement.
 
 Restent hors du chiffre, ou diffèrent de ce que fait le worker, sans que leur effet soit mesuré :
-le fichier est lu en mémoire, sans stockage objet ni file ; les permissions de l'import sont données
-au chef de projet, à la place du contrôle du compte et du projet que fait le worker
-(`require_active_account`, `require_project` sur les permissions relues du compte) ; la confirmation
-— export, dépôt, analyse, `apply_import` — se joue dans la même transaction que la tâche, qui
-détient donc déjà ses verrous quand le chronomètre part ; le point de sauvegarde dont le worker
-entoure une tâche (`backend/src/waterfall/worker/runner.py`) n'est pas reproduit.
+le fichier est lu en mémoire, sans stockage objet ni file ; le projet est contrôlé
+(`require_project`) sur les permissions de l'import données au chef de projet, sans le contrôle du
+compte (`require_active_account`) ni la relecture de ses permissions (`actor_of`) que fait le
+worker ; la confirmation — export, dépôt, analyse, `apply_import` — se joue dans la même transaction
+que la tâche, qui détient donc déjà ses verrous (le dépôt, l'import, le projet) quand le chronomètre
+part, et prend elle-même ceux de la révision courante (`revision_draft`), de la structure et des
+lignes ; le point de sauvegarde dont le worker entoure une tâche
+(`backend/src/waterfall/worker/runner.py`) n'est pas reproduit.
 
 | | Premier passage | Second passage | Borne |
 |---|---|---|---|

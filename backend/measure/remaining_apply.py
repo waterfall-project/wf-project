@@ -80,9 +80,10 @@ _NOTES = (
         "pass rolled back, the file read from memory, without object storage, queue or commit"
     ),
     (
-        "unlike the worker, whose effect is not measured: permissions given instead of its check "
-        "of the account and the project; the confirmation played in the transaction of the task, "
-        "which holds its locks already; no savepoint around the task"
+        "unlike the worker, whose effect is not measured: the project judged on permissions "
+        "given, without the check of the account nor the reading of its permissions; the task "
+        "played in the transaction of the confirmation, whose locks (deposit, import, project) it "
+        "holds already; no savepoint around the task"
     ),
     (
         "the worker's session bounds neither a statement nor a wait: the bounds are those of the "
