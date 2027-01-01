@@ -918,3 +918,17 @@ message = 'git [^\n]* fetch [^\n]*\nThe operation was canceled\.'
 runs = [52402387279]
 frequency = "1 passage, le 2026-12-28 (52402387279, job 162093854255, file d'`epic/EP-40`, pr-7662, `changes` : `git fetch` muet de 22:48:48 à 22:53:47, puis le job annulé à sa borne de 5 min)"
 cause = "hypothèse : le réseau entre le runner et GitHub a figé le transfert ; le journal ne le dit pas"
+
+# Le clic droit sur la tâche de la grille de devis, qui dépasse le délai du parcours (#7893). La trace
+# y montre l'en-tête « Libellé » puis son infobulle, qui interceptent le pointeur ; le journal du job
+# ne le dit pas, le motif ne peut donc reconnaître que le délai dépassé sur ce clic, quelle qu'en soit
+# la raison : la trace reste à lire. Une autre défaillance du même parcours reste « à classer ».
+[[known]]
+class = "known flakiness"
+family = "le clic droit sur la tâche de la grille de devis, le délai du parcours dépassé"
+issue = "#7893"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/structure\.spec\.ts:\d+ creates from the estimate grid a line of labour by a role and a line of expense by a category\b'
+message = 'Test timeout of 90000ms exceeded\.[\s\S]*locator\.click: Target page, context or browser has been closed[\s\S]*> *\d+ \| +await task\.click\(\{ button: "right" \}\);'
+frequency = "1 passage, le 2027-01-01 (53152166006, job 164594202564, file d'`epic/EP-40`, pr-7892, `service / paths (3/5)`)"
+cause = "hypothèse : l'infobulle de l'en-tête « Libellé », ouverte sous le pointeur, recouvre la cellule visée ; vue dans la trace seule, pas dans le journal"
