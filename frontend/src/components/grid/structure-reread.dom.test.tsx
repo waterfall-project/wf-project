@@ -94,14 +94,12 @@ function planningScreen({
   nodes = planning,
   filters = { kinds: ["task"] },
   query = NO_QUERY,
-  comparing = false,
   updatedFirst,
 }: {
   page?: string;
   nodes?: NodeList;
   filters?: NodeFilters;
   query?: GridQuery<NodeSortColumn>;
-  comparing?: boolean;
   updatedFirst?: UpdatedFirstReading | undefined;
 } = {}) {
   return shown(
@@ -115,7 +113,6 @@ function planningScreen({
       filters={filters}
       query={query}
       preferences={undefined}
-      comparing={comparing}
       undoable
       editable
     />,
@@ -296,12 +293,9 @@ describe("what a gesture of structure reads anew on the planning of a main struc
     reading.release();
   });
 
-  it.each([
-    ["compared to a base", { comparing: true }],
-    ["whose structure is updated before it is written", { updatedFirst: "updatedFirst" as const }],
-  ])("reads the page whole on a grid %s [US-5740]", async (_, props) => {
+  it("reads the page whole on a grid whose structure is updated before it is written [US-5740]", async () => {
     const client = serve({ [DELETE]: "node_deleted" });
-    render(planningScreen(props));
+    render(planningScreen({ updatedFirst: "updatedFirst" }));
     await remove("Revue de conception");
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledTimes(1);

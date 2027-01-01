@@ -12,15 +12,24 @@ import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { streamUntil, textOfMarkup } from "@/test/page-stream";
 import { filtersOf, menuText } from "@/test/filter-menu";
-import { type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
+import {
+  type FakeAnswers,
+  type FakeClient,
+  fakeClient,
+  type FakeTiming,
+  held,
+} from "@/test/fixtures";
 import { namesOfRole } from "@/test/markup";
 
 import RemainingPage, { generateMetadata } from "./page";
 
-const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
-  answers: {},
-  clients: [],
-}));
+const server = vi.hoisted(
+  (): { answers: FakeAnswers; clients: FakeClient[]; timing: FakeTiming } => ({
+    answers: {},
+    clients: [],
+    timing: {},
+  }),
+);
 
 // One client for the whole of a page, made at its first call.
 vi.mock("@/api/server", () => ({
@@ -29,7 +38,7 @@ vi.mock("@/api/server", () => ({
     if (made !== undefined) {
       return made;
     }
-    const client = fakeClient(server.answers);
+    const client = fakeClient(server.answers, server.timing);
     server.clients.push(client);
     return client;
   },
@@ -155,6 +164,7 @@ function section(page: string, name: string): string {
 
 beforeEach(() => {
   handed.length = 0;
+  server.timing = {};
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -422,6 +432,32 @@ describe("the screen of the remaining to commit", () => {
     expect(handed).toHaveLength(1);
     expect(handed[0]?.subprojects).toBeUndefined();
     expect(handed[0]?.editable).toBe(false);
+  });
+
+  it("reads what a line is created from and the sub-projects as soon as the structure says it is entered, without waiting for the comparison [US-5430]", async () => {
+    const comparison = held();
+    server.timing = { hold: (route) => (route === COMPARISON ? comparison.until : undefined) };
+    server.answers = { ...server.answers, [COMPARISON]: "comparison_current" };
+    const page = remainingAt({ base_revision_id: "01926f3a-7c00-7000-8000-000000000101" });
+    const calls = () => server.clients.flatMap((client) => client.calls.map(({ route }) => route));
+    await vi.waitFor(() => {
+      expect(calls()).toEqual(
+        expect.arrayContaining([
+          COMPARISON,
+          "GET /reference/cost-categories",
+          "GET /reference/resource-roles",
+          "GET /reference/cost-types",
+          "GET /reference/org-nodes",
+          "GET /projects/{project_id}/subprojects",
+        ]),
+      );
+    });
+    expect(handed).toHaveLength(0);
+    comparison.release();
+    await page;
+    expect(handed[0]?.entry).toBeDefined();
+    expect(handed[0]?.subprojects).toBeDefined();
+    expect(calls().filter((route) => route === STRUCTURES)).toHaveLength(1);
   });
 
   it("hands the grid what a line is created from: the type of the cost of the categories, the roles, the natures and the tree of the organisation [WF-DEV-0020-A]", async () => {

@@ -17,9 +17,9 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import test_consumption_year as scene
-from estimate_support import Costing, Lines, add_role
+from estimate_support import YEAR, Costing, Lines, add_role
 from installed_reference import holding
-from nodes_support import Tree, faults, opened, refusal
+from nodes_support import Tree, faults, opened, refusal, starts_in_november
 from projects_support import create
 from test_consumption_year import (
     FAR,
@@ -346,6 +346,7 @@ def test_an_amount_beyond_its_column_wins_over_a_year_refused_before_it(
     task_beyond_with_sixteen_hours(tree, lines, costs)
     second = second_project(tree)
     scene.inflate(api, second.stage, "0.03")
+    starts_in_november(second, YEAR)
     task = second.made("Câblage", task={"duration": {"value": "30", "unit": "d"}})
     most = "999999999999.99"
     Lines(second).made(task, **material(costs, most))

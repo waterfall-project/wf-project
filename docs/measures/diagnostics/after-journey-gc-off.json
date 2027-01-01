@@ -1,0 +1,1142 @@
+{
+  "measure": "grids-against-the-service",
+  "version": 1,
+  "taken_at": "2026-12-31T12:16:49.748Z",
+  "project": "01a2bfda-4f0d-75ee-87f4-5e8c2920524f",
+  "revision": "01a2bfda-4f02-7524-90aa-3d185964896f",
+  "set": "standard",
+  "window": {
+    "width": 1366,
+    "height": 900
+  },
+  "projects": [
+    {
+      "user": 1,
+      "code": "DA.2511-c01",
+      "project": "01a2bfda-4f0d-75ee-87f4-5e8c2920524f",
+      "revision": "01a2bfda-4f02-7524-90aa-3d185964896f"
+    }
+  ],
+  "passes": 5,
+  "clock_offset_ms": 0.5,
+  "levels": [
+    {
+      "users": 1,
+      "steps": {
+        "planning.by-address": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 464.2,
+            "worst": 490,
+            "spread": 32.2,
+            "p95": 490
+          },
+          "api_ms": {
+            "median": 118.3,
+            "worst": 121.2,
+            "spread": 14.2,
+            "p95": 121.2
+          },
+          "next_ms": {
+            "median": 63.8,
+            "worst": 91.2,
+            "spread": 31,
+            "p95": 91.2
+          },
+          "browser_ms": {
+            "median": 287.7,
+            "worst": 314.2,
+            "spread": 62.1,
+            "p95": 314.2
+          },
+          "bytes": {
+            "median": 131783,
+            "worst": 132152,
+            "spread": 373,
+            "p95": 132152
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 12,
+            "worst": 12,
+            "spread": 0,
+            "p95": 12
+          },
+          "api_requests_until_settled": {
+            "median": 12,
+            "worst": 12,
+            "spread": 0,
+            "p95": 12
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 118.3,
+            "worst": 121.2,
+            "spread": 14.2,
+            "p95": 121.2
+          },
+          "conflicts": 0
+        },
+        "estimate.from-planning": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 359.6,
+            "worst": 362.6,
+            "spread": 10.3,
+            "p95": 362.6
+          },
+          "api_ms": {
+            "median": 165.1,
+            "worst": 173.8,
+            "spread": 50.2,
+            "p95": 173.8
+          },
+          "next_ms": {
+            "median": 21.3,
+            "worst": 24.8,
+            "spread": 8.8,
+            "p95": 24.8
+          },
+          "browser_ms": {
+            "median": 172.6,
+            "worst": 212.7,
+            "spread": 48.2,
+            "p95": 212.7
+          },
+          "bytes": {
+            "median": 41361,
+            "worst": 41365,
+            "spread": 8,
+            "p95": 41365
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 165.1,
+            "worst": 173.8,
+            "spread": 50.2,
+            "p95": 173.8
+          },
+          "conflicts": 0
+        },
+        "estimate.filter": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 175.6,
+            "worst": 204.9,
+            "spread": 36.6,
+            "p95": 204.9
+          },
+          "api_ms": {
+            "median": 126.6,
+            "worst": 149.4,
+            "spread": 35.9,
+            "p95": 149.4
+          },
+          "next_ms": {
+            "median": 13.5,
+            "worst": 17.7,
+            "spread": 4.7,
+            "p95": 17.7
+          },
+          "browser_ms": {
+            "median": 41.1,
+            "worst": 44.5,
+            "spread": 8.6,
+            "p95": 44.5
+          },
+          "bytes": {
+            "median": 17993,
+            "worst": 17993,
+            "spread": 3,
+            "p95": 17993
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 126.6,
+            "worst": 149.4,
+            "spread": 35.9,
+            "p95": 149.4
+          },
+          "conflicts": 0
+        },
+        "estimate.sort": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 169.9,
+            "worst": 212.7,
+            "spread": 59.5,
+            "p95": 212.7
+          },
+          "api_ms": {
+            "median": 121.9,
+            "worst": 161.6,
+            "spread": 54.7,
+            "p95": 161.6
+          },
+          "next_ms": {
+            "median": 18.9,
+            "worst": 20.2,
+            "spread": 6.8,
+            "p95": 20.2
+          },
+          "browser_ms": {
+            "median": 32.8,
+            "worst": 34.3,
+            "spread": 2.1,
+            "p95": 34.3
+          },
+          "bytes": {
+            "median": 18248,
+            "worst": 18253,
+            "spread": 212,
+            "p95": 18253
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 15,
+            "spread": 1,
+            "p95": 15
+          },
+          "api_requests_until_settled": {
+            "median": 15,
+            "worst": 15,
+            "spread": 0,
+            "p95": 15
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 121.9,
+            "worst": 161.6,
+            "spread": 54.7,
+            "p95": 161.6
+          },
+          "conflicts": 0
+        },
+        "estimate.search": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 150.5,
+            "worst": 196.7,
+            "spread": 57.3,
+            "p95": 196.7
+          },
+          "api_ms": {
+            "median": 112,
+            "worst": 143.7,
+            "spread": 39.8,
+            "p95": 143.7
+          },
+          "next_ms": {
+            "median": 13,
+            "worst": 18.4,
+            "spread": 8.8,
+            "p95": 18.4
+          },
+          "browser_ms": {
+            "median": 25.5,
+            "worst": 34.6,
+            "spread": 17,
+            "p95": 34.6
+          },
+          "bytes": {
+            "median": 13914,
+            "worst": 13989,
+            "spread": 77,
+            "p95": 13989
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 112,
+            "worst": 143.7,
+            "spread": 39.8,
+            "p95": 143.7
+          },
+          "conflicts": 0
+        },
+        "remaining.from-estimate": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 347.9,
+            "worst": 649.1,
+            "spread": 305.3,
+            "p95": 649.1
+          },
+          "api_ms": {
+            "median": 215.3,
+            "worst": 323.5,
+            "spread": 137.9,
+            "p95": 323.5
+          },
+          "next_ms": {
+            "median": 11.6,
+            "worst": 12.8,
+            "spread": 2.9,
+            "p95": 12.8
+          },
+          "browser_ms": {
+            "median": 122.3,
+            "worst": 312.8,
+            "spread": 192.5,
+            "p95": 312.8
+          },
+          "bytes": {
+            "median": 15461,
+            "worst": 15573,
+            "spread": 113,
+            "p95": 15573
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 215.3,
+            "worst": 323.5,
+            "spread": 137.9,
+            "p95": 323.5
+          },
+          "conflicts": 0
+        },
+        "planning.from-remaining": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 360.5,
+            "worst": 361.9,
+            "spread": 4,
+            "p95": 361.9
+          },
+          "api_ms": {
+            "median": 113,
+            "worst": 125.3,
+            "spread": 40,
+            "p95": 125.3
+          },
+          "next_ms": {
+            "median": 20.3,
+            "worst": 24.9,
+            "spread": 5.1,
+            "p95": 24.9
+          },
+          "browser_ms": {
+            "median": 227.8,
+            "worst": 252.4,
+            "spread": 40.7,
+            "p95": 252.4
+          },
+          "bytes": {
+            "median": 41939,
+            "worst": 41940,
+            "spread": 5,
+            "p95": 41940
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 10,
+            "worst": 10,
+            "spread": 0,
+            "p95": 10
+          },
+          "api_requests_until_settled": {
+            "median": 10,
+            "worst": 10,
+            "spread": 0,
+            "p95": 10
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 113,
+            "worst": 125.3,
+            "spread": 40,
+            "p95": 125.3
+          },
+          "conflicts": 0
+        },
+        "planning.label": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 140.3,
+            "worst": 451.5,
+            "spread": 325,
+            "p95": 451.5
+          },
+          "api_ms": {
+            "median": 64.9,
+            "worst": 377.1,
+            "spread": 322.5,
+            "p95": 377.1
+          },
+          "next_ms": {
+            "median": 9.1,
+            "worst": 11.8,
+            "spread": 3,
+            "p95": 11.8
+          },
+          "browser_ms": {
+            "median": 66.1,
+            "worst": 69.8,
+            "spread": 7.2,
+            "p95": 69.8
+          },
+          "bytes": {
+            "median": 1356,
+            "worst": 1357,
+            "spread": 1,
+            "p95": 1357
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 1,
+            "worst": 1,
+            "spread": 0,
+            "p95": 1
+          },
+          "api_requests_until_settled": {
+            "median": 1,
+            "worst": 1,
+            "spread": 0,
+            "p95": 1
+          },
+          "write_ms": {
+            "median": 64.9,
+            "worst": 377.1,
+            "spread": 322.5,
+            "p95": 377.1
+          },
+          "read_ms": null,
+          "conflicts": 0
+        },
+        "planning.duration": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 242.2,
+            "worst": 315.3,
+            "spread": 102.2,
+            "p95": 315.3
+          },
+          "api_ms": {
+            "median": 168.3,
+            "worst": 242.3,
+            "spread": 93.3,
+            "p95": 242.3
+          },
+          "next_ms": {
+            "median": 8.6,
+            "worst": 8.9,
+            "spread": 1.6,
+            "p95": 8.9
+          },
+          "browser_ms": {
+            "median": 63.8,
+            "worst": 65,
+            "spread": 12.7,
+            "p95": 65
+          },
+          "bytes": {
+            "median": 2072,
+            "worst": 2073,
+            "spread": 1,
+            "p95": 2073
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 1,
+            "worst": 1,
+            "spread": 0,
+            "p95": 1
+          },
+          "api_requests_until_settled": {
+            "median": 1,
+            "worst": 1,
+            "spread": 0,
+            "p95": 1
+          },
+          "write_ms": {
+            "median": 168.3,
+            "worst": 242.3,
+            "spread": 93.3,
+            "p95": 242.3
+          },
+          "read_ms": null,
+          "conflicts": 0
+        },
+        "planning.compared": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 306.7,
+            "worst": 328.3,
+            "spread": 38.7,
+            "p95": 328.3
+          },
+          "api_ms": {
+            "median": 235.1,
+            "worst": 251.8,
+            "spread": 33.3,
+            "p95": 251.8
+          },
+          "next_ms": {
+            "median": 19.6,
+            "worst": 27.3,
+            "spread": 8.6,
+            "p95": 27.3
+          },
+          "browser_ms": {
+            "median": 51.2,
+            "worst": 51.5,
+            "spread": 7.9,
+            "p95": 51.5
+          },
+          "bytes": {
+            "median": 46105,
+            "worst": 46106,
+            "spread": 4,
+            "p95": 46106
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 10,
+            "worst": 10,
+            "spread": 0,
+            "p95": 10
+          },
+          "api_requests_until_settled": {
+            "median": 10,
+            "worst": 10,
+            "spread": 0,
+            "p95": 10
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 235.1,
+            "worst": 251.8,
+            "spread": 33.3,
+            "p95": 251.8
+          },
+          "conflicts": 0
+        },
+        "estimate.compared-from-planning": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 347.9,
+            "worst": 370.2,
+            "spread": 28.6,
+            "p95": 370.2
+          },
+          "api_ms": {
+            "median": 276.3,
+            "worst": 307.6,
+            "spread": 50.6,
+            "p95": 307.6
+          },
+          "next_ms": {
+            "median": 23.6,
+            "worst": 31.3,
+            "spread": 10.6,
+            "p95": 31.3
+          },
+          "browser_ms": {
+            "median": 39,
+            "worst": 69.4,
+            "spread": 30.7,
+            "p95": 69.4
+          },
+          "bytes": {
+            "median": 50461,
+            "worst": 50469,
+            "spread": 15,
+            "p95": 50469
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 276.3,
+            "worst": 307.6,
+            "spread": 50.6,
+            "p95": 307.6
+          },
+          "conflicts": 0
+        },
+        "remaining.compared-from-estimate": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 360.8,
+            "worst": 647.6,
+            "spread": 290.7,
+            "p95": 647.6
+          },
+          "api_ms": {
+            "median": 288.5,
+            "worst": 359.3,
+            "spread": 73.5,
+            "p95": 359.3
+          },
+          "next_ms": {
+            "median": 25.2,
+            "worst": 26.8,
+            "spread": 5.7,
+            "p95": 26.8
+          },
+          "browser_ms": {
+            "median": 46.9,
+            "worst": 263.7,
+            "spread": 217.3,
+            "p95": 263.7
+          },
+          "bytes": {
+            "median": 49206,
+            "worst": 49211,
+            "spread": 7,
+            "p95": 49211
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 288.5,
+            "worst": 359.3,
+            "spread": 73.5,
+            "p95": 359.3
+          },
+          "conflicts": 0
+        },
+        "planning.compared-from-remaining": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 354.1,
+            "worst": 356.7,
+            "spread": 6.3,
+            "p95": 356.7
+          },
+          "api_ms": {
+            "median": 225.2,
+            "worst": 265.9,
+            "spread": 70.6,
+            "p95": 265.9
+          },
+          "next_ms": {
+            "median": 21.4,
+            "worst": 24.7,
+            "spread": 4.3,
+            "p95": 24.7
+          },
+          "browser_ms": {
+            "median": 106.8,
+            "worst": 136.7,
+            "spread": 69.6,
+            "p95": 136.7
+          },
+          "bytes": {
+            "median": 46230,
+            "worst": 46234,
+            "spread": 4,
+            "p95": 46234
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 10,
+            "worst": 10,
+            "spread": 0,
+            "p95": 10
+          },
+          "api_requests_until_settled": {
+            "median": 10,
+            "worst": 10,
+            "spread": 0,
+            "p95": 10
+          },
+          "write_ms": null,
+          "read_ms": {
+            "median": 225.2,
+            "worst": 265.9,
+            "spread": 70.6,
+            "p95": 265.9
+          },
+          "conflicts": 0
+        },
+        "planning.compared-duration": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 462.4,
+            "worst": 524.4,
+            "spread": 99.7,
+            "p95": 524.4
+          },
+          "api_ms": {
+            "median": 360.2,
+            "worst": 422.7,
+            "spread": 98.4,
+            "p95": 422.7
+          },
+          "next_ms": {
+            "median": 29.1,
+            "worst": 32.4,
+            "spread": 3.4,
+            "p95": 32.4
+          },
+          "browser_ms": {
+            "median": 71.3,
+            "worst": 77.5,
+            "spread": 17.3,
+            "p95": 77.5
+          },
+          "bytes": {
+            "median": 113301,
+            "worst": 113303,
+            "spread": 56,
+            "p95": 113303
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 13,
+            "worst": 13,
+            "spread": 0,
+            "p95": 13
+          },
+          "api_requests_until_settled": {
+            "median": 13,
+            "worst": 13,
+            "spread": 0,
+            "p95": 13
+          },
+          "write_ms": {
+            "median": 159.5,
+            "worst": 162.2,
+            "spread": 39.6,
+            "p95": 162.2
+          },
+          "read_ms": {
+            "median": 213.8,
+            "worst": 263.2,
+            "spread": 64.9,
+            "p95": 263.2
+          },
+          "conflicts": 0
+        },
+        "planning.insert": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 275.6,
+            "worst": 300.5,
+            "spread": 50.2,
+            "p95": 300.5
+          },
+          "api_ms": {
+            "median": 180.2,
+            "worst": 209.4,
+            "spread": 52,
+            "p95": 209.4
+          },
+          "next_ms": {
+            "median": 23.9,
+            "worst": 27.9,
+            "spread": 6,
+            "p95": 27.9
+          },
+          "browser_ms": {
+            "median": 69.1,
+            "worst": 73.5,
+            "spread": 8.4,
+            "p95": 73.5
+          },
+          "bytes": {
+            "median": 35243,
+            "worst": 35247,
+            "spread": 7,
+            "p95": 35247
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "api_requests_until_settled": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "write_ms": {
+            "median": 128.9,
+            "worst": 160,
+            "spread": 50.6,
+            "p95": 160
+          },
+          "read_ms": {
+            "median": 48,
+            "worst": 53.7,
+            "spread": 7.5,
+            "p95": 53.7
+          },
+          "conflicts": 0
+        },
+        "planning.indent": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 313.2,
+            "worst": 408.1,
+            "spread": 143.8,
+            "p95": 408.1
+          },
+          "api_ms": {
+            "median": 219.5,
+            "worst": 307.3,
+            "spread": 124.8,
+            "p95": 307.3
+          },
+          "next_ms": {
+            "median": 27.6,
+            "worst": 28.7,
+            "spread": 5.5,
+            "p95": 28.7
+          },
+          "browser_ms": {
+            "median": 66.1,
+            "worst": 72.1,
+            "spread": 14.8,
+            "p95": 72.1
+          },
+          "bytes": {
+            "median": 35830,
+            "worst": 35834,
+            "spread": 4,
+            "p95": 35834
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "api_requests_until_settled": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "write_ms": {
+            "median": 161.7,
+            "worst": 237,
+            "spread": 97.5,
+            "p95": 237
+          },
+          "read_ms": {
+            "median": 50.9,
+            "worst": 70.3,
+            "spread": 27.3,
+            "p95": 70.3
+          },
+          "conflicts": 0
+        },
+        "planning.outdent": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 362.3,
+            "worst": 437,
+            "spread": 147.9,
+            "p95": 437
+          },
+          "api_ms": {
+            "median": 282.7,
+            "worst": 345.6,
+            "spread": 150.6,
+            "p95": 345.6
+          },
+          "next_ms": {
+            "median": 24.9,
+            "worst": 31.2,
+            "spread": 9.2,
+            "p95": 31.2
+          },
+          "browser_ms": {
+            "median": 66.5,
+            "worst": 67.5,
+            "spread": 9.9,
+            "p95": 67.5
+          },
+          "bytes": {
+            "median": 35141,
+            "worst": 35142,
+            "spread": 1,
+            "p95": 35142
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "api_requests_until_settled": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "write_ms": {
+            "median": 240.3,
+            "worst": 296,
+            "spread": 152.3,
+            "p95": 296
+          },
+          "read_ms": {
+            "median": 50.2,
+            "worst": 57.4,
+            "spread": 15,
+            "p95": 57.4
+          },
+          "conflicts": 0
+        },
+        "planning.delete": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 314.1,
+            "worst": 474,
+            "spread": 206.1,
+            "p95": 474
+          },
+          "api_ms": {
+            "median": 218.8,
+            "worst": 377.5,
+            "spread": 189.2,
+            "p95": 377.5
+          },
+          "next_ms": {
+            "median": 25.9,
+            "worst": 28.4,
+            "spread": 5.7,
+            "p95": 28.4
+          },
+          "browser_ms": {
+            "median": 68.1,
+            "worst": 75.3,
+            "spread": 18.4,
+            "p95": 75.3
+          },
+          "bytes": {
+            "median": 34670,
+            "worst": 34672,
+            "spread": 2,
+            "p95": 34672
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "api_requests_until_settled": {
+            "median": 2,
+            "worst": 2,
+            "spread": 0,
+            "p95": 2
+          },
+          "write_ms": {
+            "median": 165.1,
+            "worst": 314.8,
+            "spread": 167.9,
+            "p95": 314.8
+          },
+          "read_ms": {
+            "median": 53.8,
+            "worst": 62.7,
+            "spread": 21.3,
+            "p95": 62.7
+          },
+          "conflicts": 0
+        },
+        "planning.redating-duration": {
+          "samples": 5,
+          "incomplete": 0,
+          "usable_ms": {
+            "median": 265.1,
+            "worst": 282.9,
+            "spread": 30.3,
+            "p95": 282.9
+          },
+          "api_ms": {
+            "median": 182.7,
+            "worst": 205.1,
+            "spread": 25.5,
+            "p95": 205.1
+          },
+          "next_ms": {
+            "median": 10.8,
+            "worst": 12.2,
+            "spread": 2.5,
+            "p95": 12.2
+          },
+          "browser_ms": {
+            "median": 65.6,
+            "worst": 72.8,
+            "spread": 12.5,
+            "p95": 72.8
+          },
+          "bytes": {
+            "median": 14935,
+            "worst": 14936,
+            "spread": 3,
+            "p95": 14936
+          },
+          "unweighed": 0,
+          "api_requests": {
+            "median": 1,
+            "worst": 1,
+            "spread": 0,
+            "p95": 1
+          },
+          "api_requests_until_settled": {
+            "median": 1,
+            "worst": 1,
+            "spread": 0,
+            "p95": 1
+          },
+          "write_ms": {
+            "median": 182.7,
+            "worst": 205.1,
+            "spread": 25.5,
+            "p95": 205.1
+          },
+          "read_ms": null,
+          "conflicts": 0
+        }
+      },
+      "openings": {
+        "planning": {
+          "step": "planning.by-address",
+          "api_requests_until_settled": {
+            "median": 12,
+            "worst": 12,
+            "spread": 0,
+            "p95": 12
+          }
+        },
+        "estimate": {
+          "step": "estimate.from-planning",
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          }
+        },
+        "remaining": {
+          "step": "remaining.from-estimate",
+          "api_requests_until_settled": {
+            "median": 14,
+            "worst": 14,
+            "spread": 0,
+            "p95": 14
+          }
+        }
+      },
+      "get_me": {
+        "samples": 173,
+        "lost": 0,
+        "api_ms": {
+          "median": 8.1,
+          "worst": 36.7,
+          "spread": 1
+        },
+        "round_trip_ms": {
+          "median": 10,
+          "worst": 53,
+          "spread": 1
+        }
+      }
+    }
+  ]
+}

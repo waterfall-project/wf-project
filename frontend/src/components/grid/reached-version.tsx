@@ -65,6 +65,11 @@ export function useTellVersion(): ((structure: string, version: number) => void)
   return useContext(VersionContext)?.reach;
 }
 
+/** The version a write moved a structure on to, if one did, as it is now: asked in a callback. */
+export function useVersionNow(): ((structure: string) => number | undefined) | undefined {
+  return useContext(VersionContext)?.get;
+}
+
 const NO_LISTENING = () => () => undefined;
 
 /**

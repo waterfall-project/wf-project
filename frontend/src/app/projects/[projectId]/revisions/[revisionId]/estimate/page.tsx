@@ -358,7 +358,7 @@ export default async function EstimatePage({
                   query={screen.query}
                   preferences={screen.preferences}
                   differential={screen.differential}
-                  comparing={screen.base?.chosen !== undefined}
+                  base={screen.base?.chosen}
                   origins={originNames(screen.origin)}
                   treeFilters={
                     <TreeFilters

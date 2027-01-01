@@ -26,6 +26,7 @@ from waterfall.core.planning.writing import (
     facts_of,
     hold_before_lock,
     judge_revision,
+    refuse_before_lock,
 )
 from waterfall.core.revisions.interface import (
     UNMERGED_AMENDMENT_EXISTS,
@@ -71,6 +72,7 @@ def abandon_differential(session: Session, place: Place, lock_version: int, writ
     Nothing is deleted then. Its base is locked after it, as the update of a differential takes
     them, and deleted with it when no other branch names it (US-3050, EP-45).
     """
+    refuse_before_lock(session, place.project_id, place.revision_id, writer.running, place)
     hold_before_lock(session)
     facts_of(session, place, lock=False)
     judge_revision(session, place.project_id, place.revision_id, writer.running)

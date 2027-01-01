@@ -14,16 +14,21 @@ import {
   type FakeAnswers,
   type FakeClient,
   fakeClient,
+  type FakeTiming,
+  held,
   type Problem,
 } from "@/test/fixtures";
 
 import IndicatorsPage, { generateMetadata } from "./page";
 import { text } from "@/test/markup";
 
-const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
-  answers: {},
-  clients: [],
-}));
+const server = vi.hoisted(
+  (): { answers: FakeAnswers; clients: FakeClient[]; timing: FakeTiming } => ({
+    answers: {},
+    clients: [],
+    timing: {},
+  }),
+);
 
 // One client for the whole of a page, made at its first call: a sequence of answers to a route
 // answers the calls of the page in turn, whichever read makes them.
@@ -33,7 +38,7 @@ vi.mock("@/api/server", () => ({
     if (made !== undefined) {
       return made;
     }
-    const client = fakeClient(server.answers);
+    const client = fakeClient(server.answers, server.timing);
     server.clients.push(client);
     return client;
   },
@@ -132,6 +137,12 @@ function pathsOf(route: string): string[] {
     .map((call) => call.path);
 }
 
+/** Hold the answers of a route until they are let go. */
+function heldRoute(late: string): { timing: FakeTiming; release: () => void } {
+  const { until, release } = held();
+  return { timing: { hold: (route) => (route === late ? until : undefined) }, release };
+}
+
 /** The query of the call of a route, as the client serialized it. */
 function queryOf(route: string): Record<string, string> | undefined {
   const call = server.clients.flatMap((client) => client.calls).find((c) => c.route === route);
@@ -140,6 +151,7 @@ function queryOf(route: string): Record<string, string> | undefined {
 
 beforeEach(() => {
   marks.none = false;
+  server.timing = {};
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -523,9 +535,10 @@ describe("the screen of the indicators of a project", () => {
       "Indicators unavailable The indicators of a project are computed from the In progress state",
     );
     expect(page).not.toContain("Financial progress");
-    // Nor is the evolution of the indices asked, nor the cumulative curves, and the tracking of
-    // the milestones is left out: there are none before the state In progress.
-    expect(queryOf("GET /projects/{project_id}/indicators/index-history")).toBeUndefined();
+    // The evolution of the indices, asked with the indicators (US-5430), is not shown though it
+    // answers; the cumulative curves are not asked, and the tracking of the milestones is left
+    // out: there are none before the state In progress.
+    expect(page).not.toContain("Evolution of the cost index");
     expect(queryOf("GET /projects/{project_id}/indicators/cost-curve")).toBeUndefined();
     expect(queryOf("GET /projects/{project_id}/indicators/earned-value-curves")).toBeUndefined();
     expect(page).not.toContain("Cumulative costs");
@@ -549,7 +562,6 @@ describe("the screen of the indicators of a project", () => {
     );
     expect(page).not.toContain("Computed on another revision");
     expect(queryOf("GET /projects/{project_id}/indicators/cost-curve")).toBeUndefined();
-    expect(queryOf("GET /projects/{project_id}/indicators/index-history")).toBeUndefined();
   });
 
   it("says the indicators unavailable for a sub-project the project does not have, never figures of nothing, the milestones shown", async () => {
@@ -567,7 +579,6 @@ describe("the screen of the indicators of a project", () => {
     );
     expect(page).not.toContain("Financial progress");
     expect(queryOf("GET /projects/{project_id}/indicators/cost-curve")).toBeUndefined();
-    expect(queryOf("GET /projects/{project_id}/indicators/index-history")).toBeUndefined();
     expect(page).toContain("Milestone tracking");
   });
 
@@ -668,6 +679,59 @@ describe("the screen of the indicators of a project", () => {
     };
     await expect(IndicatorsPage(at())).rejects.toBeInstanceOf(SignedOut);
   });
+
+  it("asks the evolution of the indices with the indicators, without waiting for them [US-5430]", async () => {
+    const { timing, release } = heldRoute("GET /projects/{project_id}/indicators");
+    server.timing = timing;
+    const page = IndicatorsPage(at());
+    await vi.waitFor(() => {
+      expect(pathsOf("GET /projects/{project_id}/indicators/index-history")).toHaveLength(1);
+    });
+    expect(pathsOf("GET /projects/{project_id}/indicators/cost-curve")).toHaveLength(0);
+    release();
+    expect(text(html(await page))).toContain("Evolution of the cost index");
+  });
+
+  it.each([
+    ["says the indicators unavailable", "project_indicators_not_in_progress"],
+    ["fails as the indicators do", undefined],
+  ])(
+    "%s when both are refused, whatever the evolution of the indices answered first, which is left unsaid and unhandled by nobody [US-5430]",
+    async (_, refusal) => {
+      const unhandled = vi.fn();
+      process.on("unhandledRejection", unhandled);
+      const { timing, release } = heldRoute("GET /projects/{project_id}/indicators");
+      server.timing = timing;
+      server.answers = {
+        ...server.answers,
+        "GET /projects/{project_id}/indicators":
+          refusal === undefined
+            ? NOT_FOUND
+            : { problem: example(refusal) as Problem & { status: 409 } },
+        "GET /projects/{project_id}/indicators/index-history": {
+          problem: { code: "SESSION_REQUIRED", status: 401 },
+        },
+      };
+      try {
+        const page = IndicatorsPage(at());
+        page.catch(() => undefined);
+        await vi.waitFor(() => {
+          expect(pathsOf("GET /projects/{project_id}/indicators/index-history")).toHaveLength(1);
+        });
+        // A macrotask runs after Node reported the rejections of the turn.
+        await new Promise((resolve) => setImmediate(resolve));
+        release();
+        if (refusal === undefined) {
+          await expect(page).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+        } else {
+          expect(text(html(await page))).toContain("Indicators unavailable");
+        }
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off("unhandledRejection", unhandled);
+      }
+    },
+  );
 });
 
 describe("the curves and the milestones of the screen", () => {

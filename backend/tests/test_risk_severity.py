@@ -12,6 +12,7 @@ a negative severity; the severity of a risk that occurred is its cost at occurre
 read (WF-RIS-0010, WF-RIS-0040, WF-RIS-0080; #4400). Every answer is validated against the contract.
 """
 
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -149,12 +150,16 @@ def test_a_task_added_that_pushes_a_line_of_1000_into_the_next_year_counts_30_at
     later = project.tree.made(LATER)
     project.lines.made(later, **material(project.costs, "Matériel", "1000.00"))
     risk, own = preparing(risks)
+    # From the last Monday of the year to the second Monday of the next: working days every year.
+    end, opening = date(YEAR, 12, 31), date(YEAR + 1, 1, 1)
+    start = end - timedelta(days=end.weekday())
+    finish = opening + timedelta(days=-opening.weekday() % 7 + 7)
     wait = own.made(
         "Attente",
         task={
             "scheduling_mode": "manual",
-            "start": {"date": f"{YEAR}-12-28"},
-            "finish": {"date": f"{YEAR + 1}-01-08"},
+            "start": {"date": start.isoformat()},
+            "finish": {"date": finish.isoformat()},
         },
     )
     answer = link(own, labelled(own)[LATER], project.stage.manager, wait)
