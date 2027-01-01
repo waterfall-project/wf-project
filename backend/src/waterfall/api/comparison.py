@@ -13,14 +13,16 @@ node is written as ``listNodes`` writes it, ``fields`` choosing what of it, ``di
 ``changes``, ``base`` and ``deltas`` always returned, ``base`` and ``deltas`` reduced to the fields
 read as the node is: the core does not know ``fields``, and judges a node on every value it carries.
 
-A comparison no filter restricts — ``difference`` and ``fields`` asked or not — reads the reading
-kept of the base (EP-26, "La comparaison", US-2270), made and kept if it is not, and that of the
-revision read when it is marked, its columns when it is current (US-2220), nothing being kept of a
-current one: the union reads of each node of their documents what it unites and marks by
-(``UnitedNode``), its identifiers left as texts, and each node returned is its node of the
-document, placed, renamed, marked and given its base as the union says (``PlacedNode``); the
-totals and the meta are those of the document of the revision read. The body is the same, to the
-byte, as from the rows. A filtered one reads the rows (#3168).
+A comparison whose filters are judged on what a node is written with (``read_whole``: its kinds,
+its progress, its sort; ``difference`` and ``fields`` asked or not), which the three grids ask,
+reads the reading kept of the base (EP-26, "La comparaison", US-2270), made and kept if it is not,
+and that of the revision read when it is marked, its columns when it is current (US-2220), nothing
+being kept of a current one: the union reads of each node of their documents what it unites and
+marks by (``UnitedNode``), its identifiers left as texts, and each node returned is its node of the
+document, placed, renamed, marked and given its base as the union says (``PlacedNode``); the meta
+is that of the document of the revision read, and the totals, unless a progress retains a part of
+its nodes, which the union then counts. The body is the same, to the byte, as from the rows. Any
+other filter reads the rows (#3168, US-5430).
 """
 
 from decimal import Decimal
@@ -58,6 +60,7 @@ from waterfall.core.estimate.interface import (
     compare_united,
     compared_places,
     counted_hours,
+    read_whole,
     round_to_cent,
 )
 from waterfall.core.planning.interface import NodeFilters, list_records
@@ -168,10 +171,10 @@ def kept_comparison(
 ) -> dict[str, Any] | None:
     """Compare a revision with a marked base from the reading kept of their structures (US-2270).
 
-    The body of ``compareRevisions`` no filter restricts: the reading kept of the base, made here
-    if it is not; that of the revision read, or its columns when it is current (US-2220), nothing
-    kept of it. None when the base has no reading kept, which a marked revision always has. The
-    revisions are judged first (404, then 409).
+    The body of ``compareRevisions`` whose filters ``read_whole`` accepts: the reading kept of the
+    base, made here if it is not; that of the revision read, or its columns when it is current
+    (US-2220), nothing kept of it. None when the base has no reading kept, which a marked revision
+    always has. The revisions are judged first (404, then 409).
     """
     reads, (base_place, compared_place) = compared_places(session, project_id, asked)
     base = kept_body(session, base_place)
@@ -189,14 +192,14 @@ def kept_comparison(
             [_united(each, ids) for each in base["items"]],
             [_united(each, ids) for each in compared["items"]],
         ),
-        asked.differences,
+        asked,
     )
     nodes = {each["node_id"]: each for each in (*base["items"], *compared["items"])}
     return {
         "from_revision_id": str(asked.from_revision_id),
         "to_revision_id": str(asked.to_revision_id),
         "items": [_placed(nodes[each.node_id], each, fields) for each in found.items],
-        "totals": compared["totals"],
+        "totals": compared["totals"] if asked.filters.progress is None else _totals(found.totals),
         "base_totals": _totals(found.base_totals),
         "totals_delta": _totals(found.totals_delta),
         "meta": compared["meta"],
@@ -244,7 +247,7 @@ def compared_body(
     session: Session, project_id: UUID, asked: ComparisonAsked, fields: frozenset[str] | None
 ) -> dict[str, Any]:
     """Give the body of ``compareRevisions``, its request read: what the route renders."""
-    if asked.filters == NodeFilters():
+    if read_whole(asked.filters):
         kept = kept_comparison(session, project_id, asked, fields)
         if kept is not None:
             return kept
