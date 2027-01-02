@@ -4029,40 +4029,44 @@ versionne le lot de la version, avec les `note` de ses dépassements. La mesure 
 durée : seulement sur un compte qu'elle ne peut créer, des volumes inférieurs à ceux du §4.6.2 (mille
 tâches, cinq lignes de devis par tâche en moyenne, à l'arrondi près du témoin : 4,9 au moins), une tâche
 de fond qui échoue, ou une charge qui n'a pas tourné comme demandé (`load-check.ts`) : sans résumé,
-un utilisateur refusé faute de jeton, plus d'un dixième de lectures ou de saisies refusées — de un à dix pour cent, au-delà de ce que tolère la mesure, c'est la saturation de l'API (#5158) : la mesure ne s'en arrête pas et le rapport la dit, `conditions.load.saturation` — (un refus isolé par catégorie est toléré s'il est nommé au rapport, lu dans le journal de k6 avant l'arrêt ; un refus que le résumé compte et que le journal ne nomme pas, survenu pendant l'arrêt, n'est pas toléré), hors
-les gestes que le marquage refuse — le `409` `STATE_FORBIDS_OPERATION`, seul attendu, et non tout
-`409` : une saisie sur la révision marquée, la lecture du plan de charge sur la révision en cours
-d'un projet qui n'en a plus —, comptés à part (`reads_frozen`, `writes_frozen`) : ceux-là ne
+un utilisateur refusé faute de jeton, plus d'un dixième de lectures ou de saisies refusées — de un à
+dix pour cent, au-delà de ce que tolère la mesure, c'est la saturation de l'API (#5158) : la mesure
+ne s'en arrête pas et le rapport la dit, `conditions.load.saturation` — (un refus isolé par
+catégorie est toléré s'il est nommé au rapport, lu dans le journal de k6 avant l'arrêt ; un refus
+que le résumé compte et que le journal ne nomme pas, survenu pendant l'arrêt, n'est pas toléré),
+hors les gestes que le marquage refuse — le `409` `STATE_FORBIDS_OPERATION`, seul attendu, et non
+tout `409` : une saisie sur la révision marquée, la lecture du plan de charge sur la révision en
+cours d'un projet qui n'en a plus —, comptés à part (`reads_frozen`, `writes_frozen`) : ceux-là ne
 comptent qu'après le premier marquage demandé, et que dans la part de la charge où la révision est
-restée gelée, à une marge de dix pour cent près (une charge gelée pendant toute sa durée les
-accepte toutes) ; ou moins de la moitié des
-gestes que promettent les pauses (utilisateurs × durée ÷ 10 s). Les passages d'import ne sont pas à
-volume constant : le deuxième importe ses dix-huit mille lignes à côté des dix-huit mille du
-premier, le troisième à côté de trente-six mille, comme le ferait un projet qui reçoit des coûts, et
-le rapport le dit. Le conteneur de la charge s'arrête à la fin de la mesure, réussie ou non ; après
-une interruption, `make e2e-down` ou `make service-down` l'arrête. `E2E_LOAD_USERS` (cinquante) est
-réservé aux essais — `make measure-version exclusive= E2E_LOAD_USERS=3 MEASURE_PASSES=2
-MEASURE_TASK_PASSES=2` —, et un rapport de version se prend à cinquante : le rapport consigne
-`users`. Mêmes secrets que `make
-service-up`, et le navigateur de `make e2e-chromium` ; le projet Playwright `measure-version`, que
-pose `E2E_PART=measure-version`, n'est joué par aucune cible de la chaîne. L'entrée du cache des indicateurs ne se mesure pas ici :
-`make measure-core ONLY=indicators JSON=frontend/.e2e/measure-core-indicators.json` la mesure à part,
-sur son propre témoin, et `make measure-version` en lit le JSON (`MEASURE_CACHE`, sa valeur par défaut
-est ce fichier, que la cible exporte en `E2E_MEASURE_CACHE`) pour porter l'objet `cache` sur
-l'opération `indicators` ; les deux repartent d'un témoin neuf et prennent le poste seules, elles se
-suivent et ne s'imbriquent pas, et la seconde refuse de partir sans le fichier de la première, avant
-toute installation ou construction. Ce fichier est un résultat de l'autre mesure, jamais une valeur
-reconstituée : un cache repris d'un rapport plus ancien se dit tel dans la `note` du rapport (date,
-plateforme), et non « mesuré » à la date de la version (0.4.0 : repris du témoin, 2026-11-17/18). Un objectif dépassé s'écrit dans une note, sans que la mesure
-échoue : la médiane d'une opération dans la `note` de l'opération ; la maille lue seule à froid,
-dans la `note` de l'objet `cache` de `indicators` (elle cite #3802, où se décide son calcul) ; une issue
-à trancher s'ensuit (US-2420). De même une étape que le navigateur ne mène pas à sa fin sous la
-charge (US-2970, #4117) : elle est comptée à sa borne (`STEP_BOUND` de `steps.ts`, 180 s), un
-échantillon censuré, marquée `unreached` — l'étape et le nombre de passages manqués — sur l'opération
-du rapport, dont la `note` la dit ; l'opération dépasse alors son objectif, et la mesure n'échoue
-pas, même quand une étape n'est atteinte à aucun passage. Les appels de la préparation et du
-suivi des tâches (pas les lectures mesurées) attendent `PREPARATION_CALL` (deux minutes), l'API mettant
-en file ses réponses à cette charge (#5158).
+restée gelée, à une marge de dix pour cent près (une charge gelée pendant toute sa durée les accepte
+toutes) ; ou moins de la moitié des gestes que promettent les pauses (utilisateurs × durée ÷ 10 s).
+Les passages d'import ne sont pas à volume constant : le deuxième importe ses dix-huit mille lignes
+à côté des dix-huit mille du premier, le troisième à côté de trente-six mille, comme le ferait un
+projet qui reçoit des coûts, et le rapport le dit. Le conteneur de la charge s'arrête à la fin de la
+mesure, réussie ou non ; après une interruption, `make e2e-down` ou `make service-down` l'arrête.
+`E2E_LOAD_USERS` (cinquante) est réservé aux essais — `make measure-version exclusive=
+E2E_LOAD_USERS=3 MEASURE_PASSES=2 MEASURE_TASK_PASSES=2` —, et un rapport de version se prend à
+cinquante : le rapport consigne `users`. Mêmes secrets que `make service-up`, et le navigateur de
+`make e2e-chromium` ; le projet Playwright `measure-version`, que pose `E2E_PART=measure-version`,
+n'est joué par aucune cible de la chaîne. L'entrée du cache des indicateurs ne se mesure pas ici :
+`make measure-core ONLY=indicators JSON=frontend/.e2e/measure-core-indicators.json` la mesure à
+part, sur son propre témoin, et `make measure-version` en lit le JSON (`MEASURE_CACHE`, sa valeur
+par défaut est ce fichier, que la cible exporte en `E2E_MEASURE_CACHE`) pour porter l'objet `cache`
+sur l'opération `indicators` ; les deux repartent d'un témoin neuf et prennent le poste seules,
+elles se suivent et ne s'imbriquent pas, et la seconde refuse de partir sans le fichier de la
+première, avant toute installation ou construction. Ce fichier est un résultat de l'autre mesure,
+jamais une valeur reconstituée : un cache repris d'un rapport plus ancien se dit tel dans la `note`
+du rapport (date, plateforme), et non « mesuré » à la date de la version (0.4.0 : repris du témoin,
+2026-11-17/18). Un objectif dépassé s'écrit dans une note, sans que la mesure échoue : la médiane
+d'une opération dans la `note` de l'opération ; la maille lue seule à froid, dans la `note` de
+l'objet `cache` de `indicators` (elle cite #3802, où se décide son calcul) ; une issue à trancher
+s'ensuit (US-2420). De même une étape que le navigateur ne mène pas à sa fin sous la charge
+(US-2970, #4117) : elle est comptée à sa borne (`STEP_BOUND` de `steps.ts`, 180 s), un échantillon
+censuré, marquée `unreached` — l'étape et le nombre de passages manqués — sur l'opération du
+rapport, dont la `note` la dit ; l'opération dépasse alors son objectif, et la mesure n'échoue pas,
+même quand une étape n'est atteinte à aucun passage. Les appels de la préparation et du suivi des
+tâches (pas les lectures mesurées) attendent `PREPARATION_CALL` (deux minutes), l'API mettant en
+file ses réponses à cette charge (#5158).
 
 **La mesure aux volumes (US-2970/L2).** Avant la charge, la préparation ouvre la vue de portefeuille
 (`/portfolio/projects`, `portfolio-screen.ts` : de la requête à la valeur du portefeuille et à un

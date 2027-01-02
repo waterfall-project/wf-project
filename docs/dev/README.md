@@ -3994,7 +3994,9 @@ it, with the `note` of its overruns. The measure fails on no duration: only on a
 make, volumes below those of §4.6.2 (a thousand tasks, five estimate lines a task on average, less the
 witness's rounding: 4.9 at least), a background task that fails, or a load that did not run as asked
 (`load-check.ts`): without a summary, a user refused for want of a token, more than a tenth of
-readings or entries refused — from one to ten percent, beyond what the measure tolerates, is the saturation of the API (#5158): the measure does not stop for it and the report says it, `conditions.load.saturation` — (one refusal isolated per category is tolerated if it is named in the
+readings or entries refused — from one to ten percent, beyond what the measure tolerates, is the
+saturation of the API (#5158): the measure does not stop for it and the report says it,
+`conditions.load.saturation` — (one refusal isolated per category is tolerated if it is named in the
 report, read in the k6 log before the stop; a refusal the summary counts and the log does not name,
 occurring during the stop, is not tolerated) — the gestures the marking refuses, apart: the `409`
 `STATE_FORBIDS_OPERATION`, the only one expected, not any `409` — an entry on the marked
@@ -4017,16 +4019,18 @@ own witness, and `make measure-version` reads its JSON (`MEASURE_CACHE`, that fi
 exports as `E2E_MEASURE_CACHE`) to put the `cache` object on the `indicators` operation; both start from a
 fresh witness and take the workstation alone, so they follow each other and never nest, and the second
 refuses to start without the file of the first. That file is a result of the other measure, never a
-value put back together: a cache taken over from an older report says so in the `note` of the report (date,
-platform), not "measured" at the date of the version (0.4.0: taken over from the witness, 2026-11-17/18). An objective exceeded is written in a note, and the measure does not fail: the median of an
-operation in the `note` of the operation; the scope read cold alone, in the `note` of the object
-`cache` of `indicators` (it cites #3802, where its calculation is decided); an issue to decide
-follows (US-2420). So is a step the browser does not reach the end of under the load (US-2970,
-#4117): it is counted at its bound (`STEP_BOUND` of `steps.ts`, 180 s), a censored sample, and marked
-`unreached` — the step and the number of passes missed — on the operation of the report, whose `note` says
-it; the operation then exceeds its objective, and the measure does not fail, even when a step is reached in
-no pass. The calls of the preparation and of the follow-up of the tasks (not the reads that are timed) wait
-`PREPARATION_CALL` (two minutes), the API queueing its answers under that load (#5158).
+value put back together: a cache taken over from an older report says so in the `note` of the report
+(date, platform), not "measured" at the date of the version (0.4.0: taken over from the witness,
+2026-11-17/18). An objective exceeded is written in a note, and the measure does not fail: the
+median of an operation in the `note` of the operation; the scope read cold alone, in the `note` of
+the object `cache` of `indicators` (it cites #3802, where its calculation is decided); an issue to
+decide follows (US-2420). So is a step the browser does not reach the end of under the load
+(US-2970, #4117): it is counted at its bound (`STEP_BOUND` of `steps.ts`, 180 s), a censored sample,
+and marked `unreached` — the step and the number of passes missed — on the operation of the report,
+whose `note` says it; the operation then exceeds its objective, and the measure does not fail, even
+when a step is reached in no pass. The calls of the preparation and of the follow-up of the tasks
+(not the reads that are timed) wait `PREPARATION_CALL` (two minutes), the API queueing its answers
+under that load (#5158).
 
 **The measure at volumes (US-2970/L2).** Before the load, the preparation opens the portfolio view
 (`/portfolio/projects`, `portfolio-screen.ts`: from the request to the value of the portfolio and a
