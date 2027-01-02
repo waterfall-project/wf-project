@@ -666,6 +666,27 @@ services:
       timeout: 3s
       retries: 90
 
+  # A client of the contract deployed in the installation, for the tests of `make test-keycloak`
+  # (US-5320): a program that is none of Waterfall's, on the network of the platform, where it joins
+  # the API and Keycloak by their internal names and ports, as compose.contract-client.yaml makes one
+  # beside the production platform, whose networks and certificates the trial of the production holds.
+  # It does nothing by itself: the tests have it send the requests of their journey
+  # (backend/tests/deployed_client.py). It is given no secret and no volume. Started by
+  # `make test-keycloak` alone; `make service-down` removes it.
+  contract-client:
+    profiles: [contract-client]
+    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+    command: ["sleep", "infinity"]
+    init: true
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    depends_on:
+      api:
+        condition: service_healthy
+
   # The load of fifty users under which the report of a version is taken (US-2300, EP-26): k6, which
   # annex C names for the tests of load, at the version and the digest pinned, playing the scenario
   # of the front (frontend/bench/load.ts, its draw and its requests beside it), whose types it strips.

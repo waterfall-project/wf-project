@@ -38,7 +38,7 @@ COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/c
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
 # The profiles of the services of that file the platform starts: service-down stops them, and the
 # logs are read under them, Compose leaving out of its commands the services of a profile not given.
-SERVICE_PROFILES = e2e install witness demo load
+SERVICE_PROFILES = e2e install witness demo load contract-client
 COMPOSE_SERVICE_ALL = $(COMPOSE_SERVICE) $(addprefix --profile ,$(SERVICE_PROFILES))
 # The services of the tests (US-1110), under the project of the slot of the worktree.
 COMPOSE_TEST = docker compose -f deploy/compose/compose.test.yaml -p $(WATERFALL_TEST_PROJECT)
@@ -755,20 +755,29 @@ production-trial: ## Start the production platform on the images of WATERFALL_IM
 # which the measure of the back leaves out, to the thresholds of the back (coverage-keycloak.toml). Their environment is synchronised first, outside of
 # SSL_CERT_FILE: uv reads it too, and would trust no other authority to download Python or the
 # packages (#737). One of them restarts Keycloak, whose container is named to it (#852).
-test-keycloak: ## Start Keycloak on the service platform, apply its realm, and try it, the API that validates its tokens and the bootstrap included, measuring its administration client and the bootstrap (needs the secrets of service-up)
+# The journey of a client of the contract (US-5320, test_keycloak_contract_journey.py) is played
+# against the platform itself, its API and its worker started and its installation bootstrapped —
+# the link of its administrator thrown away, which another bootstrap makes again —, from a container
+# of its network, named to it, where the program is deployed.
+test-keycloak: ## Start the service platform, apply its realm, bootstrap it, and try its Keycloak, the API that validates its tokens, the bootstrap and the journey of a client of the contract included, measuring its administration client and the bootstrap (needs the secrets of service-up); TESTS=<file> runs one file, and measures nothing
 	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait keycloak keycloak-front-end openldap
 	@$(MAKE) --no-print-directory keycloak-authority
 	@$(COMPOSE_SERVICE) up --detach --wait --force-recreate --no-deps keycloak-realm
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait api worker contract-client
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install
+	@$(COMPOSE_SERVICE) run --rm --no-TTY install > /dev/null
 	@cd $(BACK) && uv sync --frozen
 	@WATERFALL_TEST_KEYCLOAK_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet keycloak) && export WATERFALL_TEST_KEYCLOAK_CONTAINER && \
 		WATERFALL_TEST_KEYCLOAK_REALM_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet keycloak-realm) && export WATERFALL_TEST_KEYCLOAK_REALM_CONTAINER && \
+		WATERFALL_TEST_CONTRACT_CLIENT_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet contract-client) && export WATERFALL_TEST_CONTRACT_CLIENT_CONTAINER && \
 		cd $(BACK) && WATERFALL_TEST_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) \
 		WATERFALL_TEST_KEYCLOAK_BACKCHANNEL=https://127.0.0.1:$${WATERFALL_KEYCLOAK_PORT:-8443}/auth \
 		SSL_CERT_FILE=$(KEYCLOAK_AUTHORITY) \
 		WATERFALL_TEST_FRONT_ADDRESS=$${WATERFALL_FRONT_ADDRESS:-http://localhost:3000} \
+		WATERFALL_TEST_PLATFORM_DATABASE_URL=postgresql://waterfall:$${WATERFALL_POSTGRES_PASSWORD}@127.0.0.1:$${WATERFALL_POSTGRES_PORT:-5432}/waterfall \
 		WATERFALL_TEST_DATABASE_URL=$${WATERFALL_TEST_DATABASE_URL:-postgresql://waterfall:$${WATERFALL_POSTGRES_PASSWORD}@127.0.0.1:$${WATERFALL_POSTGRES_PORT:-5432}/postgres} \
-		uv run --frozen --no-sync pytest -m keycloak --cov --cov-config=coverage-keycloak.toml --cov-report=json:coverage-keycloak.json
-	@$(WFTOOLS).codecoverage coverage.py $(BACK)/coverage-keycloak.json
+		uv run --frozen --no-sync pytest -m keycloak $(or $(TESTS),--cov --cov-config=coverage-keycloak.toml --cov-report=json:coverage-keycloak.json)
+	$(if $(TESTS),,@$(WFTOOLS).codecoverage coverage.py $(BACK)/coverage-keycloak.json)
 
 # --- The chain: one target per family of checks (tools/paths.toml) -----------------
 

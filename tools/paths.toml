@@ -286,11 +286,15 @@ paths = [
     "backend/tests/support.py",
     # The accounts and roles written around the service, which they take (#886).
     "backend/tests/access_rows.py",
+    # The client deployed in the platform, and the extraction it imports (US-5320).
+    "backend/tests/actual_costs_import_support.py",
+    "backend/tests/deployed_client.py",
     # The helpers those tests and their conftest import, one by one: the others of the back, which no
     # test of Keycloak takes, do not start the platform.
     "backend/tests/anonymization_support.py",
     "backend/tests/backup_support.py",
     "backend/tests/estimate_support.py",
+    "backend/tests/imports_trial.py",
     "backend/tests/installations.py",
     "backend/tests/installed_reference.py",
     "backend/tests/keycloak_support.py",
