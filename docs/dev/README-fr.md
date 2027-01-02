@@ -435,7 +435,21 @@ arrête le service avec 2. La purge épargne la dernière tâche de chaque genre
 comptes rendus d'import, dépôts, exports, historique annulable, et leurs objets sur le stockage
 (EP-06, « La purge ») —, puis les tâches terminées depuis plus que `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS`,
 trente jours par défaut, la tâche d'une sauvegarde encore listée épargnée. Un genre de plus se
-planifie par une ligne de `planned` (`worker/schedule.py`).
+planifie par une ligne de `planned` (`worker/schedule.py`). Le préchauffage des vues du portefeuille
+(`portfolio_warm`, `worker/portfolio_warm.py`, US-5390) en est un : `warm_day` de `core/portfolio`
+calcule et écrit toutes les entrées du cache des indicateurs que lisent les vues du jour, puis le
+worker écrit la clé `waterfall:portfolio-warm`, qui porte le jour préchauffé. Le worker, à son
+démarrage, à chaque balayage, une minute après le précédent (`Worker.at_sweep`), et dès qu'il
+constate levée la maintenance d'une restauration, cinq secondes au plus après, et la commande
+planifiée le déposent tant que cette clé manque ou nomme un autre jour : Redis vide au démarrage,
+restauration — qui la supprime —, jour suivant, clé échue. Elle expire deux minutes avant les
+entrées, qui vivent `WATERFALL_INDICATORS_CACHE_TTL` secondes, dix minutes par défaut : elles sont
+réécrites avant d'expirer, toutes les huit à neuf minutes. Sous 420 secondes, le préchauffage ne se
+refait que toutes les cinq minutes, et les vues sont froides entre-temps. Un préchauffage échoué
+n'est redéposé que cinq minutes après sa fin, sauf réussite ou restauration depuis. Une tâche, ou
+une file, qui occupe le seul worker quand la clé échoit peut laisser les vues froides à partir
+d'environ une minute. Une vue ouverte avant la fin du préchauffage calcule pour elle, sans
+attendre.
 Qui ouvre la file dit combien il attend Redis : une requête ou le planificateur
 `TaskQueue.connect(adresse, timeout=DEPOSIT_TIMEOUT)`, une seconde, pour qu'un Redis muet ne
 retienne pas la réponse ; le worker `WORKER_TIMEOUT`, plus long que chacune de ses lectures. Une

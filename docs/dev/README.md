@@ -430,7 +430,20 @@ The purge spares the latest task of each planned kind, so that a schedule sparse
 exports, the undo history, and their objects on the storage (EP-06, "La purge") —, then the tasks
 ended for longer than `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS`, thirty by default, the task of a
 backup still listed spared. One more kind is scheduled by one line of `planned`
-(`worker/schedule.py`).
+(`worker/schedule.py`). The warming of the views of the portfolio (`portfolio_warm`,
+`worker/portfolio_warm.py`, US-5390) is one: `warm_day` of `core/portfolio` computes and writes every
+entry of the cache of the indicators that the views of the day read, then the worker writes the key
+`waterfall:portfolio-warm`, which holds the day warmed. The worker, at its start then at each
+sweep, a minute after the one before (`Worker.at_sweep`), and as soon as it sees the maintenance of
+a restore lifted, five seconds later at most, and the planned command deposit it while
+that key lacks or names another day: Redis empty at the start, a restore — which deletes it —, the
+next day, the key expired. It expires two minutes before the entries, which live
+`WATERFALL_INDICATORS_CACHE_TTL` seconds, ten minutes by default: they are written again before they
+expire, every eight to nine minutes. Under 420 seconds, the warming is made again every five minutes
+only, and the views are cold in between. A warming that failed is deposited again five minutes after
+its end only, unless one succeeded or a restore ended since. A task, or a queue, that keeps the only
+worker busy when the key expires can leave the views cold from about a minute. A view opened before
+the end of the warming computes for itself, without waiting.
 Whoever opens the queue says how long it waits for Redis: a request or the scheduler
 `TaskQueue.connect(adresse, timeout=DEPOSIT_TIMEOUT)`, one second, so that a mute Redis does not
 hold back the response; the worker `WORKER_TIMEOUT`, longer than each of its reads. An error the

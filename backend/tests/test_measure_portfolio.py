@@ -13,7 +13,7 @@ import measure.__main__
 from measure.__main__ import main
 from measure.portfolio import LECTURES, VIEWS, measure_portfolio
 from measure.target import MeasureError, locate
-from waterfall.platform.cache import PREFIX, IndicatorsCache
+from waterfall.platform.cache import PREFIX, WARMED, IndicatorsCache
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.logs import PLATFORM, logging_context
 
@@ -61,7 +61,7 @@ def other_key(cache: IndicatorsCache) -> Iterator[str]:
 def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     witness: Database, cache: IndicatorsCache, other_key: str
 ) -> None:
-    views, lectures = _measured(witness, cache)
+    views, lectures, warmed = _measured(witness, cache)
 
     assert [row["view"] for row in views.rows] == [operation for operation, _ in VIEWS]
     assert views.facts["states"] == "in_progress,pricing"
@@ -79,6 +79,10 @@ def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     for row in lectures.rows:
         assert int(row["projects"]) > 0, row
         assert float(row["statements_per_project"]) > 0, row
+    # Once the cache is warmed, the first read of a view costs the statements of a hot one.
+    assert int(warmed.facts["projects"]) >= int(rows["getPortfolioProjects"]["projects"])
+    for row in warmed.rows:
+        assert row["first_statements"] == rows[str(row["view"])]["hot_statements"], row
     # The report says the count of each view, and which durations hold for the whole scope.
     said = views.notes[-1]
     for row in (*views.rows, *lectures.rows):
@@ -89,6 +93,8 @@ def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     # The entries of the indicators are deleted at the end, and no other key of the Redis.
     assert not list(cast("_Keyed", cache.client).scan_iter(match=f"{PREFIX}*"))
     assert cache.client.get(other_key) is not None
+    # Nor is the day left said warmed, which kept the worker of the platform out of the measure.
+    assert cache.client.get(WARMED) is None
 
 
 def _keep_nothing(_documents: Mapping[str, str]) -> None:

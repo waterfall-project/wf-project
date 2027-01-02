@@ -55,8 +55,11 @@ type TaskKind = Literal[
     "revision_open",
 ]
 # The kinds the platform schedules (EP-13): requested by nobody, so listed to nobody, they are not
-# the contract's (migration 0048); the filling of the reserve of partitions (migration 0055).
-type ScheduledKind = Literal["purge", "backup_copy", "restore_test", "partition_reserve"]
+# the contract's (migration 0048); the filling of the reserve of partitions (migration 0055); the
+# warming of the views of the portfolio (migration 0086).
+type ScheduledKind = Literal[
+    "purge", "backup_copy", "restore_test", "partition_reserve", "portfolio_warm"
+]
 CONTRACT_KINDS: tuple[str, ...] = get_args(TaskKind.__value__)
 SCHEDULED_KINDS: tuple[str, ...] = get_args(ScheduledKind.__value__)
 KINDS = (*CONTRACT_KINDS, *SCHEDULED_KINDS)
@@ -265,6 +268,21 @@ def last_submitted(session: Session, kind: TaskKind | ScheduledKind) -> datetime
     """
     kept = (BackgroundTask.kind == kind, BackgroundTask.requested_by.is_(None))
     return session.scalar(select(func.max(BackgroundTask.submitted_at)).where(*kept))
+
+
+def last_finished(
+    session: Session, kind: TaskKind | ScheduledKind, status: Literal["succeeded", "failed"]
+) -> datetime | None:
+    """Give when the latest task of a kind that ended in a status ended.
+
+    A task a restoration interrupted (``INTERRUPTED``) is not counted: it did not fail of itself.
+    """
+    kept = (
+        BackgroundTask.kind == kind,
+        BackgroundTask.status == status,
+        BackgroundTask.problem["code"].astext.is_distinct_from(INTERRUPTED["code"]),
+    )
+    return session.scalar(select(func.max(BackgroundTask.finished_at)).where(*kept))
 
 
 def record_ran(

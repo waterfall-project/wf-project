@@ -15,7 +15,11 @@ the module that holds its planning; the test of a restoration (US-2930), under K
 an interval of the installation, once a scheduled backup is there to test. That one the schedule
 starts itself rather than queue: it makes the Job of the test (``waterfall.worker.restore_test``),
 and writes its task, ended. The filling of the reserve of partitions is due while the reserve holds
-fewer sets than its size (US-2830/L4): a creation that takes one deposits it too.
+fewer sets than its size (US-2830/L4): a creation that takes one deposits it too. The warming of
+the views of the portfolio is due while no key of Redis says the current day warmed (US-5390): after
+a start on an empty Redis, after a restoration, on the next day, and as the entries expire; one
+that failed is not deposited again before ``portfolio_warm.LEAST``. The worker deposits that one
+too, at its start, at each of its sweeps and once a maintenance is lifted (``deposit_warming``).
 A task of a kind is never deposited while one of that kind is queued or running, and two
 schedules, run together, deposit it once: they wait on one advisory lock. A backup is deposited
 as ``startBackup`` does, by the same function that takes the same locks in the same order and
@@ -34,6 +38,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
+from redis.exceptions import RedisError
 from sqlalchemy import func, select
 
 from waterfall.core.backups import interface as backups_interface
@@ -43,16 +48,28 @@ from waterfall.core.planning import interface as planning_interface
 from waterfall.core.projects import interface as projects_interface
 from waterfall.core.revisions import interface as revisions_interface
 from waterfall.core.users import interface as users_interface
+from waterfall.platform.cache import is_warmed
+from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, utc_now
+from waterfall.platform.installation import is_bootstrapped
 from waterfall.platform.locks import SCHEDULE_LOCK
-from waterfall.platform.logs import get_logger
+from waterfall.platform.logs import PLATFORM, get_logger, logging_context
+from waterfall.platform.maintenance import MaintenanceHeldError
 from waterfall.platform.metrics import (
     BusinessReading,
     bound_waiting,
     keep_business_reading,
     kept_business_metrics,
 )
-from waterfall.platform.tasks import ScheduledKind, TaskKind, last_submitted, pending_task, submit
+from waterfall.platform.tasks import (
+    ScheduledKind,
+    TaskKind,
+    last_finished,
+    last_submitted,
+    pending_task,
+    submit,
+)
+from waterfall.worker.portfolio_warm import LEAST
 from waterfall.worker.restore_test import start_restore_test
 
 if TYPE_CHECKING:
@@ -100,8 +117,11 @@ def every(kind: TaskKind | ScheduledKind, seconds: int) -> Planned:
     return Planned(kind, due)
 
 
-def planned(settings: ScheduleSettings) -> tuple[Planned, ...]:
-    """Give the kinds the platform schedules: add one here to schedule one more."""
+def planned(settings: ScheduleSettings, redis: Redis) -> tuple[Planned, ...]:
+    """Give the kinds the platform schedules: add one here to schedule one more.
+
+    ``redis`` is that of the platform, where the warming of the portfolio says the day it warmed.
+    """
     return (
         Planned("identity_sync", users_interface.sync_is_due),
         every("purge", settings.purge_interval),
@@ -111,6 +131,7 @@ def planned(settings: ScheduleSettings) -> tuple[Planned, ...]:
             held=backups_interface.lock_backup_deposit,
         ),
         Planned("partition_reserve", reserve_short(settings.partition_reserve_size)),
+        warming(redis),
         *restore_test_planned(settings),
     )
 
@@ -122,6 +143,65 @@ def reserve_short(size: int) -> Callable[[Session, datetime], bool]:
         return projects_interface.partition_reserve_short(session, size)
 
     return due
+
+
+def portfolio_cold(redis: Redis) -> Callable[[Session, datetime], bool]:
+    """Say the warming of the portfolio due while ``redis`` does not say the current day warmed.
+
+    Not before the installation is bootstrapped: it has no time zone, hence no current day, and no
+    project. Nor when Redis does not answer: nothing could be written there, and what else is due is
+    not held back. Nor just after a warming that failed (``failed_lately``).
+    """
+
+    def due(session: Session, now: datetime) -> bool:
+        if not is_bootstrapped(session):
+            return False
+        try:
+            warmed = is_warmed(redis, projects_interface.current_day(now))
+        except RedisError:
+            logger.warning("portfolio_warm.state_unread", exc_info=True)
+            return False
+        return not warmed and not failed_lately(session, now)
+
+    return due
+
+
+def failed_lately(session: Session, now: datetime) -> bool:
+    """Tell whether a warming failed less than ``LEAST`` seconds ago, nothing done since.
+
+    A warming that fails writes no key: due at once, it would be deposited at each sweep, without
+    end. A warming that succeeded since, or a restoration, which replaces what it read, lifts the
+    wait.
+    """
+    failed = last_finished(session, "portfolio_warm", "failed")
+    if failed is None or now - failed >= timedelta(seconds=LEAST):
+        return False
+    since = (
+        last_finished(session, "portfolio_warm", "succeeded"),
+        last_finished(session, "restore", "succeeded"),
+    )
+    return all(each is None or each < failed for each in since)
+
+
+def warming(redis: Redis) -> Planned:
+    """Plan the warming of the views of the portfolio, whose day ``redis`` says."""
+    return Planned("portfolio_warm", portfolio_cold(redis))
+
+
+def deposit_warming(database: Database, queue: TaskQueue) -> None:
+    """Deposit the warming if it is due, as the schedule does, without waiting for it.
+
+    The worker calls it at its start, once a maintenance is lifted, and at each of its sweeps, a
+    minute apart: a minute is less
+    than what the key leaves before the entries expire (``portfolio_warm.MARGIN``), so that they
+    are written again in time, which the schedule, minutes apart, does not. A maintenance held
+    meanwhile leaves it to the sweep made once it is lifted.
+    """
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        try:
+            deposit_due(database, queue, (warming(queue.client),))
+        except MaintenanceHeldError:
+            logger.info("portfolio_warm.held_back", reason="maintenance")
 
 
 def restore_test_planned(settings: ScheduleSettings) -> tuple[Planned, ...]:

@@ -17,13 +17,18 @@ apart, hot, on the same scope, with the statements each costs per project: the f
 day of the contributions (#4165), the indicators of the day of the performance (#4177) and the
 coverage of the risks, which no cache holds (#4313). The first is timed with the read of the entry
 it names: the exchange with Redis and the parsing of its JSON are in its duration.
+
+The warming is measured last (US-5390/L2): the entries deleted, ``warm_day`` is timed as the task of
+the worker runs it, then each view is read once, for the first time since, as a user would. While
+the part plays, the day is said warmed: the worker of the platform, which would
+warm the cache every eight minutes, writes no entry in the middle of a cold read.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import partial
-from time import perf_counter
+from time import perf_counter, sleep
 from typing import TYPE_CHECKING, Protocol, cast
 
 from measure.figures import summarise
@@ -34,7 +39,7 @@ from waterfall.api.portfolio_projects import DEFAULT_LIMIT
 from waterfall.api.portfolio_workload import DEFAULT_THRESHOLD
 from waterfall.api.queries import DEFAULT_HORIZON
 from waterfall.core.costs.interface import PROJECT
-from waterfall.core.indicators.interface import current_day_reading, day_indicators
+from waterfall.core.indicators.interface import day_indicators, day_reading_of
 from waterfall.core.portfolio.documents import documents_of
 from waterfall.core.portfolio.interface import (
     PortfolioAsked,
@@ -49,12 +54,14 @@ from waterfall.core.portfolio.interface import (
     read_portfolio_value,
     read_portfolio_workload,
     resolve_scope,
+    warm_day,
 )
 from waterfall.core.portfolio.risking import coverages_of
-from waterfall.core.projects.interface import Viewer
-from waterfall.platform.cache import PREFIX
-from waterfall.platform.database import utc_now
+from waterfall.core.projects.interface import Viewer, current_day
+from waterfall.platform.cache import PREFIX, RefreshingCache, forget_warmed, keep_warmed
+from waterfall.platform.database import frozen_reading, utc_now
 from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
+from waterfall.platform.tasks import pending_task
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -71,6 +78,10 @@ STATES = ("in_progress", "pricing")
 """The states asked of every view: those the list counts three hundred projects with."""
 _MILLISECOND = 1000
 _SCANNED = 1000
+# How long the day is said warmed, in seconds: longer than the part plays.
+_HELD = 14_400
+# How long a warming the worker had started is waited for at most, in seconds.
+_WAITED = 300
 
 type View = Callable[[Session, PortfolioAsked, PortfolioReading, Viewer], Document]
 
@@ -220,7 +231,7 @@ def _fingerprints(session: Session, resolved: ResolvedScope, reading: PortfolioR
 def _indicators(session: Session, resolved: ResolvedScope, reading: PortfolioReading) -> None:
     for project_id, retained in resolved.projects.items():
         if retained.revision_id is not None and retained.state == "in_progress":
-            day = current_day_reading(session, project_id, reading.at)
+            day = day_reading_of(session, project_id, retained.revision_id, reading.at)
             day_indicators(session, day, (PROJECT,), reading.cache)
 
 
@@ -293,6 +304,60 @@ _FINGERPRINT_NOTE = (
     "JSON of the documents it reads"
 )
 
+_WARMING_NOTE = (
+    "the entries deleted, then written by warm_day, in every state a view counts, then each view "
+    "read once, in this order; without the queue, nor the wait for the worker"
+)
+
+
+def _hold_the_warming(database: Database, cache: IndicatorsCache) -> None:
+    """Say the day warmed, so that the worker deposits no warming while the part plays.
+
+    One it started before — at its own start, the set just restored — writes its key as it ends:
+    it is waited for, then the day said warmed again.
+    """
+    day = current_day(utc_now())
+    keep_warmed(cache.client, day, _HELD)
+    deadline = perf_counter() + _WAITED
+    while perf_counter() < deadline:
+        with database.transaction() as session:
+            if pending_task(session, "portfolio_warm") is None:
+                break
+        sleep(1)
+    keep_warmed(cache.client, day, _HELD)
+
+
+def _warming(bench: Bench) -> Measure:
+    """Time the warming on an empty cache, then the first read of each view after it.
+
+    ``runs`` times after one pass that is not counted, as the other reads.
+    """
+    warmings: list[Read] = []
+    firsts: dict[str, list[Read]] = {operation: [] for operation, _ in VIEWS}
+    refreshing = RefreshingCache(bench.cache.client, bench.cache.ttl)
+    for _ in range(bench.runs + 1):
+        _clear(bench.cache)
+        with counting_statements(bench.database) as statements:
+            started = perf_counter()
+            with (
+                bench.database.transaction() as session,
+                frozen_reading(session) as frozen,
+            ):
+                projects = warm_day(frozen, refreshing, utc_now())
+            seconds = perf_counter() - started
+        warmings.append(Read(seconds, statements.count, projects))
+        for operation, view in VIEWS:
+            firsts[operation].append(_read(bench.database, view, bench.viewer, bench.cache))
+    facts: dict[str, Scalar] = {
+        "projects": warmings[0].projects,
+        **_figures("warming", warmings[1:]),
+    }
+    rows = tuple(
+        {"view": operation, "projects": reads[0].projects, **_figures("first", reads[1:])}
+        for operation, reads in firsts.items()
+    )
+    return Measure("portfolio warmed", facts=facts, rows=rows, notes=(_WARMING_NOTE,))
+
 
 def _counts_note(views: Sequence[dict[str, Scalar]], lectures: Sequence[dict[str, Scalar]]) -> str:
     """Say how many projects each view and lecture counts, which its duration holds for."""
@@ -313,18 +378,21 @@ def _counts_note(views: Sequence[dict[str, Scalar]], lectures: Sequence[dict[str
 def measure_portfolio(
     database: Database, manager_id: UUID, cache: IndicatorsCache, runs: int
 ) -> tuple[Measure, ...]:
-    """Measure the eight views, cold and hot, then the lectures made project by project."""
+    """Measure the eight views, cold and hot, the lectures made project by project, the warming."""
     # An account that opens every project, so that the list and the signals name them as they do
     # for a manager of the portfolio.
     viewer = Viewer(manager_id, (*PROJECT_CONSULTATIONS, ALL_PROJECTS_READ))
     bench = Bench(database, viewer, cache, runs)
+    _hold_the_warming(database, cache)
     try:
         views = tuple(_view_row(bench, operation, view) for operation, view in VIEWS)
         lectures = tuple(
             _lecture_row(bench, name, lecture, states) for name, lecture, states in LECTURES
         )
+        warming = _warming(bench)
     finally:
         _clear(cache)
+        forget_warmed(cache.client)
     facts: dict[str, Scalar] = {"states": ",".join(STATES), "runs": runs}
     counts = _counts_note(views, lectures)
     return (
@@ -336,4 +404,5 @@ def measure_portfolio(
             rows=lectures,
             notes=(_LECTURE_NOTE, _FINGERPRINT_NOTE),
         ),
+        warming,
     )

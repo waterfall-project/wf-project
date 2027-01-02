@@ -1266,7 +1266,7 @@ derniers revient à l'auteur, à la reprise du cadrage.
 
 ## US-5390 — Les vues du portefeuille se lisent d'un bloc, cache préchauffé, sur trois cents projets
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #4165, #4177, #4313, #4339, #5164, #5223 ; le reste d'US-2790 (EP-11)
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `getPortfolioWorkload`,
   `getPortfolioPerformance`, `getPortfolioCostStructure`, `getPortfolioRisks`,
@@ -1357,11 +1357,62 @@ travers l'API, dont les chiffres remplacent ceux d'US-5380 pour la règle du seu
 l'auteur du 2026-12-31), donne 7,23 s pour la vue de portefeuille — la page qui demande
 `GET /portfolio/projects` et `GET /portfolio/value` —, au-dessus de son objectif de deux secondes ;
 elle ne mesure ni la performance ni les risques. Les deux mesures désignent des branches opposées
-pour #4165. L'écart n'est pas ventilé. La branche de US-5390/L3 (#7599) reste à trancher par
-l'auteur.
+pour #4165. L'écart n'est pas ventilé. L'auteur a tranché le 2027-01-01 : US-5390/L3 (#7599) est
+clos sans code, et EP-50 porte la vue sous la charge.
 
 À froid, les huit vues prennent de 6,51 à 16,00 s : c'est ce que le préchauffage (US-5390/L2) doit
 prendre à sa charge. Aucune issue n'est fermée par ce lot.
+
+US-5390/L2 (2027-01-01). Le genre `portfolio_warm` (migration `0086`) est déposé par le worker et
+par la commande planifiée tant que la clé `waterfall:portfolio-warm` ne nomme pas le jour courant, au
+fuseau de l'installation. La branche `epic/EP-47`, tirée d'EP-40, a ses propres `0086` à `0088` : elle se
+renumérote à sa reprise. Ce que le lot a tranché :
+
+- **La clé expire deux minutes avant les entrées**, et le worker regarde s'il y a lieu de
+  préchauffer à son démarrage, puis à chaque balayage, une minute après le précédent : les entrées
+  sont réécrites avant d'expirer, toutes les huit à neuf minutes, sans intervalle froid. Le passage
+  de la commande planifiée, toutes les cinq minutes, n'y suffisait pas ; faire vivre les entrées
+  au-delà de `WATERFALL_INDICATORS_CACHE_TTL` est écarté, ce délai bornant chaque entrée
+  (`WF-DAT-0130-A`). Chaque passage réécrit toutes les entrées, même gardées, qui sinon
+  expireraient avant la clé. Le délai se donne désormais au worker comme à l'API (Compose, chart) ;
+  sous 420 secondes, les vues sont froides entre deux passages, espacés d'au moins cinq minutes.
+- **Une restauration supprime la clé**, que Redis garde à travers elle. Le worker balaie dès qu'il
+  constate la maintenance levée, sans attendre la minute : il la relit après chaque lecture de la
+  file, soit cinq secondes au plus après la levée, et dépose alors le préchauffage. Une clé déjà là
+  au démarrage ne fait rien recalculer.
+- **Un préchauffage échoué** n'écrit pas de clé : il n'est redéposé que cinq minutes après sa fin,
+  pas à chaque balayage. Un préchauffage réussi ou une restauration depuis lèvent ce délai, et un
+  préchauffage qu'une restauration a interrompu ne le pose pas.
+- **Le worker traite une tâche à la fois** : un marquage, un import ou une ouverture de révision
+  déposés pendant le préchauffage l'attendent, vingt secondes sur trois cents projets. À l'inverse,
+  la clé échue à 480 secondes, le balayage et la lecture de la file en prennent au pire 65 : il n'en
+  reste que 55, préchauffage compris, avant l'expiration des entrées. Une tâche, ou une file, qui
+  occupe le seul worker à ce moment peut donc laisser les vues froides à partir d'environ une
+  minute, jusqu'à la fin du préchauffage qui la suit.
+- La performance du jour lit la révision retenue par `day_reading_of` (#7835).
+
+La mesure sur le jeu de référence (2027-01-01, rapport brut
+[`portfolio-warmed.json`](../measures/diagnostics/portfolio-warmed.json)) est prise au commit
+`ce40b7e3b`, par la même commande, sur la même archive et sur le même poste en mode exclusif que
+celle de L1 ; cinq passages. Les entrées effacées, `warm_day` prend **20,03 s** (pire passage
+20,15 s) et 48 895 requêtes, sur 305 projets, les terminés compris. Puis chaque vue est lue une
+fois, dans cet ordre ; durées en secondes, médiane et pire passage :
+
+| Vue | À froid | Première lecture, préchauffée | Requêtes | À chaud | Requêtes |
+|---|---|---|---|---|---|
+| `getPortfolioProjects` | 16,95 (18,36) | 1,22 (1,31) | 3 006 | 1,18 (1,58) | 3 006 |
+| `getPortfolioValue` | 16,52 (17,06) | 1,56 (1,63) | 3 005 | 1,38 (1,69) | 3 005 |
+| `getPortfolioWorkload` | 16,39 (19,74) | 1,22 (1,27) | 3 005 | 1,39 (1,67) | 3 005 |
+| `getPortfolioPerformance` | 5,33 (5,35) | 1,03 (1,13) | 2 606 | 1,04 (1,12) | 2 606 |
+| `getPortfolioCostStructure` | 15,44 (16,48) | 1,35 (1,55) | 3 007 | 1,50 (1,60) | 3 006 |
+| `getPortfolioRisks` | 15,39 (17,42) | 1,54 (1,59) | 3 583 | 1,75 (1,88) | 3 582 |
+| `getPortfolioCostCurve` | 10,16 (11,07) | 1,40 (1,45) | 3 744 | 1,40 (1,60) | 3 744 |
+| `getPortfolioPilotHealth` | 10,07 (10,23) | 1,11 (1,17) | 1 860 | 1,13 (1,18) | 1 860 |
+
+La requête de plus de deux vues est la relecture du fuseau de l'installation, qu'un processus fait
+une fois par minute. C'est le noyau seul, à un utilisateur, le cache de PostgreSQL chaud et sans
+l'attente du worker : l'ouverture à travers l'API après un vrai démarrage n'est pas
+mesurée. La performance passe de 2 790 à 2 606 requêtes, la révision retenue n'étant plus cherchée.
 
 **Hors périmètre.** Les vues à une date passée, lues des révisions marquées. L'export du
 portefeuille.

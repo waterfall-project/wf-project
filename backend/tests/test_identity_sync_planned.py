@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from access_rows import account
+from redis import Redis
 from sqlalchemy import insert, select, update
 
 from waterfall.core.users.interface import (
@@ -234,7 +235,7 @@ def test_a_weekly_schedule_is_due_on_its_day_of_the_week_alone(database: Databas
 
 def reading_plan() -> tuple[Planned, ...]:
     """Give the line of ``planned`` that schedules the readings, and none of the others."""
-    return tuple(each for each in planned(SETTINGS) if each.kind == "identity_sync")
+    return tuple(each for each in planned(SETTINGS, Redis()) if each.kind == "identity_sync")
 
 
 def tasks(database: Database) -> list[tuple[Any, ...]]:
