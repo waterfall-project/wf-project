@@ -154,6 +154,15 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7893, deux parcours de `structure.spec.ts` qui ont dépassé 90 s dans la file, une infobulle sur
   la cellule : vu deux fois, sur `epic/EP-40` puis `epic/EP-47`, corrigé par US-5410/L7 (#7920) ;
   `epic/EP-47` reprend le commit par cherry-pick (décisions de l'auteur du 2027-01-01) ;
+- #7922, un préchauffage du portefeuille plus long que la vie de sa clé, redéposé sans pause — à
+  480 s, vers 7 300 projets par extrapolation — : reporté à EP-50 (décision de l'auteur du
+  2027-01-02) ;
+- #7923, une mesure du noyau peut croiser un préchauffage : corrigé par US-5480, qui pose la clé
+  du jour pour toute la durée de `make measure-core` avant la mesure finale, profil et passages
+  inchangés (décision de l'auteur du 2027-01-02) ;
+- #7924, la grille de devis qui descend de 32 px à la première ligne d'un devis vide, quand les
+  cartes arrivent — la cause des deux parcours de #7893, qu'US-5410/L7 corrige — : reporté à un
+  EPIC que l'auteur désignera, l'écran ne change pas (décision de l'auteur du 2027-01-02) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
