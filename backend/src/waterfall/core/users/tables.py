@@ -7,7 +7,8 @@ row, without its names, its address nor its avatar (WF-ADM-0060). Its address do
 identify it for the rest of the database, its identifier does: every row that refers to an
 account holds the identifier, so changing the address changes nothing else (WF-DAT-0060). A
 technical account, a program that acts by itself, is a row of this table like another: it designates
-nobody, and has a label where a person has her names and her address (WF-ADM-0210). The
+nobody, and has a label where a person has her names and her address (WF-ADM-0210). The clients of
+the contract a person withdrew her agreement from are kept beside it, one row each (US-5280). The
 table of the accounts sorts on the name, the first name and the address, in the order of the code
 points: their collation is ``C``. The reports of the readings of the accounts, and their schedule,
 one row (EP-13), are the module's too.
@@ -57,6 +58,8 @@ SUBJECT_KEY = "uq_user_account_idp_subject"
 # The unique index of the labels, whatever their case: what refuses a label taken.
 LABEL_INDEX = "uq_user_account_label_lower"
 LABEL_MAX_LENGTH = 100
+# The longest identifier of a client of the contract (`ClientIdentifier`).
+CLIENT_ID_MAX_LENGTH = 255
 IDENTITY = ("last_name", "first_name", "email")
 # The frequencies of the reading of the accounts (`IdentitySyncSchedule.frequency`), and the key of
 # its single row.
@@ -181,6 +184,28 @@ class UserAccount(Base):
     updated_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("user_account.id", ondelete="RESTRICT")
     )
+
+
+class UserClientClosure(Base):
+    """When an account last withdrew its agreement from a client of the contract (WF-SEC-0020).
+
+    One row by account and by client, written again at each withdrawal, never deleted: a token the
+    client was lent before that moment is refused. The client is named by the identifier the
+    identity provider gives it, which Waterfall holds in no table.
+    """
+
+    __tablename__ = "user_client_closure"
+    __table_args__ = (
+        CheckConstraint(
+            f"char_length(client_id) BETWEEN 1 AND {CLIENT_ID_MAX_LENGTH}", name="client_id_length"
+        ),
+    )
+
+    user_account_id: Mapped[UUID] = mapped_column(
+        ForeignKey("user_account.id", ondelete="RESTRICT"), primary_key=True
+    )
+    client_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    closed_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
 class IdentitySyncReport(Base):

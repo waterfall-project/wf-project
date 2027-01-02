@@ -6815,13 +6815,16 @@ ses paramètres, jamais une phrase.
   `updateMyPreferences`, qui donne la langue choisie au compte chez Keycloak avant de l'écrire et
   n'écrit rien tant qu'il ne répond pas, `updateUser`, qui reporte chez Keycloak l'identité d'un
   compte local entre deux transactions courtes (vérifier, `carry_identity`, écrire) et la défait
-  (`restore_identity`) si l'écriture est refusée — ne prend pas `Transaction`, mais ouvre les siennes avant
+  (`restore_identity`) si l'écriture est refusée, `listMyClientGrants`, qui lit les accords chez
+  Keycloak, et `revokeMyClientGrant`, qui y retire l'accord avant d'en noter l'heure — ne prend pas `Transaction`, mais ouvre les siennes avant
   et après l'appel. Un jeton absent ou invalide est
   un 401 `SESSION_REQUIRED`, un jeton expiré un 401 `SESSION_EXPIRED`, un jeton dont la
   connexion (`auth_time`, à défaut `iat`) précède la dernière fermeture des sessions du compte, ou
   tombe dans sa seconde, un 401 `SESSION_REVOKED` — `closeMySessions`, la désactivation et le
   retrait de tous les rôles en notent l'heure, `sessions_closed_at`, avant d'appeler Keycloak
-  (#668, #835, #855) —, un compte désactivé un 401
+  (#668, #835, #855) —, de même un jeton émis (`iat`) avant que la personne ait retiré son accord au
+  client qui le présente, ou dans la seconde du retrait (`user_client_closure`, lue avec le compte,
+  US-5280), les jetons du front et des autres clients restant admis, un compte désactivé un 401
   `ACCOUNT_DEACTIVATED` ; un compte que Waterfall ne connaît pas encore est créé sans rôle s'il
   vient de l'annuaire ou d'un fournisseur externe, refusé sinon par un 401
   `ACCOUNT_NOT_ADMITTED` (#664), sa cause écrite au seul journal. L'appelant devient l'auteur

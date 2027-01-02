@@ -65,9 +65,11 @@ NOT_STARTED = ["task_is_milestone", "task_without_lines"]
 # review (the state of a revision reads its main structure for the declaration of a risk,
 # ``has_main_task``, US-2570; #4002), and at 38 on 2026-11-23, the head of the EPIC before the lot
 # and with it: the one more is the read of the conflicts of the structure, once a reading
-# (``task_link_conflict``, US-3300/L3). A bound of 40, a margin of 2, as it has always kept — tight
-# enough to catch one more a task, which the test grows by 12.
-BOUND = 40
+# (``task_link_conflict``, US-3300/L3). Measured at 41 on 2027-01-02, one of them the read of the
+# withdrawal of the client, once a request (``user_client_closure``, US-5280). A bound of 43, a
+# margin of 2, as it has always kept — tight enough to catch one more a task, which the test grows
+# by 12.
+BOUND = 43
 
 
 @pytest.fixture

@@ -787,6 +787,16 @@ class Watching(KeycloakAdmin):
         self._note("close_sessions")
         super().close_sessions(subject)
 
+    def list_client_grants(self, subject: str) -> list[str]:
+        """Note, then read the clients an account accepted."""
+        self._note("list_client_grants")
+        return super().list_client_grants(subject)
+
+    def withdraw_client_grant(self, subject: str, client_id: str) -> bool:
+        """Note, then withdraw the agreement of an account from a client."""
+        self._note("withdraw_client_grant")
+        return super().withdraw_client_grant(subject, client_id)
+
     def make_password_link(self, subject: str) -> PasswordLink | NoPasswordLink:
         """Note, then have the extension make the password link of an account."""
         self._note("make_password_link")

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The operations of the family ``me``: the account of the caller, its preferences, its sessions.
+"""The operations of the family ``me``: the caller, its preferences, its sessions, its agreements.
 
 Each acts on the caller's own account, and asks for no permission: nobody reads or changes through
 them the account of another (WF-ADM-0040). The avatar, the other personal setting, is in
@@ -17,7 +17,13 @@ from sqlalchemy.orm import Session
 
 from waterfall.api.access_roles import KNOWN_PERMISSIONS
 from waterfall.api.authentication import Caller, OwnAccountWriter, ServicesOf, Transaction
-from waterfall.api.contract.models import DisplayPreferences, GridPreferences, UserSelf
+from waterfall.api.contract.models import (
+    ClientGrant,
+    ClientIdentifier,
+    DisplayPreferences,
+    GridPreferences,
+    UserSelf,
+)
 from waterfall.api.contract.version import CONTRACT_VERSION
 from waterfall.api.nodes import CONSULT
 from waterfall.api.users import account_fields
@@ -35,12 +41,19 @@ from waterfall.core.users.interface import (
     Account,
     change_preferences,
     language_faults,
+    note_client_closed,
     note_sessions_closed,
     refuse,
     shown_preferences,
 )
 from waterfall.platform.database import utc_now
-from waterfall.platform.errors import VALIDATION_FAILED, FieldError, NotFoundError, json_pointer
+from waterfall.platform.errors import (
+    NOT_FOUND,
+    VALIDATION_FAILED,
+    FieldError,
+    NotFoundError,
+    json_pointer,
+)
 from waterfall.platform.installation import FOLLOWED
 from waterfall.platform.logs import get_logger
 
@@ -252,4 +265,42 @@ def close_my_sessions(account: OwnAccountWriter, services: ServicesOf) -> Respon
         note_sessions_closed(session, account.user_id, utc_now())
     services.keycloak_admin.close_sessions(account.subject)
     logger.info("sessions.closed")
+    return Response(status_code=204)
+
+
+@router.get("/me/client-grants", operation_id="listMyClientGrants")
+def get_my_client_grants(account: Caller, services: ServicesOf) -> list[ClientGrant]:
+    """List the clients of the contract the caller has let act in its name, by their identifiers.
+
+    Read from the identity provider, which holds the agreements, outside of any transaction (#669):
+    while it does not answer, a component is unavailable, never an empty list. The provider gives
+    Waterfall no name of a client (``list_client_grants``): each is named by its identifier.
+    """
+    return [
+        ClientGrant(client_id=ClientIdentifier(client_id), name=None)
+        for client_id in services.keycloak_admin.list_client_grants(account.subject)
+    ]
+
+
+# The identifier of a client is a text of its administrator, an address at times: its slashes,
+# encoded by the caller, are decoded before the route is looked for.
+@router.delete(
+    "/me/client-grants/{client_id:path}", operation_id="revokeMyClientGrant", status_code=204
+)
+def delete_my_client_grant(
+    client_id: str, account: OwnAccountWriter, services: ServicesOf
+) -> Response:
+    """Withdraw the agreement of the caller from a client: it is refused at its next request.
+
+    The provider first, outside of any transaction (#669): one that does not record the withdrawal
+    is a component unavailable, and nothing is written. The moment is noted once it has, so that no
+    token it lent before then comes after it; the sessions of the other clients go on. A note that
+    fails then is a failure of the request, never said done: the provider renews nothing of the
+    client, whose last token lives its five minutes at most.
+    """
+    if not services.keycloak_admin.withdraw_client_grant(account.subject, client_id):
+        raise NotFoundError(NOT_FOUND)
+    with services.database.transaction() as session:
+        note_client_closed(session, account.user_id, client_id, utc_now())
+    logger.info("client_grant.withdrawn", withdrawn_client=client_id)
     return Response(status_code=204)

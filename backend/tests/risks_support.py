@@ -82,9 +82,10 @@ COSTED = ((STUDY, "Plans", "600.00"), (MAKING, "Fabrication", "400.00"))
 # in five occurred and no reference, 36 (the epic's 37 less the read of the main structure that the
 # base of the severity and the lines of an occurrence share, #5872); a reference designated and no
 # risk occurred, 28, where the base reads the structure of the reference once and the shares, which
-# no identified risk reads, are not read (US-5750). A statement more is a read more: it is found,
-# not allowed.
-MOST_STATEMENTS_OF_REGISTER = {"occurred": 36, "referenced": 28}
+# no identified risk reads, are not read (US-5750). Each has one more since, the read of the
+# withdrawal of the client, once a request (``user_client_closure``, US-5280): 37 and 29. A
+# statement more is a read more: it is found, not allowed.
+MOST_STATEMENTS_OF_REGISTER = {"occurred": 37, "referenced": 29}
 MOST_STATEMENTS_OF_MATRIX = 25
 MOST_STATEMENTS_OF_DETAIL = 26
 

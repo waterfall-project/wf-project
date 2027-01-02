@@ -670,7 +670,7 @@ d'aller plus loin :
 
 ## US-5280 — La session d'un client du contrat suit celle de la personne, qui retire son accord depuis « Mon compte » ; un compte technique ne reçoit qu'un jeton d'accès
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-SEC-0020-A`
 - **opérations** : `getMe`, `setUserActivation`
 - **issue** : #7752
@@ -692,6 +692,8 @@ d'aller plus loin :
 - propre à l'US (décision du 2026-12-19) : le retrait est fait par Waterfall auprès du fournisseur d'identité ; le client doit redemander l'accord à la connexion suivante de la personne (US-5270). Un retrait que le fournisseur ne peut pas enregistrer ne se dit pas fait.
 
 **Notes de réalisation.** La déconnexion ferme déjà toutes les sessions du compte, de tous ses postes : le service garde le moment de la dernière fermeture (`sessions_closed_at`) et refuse un jeton d'une connexion antérieure (`SESSION_REVOKED`, `api/authentication.py`). Le retrait de l'accord ne ferme que les sessions d'un client : c'est une fermeture par compte et par client, que le service ne sait pas dire aujourd'hui puisqu'il ne lit pas le client du jeton. Un jeton obtenu par des identifiants de client ne vient d'aucune connexion d'une personne : `Bearer` exige aujourd'hui le moment d'une connexion (`platform/keycloak.py`).
+
+**Éprouvé le 2027-01-01 (US-5280/L1), Keycloak 26.8.3.** Le renouvellement après le retrait est bien empêché par le fournisseur : retirer l'accord ferme les sessions de ce client, sur tous les postes, et elles seules. L'accord redonné dans la même session du fournisseur, le client reçoit un jeton de la même connexion, émis après le retrait, donc admis. Le moment du retrait se note après la réponse du fournisseur, et un jeton de la seconde même du retrait est refusé, `iat` étant à la seconde. Le fournisseur ne rend d'un accord que l'identifiant du client, et le compte de service n'a pas le droit de lire les clients : `ClientGrant.name` est toujours nul. Un client dont le réglage `client_credentials.use_refresh_token` est activé à la main reçoit un jeton de rafraîchissement pour son compte de service ; porteur du périmètre `waterfall-api`, il n'en renouvelle aucun. Tests : `backend/tests/test_client_closures.py` et `test_keycloak_contract_sessions.py`.
 
 **Hors périmètre.** Le consentement lui-même (US-5270). L'interdiction du jeton hors ligne pour le front, déjà tenue par le royaume.
 
