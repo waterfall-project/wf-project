@@ -1,0 +1,283 @@
+{
+  "subject": {
+    "set": "standard",
+    "project": "DA.2511-c01",
+    "runs": 5,
+    "taken_at": "2026-12-29T20:07:29+00:00",
+    "cores": 32,
+    "commit": "9c7ea4c68476d4e3218e21a0b54b9de26a33aad8"
+  },
+  "measures": [
+    {
+      "name": "page reads",
+      "facts": {
+        "shell_reads": 4,
+        "shell_first_statements": 17,
+        "shell_statements": 17,
+        "planning_reads": 9,
+        "planning_first_statements": 255,
+        "planning_statements": 254,
+        "estimate_reads": 12,
+        "estimate_first_statements": 336,
+        "estimate_statements": 336
+      },
+      "rows": [
+        {
+          "page": "shell",
+          "read": "getMe",
+          "status": 200,
+          "first_ms": 37.9,
+          "first_statements": 4,
+          "ms": 7.5,
+          "statements": 4,
+          "kb": 1.2
+        },
+        {
+          "page": "shell",
+          "read": "getReferenceSettings",
+          "status": 200,
+          "first_ms": 36.0,
+          "first_statements": 6,
+          "ms": 8.0,
+          "statements": 6,
+          "kb": 0.6
+        },
+        {
+          "page": "shell",
+          "read": "getInstallation",
+          "status": 200,
+          "first_ms": 6.0,
+          "first_statements": 2,
+          "ms": 3.2,
+          "statements": 2,
+          "kb": 0.1
+        },
+        {
+          "page": "shell",
+          "read": "listTasks",
+          "status": 200,
+          "first_ms": 10.4,
+          "first_statements": 5,
+          "ms": 6.1,
+          "statements": 5,
+          "kb": 0.1
+        },
+        {
+          "page": "planning",
+          "read": "getProject",
+          "status": 200,
+          "first_ms": 46.2,
+          "first_statements": 12,
+          "ms": 10.8,
+          "statements": 12,
+          "kb": 2.6
+        },
+        {
+          "page": "planning",
+          "read": "getRevision",
+          "status": 200,
+          "first_ms": 43.2,
+          "first_statements": 22,
+          "ms": 17.4,
+          "statements": 22,
+          "kb": 1.9
+        },
+        {
+          "page": "planning",
+          "read": "listRevisions",
+          "status": 200,
+          "first_ms": 131.0,
+          "first_statements": 115,
+          "ms": 68.8,
+          "statements": 115,
+          "kb": 53.5
+        },
+        {
+          "page": "planning",
+          "read": "listCostStructures",
+          "status": 200,
+          "first_ms": 23.0,
+          "first_statements": 20,
+          "ms": 24.5,
+          "statements": 20,
+          "kb": 15.2
+        },
+        {
+          "page": "planning",
+          "read": "listNodes",
+          "status": 200,
+          "first_ms": 142.9,
+          "first_statements": 22,
+          "ms": 55.9,
+          "statements": 21,
+          "kb": 489.8
+        },
+        {
+          "page": "planning",
+          "read": "getWorkBreakdown",
+          "status": 200,
+          "first_ms": 19.5,
+          "first_statements": 6,
+          "ms": 12.9,
+          "statements": 6,
+          "kb": 7.9
+        },
+        {
+          "page": "planning",
+          "read": "listRisks",
+          "status": 200,
+          "first_ms": 66.7,
+          "first_statements": 46,
+          "ms": 51.4,
+          "statements": 46,
+          "kb": 4.3
+        },
+        {
+          "page": "planning",
+          "read": "listTimelines",
+          "status": 200,
+          "first_ms": 16.1,
+          "first_statements": 7,
+          "ms": 10.1,
+          "statements": 7,
+          "kb": 0.1
+        },
+        {
+          "page": "planning",
+          "read": "getDurationUnits",
+          "status": 200,
+          "first_ms": 15.0,
+          "first_statements": 5,
+          "ms": 5.8,
+          "statements": 5,
+          "kb": 0.2
+        },
+        {
+          "page": "estimate",
+          "read": "getProject",
+          "status": 200,
+          "first_ms": 46.2,
+          "first_statements": 12,
+          "ms": 10.8,
+          "statements": 12,
+          "kb": 2.6
+        },
+        {
+          "page": "estimate",
+          "read": "getRevision",
+          "status": 200,
+          "first_ms": 43.2,
+          "first_statements": 22,
+          "ms": 17.4,
+          "statements": 22,
+          "kb": 1.9
+        },
+        {
+          "page": "estimate",
+          "read": "listRevisions",
+          "status": 200,
+          "first_ms": 131.0,
+          "first_statements": 115,
+          "ms": 68.8,
+          "statements": 115,
+          "kb": 53.5
+        },
+        {
+          "page": "estimate",
+          "read": "listCostStructures",
+          "status": 200,
+          "first_ms": 23.0,
+          "first_statements": 20,
+          "ms": 24.5,
+          "statements": 20,
+          "kb": 15.2
+        },
+        {
+          "page": "estimate",
+          "read": "listNodes",
+          "status": 200,
+          "first_ms": 125.6,
+          "first_statements": 31,
+          "ms": 52.4,
+          "statements": 31,
+          "kb": 512.9
+        },
+        {
+          "page": "estimate",
+          "read": "getWorkBreakdown",
+          "status": 200,
+          "first_ms": 19.5,
+          "first_statements": 6,
+          "ms": 12.9,
+          "statements": 6,
+          "kb": 7.9
+        },
+        {
+          "page": "estimate",
+          "read": "listRisks",
+          "status": 200,
+          "first_ms": 66.7,
+          "first_statements": 46,
+          "ms": 51.4,
+          "statements": 46,
+          "kb": 4.3
+        },
+        {
+          "page": "estimate",
+          "read": "getEstimateIndicators",
+          "status": 200,
+          "first_ms": 55.1,
+          "first_statements": 45,
+          "ms": 38.6,
+          "statements": 45,
+          "kb": 4.9
+        },
+        {
+          "page": "estimate",
+          "read": "getMissingRates",
+          "status": 200,
+          "first_ms": 11.8,
+          "first_statements": 12,
+          "ms": 13.1,
+          "statements": 12,
+          "kb": 0.0
+        },
+        {
+          "page": "estimate",
+          "read": "listCostCategories",
+          "status": 200,
+          "first_ms": 14.1,
+          "first_statements": 6,
+          "ms": 11.2,
+          "statements": 6,
+          "kb": 9.6
+        },
+        {
+          "page": "estimate",
+          "read": "listResourceRoles",
+          "status": 200,
+          "first_ms": 15.8,
+          "first_statements": 6,
+          "ms": 15.0,
+          "statements": 6,
+          "kb": 22.6
+        },
+        {
+          "page": "estimate",
+          "read": "listSubprojects",
+          "status": 200,
+          "first_ms": 92.3,
+          "first_statements": 15,
+          "ms": 89.1,
+          "statements": 15,
+          "kb": 4.3
+        }
+      ],
+      "notes": [
+        "first_ms and first_statements are the first reading of the request in this process, the shell then the planning then the estimate; ms (median) and statements (most) are those of the warm ones, as many as the runs",
+        "a request both pages make is played once, its figures repeated; the current revision is not marked: no reading of it is kept in structure_reading",
+        "the API alone, in process: neither Keycloak, Next, the browser nor the network; the account of the project manager and the maintenance are read at each request"
+      ]
+    }
+  ]
+}

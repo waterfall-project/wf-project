@@ -171,6 +171,8 @@ class Node(Stamped):
         # The nodes of a revision are read by ``uq_node_revision_id``, of which ``revision_id`` is
         # the prefix: no index of their own (migration ``0036``, #3954).
         Index(None, "parent_id"),
+        # Whether a node of the project still holds a lineage, in any revision (``0085``, #4484).
+        Index(None, "project_id", "lineage_id"),
         Index(None, "origin_risk_id", postgresql_where=text("origin_risk_id IS NOT NULL")),
         counted(),
         {"postgresql_partition_by": BY_PROJECT},
@@ -193,11 +195,13 @@ class Task(Base):
 
     The dates are kept as the engine computed them at the last write of the structure, the instant
     of which is the structure's (``cost_structure.scheduled_at``): a marked revision keeps its own.
-    A manual task carries no float.
+    A manual task carries no float. It bears the revision of its structure, which the guard of a
+    marked revision reads on it; the base gives it to a row inserted without one (migration 0081).
     """
 
     __tablename__ = "task"
     __table_args__ = (
+        _in_revision(),
         ForeignKeyConstraint(
             ["project_id", "node_id", "kind"],
             ["node.project_id", "node.id", "node.kind"],
@@ -250,6 +254,7 @@ class Task(Base):
 
     project_id: Mapped[UUID] = mapped_column(primary_key=True)
     node_id: Mapped[UUID] = mapped_column(primary_key=True)
+    revision_id: Mapped[UUID]
     structure_id: Mapped[UUID]
     kind: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))

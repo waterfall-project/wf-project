@@ -10,7 +10,8 @@ evolution by quarter, each past quarter read at its last day (WF-PTF-0070).
 Only the projects In progress contribute, whatever the view is asked to retain besides: ``counted``
 is that one state, ``scope.states`` naming the states asked (G-14). A project contributes the
 document ``project`` of its revision retained: on the current day, the indicators of the day of
-EP-10, read in the cache of the indicators under the fingerprint of the project; at a past date,
+EP-10 on the revision the scope retained, never chosen again (``day_reading_of``, #7835), read in
+the cache of the indicators under the fingerprint of the project; at a past date,
 the document its last revision marked by then kept, which no line of a task or of a quote is read
 for (WF-DAT-0040). A project that kept none — an offer, a marking before EP-10 — contributes
 nothing, and is in no zone. The sums are those of amounts already rounded (``aggregate``); the
@@ -32,8 +33,8 @@ from waterfall.core.cost_settings.interface import plain_decimal, read_reference
 from waterfall.core.costs.interface import PROJECT
 from waterfall.core.indicators.interface import (
     Computable,
-    current_day_reading,
     day_indicators,
+    day_reading_of,
     kept_documents_of,
     zone_of,
 )
@@ -113,8 +114,9 @@ class _Reading:
     def documents(self, resolved: ResolvedScope) -> list[Document]:
         """Give the document ``project`` of each project retained that has one, in no set order.
 
-        On the current day the indicators of the day of the project, from the cache when one is
-        given; at a past date those its retained revision kept, all read in one statement.
+        On the current day the indicators of the day of the project, on the revision the scope
+        retained, whatever was marked or opened since, from the cache when one is given; at a past
+        date those its retained revision kept, all read in one statement.
         """
         revisions = {
             project_id: each.revision_id
@@ -122,7 +124,10 @@ class _Reading:
             if each.revision_id is not None
         }
         if resolved.on_current_day:
-            reading = [current_day_reading(self.session, each, self.at) for each in revisions]
+            reading = [
+                day_reading_of(self.session, project_id, revision_id, self.at)
+                for project_id, revision_id in revisions.items()
+            ]
             return [
                 day_indicators(self.session, each, (PROJECT,), self.cache)[PROJECT]
                 for each in reading

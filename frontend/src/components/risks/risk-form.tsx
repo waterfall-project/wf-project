@@ -19,7 +19,7 @@
  * was declared stays among the choices, said no longer admitted: kept, the server accepts it
  * unchanged; another is a choice of the active ones. The identity and the provision are written by
  * two operations (H-02, #1782): the provision only when one of its fields asked changed — an entry
- * of the revision in progress, which it would create, and that « Annuler » undoes —, the identity
+ * of the revision in progress, which « Annuler » undoes —, the identity
  * when it changed, or when nothing else is written. How the form may part the two is #1784's.
  *
  * A refusal by field (422) is said at its field — `PROVISION_CATEGORY_REQUIRED`,

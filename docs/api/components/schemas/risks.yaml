@@ -203,9 +203,10 @@ Risk:
         Commands of the risk that the caller has permission to exercise, each available or
         not, with the conditions it lacks (WF-IHM-0090), in the order of `RiskCommand`. A
         command absent from the list is not presented. The risk names only what depends on it
-        — its state, its citation by a marked revision — and, for the occurrence, the revision
-        that the occurrence would create; the conditions of the project and of the revision are
-        on their commands (`ProjectCommand.declare_risk_occurrence`,
+        — its state, its citation by a marked revision, its own estimate — and, first of its own
+        conditions, for every command, the current revision that the project does not have
+        (`current_revision_exists`, #7609); the other conditions of the project and those of the
+        revision are on their commands (`ProjectCommand.declare_risk_occurrence`,
         `RevisionCommand.edit_risks`). The risk of a terminal project lists no command
         (US-0702/L3). A call sent despite the list is refused with its error code.
       items: { $ref: '#/RiskCommandAvailability' }
@@ -282,27 +283,28 @@ RiskCommand:
     provision change only while the risk is identified, `risk_identified` missing otherwise
     (WF-RIS-0010; EP-14/L42p, #786), as `update_win_probability` states it for the win
     probability of a project; it names only `risk_identified`, for an occurred risk as for a
-    dismissed one. The entries are under `risks.write`; the change of the provision, the
-    review and the deletion also fall under risk entry in the revision (`edit_risks`), the
-    change of the identity does not. An occurred risk has the change, the review and the
+    dismissed one, after `current_revision_exists`. The entries are under `risks.write`; the
+    change of the provision, the review and the deletion also fall under
+    risk entry in the revision (`edit_risks`), the
+    change of the identity does not. On a project without a current revision, each of the five
+    is unavailable, `current_revision_exists` missing, before the conditions of the risk itself:
+    no entry of a risk opens the revision, which is opened first (`createRevision`; WF-RIS-0010,
+    WF-ARC-0090; #7054, #7609). An occurred risk has the change, the review and the
     deletion unavailable, `risk_not_occurred` missing, no transition leaving it (WF-RIS-0020),
     and the deletion of a risk that a marked revision cites names `risk_not_cited`. The
     declaration of occurrence is guarded by the `risk_occurrence` permission alone — it
     includes the merge that it triggers and does not require `structure_merge` (WF-ADM-0100) —,
     and reserved to the project managers of the project, a structuring action: a participant has
     it unavailable, `is_project_manager` missing, before its other conditions (WF-PRJ-0060;
-    #5404); unavailable for a risk that is not identified, `risk_identified` missing, and, when the
-    project has no current revision, for whoever lacks `revisions.write`,
-    `may_create_revision` missing: it would create it (WF-RIS-0060). The own estimate of an
-    identified risk weighs last on `review` and `declare_occurrence`: pruned by a marking, it
-    lacks `own_estimate_whole`, and out of date, the main structure having changed since its
-    last update, `own_estimate_up_to_date` — the screen recomposes and updates it first
+    #5404); unavailable for a risk that is not identified, `risk_identified` missing. The own
+    estimate of an identified risk weighs last on `review` and `declare_occurrence`: pruned by a
+    marking, it lacks `own_estimate_whole`, and out of date, the main structure having changed
+    since its last update, `own_estimate_up_to_date` — the screen recomposes and updates it first
     (`recomposeCostStructure`, `rebaseCostStructure`), the review and the occurrence not
     updating it themselves (WF-RIS-0070). Without a current revision, neither is named: the
-    review and the occurrence recompose and update it themselves in the revision they create
-    (EP-30, #4587). The `review` of a dismissed risk does not name them:
-    confirming it dismissed requires neither, and its return to the identified state is refused
-    by its 409, as the return names `at_least_one_task` (`reviewRisk`).
+    own estimate is judged once the revision is opened. The `review` of a dismissed risk does
+    not name them: confirming it dismissed requires neither, and its return to the identified
+    state is refused by its 409, as the return names `at_least_one_task` (`reviewRisk`).
 
 RiskCommandAvailability:
   type: object
@@ -334,13 +336,15 @@ RiskWrite:
   type: object
   required: [label, probability]
   description: >-
-    Declaration of a risk (WF-RIS-0010). On a main structure without a task, it is refused
+    Declaration of a risk (WF-RIS-0010). On a project without a current revision, it is refused
+    with 409, `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to
+    `current_revision_exists` (#7609). On a main structure without a task, it is refused
     with 409, `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `at_least_one_task`
     (EP-14/L42s). The category of its provision is designated among the active categories of
     the provision-for-risks type; when only one exists, it is retained without being asked
     for, and the field can be omitted. Without any, the declaration is likewise refused with
     409, `params.missing_condition` set to `active_provision_category`. The `declare_risk`
-    command states both conditions in advance (EP-14/L42s). The subproject of the provision
+    command states these conditions in advance (EP-14/L42s). The subproject of the provision
     is optional, as is the task that carries it: without a designation, the first top-level
     task of the main structure (WF-RIS-0010, #786).
   properties:
@@ -535,7 +539,7 @@ RiskReviewWrite:
 
 RiskOccurrence:
   type: object
-  required: [confirmed, main_structure_lock_version, risk_lock_version, creates_current_revision]
+  required: [confirmed, main_structure_lock_version, risk_lock_version]
   description: >-
     Declares the risk occurred: merges into the main structure of the current revision what its
     own estimate designates, on the current figures alone — the tasks and the lines it adds,
@@ -546,12 +550,13 @@ RiskOccurrence:
     (`Risk.occurrence_cost`). Marks no revision and does not move the reference (WF-RIS-0060).
     Final: no command undoes it, only abandoning the current revision reverts it (WF-RIS-0060).
     The confirmation follows the preliminary report
-    (`getRiskOccurrenceReport`) and carries the two lock versions it read, and whether it was
-    creating the current revision: with the main structure or the risk changed since — and the
-    risk also changes on any entry in its own estimate (`Risk.lock_version`) —, or a current
-    revision born since the read, or gone, it is refused with 412 and nothing is merged — it is
-    this report that the user confirmed, as for the merge of a differential
-    (`StructureMerge`, WF-IHM-0110; US-0680).
+    (`getRiskOccurrenceReport`) and carries the two lock versions it read: with the main
+    structure or the risk changed since — and the risk also changes on any entry in its own
+    estimate and on the abandonment of a revision (`Risk.lock_version`) —, it is refused with
+    412 and nothing is merged — it is this report that the user
+    confirmed, as for the merge of a differential
+    (`StructureMerge`, WF-IHM-0110; US-0680). The current revision gone since the read, it is
+    refused with 409, `current_revision_exists` missing (#7609).
   properties:
     confirmed:
       type: boolean
@@ -560,27 +565,19 @@ RiskOccurrence:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
         The lock version of the main structure that the report read
-        (`RiskOccurrenceReport.main_structure_lock_version`) — that of the current revision, or,
-        without a current revision, that of the last marked revision.
+        (`RiskOccurrenceReport.main_structure_lock_version`), that of the current revision.
     risk_lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
         The lock version of the risk that the report read
         (`RiskOccurrenceReport.risk_lock_version`), which also advances on any entry in its own
         estimate (`Risk.lock_version`).
-    creates_current_revision:
-      type: boolean
-      description: >-
-        What the report read (`RiskOccurrenceReport.creates_current_revision`), sent back as
-        read: true while a current revision has been born since the read, or false while there
-        is none any more, the confirmation is refused with 412.
 
 RiskOccurrenceReport:
   type: object
   required:
     - main_structure_lock_version
     - risk_lock_version
-    - creates_current_revision
     - differences
     - provision_amount
     - refusals
@@ -594,36 +591,22 @@ RiskOccurrenceReport:
     it reopens, the earned value it brings and withdraws (WF-IND-0030, WF-IND-0140), the amount
     of the provision removed. Its arrays are empty when there is nothing to say; the occurrence
     applies only if `refusals` is empty. It returns the lock versions read,
-    and whether it creates the current revision, which the confirmation sends back
-    (`RiskOccurrence`).
+    which the confirmation sends back (`RiskOccurrence`). It is that of the current revision:
+    without one, the report is refused (`current_revision_exists`), and says nothing of a
+    revision to create (#7609).
   properties:
     main_structure_lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
-        The lock version of the main structure read (`CostStructure.lock_version`) — that of the
-        current revision, or, without a current revision, that of the last marked revision: an
-        entry that writes to it since makes the report stale, and the confirmation is refused
-        with 412.
+        The lock version of the main structure of the current revision, as read
+        (`CostStructure.lock_version`): an entry that writes to it since makes the report stale,
+        and the confirmation is refused with 412.
     risk_lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
         The lock version of the risk read (`Risk.lock_version`), likewise. It also advances on
         any entry in the risk's own estimate, whose tasks and lines the report lists: an entry
         that writes to it since makes the report stale.
-    creates_current_revision:
-      type: boolean
-      description: >-
-        True when the project has no current revision: the occurrence first creates the current
-        revision by copying the last marked revision, priced at the kept rates, projected, its
-        unit disbursements with them (`createRevision`; US-4060), then
-        merges the own estimate into it, in the same background task — "When the project has no
-        current revision, it creates one beforehand" (WF-RIS-0060, WF-REV-0010, WF-REV-0060).
-        Its differences and its grounds for refusal are then judged on the main structure of the
-        marked revision, which the copy takes over as is, and `main_structure_lock_version` is
-        the lock version of that structure, which the marking froze, as for the merge of a
-        differential (`StructureMergeReport.creates_current_revision`, #790) and as the risk is
-        read (`getRisk`, `revision_id` absent). False when the project has a current revision. A
-        current revision born since the read has the confirmation refused with 412.
     differences:
       type: array
       description: >-

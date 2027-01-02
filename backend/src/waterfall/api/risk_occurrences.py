@@ -45,12 +45,11 @@ def get_risk_occurrence_report(
 ) -> RiskOccurrenceReport:
     """Tell what the occurrence of an identified risk would do to the main structure."""
     act = Act(actor.user_id, utc_now())
-    report = occurrence_report(session, project_id, risk_id, viewer_of(actor), act)
+    report = occurrence_report(session, project_id, risk_id, act)
     return RiskOccurrenceReport.model_validate(
         {
             "main_structure_lock_version": report.main_structure_lock_version,
             "risk_lock_version": report.risk_lock_version,
-            "creates_current_revision": report.creates_current_revision,
             "differences": [dict(each) for each in report.differences],
             "provision_amount": money_of(report.provision_amount),
             "completed_tasks": [dict(each) for each in report.completed_tasks],
@@ -68,13 +67,12 @@ def get_risk_occurrence_report(
 
 
 def occurrence_request(project_id: UUID, risk_id: UUID, body: RiskOccurrence) -> OccurrenceRequest:
-    """Read what the confirmation sends: the risk, and the counters and the creation it read."""
+    """Read what the confirmation sends: the risk, and the counters it read."""
     return OccurrenceRequest(
         project_id,
         risk_id,
         body.main_structure_lock_version.root,
         body.risk_lock_version.root,
-        body.creates_current_revision,
     )
 
 

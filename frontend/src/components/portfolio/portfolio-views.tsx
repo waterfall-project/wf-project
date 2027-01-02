@@ -12,7 +12,6 @@
  * (`PortfolioHeader`). Each project named opens (WF-PTF-0030). Nothing is entered: the views
  * consolidate, they do not modify.
  */
-import Link from "next/link";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
@@ -24,6 +23,7 @@ import { PortfolioRiskMatrix } from "@/components/risks/risk-bubble-chart";
 import { OccurredCost } from "@/components/risks/risk-coverage";
 import { GridCard } from "@/components/shell/grid-card";
 import { Signal } from "@/components/signal/signal";
+import { AppLink } from "@/components/ui/app-link";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { formatDecimal, formatMonth, formatPlanningDate, formatShare } from "@/i18n/format";
 
@@ -51,9 +51,9 @@ function ProjectLink({
     return <>{label}</>;
   }
   return (
-    <Link href={`/projects/${id}`} className="underline-offset-2 hover:underline">
+    <AppLink href={`/projects/${id}`} className="underline-offset-2 hover:underline">
       {label}
-    </Link>
+    </AppLink>
   );
 }
 

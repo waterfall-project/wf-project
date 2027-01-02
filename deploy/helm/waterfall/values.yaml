@@ -94,6 +94,9 @@ front:
 api:
   replicas: 1
   processes: 1
+  # How long an entry of the cache of the indicators stays valid, in seconds. The worker reads it
+  # too, and writes the entries of the portfolio again two minutes before they expire, but never less
+  # than five minutes apart (US-5390): under 420, the views are cold in between.
   indicatorsCacheTtl: 600
   # The bounds of the sessions of its requests on the database, in seconds (US-5080): the wait for a
   # lock, a statement, a transaction idle; beyond, the request is refused (503). 0 for none.

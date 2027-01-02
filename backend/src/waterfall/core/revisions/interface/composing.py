@@ -70,8 +70,8 @@ def recomposition_judged(
     ``structure`` is the project, the revision and the structure the path names: 404 for a revision
     or a structure that is not of them, a base included; then 409, ``recompose_conditions``. Only
     the own estimate of a risk not occurred, pruned, in the current revision is recomposed.
-    ``running`` the background task that recomposes it, which is not counted: the occurrence that
-    opens the revision (EP-30, "La survenance").
+    ``running`` the background task that recomposes it, which is not counted: the marking, before
+    it freezes the revision (US-3090/L3).
     """
     state, _, _ = judged_structure(session, structure, running)
     missing = recompose_conditions(state)

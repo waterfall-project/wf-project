@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The template of the witness: a copy of its own for each test, a loading that fails or freezes.
 
-A detail of how the tests run (``witness_template``), which covers no requirement: none is cited.
+A detail of how the tests run (``witness_template``), which covers no requirement: none is cited,
+but US-5370 by the tests of the wait of a part of the chain.
 The loadings that fail, freeze or die are commands of a few lines in place of the loader, given the
 deadline of a test; only the deadline of the loader itself takes the real one.
 """
@@ -10,6 +11,9 @@ deadline of a test; only the deadline of the loader itself takes the real one.
 import signal
 import sys
 import time
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -28,6 +32,7 @@ from witness_template import (
     quoted,
     recorded,
     said_loaded,
+    settled,
     start,
     took,
 )
@@ -54,6 +59,8 @@ ALARMED = (
 )
 # A loader that ends at once, having loaded nothing.
 IDLE = (sys.executable, "-c", "")
+# A loader that lasts a second, then fails.
+LASTING = (sys.executable, "-c", "import time; time.sleep(1); raise SystemExit(1)")
 # A loader that says how long it took and that it wrote its records, then fails all the same.
 ENDED_THEN_FAILING = (
     sys.executable,
@@ -68,6 +75,24 @@ def planned() -> Iterator[Template]:
     template = Template.planned()
     yield template
     dropped(template, None)
+
+
+def begin(config: pytest.Config, template: Template, worker: str | None, shard: str | None) -> None:
+    """Run what precedes the loop of the tests (conftest.py), in a process of a run given so.
+
+    The hook is read off the plugin pytest registered, by its path: ``conftest`` names another
+    module when the examples are collected too.
+    """
+
+    def getoption(name: str) -> str | None:
+        return shard if name == "shard" else None
+
+    hooks = config.pluginmanager.get_plugin(str(Path(__file__).with_name("conftest.py")))
+    assert hooks is not None
+    given = SimpleNamespace(getoption=getoption, stash={TEMPLATE: template})
+    if worker is not None:
+        given.workerinput = {"workerid": worker}
+    hooks.pytest_runtestloop(SimpleNamespace(config=given))
 
 
 def server(address: str) -> Engine:
@@ -237,6 +262,50 @@ def test_a_loading_past_its_deadline_fails_the_test_that_waits_and_is_killed(
     assert time.monotonic() - began < 30
     assert loading.ended() == -signal.SIGKILL
     assert time.monotonic() - began < 30
+
+
+@pytest.mark.story("US-5370")
+def test_a_process_of_a_part_of_the_chain_starts_once_the_loading_has_ended(
+    planned: Template, pytestconfig: pytest.Config
+) -> None:
+    """Under ``--shard`` a process waits for the loading to end, even when it fails, as here."""
+    loading = start(planned, LASTING)
+    assert loading is not None
+    begin(pytestconfig, planned, "gw1", "1/7")
+    assert (planned.directory / EXIT).read_text("utf-8") == "1"
+
+
+@pytest.mark.story("US-5370")
+@pytest.mark.parametrize(
+    ("worker", "shard"),
+    [("gw0", "1/7"), (None, "1/7"), ("gw1", None), (None, None)],
+    ids=["first of a part", "alone on a part", "outside the chain", "alone outside the chain"],
+)
+def test_the_first_process_of_a_part_and_any_outside_the_chain_start_beside_the_loading(
+    planned: Template, pytestconfig: pytest.Config, worker: str | None, shard: str | None
+) -> None:
+    """None of them waits for a loading that still runs, its deadline far ahead."""
+    loading = start(planned, FROZEN, timeout=60)
+    assert loading is not None
+    begin(pytestconfig, planned, worker, shard)
+    assert time.time() < loading.deadline
+    assert loading.process.poll() is None
+    # Its deadline passed for this test alone: the loading is killed now, not in a minute.
+    assert replace(loading, deadline=0.0).ended() == -signal.SIGKILL
+
+
+@pytest.mark.story("US-5370")
+def test_a_wait_for_the_loading_ends_at_its_deadline_and_without_one_at_once(
+    planned: Template,
+) -> None:
+    """Neither a part that loads no template nor a loading that freezes holds the tests."""
+    settled(planned)
+    assert not (planned.directory / "started").exists()
+    loading = start(planned, FROZEN, timeout=2)
+    assert loading is not None
+    settled(planned)
+    assert time.time() >= loading.deadline
+    assert loading.ended() == -signal.SIGKILL
 
 
 def test_the_loader_ends_itself_at_its_deadline(

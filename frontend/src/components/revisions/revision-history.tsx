@@ -26,7 +26,6 @@
  * filtered otherwise would not present it, its lanes running from one revision to the next.
  */
 import { ArrowUpRight, GitBranch, GitMerge, Star } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
@@ -38,9 +37,11 @@ import { MarkdownView } from "@/components/markdown/markdown-view";
 import { type ChosenColumn, ChosenCell, ChosenTable } from "@/components/projects/chosen-table";
 import { CELL, ICON, ListCard } from "@/components/projects/project-tables";
 import type { GridPreferences } from "@/components/grid/settings";
+import { AppLink } from "@/components/ui/app-link";
 import { Badge } from "@/components/ui/badge";
 import { TableRow } from "@/components/ui/table";
 import { formatPercent } from "@/i18n/format";
+import type { Locale } from "@/i18n/locale";
 import { contextQuery, type ProjectContext } from "@/navigation/context";
 import type { NavigationFunction } from "@/navigation/functions";
 
@@ -243,6 +244,11 @@ function DescriptionOffer({
   );
 }
 
+/** A rate the revision keeps; nothing when it is omitted, for want of `project_settings.read`. */
+function percentOf(rate: string | undefined, locale: Locale): string | null {
+  return rate === undefined ? null : formatPercent(rate, locale);
+}
+
 /** A row of the history. */
 function HistoryRow({
   revision,
@@ -291,13 +297,13 @@ function HistoryRow({
       <ChosenCell column="version" className={CELL}>
         <span className="inline-flex items-center gap-1.5">
           <GitBranch aria-hidden="true" className={ICON} />
-          <Link
+          <AppLink
             href={links.shown}
             aria-current={current ? "page" : undefined}
             className="underline-offset-4 hover:underline aria-[current=page]:font-semibold"
           >
             {name}
-          </Link>
+          </AppLink>
           {revision.is_reference ? (
             <Badge variant="outline">
               <Star aria-hidden="true" />
@@ -319,10 +325,10 @@ function HistoryRow({
         {revision.source_version_name ?? t("noSource")}
       </ChosenCell>
       <ChosenCell column="inflationRate" className={`${CELL} tabular-nums`}>
-        {formatPercent(revision.inflation_rate, locale)}
+        {percentOf(revision.inflation_rate, locale)}
       </ChosenCell>
       <ChosenCell column="winProbability" className={`${CELL} tabular-nums`}>
-        {formatPercent(revision.win_probability, locale)}
+        {percentOf(revision.win_probability, locale)}
       </ChosenCell>
       {withActivity ? (
         <ChosenCell column="activity" className={CELL}>
@@ -343,14 +349,14 @@ function HistoryRow({
         <Amendments words={words} names={names} />
       </ChosenCell>
       <ChosenCell column="consult" className={CELL}>
-        <Link
+        <AppLink
           href={links.opened}
           aria-label={t("openRevision", { name })}
           className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
         >
           <ArrowUpRight aria-hidden="true" className={ICON} />
           {t("open")}
-        </Link>
+        </AppLink>
       </ChosenCell>
       <ChosenCell column="commands" className={`${CELL} whitespace-normal`}>
         {grids.length === 0 ? null : (

@@ -192,7 +192,6 @@ def risk_occurrence_report_abandoned_task() -> JsonObject:
     return {
         "main_structure_lock_version": mockamendment.structure("main")["lock_version"],
         "risk_lock_version": read["lock_version"],
-        "creates_current_revision": False,
         "differences": differences,
         "completed_tasks": [
             {"lineage_id": lineage_id(ABANDONED), "label": task.label, "completed_on": None}

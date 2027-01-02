@@ -20,6 +20,7 @@ from waterfall.core.projects.interface import (
     ProjectPage,
     ProjectSort,
     ProjectState,
+    ProjectView,
     Viewer,
     list_contributors,
     list_projects,
@@ -31,6 +32,8 @@ from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATI
 
 if TYPE_CHECKING:
     from uuid import UUID
+
+    from sqlalchemy.orm import Session
 
 # The service imports its modules in the order of its application, which registers the facets of
 # the nodes and the copies of a revision; the core read alone would not have them.
@@ -47,7 +50,7 @@ _CACHE_TTL = 600
 _CACHE_TIMEOUT = 1.0
 
 _ALL_STATES = frozenset(get_args(ProjectState.__value__))
-_PAGE = ProjectPage(limit=50, offset=0)
+_PAGE_LIMIT = 50
 
 
 class MeasureError(Exception):
@@ -65,6 +68,7 @@ class Target:
     place: Place
     revision_lock_version: int
     manager_id: UUID
+    code: str = PROJECT_CODE
 
 
 def address_from_environment() -> str:
@@ -130,29 +134,39 @@ def database_of(address: str) -> Database:
     return Database(create_database_engine(address))
 
 
+def _bearing(session: Session, viewer: Viewer, code: str) -> ProjectView | None:
+    """Give the project of exactly this code, among those the search of the code keeps."""
+    filters = ProjectFilters(search=code, states=_ALL_STATES)
+    offset = 0
+    while True:
+        page = ProjectPage(limit=_PAGE_LIMIT, offset=offset)
+        found = list_projects(session, viewer, filters, ProjectSort(), page)
+        project = next((each for each in found.projects if each.code == code), None)
+        offset += len(found.projects)
+        if project is not None or not found.projects or offset >= found.total:
+            return project
+
+
 def locate(database: Database, code: str = PROJECT_CODE) -> Target:
     """Read from the database the structure of the current revision of the project measured.
 
-    PRJ-001 unless another ``code`` is named: the project of twenty risks, for the branches.
+    PRJ-001 unless another ``code`` is named: the project of ``PROJECT``, or that of twenty risks
+    for the branches.
     """
     with database.transaction() as session:
         # The one place a viewer is made out of nothing: before the manager is known, the project
         # is listed by one that sees them all (the interface of the projects takes no other way):
         # the consultations of a project and the reading of them all (``Viewer.opens``, US-3520).
         everything = Viewer(uuid4(), (*PROJECT_CONSULTATIONS, ALL_PROJECTS_READ))
-        found = list_projects(
-            session,
-            everything,
-            ProjectFilters(search=code, states=_ALL_STATES),
-            ProjectSort(),
-            _PAGE,
-        )
-        project = next((each for each in found.projects if each.code == code), None)
-        if project is None or project.current_revision_id is None:
+        project = _bearing(session, everything, code)
+        if project is None:
             message = (
-                f"{code} has no current revision: start the platform and load the "
-                "witness (make service-up, make service-install, make service-witness)"
+                f"no project of the database bears the code {code}: name one it holds "
+                "(PROJECT=<code>), or load the set measured (the guide, 'Commandes')"
             )
+            raise MeasureError(message)
+        if project.current_revision_id is None:
+            message = f"{code} has no current revision: it cannot be measured"
             raise MeasureError(message)
         project_id, revision_id = project.project_id, project.current_revision_id
         managers = list_contributors(
@@ -181,4 +195,5 @@ def locate(database: Database, code: str = PROJECT_CODE) -> Target:
         lock_version = read_revision(
             session, project_id, revision_id, Viewer(manager, ())
         ).lock_version
-    return Target(Place(project_id, revision_id, structure.structure_id), lock_version, manager)
+    place = Place(project_id, revision_id, structure.structure_id)
+    return Target(place, lock_version, manager, code)

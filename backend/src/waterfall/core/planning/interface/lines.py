@@ -8,10 +8,11 @@ cadrage décide"): the planning owns ``node``, and gives the estimate the lines 
 (``lineages_of``; ``lines_of_revision``, of the structures that hold their lineages alone), the
 nodes of a structure by their lineage (``nodes_of_lineages``, the loader of the witness), the
 lines of the structures of a revision, its bases' or not (``revision_lines``), those of structures
-named, as a subquery (``structure_line_nodes``, #5083), the nodes no base holds
+named, as a subquery (``structure_line_nodes``, #5083), those of the structure of a row, as an
+array (``line_nodes_of``, US-5860), the nodes no base holds
 (``outside_bases``, US-3050), the tasks of a structure that bear a line besides the provisions
-(``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and whether a
-revision bears one (``revision_bears``). It places a line it creates
+(``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and the
+revisions that bear a kind of node (``revisions_bearing``). It places a line it creates
 (``create_line_node``, from ``createNode``): under a task of the structure, a milestone included
 (``UNKNOWN_TASK`` otherwise, WF-PLA-0050), among its lines before its subtasks, after
 ``after_node_id`` or after the last line — after the last line too when the sibling named is a
@@ -42,18 +43,26 @@ Declared by US-1380/L1; filled by US-1490/L3 (EP-07, "Les points d'extension"); 
 move and the places of the lines by US-1490/L4; the counters of nodes an import reads before each
 of its deletions (``node_versions``) and the write of its lines (``write_lines``) by US-1550/L3;
 the lines it removes entered in that write by US-3220.
+
+``revisions_bearing`` asks of several revisions at once, in one statement that probes each for one
+node, and ``revisions_with_tasks`` answers the designation of a reference by it
+(WF-CYC-0030; US-5400).
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import ColumnElement, exists, select, update
+from sqlalchemy import ARRAY, ColumnElement, Uuid, exists, func, select, true, update
 
 from waterfall.core.planning.carrying import (
     bearing,
     refuse_completed,
     refuse_completed_on,
-    refuse_provision,
+)
+from waterfall.core.planning.entering import (
+    enter_lines,
+    judge_bearer,
+    lines_named,
 )
 from waterfall.core.planning.interface.facets import (
     FacetCreation,
@@ -61,14 +70,13 @@ from waterfall.core.planning.interface.facets import (
     facets,
     refused_at,
 )
-from waterfall.core.planning.shaping import deleted, stamp
-from waterfall.core.planning.shaping import place as put_in_place
+from waterfall.core.planning.shaping import stamp
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tallying import provision_lines
-from waterfall.core.planning.tree import LINE, read_tree
+from waterfall.core.planning.tree import LINE, TASK, read_tree
 from waterfall.core.planning.writing import writing
 from waterfall.core.revisions.interface import holds_its_lineages, in_no_base, not_a_base
-from waterfall.platform.database import among
+from waterfall.platform.database import among, unnested
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -81,19 +89,18 @@ from waterfall.platform.errors import (
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Mapping
+    from collections.abc import Callable, Collection, Mapping, Sequence
     from uuid import UUID
 
     from sqlalchemy import ColumnElement, SQLColumnExpression, Subquery
     from sqlalchemy.orm import Session
 
-    from waterfall.core.planning.interface.facets import FacetHooks
+    from waterfall.core.planning.entering import LinesWrite
     from waterfall.core.planning.interface.nodes import NodeCreation
     from waterfall.core.planning.tree import NodeColumns, TaskColumns, Tree
     from waterfall.core.planning.writing import NodesWritten, Place, Write, Writer
     from waterfall.platform.audit import Act
 
-UNKNOWN_TASK = "UNKNOWN_TASK"
 NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
 # Which lines of a revision ``line_lineages`` gives.
 type LinesHeld = Literal["main", "bases", "every"]
@@ -114,22 +121,6 @@ class FacetChange:
     apply: Callable[[FacetWrite], None]
     sent: frozenset[str]
     redating: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class LinesWrite:
-    """The lines an import writes in one write of the tree (``write_lines``, US-1550).
-
-    ``moved`` the lines given another task, by the task that receives them, in their order;
-    ``changed`` the lines whose facet is written, each with what writes it; ``created`` the lines
-    created, each by its task and what its facet sends (``FacetCreation.entry``), in their order;
-    ``removed`` the lines deleted, none of them moved nor changed (US-3220), none by default.
-    """
-
-    moved: Mapping[UUID, tuple[UUID, ...]]
-    changed: Mapping[UUID, Callable[[FacetWrite], None]]
-    created: tuple[tuple[UUID, object], ...]
-    removed: tuple[UUID, ...] = ()
 
 
 def lines_of(
@@ -270,14 +261,20 @@ def _line_criteria(
 ) -> list[ColumnElement[bool]]:
     """Give the criteria of the lines of a revision that ``held`` says, written once.
 
-    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by.
+    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by, and what ``_lines_of``
+    starts from.
     """
-    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    criteria = _lines_where(project_id, Node.revision_id == revision_id)
     if held == "main":
         criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
     elif held == "bases":
         criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
     return criteria
+
+
+def _lines_where(project_id: UUID, of_revisions: ColumnElement[bool]) -> list[ColumnElement[bool]]:
+    """Give the criteria of the lines of a project that ``of_revisions`` keeps, of one or more."""
+    return [Node.project_id == project_id, of_revisions, Node.kind == LINE]
 
 
 def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subquery:
@@ -338,8 +335,12 @@ def structure_line_nodes(project_id: UUID, structure_ids: Collection[UUID]) -> S
 
 
 def _lines_of(project_id: UUID, revision_id: UUID, *, bases: bool) -> list[ColumnElement[bool]]:
-    """Give the criteria that keep the lines of a revision of a project, those of bases or not."""
-    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    """Give the criteria that keep the lines of a revision of a project, those of bases or not.
+
+    Without the bases, those of the differentials and of the own estimates of the risks stay:
+    ``main`` of ``_line_criteria`` would leave them out.
+    """
+    criteria = _line_criteria(project_id, revision_id, "every")
     if not bases:
         criteria.append(not_a_base(Node.structure_id, project_id, revision_id))
     return criteria
@@ -358,6 +359,26 @@ def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
     return (
         select(Node.id.label("node_id"))
         .where(*_lines_of(project_id, revision_id, bases=False))
+        .subquery()
+    )
+
+
+def line_nodes_of_revisions(project_id: UUID, revision_ids: Collection[UUID]) -> Subquery:
+    """Give the lines of revisions named, those of bases left out, as a subquery.
+
+    Its columns ``node_id`` and ``revision_id``: ``revision_line_nodes`` of several revisions at
+    once, which a question put to any of them joins to the lines of the estimate. Ordered by
+    ``revision_id`` then ``node_id``, they may be read by the index of the revisions of the nodes,
+    which alone gives that order; on a partition never analysed, the planner may sort them
+    instead. A base holds nodes of its own revision: those of the whole
+    project are left out.
+    """
+    return (
+        select(Node.id.label("node_id"), Node.revision_id.label("revision_id"))
+        .where(
+            *_lines_where(project_id, among(Node.revision_id, revision_ids)),
+            not_a_base(Node.structure_id, project_id),
+        )
         .subquery()
     )
 
@@ -461,31 +482,79 @@ def lines_of_structures(
     return {structure_id: tuple(nodes) for structure_id, nodes in held.items()}
 
 
-def line_nodes_of(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery:
-    """Give the lines of the structures named as a subquery: ``node_id``, ``structure_id``.
+def line_nodes_of(
+    project_id: UUID, structure: SQLColumnExpression[UUID]
+) -> ColumnElement[Sequence[UUID]]:
+    """Give the lines of the structure of a row, as one array of nodes, correlated on that row.
 
-    What the estimate joins to its own lines to total them by structure in one statement.
+    What the estimate compares its own lines to, to total them structure by structure in one
+    statement (US-5860). The index of the structures must answer, whatever the statistics of the
+    partition know, with no setting (``planned_with`` would add statements). The structure is
+    therefore equalled and bounded on both sides, and each condition is needed in a state of the
+    partition. Equalled alone, analysed with one structure, the planner expects every node to be of
+    the one asked, and reads the partition in sequence. Either alone, never analysed, it reads the
+    lines of the whole project by ``(project_id, id, kind)``. An array, not rows to join: joined to
+    a small structure, a partition analysed with one structure gives every line of the project, and
+    one never analysed its every node. One state is not held: the generic plan a connection keeps of
+    a partition analysed tiny reads it in sequence, once by row of ``structure``, even once it has
+    grown, until it is analysed again.
     """
-    return (
-        select(Node.id.label("node_id"), Node.structure_id.label("structure_id"))
+    held = (
+        select(Node.id)
         .where(
             Node.project_id == project_id,
-            Node.structure_id.in_(list(structure_ids)),
+            Node.structure_id == structure,
+            Node.structure_id.between(structure, structure),
             Node.kind == LINE,
         )
-        .subquery()
+        .correlate_except(Node)
+        .scalar_subquery()
+    )
+    return func.array(held, type_=ARRAY(Uuid()))
+
+
+def revisions_bearing(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID], kind: str
+) -> frozenset[UUID]:
+    """Give, of revisions of a project, those a structure of which holds a node of a kind (US-5400).
+
+    A base is none of those structures (US-3050). One statement for them all, which probes each
+    revision for one node and stops there: what it reads of a revision that bears the kind does not
+    grow with its content, while one that does not is read whole, no index naming a kind. Each probe
+    must be answered by the index of the revisions, whatever the statistics of the partition know,
+    with no setting, so no statement besides (planned_with adds three for each setting). Two things
+    hold it there. The revision is bounded on both sides rather than equalled: equalled, it is a
+    constant, and a partition analysed with one revision is read by the key of
+    ``(project_id, id, kind)``, the nodes of the whole project. And the kind is compared through an
+    expression: left bare, a partition never analysed is read by that key too, every node of the
+    kind. The order by revision then node changes none of the plans read; it only keeps that a
+    sequential read would have to sort all it retains. The bases left out are those of the project,
+    not those of each row's revision, which would correlate the exclusion and run it for every node.
+    """
+    asked = unnested("asked", {"revision_id": list(revision_ids)})
+    probe = (
+        select(true().label("held"))
+        .where(
+            Node.project_id == project_id,
+            Node.revision_id.between(asked.c.revision_id, asked.c.revision_id),
+            # No index answers an expression.
+            Node.kind.concat("") == kind,
+            not_a_base(Node.structure_id, project_id),
+        )
+        .order_by(Node.revision_id, Node.id)
+        .limit(1)
+        .lateral()
+    )
+    return frozenset(
+        session.scalars(select(asked.c.revision_id).select_from(asked).join(probe, true()))
     )
 
 
-def revision_bears(session: Session, project_id: UUID, revision_id: UUID, kind: str) -> bool:
-    """Tell whether a structure of a revision holds a node of a kind; a base is none (US-3050)."""
-    criteria = (
-        Node.project_id == project_id,
-        Node.revision_id == revision_id,
-        Node.kind == kind,
-        not_a_base(Node.structure_id, project_id, revision_id),
-    )
-    return bool(session.scalar(select(exists().where(*criteria))))
+def revisions_with_tasks(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give the revisions that bear a task: the planning's part of a designation (WF-CYC-0030)."""
+    return revisions_bearing(session, project_id, revision_ids, TASK)
 
 
 @dataclass(frozen=True, slots=True)
@@ -535,21 +604,6 @@ def node_rows(
             }
         )
     return found
-
-
-def judge_bearer[N: NodeColumns, T: TaskColumns](tree: Tree[N, T], parent: UUID | None) -> UUID:
-    """Refuse a bearer that is no task of the structure (422); give it."""
-    if parent is None or parent not in tree.tasks:
-        fault = FieldError("/parent_id", UNKNOWN_TASK)
-        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
-    return parent
-
-
-def _judge_bearer(write: Write, parent: UUID | None) -> UUID:
-    """Refuse a bearer that is no task of the structure (422), or completed on the main (409)."""
-    bearer = judge_bearer(write.tree, parent)
-    refuse_completed(write, (bearer,))
-    return bearer
 
 
 def _rank(tree: Tree, creation: NodeCreation, parent: UUID) -> int:
@@ -757,125 +811,13 @@ def _facet_written[N: NodeColumns, T: TaskColumns](
 def write_lines(session: Session, place: Place, lines: LinesWrite, writer: Writer) -> NodesWritten:
     """Write the lines of an import, removed, moved, changed and created, in one write of the tree.
 
-    Under the lock of the structure: a line it does not hold is not found (404), a task that is
-    none refused (``UNKNOWN_TASK``), a line removed or moved from a completed task of the main
-    structure, or written under one, refused (409 ``task_not_completed``), and a provision line of
-    the main structure removed refused, as its deletion is (409 ``line_not_provision``, #4007).
-    The lines removed go first, as their deletion takes a line (``delete_node``): their facets by
-    the hooks of their kind, their nodes; a line bears no node, as the guard that refuses a task
-    among them (``NOT_FOUND``) sees to, so no provision passes to another task, and no summary is
-    left without subordinate. The lines moved go after those that stay
-    under the task that receives them, in the order given, the lines created after them; the facet
-    of each line changed, then created, writes what it sends under its task as the removals and
-    the moves leave it. Nothing is judged across lines before the end — the hooks of the kind do
-    not judge the lines moved (``FacetHooks.moved``) —: the caller has judged, under the lock of
-    the structure, the structure the whole write leaves, which the engine replays once
-    (WF-PLA-0010, US-3220). The counters are not read: the caller holds that lock since it read
-    the structure. The entry of the history is named a paste, which writes several lines; an
-    import keeps none (WF-IHM-0110).
+    What ``enter_lines`` writes, which the engine replays once (WF-PLA-0010, US-3220). The entry of
+    the history is named a paste, which writes several lines; an import keeps none (WF-IHM-0110).
     """
-    hooks = facets()[LINE]
-    created = [(new_id(), task_id, entry) for task_id, entry in lines.created]
-    moving = [node for nodes in lines.moved.values() for node in nodes]
-    removed = list(dict.fromkeys(lines.removed))
-    if not {*moving, *lines.changed}.isdisjoint(removed):
-        msg = "a line removed is neither moved nor changed"
-        raise ValueError(msg)
-    kept = tuple(dict.fromkeys((*moving, *lines.changed, *(node for node, _, _ in created))))
-    named = (*removed, *kept)
-    with writing(session, place, writer, ("paste", named)) as write:
-        tree, act = write.tree, writer.act
-        lined = [*removed, *moving, *lines.changed]
-        if not all(each in tree.nodes and each not in tree.tasks for each in lined):
-            raise NotFoundError(NOT_FOUND)
-        former = {parent for each in lined if (parent := tree.nodes[each].parent_id) is not None}
-        receiving = {*lines.moved, *(task_id for _, task_id, _ in created)}
-        for task_id in receiving:
-            _judge_bearer(write, task_id)
-        refuse_completed(write, former)
-        for each in removed:
-            refuse_provision(write, each)
-        gone = frozenset(removed)
-        places = _places(tree, lines.moved, gone)
-        ranks = {task_id: _last_rank(tree, task_id, places, gone) for task_id in receiving}
-        write.before(named)
-        if removed:
-            deleted(session, place.project_id, tree, removed)
-        put_in_place(write, places, places)
-        for node_id, apply in lines.changed.items():
-            parent = tree.nodes[node_id].parent_id
-            if parent is None:
-                raise NotFoundError(NOT_FOUND)
-            bearer = bearing(session, place.project_id, tree, parent, is_main=write.facts.is_main)
-            apply(FacetWrite(session, place.project_id, place.revision_id, node_id, bearer, act))
-            if node_id not in places:
-                stamp(tree.nodes[node_id], act)
-        for node_id, task_id, entry in created:
-            ranks[task_id] += 1
-            _created(write, (node_id, task_id, ranks[task_id]), hooks, entry)
+    named = lines_named(lines)
+    with writing(session, place, writer, ("paste", named.every)) as write:
+        write.before(named.every)
+        former, receiving = enter_lines(write, lines, named)
         redated = write.redate(None, None, (*former, *receiving))
-        write.after(named)
-        return redated.written(kept, former)
-
-
-def _places(
-    tree: Tree, moved: Mapping[UUID, tuple[UUID, ...]], removed: Collection[UUID]
-) -> dict[UUID, tuple[UUID | None, int]]:
-    """Give the parent and the rank of each line moved, after the lines that stay under its task.
-
-    ``removed`` the lines the write deletes, which stay under no task.
-    """
-    leaving = {*removed, *(node for nodes in moved.values() for node in nodes)}
-    places: dict[UUID, tuple[UUID | None, int]] = {}
-    for task_id, nodes in moved.items():
-        staying = [tree.nodes[each].rank for each in tree.lines(task_id) if each not in leaving]
-        rank = max(staying, default=0)
-        for node in nodes:
-            rank += 1
-            places[node] = (task_id, rank)
-    return places
-
-
-def _last_rank(
-    tree: Tree,
-    task_id: UUID,
-    places: Mapping[UUID, tuple[UUID | None, int]],
-    removed: Collection[UUID],
-) -> int:
-    """Give the last rank of the lines a task bears once the lines removed and moved have gone."""
-    staying = (
-        tree.nodes[each].rank
-        for each in tree.lines(task_id)
-        if each not in places and each not in removed
-    )
-    arrived = (rank for parent, rank in places.values() if parent == task_id)
-    return max((*staying, *arrived), default=0)
-
-
-def _created(write: Write, made: tuple[UUID, UUID, int], hooks: FacetHooks, entry: object) -> None:
-    """Create a line under its task at its rank, and have the hooks of its kind write its facet."""
-    session, place, tree, act = write.session, write.place, write.tree, write.writer.act
-    node_id, task_id, rank = made
-    session.add(
-        Node(
-            project_id=place.project_id,
-            id=node_id,
-            revision_id=place.revision_id,
-            structure_id=place.structure_id,
-            lineage_id=node_id,
-            kind=LINE,
-            parent_id=task_id,
-            rank=rank,
-            origin_risk_id=None,
-            lock_version=1,
-            created_at=act.at,
-            created_by=act.author,
-            updated_at=act.at,
-            updated_by=act.author,
-        )
-    )
-    session.flush()
-    bearer = bearing(session, place.project_id, tree, task_id, is_main=write.facts.is_main)
-    hooks.create(
-        FacetCreation(session, place.project_id, place.revision_id, node_id, bearer, entry, act)
-    )
+        write.after(named.every)
+        return redated.written(named.kept, former)

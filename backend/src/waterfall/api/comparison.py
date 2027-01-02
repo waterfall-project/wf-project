@@ -3,25 +3,26 @@
 """The comparison of two revisions of a project (WF-REV-0080).
 
 ``compareRevisions`` (US-1530; US-2320), read by whoever may consult one of the three grids
-(``planning.read``, ``estimate.read`` or ``remaining.read``), which read it on the main structure:
-the revision read, current or marked, compared with a marked base, the tree of the revision read
-with the mark of each node and what its base carried of what differs, its totals and its meta, and
-the differences of the amounts by nature and by subproject, and the totals of the base and their
-difference (US-2340, US-2350). It reads the parameters of ``listNodes``, judged as it judges them
-(``node_reading``), ``difference``, the marks it keeps, and ``include_differences``, the nodes in
-difference a filter of progress leaves out; each node is written as ``listNodes`` writes it,
-``fields`` choosing what of it, ``difference``, ``changes``, ``base`` and ``deltas`` always
-returned, ``base`` and ``deltas`` reduced to the fields read as the node is: the core does not
-know ``fields``, and judges a node on every value it carries.
+(``GRID_READERS``), which read it on the main structure: the revision read, current or marked,
+compared with a marked base, the tree of the revision read with the mark of each node and what its
+base carried of what differs, its totals and its meta, and the differences of the amounts by nature
+and by subproject, and the totals of the base and their difference (US-2340, US-2350). It reads the
+parameters of ``listNodes``, judged as it judges them (``node_reading``), ``difference``, the marks
+it keeps, and ``include_differences``, the nodes in difference a filter of progress leaves out; each
+node is written as ``listNodes`` writes it, ``fields`` choosing what of it, ``difference``,
+``changes``, ``base`` and ``deltas`` always returned, ``base`` and ``deltas`` reduced to the fields
+read as the node is: the core does not know ``fields``, and judges a node on every value it carries.
 
-A comparison no filter restricts — ``difference`` and ``fields`` asked or not — reads the reading
-kept of the base (EP-26, "La comparaison", US-2270), made and kept if it is not, and that of the
-revision read when it is marked, its columns when it is current (US-2220), nothing being kept of a
-current one: the union reads of each node of their documents what it unites and marks by
-(``UnitedNode``), its identifiers left as texts, and each node returned is its node of the
-document, placed, renamed, marked and given its base as the union says (``PlacedNode``); the
-totals and the meta are those of the document of the revision read. The body is the same, to the
-byte, as from the rows. A filtered one reads the rows (#3168).
+A comparison whose filters are judged on what a node is written with (``read_whole``: its kinds,
+its progress, its sort; ``difference`` and ``fields`` asked or not), which the three grids ask,
+reads the reading kept of the base (EP-26, "La comparaison", US-2270), made and kept if it is not,
+and that of the revision read when it is marked, its columns when it is current (US-2220), nothing
+being kept of a current one: the union reads of each node of their documents what it unites and
+marks by (``UnitedNode``), its identifiers left as texts, and each node returned is its node of the
+document, placed, renamed, marked and given its base as the union says (``PlacedNode``); the meta
+is that of the document of the revision read, and the totals, unless a progress retains a part of
+its nodes, which the union then counts. The body is the same, to the byte, as from the rows. Any
+other filter reads the rows (#3168, US-5430).
 """
 
 from decimal import Decimal
@@ -35,15 +36,16 @@ from fastapi.responses import JSONResponse
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import NodeListMeta
 from waterfall.api.evaluation import RequiresProject
+from waterfall.api.grid_readers import GRID_READERS
 from waterfall.api.nodes import (
     kept_body,
     node_body,
     node_reading,
     nodes_body,
-    projected,
     read_body,
     totals_body,
 )
+from waterfall.api.projecting import projected
 from waterfall.api.queries import listed
 from waterfall.api.wire import base_body
 from waterfall.core.estimate.interface import (
@@ -58,6 +60,7 @@ from waterfall.core.estimate.interface import (
     compare_united,
     compared_places,
     counted_hours,
+    read_whole,
     round_to_cent,
 )
 from waterfall.core.planning.interface import NodeFilters, list_records
@@ -68,10 +71,6 @@ if TYPE_CHECKING:
     from waterfall.core.estimate.interface import PlacedNode
 
 router = APIRouter(tags=["revisions"])
-
-# The permissions one at least of which a comparison asks for: those of the three grids, which
-# read it; the first is judged when the caller holds none (US-2320, WF-REV-0080).
-READERS = ("planning.read", "estimate.read", "remaining.read")
 
 
 class DifferenceAsked(StrEnum):
@@ -172,10 +171,10 @@ def kept_comparison(
 ) -> dict[str, Any] | None:
     """Compare a revision with a marked base from the reading kept of their structures (US-2270).
 
-    The body of ``compareRevisions`` no filter restricts: the reading kept of the base, made here
-    if it is not; that of the revision read, or its columns when it is current (US-2220), nothing
-    kept of it. None when the base has no reading kept, which a marked revision always has. The
-    revisions are judged first (404, then 409).
+    The body of ``compareRevisions`` whose filters ``read_whole`` accepts: the reading kept of the
+    base, made here if it is not; that of the revision read, or its columns when it is current
+    (US-2220), nothing kept of it. None when the base has no reading kept, which a marked revision
+    always has. The revisions are judged first (404, then 409).
     """
     reads, (base_place, compared_place) = compared_places(session, project_id, asked)
     base = kept_body(session, base_place)
@@ -193,14 +192,14 @@ def kept_comparison(
             [_united(each, ids) for each in base["items"]],
             [_united(each, ids) for each in compared["items"]],
         ),
-        asked.differences,
+        asked,
     )
     nodes = {each["node_id"]: each for each in (*base["items"], *compared["items"])}
     return {
         "from_revision_id": str(asked.from_revision_id),
         "to_revision_id": str(asked.to_revision_id),
         "items": [_placed(nodes[each.node_id], each, fields) for each in found.items],
-        "totals": compared["totals"],
+        "totals": compared["totals"] if asked.filters.progress is None else _totals(found.totals),
         "base_totals": _totals(found.base_totals),
         "totals_delta": _totals(found.totals_delta),
         "meta": compared["meta"],
@@ -244,10 +243,21 @@ def comparison_reading(
     return found, fields
 
 
+def compared_body(
+    session: Session, project_id: UUID, asked: ComparisonAsked, fields: frozenset[str] | None
+) -> dict[str, Any]:
+    """Give the body of ``compareRevisions``, its request read: what the route renders."""
+    if read_whole(asked.filters):
+        kept = kept_comparison(session, project_id, asked, fields)
+        if kept is not None:
+            return kept
+    return comparison_body(compare_revisions(session, project_id, asked, node_body), fields)
+
+
 @router.get(
     "/projects/{project_id}/revisions/comparison",
     operation_id="compareRevisions",
-    dependencies=[Depends(RequiresProject(one_of=READERS))],
+    dependencies=[Depends(RequiresProject(one_of=GRID_READERS))],
     response_model=None,
 )
 def get_comparison(
@@ -257,9 +267,4 @@ def get_comparison(
 ) -> JSONResponse:
     """Compare a revision of the project with a marked base, read as ``listNodes`` reads one."""
     comparison, fields = asked
-    if comparison.filters == NodeFilters():
-        kept = kept_comparison(session, project_id, comparison, fields)
-        if kept is not None:
-            return read_body(kept)
-    found = compare_revisions(session, project_id, comparison, node_body)
-    return read_body(comparison_body(found, fields))
+    return read_body(compared_body(session, project_id, comparison, fields))

@@ -19,6 +19,24 @@
  * finds the focus back on the first element, the page stops: the presses left of the batch reach
  * neither the listeners the page set after the probe nor the focus, and the walk ends where it came
  * back, as when it read each press.
+ *
+ * A fault is said only of a page rendered since the focus came. The scroll a focus brings moves the
+ * page at once, but its `scroll` event waits for the next frame, and what the page places by it —
+ * the totals of a grid of free height, stuck to the window — lies until then where it was, over a
+ * row at times: a state no user sees, the event being heard before the frame is painted, but one
+ * the walk reads when a loaded workstation delays the frame past the next presses (#7676). An
+ * element found at fault is thus judged again two frames later — the second for what the page
+ * changes in answer to the first —, in that second frame, the presses of Tab swallowed meanwhile
+ * so that it keeps the focus, and what is wrong with it then is said. Should the page take the
+ * focus from it first — moved, the element removed or hidden —, what was first seen of it is said,
+ * and what has the focus instead is read there, unless the walk read it already and it is not the
+ * first: the page gave the focus back, which no press of Tab did, and only that is noted, so that
+ * the element given up is a trap should Tab bring it again. That holds only if the focus is given
+ * back to the element just before the one given up, or to the first: given back to an earlier one,
+ * the walk says a trap on another element. An element born during the walk,
+ * whose indicator is judged once it is left, waits too when no part of it shows any. A press waits
+ * eight times at most: past that, a page that hands the focus to a new element at fault each time
+ * is read as it is. An element without a fault costs no wait.
  */
 import type { ElementHandle, Page } from "@playwright/test";
 
@@ -49,7 +67,7 @@ export interface Settled {
  * Where the focus is after a press, as the page tells it, and what it settled of the one before.
  */
 export type Focus = { readonly settled: Settled | undefined } & (
-  | { readonly kind: "document" | "tools" }
+  | { readonly kind: "document" | "tools" | "returned" }
   | {
       readonly kind: "element";
       readonly id: number;
@@ -79,6 +97,14 @@ interface Selectors {
   readonly pressable: string;
 }
 
+/** What the page read since the last read. */
+export interface Readings {
+  /** Where the focus was after each press of Tab, in order. */
+  readonly focuses: Focus[];
+  /** The presses that moved nothing, swallowed while an element was waited for to be judged. */
+  readonly swallowed: number;
+}
+
 /** What the page finds once a walk is over. */
 export interface End {
   /** The elements Tab may reach that the walk never reached. */
@@ -90,7 +116,7 @@ export interface End {
 /** The side of a walk the page keeps. */
 interface Probe {
   start: (root: Element | undefined) => Start;
-  read: () => Focus[];
+  read: () => Promise<Readings>;
   finish: (taken: number) => End;
 }
 
@@ -571,20 +597,17 @@ async function install(page: Page): Promise<void> {
       reached.includes(element) ||
       (element.matches(COMPOSITE) && reached.some((focused) => element.contains(focused)));
 
-    // Where the focus is, and whether the element it is on shows, and shows that it has it.
-    const focus = (): Focus => {
-      const element = document.activeElement;
-      const settled = settle(element);
-      if (element === null || element === document.body || element === document.documentElement) {
-        walked.push(undefined);
-        return { kind: "document", settled };
-      }
-      if (element.localName === "nextjs-portal") {
-        walked.push(undefined);
-        return { kind: "tools", settled };
-      }
-      const id = idOf(element);
-      walked.push(element);
+    // What the page saw of an element of its own the focus is on, before anything is noted of it.
+    interface Seen {
+      readonly element: Element;
+      readonly said: string;
+      readonly hidden: string | undefined;
+      readonly caught: string | undefined;
+      readonly looks: Map<Element, Look>;
+      readonly now: boolean | undefined;
+      readonly escaped: boolean;
+    }
+    const examine = (element: Element): Seen => {
       const said = say(element);
       const caught = covered(element);
       const parts = [element, ...element.children];
@@ -593,6 +616,32 @@ async function install(page: Page): Promise<void> {
         looks: new Map(parts.map((drawn) => [drawn, shownLook(drawn)] as const)),
       }));
       const now = baseline.has(element) ? marked(looks, (drawn) => baseline.get(drawn)) : undefined;
+      return { element, said, hidden, caught, looks, now, escaped: !inScope(element) };
+    };
+    // Whether what was seen is a fault. An element born during the walk is judged once left, but it
+    // is at fault already when no part of it shows any indicator.
+    const faulty = ({ hidden, caught, looks, now }: Seen) =>
+      hidden !== undefined ||
+      caught !== undefined ||
+      now === false ||
+      (now === undefined &&
+        [...looks.values()].every(
+          ({ outline, shadows }) => outline === "" && shadows.length === 0,
+        ));
+    // The reading of a focus on no element of the page, if it is on none.
+    const elsewhere = (element: Element): Focus | undefined => {
+      const none = element === document.body || element === document.documentElement;
+      if (!none && element.localName !== "nextjs-portal") {
+        return undefined;
+      }
+      walked.push(undefined);
+      return { kind: none ? "document" : "tools", settled: settle(element) };
+    };
+    // The reading of an element the focus reached, and what it leaves to settle.
+    const noted = ({ element, said, hidden, caught, looks, now, escaped }: Seen): Focus => {
+      const settled = settle(element);
+      const id = idOf(element);
+      walked.push(element);
       pending = now === undefined ? (pending ?? { element, said, looks }) : pending;
       return {
         kind: "element",
@@ -602,7 +651,7 @@ async function install(page: Page): Promise<void> {
         unseen: hidden,
         covered: caught,
         marked: now,
-        escaped: !inScope(element),
+        escaped,
       };
     };
 
@@ -615,25 +664,93 @@ async function install(page: Page): Promise<void> {
     let first: number | undefined;
     let previous: number | undefined;
     let failure: string | undefined;
-    // Take the reading a press owes, and note whether it brings the focus back to the first
-    // element: an element other than the one read just before, which a field made of fields keeps.
-    const owe = () => {
-      if (!owed) {
+    // The wait under way for the page to be rendered with an element found at fault, if any; the
+    // waits of the press that owes a reading, and how many it may have; the presses swallowed by
+    // waits since the last read, and whether the one that is down is.
+    let wait: Promise<void> | undefined;
+    let waits = 0;
+    const WAITS = 8;
+    let swallowed = 0;
+    let skipped = false;
+    // Keep a reading for the walk, and note whether it brings the focus back to the first element:
+    // an element other than the one read just before, which a field made of fields keeps.
+    const keep = (reading: Focus) => {
+      unread.push(reading);
+      if (reading.kind !== "element") {
+        previous = undefined;
+      } else if (reading.id !== previous) {
+        previous = reading.id;
+        back = reading.id === first;
+        first ??= reading.id;
+      }
+    };
+    // Take a measure of the focus: one that fails is said by the next read.
+    const attempt = (measure: () => void) => {
+      try {
+        measure();
+      } catch (error) {
+        owed = false;
+        failure ??= error instanceof Error ? (error.stack ?? error.message) : String(error);
+      }
+    };
+    // Judge an element waited for, the page rendered with it. What the page gave the focus to
+    // instead is read after it, as if Tab had reached it, but past the return to the first. One the
+    // walk read already, the first aside, is only noted as given the focus back: a press that
+    // brings the element waited for again is read as a return to it, not as the focus it keeps.
+    const judge = (seen: Seen) => {
+      const element = document.activeElement ?? document.body;
+      if (element === seen.element) {
+        keep(noted(examine(element)));
+        owed = false;
+        return;
+      }
+      keep(noted(seen));
+      if (!back && walked.includes(element) && ids.get(element) !== first) {
+        walked.push(undefined);
+        keep({ kind: "returned", settled: settle(element) });
+      } else if (!back) {
+        read();
         return;
       }
       owed = false;
-      try {
-        const reading = focus();
-        unread.push(reading);
-        if (reading.kind !== "element") {
-          previous = undefined;
-        } else if (reading.id !== previous) {
-          previous = reading.id;
-          back = reading.id === first;
-          first ??= reading.id;
+    };
+    const rendered = (seen: Seen) => {
+      const frames = new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            // Not the wait of a walk that ended meanwhile.
+            if (wait === frames) {
+              wait = undefined;
+              attempt(() => {
+                judge(seen);
+              });
+            }
+            resolve();
+          });
+        });
+      });
+      waits += 1;
+      return frames;
+    };
+    // Take the reading a press owes, of what the focus is on, or wait for the page to be rendered
+    // with it. An element the walk read already is not waited for.
+    const read = () => {
+      const element = document.activeElement ?? document.body;
+      let reading = elsewhere(element);
+      if (reading === undefined) {
+        const seen = examine(element);
+        if (waits < WAITS && !walked.includes(element) && faulty(seen)) {
+          wait = rendered(seen);
+          return;
         }
-      } catch (error) {
-        failure ??= error instanceof Error ? (error.stack ?? error.message) : String(error);
+        reading = noted(seen);
+      }
+      keep(reading);
+      owed = false;
+    };
+    const owe = () => {
+      if (owed && wait === undefined) {
+        attempt(read);
       }
     };
     // A press of Tab of the walk, as the keyboard gives it — no other key, no modifier.
@@ -645,7 +762,8 @@ async function install(page: Page): Promise<void> {
       !event.ctrlKey &&
       !event.altKey &&
       !event.metaKey;
-    // A press past the return to the first element reaches neither the page nor the focus.
+    // A press past the return to the first element, or while an element waits to be judged, reaches
+    // neither the page nor the focus.
     const swallow = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -655,7 +773,12 @@ async function install(page: Page): Promise<void> {
       (event) => {
         if (pressed(event)) {
           owe();
-          if (back) {
+          // A reading still owed is that of an element waited for.
+          skipped = back || owed;
+          if (owed) {
+            swallowed += 1;
+          }
+          if (skipped) {
             swallow(event);
           }
         }
@@ -668,10 +791,12 @@ async function install(page: Page): Promise<void> {
         if (!pressed(event)) {
           return;
         }
-        if (back) {
+        // The wait may have ended since the press went down, which moved nothing all the same.
+        if (skipped) {
           swallow(event);
         } else {
           owed = true;
+          waits = 0;
         }
       },
       true,
@@ -706,6 +831,9 @@ async function install(page: Page): Promise<void> {
         first = undefined;
         previous = undefined;
         failure = undefined;
+        wait = undefined;
+        swallowed = 0;
+        skipped = false;
         walking = true;
         return {
           clipped: reachable.filter(clippedAway).map(say),
@@ -722,15 +850,22 @@ async function install(page: Page): Promise<void> {
             .map(say),
         };
       },
-      read: () => {
+      read: async () => {
         owe();
+        // The element of the last press found at fault: judged once the page is rendered with it.
+        while (wait !== undefined) {
+          await wait;
+        }
         if (failure !== undefined) {
           throw new Error(`the measure of the focus failed: ${failure}`);
         }
-        return unread.splice(0);
+        const readings = { focuses: unread.splice(0), swallowed };
+        swallowed = 0;
+        return readings;
       },
       finish: (taken) => {
         walking = false;
+        wait = undefined;
         // Only the readings the walk took: those past a trap it stopped at say nothing of it.
         const reached = walked
           .slice(0, taken)
@@ -768,9 +903,10 @@ export async function startWalk(page: Page, within?: ElementHandle<Element>): Pr
 /**
  * The readings the page took since the last read, one for each press of Tab, in order: where the
  * focus was after it, and whether the element it was on showed, and showed that it had it. None
- * past the return to the first element.
+ * past the return to the first element, nor for a press swallowed while an element waited to be
+ * judged, which is counted apart.
  */
-export function readWalk(page: Page): Promise<Focus[]> {
+export function readWalk(page: Page): Promise<Readings> {
   return page.evaluate(readInPage);
 }
 
@@ -778,7 +914,7 @@ export function readWalk(page: Page): Promise<Focus[]> {
  * What `readWalk` runs in the page: a single function, so that a test can tell this call from the
  * others by its identity (`args[0] === readInPage`), not by its serialised source.
  */
-export const readInPage = (): Focus[] =>
+export const readInPage = (): Promise<Readings> =>
   (window as unknown as { focusProbe: Probe }).focusProbe.read();
 
 /**

@@ -61,6 +61,7 @@ from waterfall.core.projects.interface import (
     lock_project,
     no_background_task_running,
     project_facts,
+    refuse_while_task_runs,
     set_current_revision,
 )
 from waterfall.core.resource_settings.interface import share_reference
@@ -70,7 +71,6 @@ from waterfall.core.revisions.interface.bases import keep_differential_states
 from waterfall.core.revisions.interface.closing import close_revision
 from waterfall.core.revisions.interface.courses import differential_courses
 from waterfall.core.revisions.interface.own_estimates import copy_abandonments
-from waterfall.core.revisions.interface.reference import reference_correctable
 from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
@@ -84,7 +84,7 @@ from waterfall.core.revisions.interface.structures import (
     delete_structures,
 )
 from waterfall.core.revisions.registry import Registry
-from waterfall.core.revisions.states import ProjectStanding, last_marked, opening_of, state_of
+from waterfall.core.revisions.states import last_marked, revision_states
 from waterfall.core.revisions.tables import DRAFT, Revision
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
@@ -388,16 +388,11 @@ def _views(
 ) -> list[RevisionView]:
     """Describe revisions of a project: their source's name, their commands, their differentials.
 
-    Whether a background task writes in the project is the project's: read once for them all.
+    Nothing is read revision by revision: the statements sent do not depend on how many there are
+    (US-5400).
     """
     project = project_facts(session, project_id)
-    # The revision whose merge would open the current one, if the project has none (#790), as the
-    # list of the structures reads it (``revision_state``).
-    standing = ProjectStanding(
-        no_background_task_running(session, project_id),
-        reference_correctable(session, project_id),
-        opening_of(session, project_id, project),
-    )
+    states = revision_states(session, project_id, {row.id: row.status for row in rows}, project)
     kind = contributor_kind(session, project_id, viewer.user_id)
     courses = differential_courses(session, project_id)
     sources = {row.source_revision_id for row in rows if row.source_revision_id is not None}
@@ -437,7 +432,7 @@ def _views(
                     viewer.permissions,
                     kind,
                     project.state,
-                    state_of(session, (project_id, row.id), row.status, standing),
+                    states[row.id],
                 )
             ),
             differentials=courses.get(row.id, ()),
@@ -699,10 +694,16 @@ def request_revision(
     Under the lock of the project, read under it, in the order of the contract: a terminal project
     (409 ``project_not_terminal``), a current revision (409 ``no_current_revision``), a background
     task that writes in the project — another opening among them — (409
-    ``no_background_task_running``); nothing is written then, and no task queued. The task carries
-    the description and ``apply_rate_update`` asked (``createRevision``, WF-REV-0010,
-    WF-ARC-0090).
+    ``no_background_task_running``); nothing is written then, and no task queued. While such a task
+    runs, which may hold the project, the same is judged without its lock
+    (``refuse_while_task_runs``, US-5410). The task carries the description and
+    ``apply_rate_update`` asked (``createRevision``, WF-REV-0010, WF-ARC-0090).
     """
+    refuse_while_task_runs(
+        session,
+        project_id,
+        earlier=lambda: _judge_opening(session, project_id, project_facts(session, project_id)),
+    )
     _judge_opening(session, project_id, lock_project(session, project_id))
     payload: dict[str, Any] = {
         PROJECT: str(project_id),
@@ -797,10 +798,10 @@ def abandon_revision(
     unknown (404), if the writer is no project manager of the project any more (403, 404), at
     another version (412), once marked (409 ``revision_draft``), or while a background task writes
     in it (409 ``no_background_task_running``). A marked revision is refused before any lock, its
-    status read first (``lock_draft``, US-4120). The modules registered close it
-    (``register_closing``), the project names no current revision any more, then the structures and
-    the revision are deleted, and the abandonment is inscribed in the journal. A terminal project's
-    revisions are all marked: ``revision_draft`` refuses there too.
+    status read first, and so is any while that task runs (``lock_draft``, US-4120, US-5410). The
+    modules registered close it (``register_closing``), the project names no current revision any
+    more, then the structures and the revision are deleted, and the abandonment is inscribed in the
+    journal. A terminal project's revisions are all marked: ``revision_draft`` refuses there too.
     """
     revision_id, lock_version = abandoned.revision_id, abandoned.lock_version
     # A draft is locked first, the project next, as everywhere; the writer is judged under the lock
@@ -851,7 +852,9 @@ def update_revision_description(
     session.flush()
 
 
-def revision_draft(session: Session, project_id: UUID, revision_id: UUID) -> None:
+def revision_draft(
+    session: Session, project_id: UUID, revision_id: UUID, *, lock: bool = True
+) -> None:
     """Refuse a write in a revision of a project that is marked (409, ``revision_draft``); or 404.
 
     Only a revision of the project is read, and locked: that of another project is absent, as an
@@ -861,12 +864,13 @@ def revision_draft(session: Session, project_id: UUID, revision_id: UUID) -> Non
     its project, never the project before the revision: the marking and the abandonment lock the
     revision, then the project they write (``set_current_revision``), and a write that locks the
     project as well calls this first. The opening, which locks the project, locks no revision.
+    ``lock`` false reads it as it stands, for a refusal that awaits nobody: what it lets through is
+    judged again under the lock (US-5410).
     """
-    status = session.scalar(
-        select(Revision.status)
-        .where(Revision.id == revision_id, Revision.project_id == project_id)
-        .with_for_update(read=True)
+    query = select(Revision.status).where(
+        Revision.id == revision_id, Revision.project_id == project_id
     )
+    status = session.scalar(query.with_for_update(read=True) if lock else query)
     if status is None:
         raise NotFoundError(NOT_FOUND)
     if status != DRAFT:

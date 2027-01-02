@@ -15,7 +15,6 @@
  */
 import { Banknote } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
@@ -35,6 +34,7 @@ import { ViewSection } from "@/components/portfolio/portfolio-value";
 import { GridCard } from "@/components/shell/grid-card";
 import { FUNCTION_DENSITY } from "@/components/shell/function-display";
 import { Screen } from "@/components/shell/page-header";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { type PageSearchParams, pageSearch } from "@/navigation/context";
 
@@ -79,14 +79,14 @@ function PaymentDelaysToggle({
 }) {
   const t = useTranslations("portfolio.costCurve");
   return (
-    <Link
+    <AppLink
       href={parametersHref(ROUTE, query, { [PAYMENT_DELAYS]: shifted ? undefined : "true" })}
       scroll={false}
       className={buttonVariants({ variant: "outline", size: "sm" })}
     >
       <Banknote aria-hidden="true" />
       {shifted ? t("undelay") : t("delay")}
-    </Link>
+    </AppLink>
   );
 }
 

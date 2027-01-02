@@ -14,10 +14,12 @@ three grids, whose banner reads them to open a grid and choose the base of a com
 (``READERS``, US-2320, WF-REV-0080); what a marked revision keeps of the reference (``snapshot``)
 is read by whoever consults the revisions alone: the rates, the roles, the calendars and the
 categories it keeps are guarded elsewhere by ``cost_settings.read`` and its peers, which a reader of
-a grid need not hold. A revision is opened by a contributor holding the permission to manage them,
-and marked or abandoned by a project manager holding the permission of that action, a structuring
-action of its own (WF-ADM-0100). These keep ``CONSULT`` first: a reader of a grid who does not
-consult the revisions is refused them as before, by a 404.
+a grid need not hold. The inflation rate and the win probability of a revision are described, in
+every answer that carries one, to the holder of ``project_settings.read`` alone, which guards them
+on the project (US-5450). A revision is opened by a contributor holding the permission to manage
+them, and marked or abandoned by a project manager holding the permission of that action, a
+structuring action of its own (WF-ADM-0100). These keep ``CONSULT`` first: a reader of a grid who
+does not consult the revisions is refused them as before, by a 404.
 """
 
 from collections.abc import Mapping, Sequence
@@ -41,6 +43,7 @@ from waterfall.api.contract.models import (
     RevisionUpdate,
 )
 from waterfall.api.evaluation import Acting, RequiresProject
+from waterfall.api.grid_readers import GRID_READERS
 from waterfall.api.queries import Offset, Search, listed
 from waterfall.api.tasks import task_ref
 from waterfall.api.wire import money_of
@@ -81,7 +84,9 @@ CONSULT = "revisions.read"
 # The permissions one at least of which a reading of the history, of a revision or of its
 # structures asks for: that of the revisions, or that of one of the three grids, which read them in
 # their banner. The first is judged when the caller holds none: a 404, as before (US-2320).
-READERS = (CONSULT, "planning.read", "estimate.read", "remaining.read")
+READERS = (CONSULT, *GRID_READERS)
+# What guards on the project the inflation rate and the win probability a revision keeps.
+SETTINGS = "project_settings.read"
 MANAGE = "revisions.write"
 ABANDON = "revision_abandon"
 MARK = "revision_mark"
@@ -261,12 +266,26 @@ def snapshot(session: Session, kept: KeptReference) -> dict[str, Any]:
     }
 
 
+def _settings(view: RevisionView) -> dict[str, str]:
+    """Write what a revision keeps of the settings of its project, or follows of them."""
+    return {
+        "inflation_rate": _plain(view.inflation_rate),
+        "win_probability": _plain(view.win_probability),
+    }
+
+
 def described(
     session: Session,
     views: list[RevisionView],
+    reader: Viewer,
     snapshots: Mapping[UUID, dict[str, Any]] | None = None,
 ) -> list[Revision]:
     """Describe revisions as the contract does, their authors named as they are today.
+
+    The inflation rate and the win probability are described to the holder of
+    ``project_settings.read`` alone, and absent, never null, for any other ``reader``: the
+    permission that guards them on the project guards them here (US-5450, #3768). So for every
+    response that carries a revision, a write's included.
 
     ``snapshots`` what each marked revision ``getRevision`` reads keeps of the reference, by
     revision: omitted for the others, the current one and every revision of a list or a write.
@@ -279,6 +298,7 @@ def described(
         if author is not None
     }
     authors = read_authors(session, wanted)
+    settings = SETTINGS in reader.permissions
     return [
         Revision.model_validate(
             {
@@ -290,8 +310,7 @@ def described(
                 "marked_at": view.marked_at,
                 "is_reference": view.is_reference,
                 "reference_year": view.reference_year,
-                "inflation_rate": _plain(view.inflation_rate),
-                "win_probability": _plain(view.win_probability),
+                **(_settings(view) if settings else {}),
                 # Omitted, never null, without one (WF-REV-0030, WF-PRJ-0100).
                 **(
                     {}
@@ -373,9 +392,10 @@ def get_revisions(
     page: Annotated[RevisionPage, Depends(page_of)],
 ) -> dict[str, Any]:
     """Give a page of the history of a project, the latest revision first (WF-REV-0070)."""
-    read = list_revisions(session, project_id, viewer_of(actor), filters, page)
+    reader = viewer_of(actor)
+    read = list_revisions(session, project_id, reader, filters, page)
     meta = PaginationMeta(limit=page.limit, offset=page.offset, total=read.total)
-    items = described(session, read.revisions)
+    items = described(session, read.revisions, reader)
     return {
         "items": [item.model_dump(mode="json", exclude_unset=True) for item in items],
         "meta": meta.model_dump(),
@@ -426,11 +446,12 @@ def get_revision(
     consults the revisions: a reader of a grid alone reads it without, the values it keeps being
     guarded elsewhere (US-2320). The current one follows the reference, and has none.
     """
-    view = read_revision(session, project_id, revision_id, viewer_of(actor))
+    reader = viewer_of(actor)
+    view = read_revision(session, project_id, revision_id, reader)
     kept: dict[UUID, dict[str, Any]] = {}
     if view.status == "marked" and CONSULT in actor.permissions:
         kept[view.revision_id] = snapshot(session, kept_reference(session, project_id, revision_id))
-    return described(session, [view], kept)[0]
+    return described(session, [view], reader, kept)[0]
 
 
 @router.patch(
@@ -455,8 +476,9 @@ def patch_revision(
     description = None if body.description is None else body.description.root
     written = RevisionDescribed(description, body.lock_version.root)
     update_revision_description(session, project_id, revision_id, written, act)
-    view = read_revision(session, project_id, revision_id, viewer_of(actor))
-    return described(session, [view])[0]
+    reader = viewer_of(actor)
+    view = read_revision(session, project_id, revision_id, reader)
+    return described(session, [view], reader)[0]
 
 
 @router.delete(

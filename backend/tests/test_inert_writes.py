@@ -8,8 +8,8 @@ of PRJ-001 (#3169):
 
 - the inert columns are those of the declarations, the task's in the planning
   (``INERT_TASK_FIELDS``), the line's by its hooks (``FacetHooks.inert``); each column a grid
-  accepts (``editable_fields``) has its write here, and the write of an inert one gives back no task
-  redated and no amount moved;
+  accepts (``editable_fields``) has its write in ``inert_support.py``, and the write of an inert
+  one gives back no task redated and no amount moved;
 - the inert ones, and they alone, take the short path: the engine not replayed, the instant of the
   structure's dates left as it is, its counter advanced; their answer is the one the whole path
   gives, and their entry of the history is undone as any;
@@ -20,61 +20,61 @@ of PRJ-001 (#3169):
   only those a statement wrote past their objects; the short path reads none as objects of the
   session, its structure read as rows but the nodes it writes (``read_inert``, US-2250/L2, #3540);
 - what ``reshaped`` rests on holds on every write: a statement that writes a node advances its
-  counter, and no statement writes a facet task, which only the objects of the session write
+  counter, and no statement writes a facet task, which only the objects of the session write, but
+  the one of the replay (US-5760), which gives them what it wrote (``test_redated_tasks.py``)
   (``unkept``; the withdrawal of an element of the work breakdown, ``test_inert_reading.py``).
 """
 
+import ast
 import re
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from decimal import Decimal
 from itertools import count
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
+from inert_support import (
+    COLUMNS,
+    INERT,
+    LINE,
+    Read,
+    both,
+    duration,
+    label,
+    read_of,
+    remaining,
+    view_of,
+)
 from sqlalchemy import Engine, event, select
+from sqlalchemy.dialects.postgresql.psycopg import dialect as psycopg_dialect
 from sqlalchemy.orm import Session
-from test_witness_projects import PRJ_001, REVISION_102
-from test_witness_tasks import structure_of
 
-from measure.writing import entered_leaf
+import waterfall
 from waterfall.core.estimate.interface import (
     LineEntry,
-    LineRemaining,
-    LineView,
-    set_line_remaining,
-    update_line,
 )
 from waterfall.core.estimate.interface.facet import LINE_INERT
 from waterfall.core.planning import rescheduling, restoring, writing
 from waterfall.core.planning import tree as trees
-from waterfall.core.planning.entries import INERT_TASK_FIELDS
+from waterfall.core.planning.dating import writing_of
 from waterfall.core.planning.interface import (
     ENTRIES,
-    Duration,
-    InstantSent,
     LinesWrite,
     NodeCreation,
     NodeFilters,
     NodeMoving,
     Place,
-    PredecessorSent,
-    PredecessorsEntry,
-    ProgressEntry,
     StructureChange,
     TaskEntry,
-    TrackingChange,
     Writer,
     create_node,
     delete_node,
     list_nodes,
     move_nodes,
     redo_last_undo,
-    set_node_tracking,
-    set_predecessors,
-    set_task_progress,
     undo_last_change,
     update_cost_structure,
     update_task_facet,
@@ -85,7 +85,6 @@ from waterfall.core.planning.interface import nodes as node_writes
 from waterfall.core.planning.interface.facets import facets
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.writing import Write
-from waterfall.core.projects.interface import work_breakdown_items
 from waterfall.core.revisions.interface import structure_facts
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import Act
@@ -95,269 +94,12 @@ if TYPE_CHECKING:
     from datetime import datetime
     from types import ModuleType
 
-    from waterfall.core.planning.interface import NodeList, NodesWritten, NodeView
+    from inert_support import Writing
+
+    from waterfall.core.planning.interface import NodesWritten, NodeView
     from waterfall.core.planning.tree import Tree
     from waterfall.core.revisions.interface import StructureFacts
     from waterfall.platform.database import Database
-
-LINE = "estimate_line"
-INERT = INERT_TASK_FIELDS | set(LINE_INERT)
-
-
-@dataclass(frozen=True, slots=True)
-class Read:
-    """The structure as it stands before a write: its place, its nodes read whole."""
-
-    place: Place
-    listed: NodeList
-
-    @property
-    def nodes(self) -> tuple[NodeView, ...]:
-        return self.listed.items
-
-    def first(self, keep: Callable[[NodeView], bool]) -> NodeView:
-        """Give the first node in the order of the plan that ``keep`` retains."""
-        return next(each for each in self.nodes if keep(each))
-
-    def line(
-        self, field: str, keep: Callable[[LineView], bool] = lambda _: True
-    ) -> tuple[NodeView, LineView]:
-        """Give the first line whose grid accepts ``field`` and whose facet ``keep`` retains."""
-        node = self.first(
-            lambda each: each.kind == LINE and field in each.editable_fields and keep(view_of(each))
-        )
-        return node, view_of(node)
-
-    def leaf(self) -> NodeView:
-        """Give the leaf the measure enters a cell in: scheduled in days, followed by many."""
-        return entered_leaf(tuple(each for each in self.nodes if each.task is not None))
-
-
-type Writing = Callable[[Session, Read, Writer], NodesWritten]
-
-
-def view_of(node: NodeView) -> LineView:
-    """Give the facet of a line as the estimate reads it."""
-    assert node.facet is not None
-    view = node.facet.view
-    assert isinstance(view, LineView)
-    return view
-
-
-def _task(
-    session: Session, read: Read, node: NodeView, writer: Writer, **sent: Any
-) -> NodesWritten:
-    entry = TaskEntry(**sent, sent=frozenset(sent), lock_version=node.lock_version)
-    return update_task_facet(session, read.place, node.node_id, entry, writer)
-
-
-def _line(
-    session: Session, read: Read, node: NodeView, writer: Writer, **sent: Any
-) -> NodesWritten:
-    entry = LineEntry(**sent, sent=frozenset(sent), lock_version=node.lock_version)
-    return update_line(session, read.place, node.node_id, entry, writer)
-
-
-def label(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    leaf = read.leaf()
-    assert leaf.task is not None
-    return _task(session, read, leaf, writer, label=f"{leaf.task.label} x")
-
-
-def description(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    return _task(session, read, read.leaf(), writer, description="noted")
-
-
-def _package(read: Read) -> NodeView:
-    """Give the task that bears a work package: on the witness, a summary."""
-    return read.first(lambda each: each.task is not None and each.task.work_package_id is not None)
-
-
-def order_item(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # An order item of the work package a summary bears, given to a leaf under that summary.
-    package = _package(read)
-    assert package.task is not None
-    items = work_breakdown_items(session, read.place.project_id).values()
-    item = min(
-        each.item_id
-        for each in items
-        if each.work_package_id == package.task.work_package_id and not each.deleted
-    )
-    parents = {each.node_id: each.parent_id for each in read.nodes}
-
-    def under(node_id: UUID) -> bool:
-        above = parents[node_id]
-        while above is not None and above != package.node_id:
-            above = parents[above]
-        return above == package.node_id
-
-    leaf = read.first(
-        lambda each: (
-            each.task is not None
-            and not each.task.is_summary
-            and "task.order_item_id" in each.editable_fields
-            and under(each.node_id)
-        )
-    )
-    return _task(session, read, leaf, writer, order_item_id=item)
-
-
-def work_package(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # The work package taken from the summary that bears it.
-    return _task(session, read, _package(read), writer, work_package_id=None)
-
-
-def tracking(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # The inscriptions of a task withdrawn.
-    node = read.first(lambda each: each.task is not None and bool(each.task.tracking))
-    change = TrackingChange((), node.lock_version)
-    return set_node_tracking(session, read.place, node.node_id, change, writer)
-
-
-def scheduling_mode(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    return _task(session, read, read.leaf(), writer, scheduling_mode="manual")
-
-
-def duration(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    leaf = read.leaf()
-    assert leaf.task is not None
-    longer = Duration(leaf.task.duration_value + 3, "d")
-    return _task(session, read, leaf, writer, duration=longer)
-
-
-def start(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # The dates of a task are entered in manual mode: the leaf is made manual by the same write.
-    leaf = read.leaf()
-    assert leaf.task is not None
-    day = InstantSent(leaf.task.start.day)
-    return _task(session, read, leaf, writer, scheduling_mode="manual", start=day)
-
-
-def finish(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    leaf = read.leaf()
-    assert leaf.task is not None
-    day = InstantSent(leaf.task.finish.day)
-    return _task(session, read, leaf, writer, scheduling_mode="manual", finish=day)
-
-
-def progress(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # A leaf not started, no milestone, started on its first day.
-    leaf = read.first(
-        lambda each: (
-            each.task is not None
-            and each.task.progress == "not_started"
-            and not each.task.is_milestone
-            and "task.progress" in each.editable_fields
-        )
-    )
-    assert leaf.task is not None
-    entry = ProgressEntry("started", leaf.lock_version, leaf.task.start.day)
-    return set_task_progress(session, read.place, leaf.node_id, entry, writer)
-
-
-def predecessors(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # The predecessors of a task sent again as they are.
-    node = read.first(lambda each: each.task is not None and bool(each.predecessors))
-    sent = tuple(
-        PredecessorSent(each.predecessor_id, each.link_type, each.lag_value, each.lag_unit)
-        for each in node.predecessors
-    )
-    entry = PredecessorsEntry(sent, node.lock_version)
-    return set_predecessors(session, read.place, node.node_id, entry, writer)
-
-
-def line_label(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    node, _ = read.line(f"{LINE}.label")
-    return _line(session, read, node, writer, label="entered")
-
-
-def payment_delay(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    node, view = read.line(f"{LINE}.payment_delay_days")
-    # A line that accepts a payment delay carries one: a provision line alone has none (#4274).
-    held = view.payment_delay_days
-    assert held is not None
-    later = held + 30
-    return _line(session, read, node, writer, payment_delay_days=later)
-
-
-def subproject(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # A line taken from its subproject.
-    node, _ = read.line(f"{LINE}.subproject_id", lambda view: view.subproject_id is not None)
-    return _line(session, read, node, writer, subproject_id=None)
-
-
-def quantity(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    node, view = read.line(f"{LINE}.quantity")
-    return _line(session, read, node, writer, quantity=view.quantity + 1)
-
-
-def hours(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    node, view = read.line(f"{LINE}.hours")
-    assert view.hours is not None
-    return _line(session, read, node, writer, hours=view.hours + 1)
-
-
-def disbursement(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    node, view = read.line(f"{LINE}.unit_disbursement")
-    assert view.unit_disbursement is not None
-    more = view.unit_disbursement + 1
-    return _line(session, read, node, writer, unit_disbursement=more)
-
-
-def category(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # The category of a line sent again as it is: a category is priced, inert or not.
-    node, view = read.line(f"{LINE}.cost_category_id")
-    return _line(session, read, node, writer, cost_category_id=view.cost_category_id)
-
-
-def role(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # The role of a line sent again as it is: a role names a calendar, inert or not.
-    node, view = read.line(f"{LINE}.resource_role_id")
-    return _line(session, read, node, writer, resource_role_id=view.resource_role_id)
-
-
-def remaining(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # A re-estimate (``setLineRemaining``), which no grid names a field of: never inert.
-    node, view = read.line(f"{LINE}.quantity")
-    figures = LineEntry(
-        quantity=view.quantity + 1,
-        sent=frozenset({"quantity"}),
-        lock_version=node.lock_version,
-    )
-    entry = LineRemaining(figures, "entered", None)
-    return set_line_remaining(session, read.place, node.node_id, entry, writer)
-
-
-# Each column a grid accepts, with a write of it on the witness; ``True`` for one whose write moves
-# a date or an amount there, which shows why it is not inert, ``None`` for one sent as it is.
-COLUMNS: dict[str, tuple[Writing, bool | None]] = {
-    "task.label": (label, False),
-    "task.description": (description, False),
-    "task.order_item_id": (order_item, False),
-    "task.work_package_id": (work_package, False),
-    "task.tracking": (tracking, False),
-    "task.scheduling_mode": (scheduling_mode, None),
-    "task.duration": (duration, True),
-    "task.start": (start, None),
-    "task.finish": (finish, None),
-    "task.progress": (progress, None),
-    "task.predecessors": (predecessors, None),
-    f"{LINE}.label": (line_label, False),
-    f"{LINE}.payment_delay_days": (payment_delay, False),
-    f"{LINE}.subproject_id": (subproject, False),
-    f"{LINE}.quantity": (quantity, True),
-    f"{LINE}.hours": (hours, True),
-    f"{LINE}.unit_disbursement": (disbursement, True),
-    f"{LINE}.cost_category_id": (category, None),
-    f"{LINE}.resource_role_id": (role, None),
-}
-
-
-def read_of(witness: Database) -> Read:
-    """Read the main structure of the current revision of PRJ-001 whole."""
-    with witness.transaction() as session:
-        place = Place(PRJ_001, REVISION_102, structure_of(session, REVISION_102))
-        return Read(place, list_nodes(session, place, NodeFilters()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -598,7 +340,7 @@ def test_the_short_path_gives_back_what_the_whole_path_does(
     write, _ = COLUMNS[field]
     _, short = write_counted(witness, monkeypatch, write)
 
-    def whole(self: Write) -> writing.Redated:
+    def whole(self: Write, *_: object) -> writing.Redated:
         return self.redate(None)
 
     monkeypatch.setattr(Write, "count", whole)
@@ -638,13 +380,6 @@ def test_a_write_on_the_short_path_is_undone_as_any(witness: Database, field: st
     # The node is back as it was, but its counter, which the undoing advances again.
     assert replace(after, lock_version=before.lock_version) == before
     assert after.lock_version > written.nodes[0].lock_version
-
-
-def both(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # A label sent with a quantity: one field that is not inert is enough for the whole path.
-    node, view = read.line(f"{LINE}.quantity")
-    more = view.quantity + Decimal(1)
-    return _line(session, read, node, writer, label="entered", quantity=more)
 
 
 def _children(read: Read) -> dict[UUID | None, list[NodeView]]:
@@ -951,18 +686,61 @@ def _set_of(statement: str) -> str:
 _ADVANCED = re.compile(r"lock_version\s*=\s*\(?\s*node\.lock_version\s*\+")
 
 
+# The statement by which a replay writes the tasks it redates (US-5760), as the driver receives it:
+# one text whatever the project and the tasks.
+REPLAYING = str(writing_of(UUID(int=0), {}).compile(dialect=psycopg_dialect()))
+
+
+def replays(statement: str) -> bool:
+    """Tell whether a statement is, to the letter, the one by which a replay writes its tasks.
+
+    What follows it is the ``RETURNING`` by which the session knows the objects it wrote. Its text
+    tells nothing of who sends it: ``_write`` alone does
+    (``test_the_statement_of_the_replay_is_sent_by_the_write_that_gives_it_to_the_objects``).
+    """
+    return statement.removeprefix(REPLAYING).startswith(" RETURNING ")
+
+
+def _uses(tree: ast.AST, name: str, within: str = "") -> Generator[str]:
+    """Give the function around each use of a name, ``""`` at the level of the module."""
+    for node in ast.iter_child_nodes(tree):
+        if (
+            (isinstance(node, ast.Name) and node.id == name)
+            or (isinstance(node, ast.Attribute) and node.attr == name)
+            or (isinstance(node, ast.alias) and node.name == name)
+        ):
+            yield within
+        inner = node.name if isinstance(node, ast.FunctionDef) else within
+        yield from _uses(node, name, inner)
+
+
+def test_the_statement_of_the_replay_is_sent_by_the_write_that_gives_it_to_the_objects() -> None:
+    # ``replays`` admits the statement on its text: sent from elsewhere, the objects would not hold
+    # what it wrote, and the tree ``reshaped`` keeps would ignore it (US-5760).
+    source = Path(waterfall.__file__).parent
+    users = [
+        (path.relative_to(source).as_posix(), function)
+        for path in sorted(source.rglob("*.py"))
+        for function in _uses(ast.parse(path.read_text(encoding="utf-8")), "writing_of")
+    ]
+    assert users == [("core/planning/dating.py", "_write")]
+
+
 def unkept(statements: Iterable[Statement]) -> list[str]:
     """Give the statements that break what ``reshaped`` rests on.
 
     A statement of an instruction that writes a node without advancing its counter, and one that
-    writes a facet task. The flush of the objects of the session is left out: a node it writes is
-    one whose object holds the counter, which ``reshaped`` compares with the row. The ``UPDATE``
-    alone: a node an ``INSERT`` creates or a ``DELETE`` takes is told by its row (``reshaped``).
+    writes a facet task, but the one of the replay, whose objects hold what it wrote (``replays``):
+    ``test_redated_tasks.py`` holds them to the rows. The flush of the objects of the session is
+    left out: a node it writes is one whose object holds the counter, which ``reshaped`` compares
+    with the row. The ``UPDATE`` alone: a node an ``INSERT`` creates or a ``DELETE`` takes is
+    told by its row (``reshaped``).
     """
     return [
         each.text
         for each in statements
         if not each.flushed
+        and not replays(each.text)
         and each.text.startswith(("UPDATE node ", "UPDATE task "))
         and not (each.text.startswith("UPDATE node ") and _ADVANCED.search(_set_of(each.text)))
     ]
@@ -997,3 +775,8 @@ def test_the_statements_that_break_what_reshaped_rests_on_are_told() -> None:
     assert unkept((Statement(by_objects, flushed=True),)) == []
     by_statement = "UPDATE task SET label=%(label)s WHERE task.node_id IN (1)"
     assert unkept((Statement(by_statement, flushed=False),)) == [by_statement]
+    # The statement of the replay, to the letter: written to other columns, it is told.
+    replaying = f"{REPLAYING} RETURNING task.project_id, task.node_id"
+    assert unkept((Statement(replaying, flushed=False),)) == []
+    more = replaying.replace(" SET ", " SET label='x', ", 1)
+    assert unkept((Statement(more, flushed=False),)) == [more]

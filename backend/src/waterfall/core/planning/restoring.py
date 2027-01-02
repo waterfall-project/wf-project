@@ -66,7 +66,7 @@ if TYPE_CHECKING:
 # The columns a restoring leaves to the node that bears them, and to its facet.
 NODE_KEPT = frozenset({"project_id", "id", "revision_id", "structure_id", "lineage_id", "kind"})
 NODE_STAMPED = frozenset({"lock_version", "created_at", "created_by", "updated_at", "updated_by"})
-TASK_KEPT = frozenset({"project_id", "node_id", "structure_id", "kind"})
+TASK_KEPT = frozenset({"project_id", "node_id", "revision_id", "structure_id", "kind"})
 # The entries that write the links of a task, and its inscriptions.
 LINK = "link"
 TRACKING = "tracking"
@@ -377,7 +377,9 @@ def _depth(states: tuple[ObjectState, ...]) -> list[ObjectState]:
     return sorted(states, key=lambda state: depths[state.object_id])
 
 
-def _write_created(session: Session, restoration: Restoration, writer: Writer) -> None:
+def _write_created(
+    session: Session, place: Place, restoration: Restoration, writer: Writer
+) -> None:
     """Insert the nodes brought back again, with their facet, at the counter that follows."""
     act = writer.act
     ordered = _depth(restoration.created)
@@ -392,11 +394,13 @@ def _write_created(session: Session, restoration: Restoration, writer: Writer) -
             continue
         columns = _typed(Task, _row(state, "task"))
         columns["work_package_id"], columns["order_item_id"] = restoration.bearing[state.object_id]
+        # Not only what the entry kept: one kept before US-5760 holds no revision.
+        columns["revision_id"] = place.revision_id
         session.add(Task(**columns))
     session.flush()
 
 
-def _restore_facets(session: Session, project_id: UUID, states: Snapshot, writer: Writer) -> None:
+def _restore_facets(session: Session, place: Place, states: Snapshot, writer: Writer) -> None:
     """Write back the facets of the nodes of the other kinds, by the hooks of their kind."""
     for kind, hooks in facets().items():
         rows = {
@@ -405,7 +409,7 @@ def _restore_facets(session: Session, project_id: UUID, states: Snapshot, writer
             if "facet" in state.rows and _row(state, "node")["kind"] == kind
         }
         if rows:
-            hooks.restore(session, project_id, rows, writer.act)
+            hooks.restore(session, (place.project_id, place.revision_id), rows, writer.act)
     session.flush()
 
 
@@ -550,10 +554,10 @@ def bring_back(
     # The nodes created again first: a node brought back may go under one of them — the provision
     # line a deletion carried away goes back under its task (#4010) —, and the nodes it changes
     # are parked, so that none holds the place of a node created.
-    _write_created(session, restoration, writer)
+    _write_created(session, place, restoration, writer)
     _write_changed(tree, restoration, writer)
     session.flush()
-    _restore_facets(session, project_id, restoring.restored, writer)
+    _restore_facets(session, place, restoring.restored, writer)
     _restore_links(session, place, restoration, restoring.kind)
     _restore_tracking(session, project_id, restoration, restoring.kind)
     bearers = {

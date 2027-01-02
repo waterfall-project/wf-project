@@ -5,12 +5,15 @@
 ``make measure-core`` compares the current revision of PRJ-001 with the marked one it copies, whole
 from the rows and from what is kept, and on its tasks, split into its readings, its union and its
 body, and counts the nodes that differ between them (``ONLY=current``): the figures #3168 asks to
-instruct its option 3, read in the report of WF-QUA-0060. The tool is no requirement's, and its
-tests cite none: they hold its arithmetic, and, on the witness of the tests, its promise to leave
-nothing written.
+instruct its option 3, read in the report of WF-QUA-0060. The tool is no requirement's: its tests
+hold its arithmetic, and, on the witness of the tests, its promise to leave nothing written; those
+of what US-5470 asks of it — the threshold of a floored union, the order of its timings, the
+refusal of a revision that is no copy — cite that story.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import func, select
@@ -18,8 +21,15 @@ from sqlalchemy.orm import Session
 
 import measure.current
 from measure.__main__ import PARTS
-from measure.current import differing_of, measure_current, split_of
-from measure.target import locate
+from measure.current import (
+    Run,
+    differing_of,
+    measure_current,
+    split_measure,
+    split_of,
+    time_run,
+)
+from measure.target import MeasureError, locate
 from waterfall.core.history.tables import UndoEntry
 from waterfall.core.planning.tables import Node, StructureReading, Task, TaskLink
 from waterfall.core.revisions.tables import CostStructure, Revision
@@ -27,6 +37,8 @@ from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
+    from measure.target import Target
+    from waterfall.core.planning.interface import Place
     from waterfall.platform.database import Database
 
 _COUNTED = (StructureReading, Node, Task, TaskLink, CostStructure, Revision, UndoEntry)
@@ -60,6 +72,57 @@ def test_a_union_timed_under_its_readings_is_said_and_the_shares_keep_their_tota
     assert facts["union_share"] == 0.0
     shares = ("readings_share", "union_share", "body_share")
     assert sum(float(facts[each]) for each in shares) == pytest.approx(1.0)
+
+
+@pytest.mark.story("US-5470")
+def test_the_threshold_is_not_published_when_the_union_was_floored() -> None:
+    floored = split_measure(
+        "c", [Run(0.5, 0.45, 0.05, readings_first=True)], {}, "note", threshold=True
+    )
+    timed = split_measure(
+        "c", [Run(0.5, 0.9, 0.05, readings_first=True)], {}, "note", threshold=True
+    )
+
+    assert floored.facts["union_clamped"] is True
+    assert "union_and_body_under_threshold" not in floored.facts
+    assert timed.facts["union_clamped"] is False
+    assert timed.facts["union_and_body_under_threshold"] is False
+
+
+@pytest.mark.story("US-5470")
+@pytest.mark.parametrize("readings_first", [True, False])
+def test_a_run_times_the_readings_and_the_comparison_in_the_order_asked(
+    readings_first: bool,
+) -> None:
+    played: list[str] = []
+
+    run, found = time_run(
+        lambda: played.append("readings"),
+        lambda: played.append("comparison"),
+        lambda _: played.append("body"),
+        readings_first=readings_first,
+    )
+
+    ordered = ["readings", "comparison"] if readings_first else ["comparison", "readings"]
+    assert played == [*ordered, "body"]
+    assert run.readings_first is readings_first
+    assert found is None
+
+
+@pytest.mark.story("US-5470")
+def test_a_current_revision_that_does_not_copy_the_marked_one_is_refused(
+    witness: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = locate(witness)
+    found = measure.current.marked_place
+
+    def another(database: Database, target: Target) -> Place:
+        return replace(found(database, target), revision_id=uuid4())
+
+    monkeypatch.setattr(measure.current, "marked_place", another)
+
+    with pytest.raises(MeasureError, match="is not the copy of the last marked one"):
+        measure_current(witness, target, 1)
 
 
 def test_the_nodes_are_counted_by_kind_and_by_mark_the_redated_and_the_summaries_apart() -> None:
@@ -103,6 +166,7 @@ def _counts(database: Database) -> dict[str, int]:
         }
 
 
+@pytest.mark.story("US-5470")
 def test_the_comparison_of_the_current_revision_measured_leaves_nothing_written(
     witness: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -122,7 +186,7 @@ def test_the_comparison_of_the_current_revision_measured_leaves_nothing_written(
     monkeypatch.setattr(measure.current, "Session", Observed)
 
     with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
-        rows, kept, tasks, differing = measure_current(witness, target, 2)
+        rows, kept, tasks, differing = measure_current(witness, target, 3)
 
     # The reading kept of the base the first comparison makes is written in the transaction, and
     # rolled back with the rest: no table the comparison may write keeps a row of it.
@@ -131,13 +195,17 @@ def test_the_comparison_of_the_current_revision_measured_leaves_nothing_written(
     assert _counts(witness) == before
     for each in (rows, kept, tasks):
         assert each.summary is not None
-        assert each.summary.runs == 2
+        assert each.summary.runs == 3
+        # The order alternates, the readings first on the first run: two of the three runs.
+        assert each.facts["runs_readings_first"] == 2
         assert float(each.facts["readings_ms"]) > 0
         assert float(each.facts["body_ms"]) > 0
         assert "runs_union_negative" in each.facts
     # The whole from the rows, the quantity of the threshold of #3168, has the parts of the other.
-    assert rows.facts.keys() == kept.facts.keys() | {"union_and_body_under_threshold"}
-    assert "union_and_body_under_threshold" in tasks.facts
+    threshold = "union_and_body_under_threshold"
+    assert rows.facts.keys() - {threshold} == kept.facts.keys()
+    for each in (rows, tasks):
+        assert (threshold in each.facts) is (each.facts["union_clamped"] is False)
     assert 0 < float(tasks.facts["tasks"]) < float(rows.facts["nodes"])
     assert differing.facts["nodes"] == rows.facts["nodes"] == kept.facts["nodes"]
     assert [each["kind"] for each in differing.rows] == ["estimate_line", "task"]

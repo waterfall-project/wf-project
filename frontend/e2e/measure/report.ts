@@ -25,7 +25,7 @@
  * The weight of the answer is what the server of Next sent the browser for the step, the bodies
  * of its answers as they came over the network. Its time and its weight count the same requests of
  * Next: those under way within the step, but a prefetch the step started itself for another screen
- * — the links of a grid hydrated prefetch the screens they lead to —, which serves a step to come,
+ * — a link that asks for it; none of the front does since US-5730 —, which serves a step to come,
  * and which the step does not wait for: its time is the browser's, at work meanwhile. One the step
  * started for the screen it ends on, a router asking again an entry gone stale, is waited for and
  * counts. The requests of the API made meanwhile for such a prefetch, outside the requests the step
@@ -34,8 +34,11 @@
  *
  * Five passes give the dispersion: for each step, the median and the worst of every sample of the
  * passes, and the spread, the gap between the highest and the lowest median of a pass — what a
- * difference must exceed to be told a gain or a loss, which this report never says.
+ * difference must exceed to be told a gain or a loss, which this report never says. A run that
+ * names a set or a project (US-5720) gives the 95th percentile of the same samples too.
  */
+
+import type { MeasureSet } from "./projects";
 
 /** A span of time, in milliseconds since the epoch, on the clock of the workstation. */
 export interface Interval {
@@ -95,6 +98,8 @@ export interface ApiRequest extends Interval {
   readonly method: string;
   readonly path: string;
   readonly status: number;
+  /** The identifier of correlation of the request (WF-OBS-0020), its own when none was sent. */
+  readonly correlation?: string;
 }
 
 /** How the time of a step splits, in milliseconds, and what the server of Next sent. */
@@ -109,8 +114,24 @@ export interface StepParts {
    * any, `bytes` is a floor, not a weight, and the report leaves the sample out of its statistic.
    */
   readonly unweighed: number;
-  /** How many requests of the account the API answered within the step. */
+  /**
+   * How many requests of the account the API answered within the step, during a request of Next the
+   * step waits for: the count the part of the API rests on.
+   */
   readonly apiRequests: number;
+  /**
+   * How many requests of the account started from the start of the step to the end of its settling,
+   * a prefetch of a screen to come included: all that the gesture asks of the API, each counted in
+   * one step alone.
+   */
+  readonly apiRequestsUntilSettled: number;
+  /** How long the writes of the project the step made took at the API; absent when none. */
+  readonly write?: number;
+  /**
+   * How long the reads took at the API: those that followed the last write of the step, or all of
+   * them when it wrote nothing; absent when there is none.
+   */
+  readonly read?: number;
 }
 
 /** Whether two spans of time meet. */
@@ -154,10 +175,14 @@ function awaited(request: FrontRequest, step: Interval, destination: string): bo
  * Where the time of a step went: the requests the browser made of Next within it, and those the
  * API answered for the account of its user, `actor` — no other's, the client of `getMe` included —,
  * during the requests of Next the step waits for and no other time: an API request that outlives
- * them, or runs while no such request does, is made for a prefetch of a screen to come — the links
- * of the grid prefetch the screens they lead to — and under the load of several users, queued, it
+ * them, or runs while no such request does, is made for a prefetch of a screen to come — a link
+ * that asks for it — and under the load of several users, queued, it
  * would cover the whole step and leave nothing to Next or the browser. `destination` is the screen
  * the step ends on, as `screenOf` writes it.
+ *
+ * `settled`, when the page had settled after the step, bounds the other count of requests,
+ * `apiRequestsUntilSettled`, which takes every request of the account that started meanwhile and
+ * changes no part of the time.
  */
 export function partsOf(
   step: Interval,
@@ -165,16 +190,17 @@ export function partsOf(
   api: readonly ApiRequest[],
   actor: string,
   destination = "",
+  settled = step.end,
 ): StepParts {
   const usable = step.end - step.start;
   const answered = front.filter(
     (request) => meets(request, step) && awaited(request, step, destination),
   );
-  const pieces = api
+  const own = api
     .filter((request) => request.actor === actor && meets(request, step))
-    .map((request) => within(request, answered))
-    .filter((parts) => parts.length > 0);
-  const ownApi = pieces.flat();
+    .map((request) => ({ request, parts: within(request, answered) }))
+    .filter(({ parts }) => parts.length > 0);
+  const ownApi = own.flatMap(({ parts }) => parts);
   const served = covered(answered, step);
   const apiPart = covered(ownApi, step);
   return {
@@ -184,7 +210,52 @@ export function partsOf(
     browser: usable - served,
     bytes: answered.reduce((sum, request) => sum + request.bytes, 0),
     unweighed: answered.filter((request) => request.weighed === false).length,
-    apiRequests: pieces.length,
+    apiRequests: own.length,
+    apiRequestsUntilSettled: api.filter(
+      (request) =>
+        request.actor === actor && request.start >= step.start && request.start <= settled,
+    ).length,
+    ...writtenAndRead(own, step),
+  };
+}
+
+/**
+ * Whether a request writes the project: a method that writes, under `/api/v1/projects/`. The
+ * preferences of the grid a filter or a sort keeps are written under the account, not the project:
+ * a gesture that reads writes nothing.
+ */
+function writes({ method, path }: ApiRequest): boolean {
+  return (
+    ["POST", "PATCH", "PUT", "DELETE"].includes(method) && path.startsWith("/api/v1/projects/")
+  );
+}
+
+/** A request of the API a step waits for, and its parts within the requests of Next of the step. */
+interface Waited {
+  readonly request: ApiRequest;
+  readonly parts: readonly Interval[];
+}
+
+/**
+ * The time of the writes of a step at the API, and of its reads, counted as the part of the API is:
+ * the reads that start once the last write is answered — the reading anew —, or every read of a
+ * step that writes nothing.
+ */
+function writtenAndRead(
+  waited: readonly Waited[],
+  step: Interval,
+): { write?: number; read?: number } {
+  const written = waited.filter(({ request }) => writes(request));
+  const after = Math.max(Number.NEGATIVE_INFINITY, ...written.map(({ request }) => request.end));
+  const read = waited.filter(({ request }) => request.method === "GET" && request.start >= after);
+  const lasted = (some: readonly Waited[]) =>
+    covered(
+      some.flatMap(({ parts }) => parts),
+      step,
+    );
+  return {
+    ...(written.length === 0 ? {} : { write: lasted(written) }),
+    ...(read.length === 0 ? {} : { read: lasted(read) }),
   };
 }
 
@@ -207,6 +278,7 @@ interface Completed {
   readonly method?: unknown;
   readonly path?: unknown;
   readonly status?: unknown;
+  readonly correlation_id?: unknown;
 }
 
 /**
@@ -222,22 +294,36 @@ export function momentOf(timestamp: string): number {
   return Date.parse(`${seconds}Z`) + (fraction === "" ? 0 : Number(`0.${fraction}`) * 1000);
 }
 
+/** The record of JSON a line of the log holds, if any. */
+function recordOf(line: string): Completed | undefined {
+  const start = line.indexOf("{");
+  if (start < 0) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(line.slice(start)) as Completed;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A field of a record that is a text, empty otherwise. */
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
 /**
  * The requests the API answered, read from its log: one record of JSON a line, of which only those
- * that close a request count. A record is written as its answer ends: the request spans its
- * duration before it. `offset` is how far the clock of the API is ahead of the workstation's.
+ * that close a request count, a request once, by its identifier of correlation. A record is
+ * written as its answer ends: the request spans its duration before it. `offset` is how far the
+ * clock of the API is ahead of the workstation's.
  */
 export function apiRequests(log: string, offset = 0): ApiRequest[] {
   const requests: ApiRequest[] = [];
+  const seen = new Set<string>();
   for (const line of log.split("\n")) {
-    const start = line.indexOf("{");
-    if (start < 0) {
-      continue;
-    }
-    let record: Completed;
-    try {
-      record = JSON.parse(line.slice(start)) as Completed;
-    } catch {
+    const record = recordOf(line);
+    if (record === undefined) {
       continue;
     }
     const { event, timestamp, duration_ms: duration, actor, method, path, status } = record;
@@ -252,12 +338,20 @@ export function apiRequests(log: string, offset = 0): ApiRequest[] {
     if (Number.isNaN(end)) {
       continue;
     }
+    const correlation = text(record.correlation_id);
+    if (seen.has(correlation)) {
+      continue;
+    }
+    if (correlation !== "") {
+      seen.add(correlation);
+    }
     requests.push({
+      ...(correlation === "" ? {} : { correlation }),
       start: end - duration,
       end,
-      actor: typeof actor === "string" ? actor : "",
-      method: typeof method === "string" ? method : "",
-      path: typeof path === "string" ? path : "",
+      actor: text(actor),
+      method: text(method),
+      path: text(path),
       status: typeof status === "number" ? status : 0,
     });
   }
@@ -273,6 +367,11 @@ export interface Statistic {
    * when fewer than two passes have a sample: a single pass would say 0, as a stable one would.
    */
   readonly spread: number | null;
+  /**
+   * The 95th percentile of every sample, by the nearest rank; only in the report of a run that
+   * names a set or a project (`projects.ts`).
+   */
+  readonly p95?: number;
 }
 
 /**
@@ -287,6 +386,12 @@ export function median(values: readonly number[]): number {
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
 
+/** The 95th percentile of some values, by the nearest rank; 0 for none. */
+export function percentile95(values: readonly number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0;
+}
+
 /** A value of the report, to the tenth. */
 function tenth(value: number): number {
   return Math.round(value * 10) / 10;
@@ -297,13 +402,17 @@ function tenth(value: number): number {
  * step in that pass —; a pass without any sample has no median, and counts for nothing, so that the
  * spread may rest on fewer passes than were played, and on none.
  */
-export function statisticOf(byPass: readonly (readonly number[])[]): Statistic {
+export function statisticOf(
+  byPass: readonly (readonly number[])[],
+  percentiles = false,
+): Statistic {
   const all = byPass.flat();
   const medians = byPass.filter((pass) => pass.length > 0).map((pass) => median(pass));
   return {
     median: tenth(median(all)),
     worst: tenth(all.length === 0 ? 0 : Math.max(...all)),
     spread: medians.length < 2 ? null : tenth(Math.max(...medians) - Math.min(...medians)),
+    ...(percentiles ? { p95: tenth(percentile95(all)) } : {}),
   };
 }
 
@@ -312,6 +421,8 @@ export interface Sample {
   readonly step: string;
   readonly pass: number;
   readonly parts: StepParts | undefined;
+  /** How many times a gesture was refused for a version another moved on, and played anew. */
+  readonly conflicts?: number;
 }
 
 /** What the report says of a step, at a number of users. */
@@ -334,6 +445,20 @@ export interface StepReport {
    */
   readonly unweighed: number;
   readonly api_requests: Statistic;
+  /**
+   * All the requests of the step, its settling included (`StepParts.apiRequestsUntilSettled`).
+   * Absent from a report taken before US-5720.
+   */
+  readonly api_requests_until_settled?: Statistic;
+  /**
+   * How long the writes of the step took at the API; `null` when it writes nothing. Absent from a
+   * report taken before US-5720, as are `read_ms` and `conflicts`.
+   */
+  readonly write_ms?: Statistic | null;
+  /** How long its reads took at the API (`StepParts.read`); `null` when it reads nothing. */
+  readonly read_ms?: Statistic | null;
+  /** How many times the gesture was refused for a stale version, over the samples. */
+  readonly conflicts?: number;
 }
 
 /**
@@ -349,15 +474,18 @@ function partStatistic(
   samples: readonly Sample[],
   passes: number,
   part: keyof StepParts,
+  percentiles: boolean,
 ): Statistic {
   return statisticOf(
     Array.from({ length: passes }, (_, pass) =>
-      samples.flatMap((sample) =>
-        sample.pass === pass && sample.parts !== undefined && weighs(sample.parts, part)
-          ? [sample.parts[part]]
-          : [],
-      ),
+      samples.flatMap((sample) => {
+        const value = sample.pass === pass ? sample.parts?.[part] : undefined;
+        return value !== undefined && sample.parts !== undefined && weighs(sample.parts, part)
+          ? [value]
+          : [];
+      }),
     ),
+    percentiles,
   );
 }
 
@@ -366,11 +494,14 @@ export function stepReports(
   steps: readonly string[],
   samples: readonly Sample[],
   passes: number,
+  percentiles = false,
 ): Record<string, StepReport> {
   return Object.fromEntries(
     steps.map((step) => {
       const own = samples.filter((sample) => sample.step === step);
-      const statistic = (part: keyof StepParts) => partStatistic(own, passes, part);
+      const statistic = (part: keyof StepParts) => partStatistic(own, passes, part, percentiles);
+      const whereAny = (part: "write" | "read") =>
+        own.some((sample) => sample.parts?.[part] !== undefined) ? statistic(part) : null;
       const report: StepReport = {
         samples: own.filter((sample) => sample.parts !== undefined).length,
         incomplete: own.filter((sample) => sample.parts === undefined).length,
@@ -383,6 +514,10 @@ export function stepReports(
           : null,
         unweighed: own.filter((sample) => (sample.parts?.unweighed ?? 0) > 0).length,
         api_requests: statistic("apiRequests"),
+        api_requests_until_settled: statistic("apiRequestsUntilSettled"),
+        write_ms: whereAny("write"),
+        read_ms: whereAny("read"),
+        conflicts: own.reduce((sum, sample) => sum + (sample.conflicts ?? 0), 0),
       };
       return [step, report];
     }),
@@ -422,7 +557,37 @@ export function getMeReport({ api, roundTrip, lost }: GetMeSamples): GetMeReport
 export interface LevelReport {
   readonly users: number;
   readonly steps: Record<string, StepReport>;
+  /** What the opening of each grid asks of the API; absent from a report before US-5720. */
+  readonly openings?: Record<string, Opening>;
   readonly get_me: GetMeReport;
+}
+
+/** The requests of the API the opening of a grid makes, and the step that opens it. */
+export interface Opening {
+  readonly step: string;
+  /**
+   * The requests of the step that opens the grid, its settling included; `null` when no user
+   * reached the end of the step.
+   */
+  readonly api_requests_until_settled: Statistic | null;
+}
+
+/** The step of the journey that opens each grid. */
+const OPENINGS = {
+  planning: "planning.by-address",
+  estimate: "estimate.from-planning",
+  remaining: "remaining.from-estimate",
+} as const;
+
+/** What the opening of each grid asks of the API, from the reports of the steps of a level. */
+export function openingsOf(steps: Record<string, StepReport>): Record<string, Opening> {
+  return Object.fromEntries(
+    Object.entries(OPENINGS).map(([grid, step]) => {
+      const report = steps[step];
+      const requests = report?.samples ? report.api_requests_until_settled : undefined;
+      return [grid, { step, api_requests_until_settled: requests ?? null }];
+    }),
+  );
 }
 
 /**
@@ -441,18 +606,178 @@ export function brokenSteps(levels: readonly LevelReport[]): string[] {
     );
 }
 
+/** The project a user of the measure plays on: its rank, from 1, and what it is. */
+export interface MeasuredProject {
+  readonly user: number;
+  readonly code: string;
+  readonly project: string;
+  readonly revision: string;
+}
+
 /** The report of a measure, written as JSON: its form, which `version` names, is this lot's. */
 export interface MeasureReport {
   readonly measure: "grids-against-the-service";
   readonly version: 1;
   /** When the measure ended, in ISO 8601. */
   readonly taken_at: string;
+  /** The project measured, that of the first user, and its revision. */
   readonly project: string;
   readonly revision: string;
+  /**
+   * The set measured when it is not the witness: a report that names one, or `projects`, is not one
+   * of the witness, which `make measure-reference` requires.
+   */
+  readonly set?: MeasureSet;
+  /** The project of each user when the run names a set or a project; absent on PRJ-001. */
+  readonly projects?: readonly MeasuredProject[];
+  /** The window of the browsers, when it is not that of the witness (`window.ts`). */
+  readonly window?: { readonly width: number; readonly height: number };
   readonly passes: number;
   /** How far the clock of the API was found ahead of the workstation's, in milliseconds. */
   readonly clock_offset_ms: number;
   readonly levels: readonly LevelReport[];
+  /** Present when the measure failed on the way: `levels` are those measured before it did. */
+  readonly partial?: PartialRun;
+  /**
+   * Present when every level was measured and the measure failed all the same (`finalFailures`):
+   * a report that is no reference. Never with `partial`.
+   */
+  readonly failure?: FailedRun;
+}
+
+/** What a report of a measure that failed once every level was measured says of it. */
+export interface FailedRun {
+  /** The message of the error the measure fails with: every cause of it. */
+  readonly error: string;
+}
+
+/** What a report of a measure that failed on the way says of what it lacks. */
+export interface PartialRun {
+  /** The numbers of users of the levels the run was asked. */
+  readonly levels_asked: readonly number[];
+  /** The message of the error the measure failed with. */
+  readonly error: string;
+}
+
+/**
+ * The report of a measure as it is written, from what its run measured: `partial` and `failure`
+ * are keys of it only when given, never keys left `undefined`.
+ */
+export function measureReport(
+  run: Omit<MeasureReport, "measure" | "version" | "partial" | "failure">,
+  partial?: PartialRun,
+  failure?: FailedRun,
+): MeasureReport {
+  return {
+    measure: "grids-against-the-service",
+    version: 1,
+    ...run,
+    ...(partial === undefined ? {} : { partial }),
+    ...(failure === undefined ? {} : { failure }),
+  };
+}
+
+/**
+ * Where the report said partial is written, beside the whole one, which it must not overwrite:
+ * `measure.partial.json` for `measure.json`.
+ */
+export function partialReportPath(report: string): string {
+  return `${report.replace(/\.json$/, "")}.partial.json`;
+}
+
+/** The line of the log of the run that says a report partial. */
+export function partialNotice({ partial, levels }: MeasureReport): string | undefined {
+  if (partial === undefined) {
+    return undefined;
+  }
+  const measured = levels.map(({ users }) => String(users)).join(", ");
+  return (
+    `PARTIAL REPORT, not a reference: of the levels of ${partial.levels_asked.join(", ")} ` +
+    `user(s), measured: ${measured === "" ? "none" : measured}; the measure failed: ` +
+    partial.error
+  );
+}
+
+/** The line of the log of the run that says a report failed. */
+export function failureNotice({ failure }: MeasureReport): string | undefined {
+  return failure === undefined
+    ? undefined
+    : `FAILED REPORT, not a reference: the measure failed: ${failure.error}`;
+}
+
+/**
+ * Why a measure whose every level was played fails all the same, one message a cause: the tasks
+ * the journey created and left, those whose duration it could not give back, and the steps a user
+ * alone did not complete (`brokenSteps`). None for a measure that succeeds.
+ */
+export function finalFailures(
+  levels: readonly LevelReport[],
+  left: readonly string[],
+  changed: readonly string[],
+  where = "PRJ-001",
+): string[] {
+  const failures: string[] = [];
+  if (left.length > 0) {
+    failures.push(
+      `Tasks the journey created are left in ${where}, or not found to be deleted: ` +
+        left.join(", "),
+    );
+  }
+  if (changed.length > 0) {
+    failures.push(`Tasks of ${where} have not their duration back: ${changed.join(", ")}`);
+  }
+  const broken = brokenSteps(levels);
+  if (broken.length > 0) {
+    failures.push(
+      `The journey no longer works: a user alone did not reach the end of ${broken.join(", ")}`,
+    );
+  }
+  return failures;
+}
+
+/** Write a report of a measure that fails, whose writing must not take the place of its error. */
+function writtenBeforeFailing(kind: "partial" | "failed", write: () => void): void {
+  try {
+    write();
+  } catch (unwritten) {
+    console.log(`The ${kind} report could not be written: ${String(unwritten)}`);
+  }
+}
+
+/**
+ * Play each level asked in turn, then `write` their report. When a level fails, `write` the levels
+ * already measured, said partial, and fail with its error. When every level is played but
+ * `failures` finds causes to fail the measure, `write` the report said failed, with all of them,
+ * and fail with them. The measure fails even if that writing fails too.
+ */
+export async function reportedLevels(
+  asked: readonly number[],
+  play: (users: number) => Promise<LevelReport>,
+  write: (levels: readonly LevelReport[], partial?: PartialRun, failure?: FailedRun) => void,
+  failures: (levels: readonly LevelReport[]) => readonly string[],
+): Promise<readonly LevelReport[]> {
+  const levels: LevelReport[] = [];
+  try {
+    for (const users of asked) {
+      levels.push(await play(users));
+    }
+  } catch (error) {
+    writtenBeforeFailing("partial", () => {
+      const message = error instanceof Error ? error.message : String(error);
+      write(levels, { levels_asked: asked, error: message });
+    });
+    throw error;
+  }
+  const found = failures(levels);
+  if (found.length === 0) {
+    write(levels);
+    return levels;
+  }
+  const failure = { error: found.join("; ") };
+  writtenBeforeFailing("failed", () => {
+    write(levels, undefined, failure);
+  });
+  throw new Error(failure.error);
 }
 
 /** The durations of `getMe` at the API within a span, whoever asked: `GET /api/v1/me`. */

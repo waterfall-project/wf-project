@@ -3,7 +3,7 @@
 """The nodes of a structure: the tree read and written, what the revisions ask of it.
 
 The planning registers, at the import of its interface, the question the designation of the
-reference asks of its tasks (``revision_has_tasks``, WF-CYC-0030); the copy of the nodes of a
+reference asks of its tasks (``revisions_with_tasks``, WF-CYC-0030); the copy of the nodes of a
 revision opened from a marked one is ``copying``'s (US-2240/L2). The reading and the writes of
 the tree — ``listNodes``, ``createNode``, ``updateTaskFacet``, ``getComputedValueDependencies``,
 ``resolveRowNumber`` — are US-1380/L2's, the deletion, the move and the attachment to the work
@@ -44,9 +44,10 @@ from waterfall.core.planning.entries import (
     dating_pointers,
     judged_change,
     judged_creation,
+    kept_facet,
 )
 from waterfall.core.planning.interface.facets import calendar_of, facets
-from waterfall.core.planning.interface.lines import create_line_node, revision_bears
+from waterfall.core.planning.interface.lines import create_line_node
 from waterfall.core.planning.reading import retained_reading, structure_totals
 from waterfall.core.planning.scheduling import Move, WorkInstant
 from waterfall.core.planning.shaping import (
@@ -204,14 +205,6 @@ class Dependencies:
     field: str
     depends_on: tuple[str, ...]
     rows: tuple[DependencyRow, ...]
-
-
-def revision_has_tasks(session: Session, project_id: UUID, revision_id: UUID) -> bool:
-    """Tell whether a revision bears a task: the planning's part of a designation (WF-CYC-0030).
-
-    A task of the base of a differential is not one the revision bears (US-3050).
-    """
-    return revision_bears(session, project_id, revision_id, TASK)
 
 
 def _columns(row: Node | Task | TaskLink) -> dict[str, object]:
@@ -416,6 +409,7 @@ def _made(
     task = Task(
         project_id=place.project_id,
         node_id=node_id,
+        revision_id=place.revision_id,
         structure_id=place.structure_id,
         kind=TASK,
         label=entry.label,
@@ -509,21 +503,42 @@ def judge_cell[N: NodeColumns, T: TaskColumns](
     no facet naming one under it —; a task written has the calendars its facets name read.
     """
     session, tree = ground.session, ground.tree
-    task = tree.tasks[node_id]
     held_defaults = defaults or read_defaults(session)
     if created:
         applicable = held_defaults.calendar.calendar
     else:
         named = calendar_of(session, ground.project_id, node_id, default=held_defaults.calendar)
         applicable = named.calendar
-    carried = (task.work_package_id, task.order_item_id)
-    bearer = Bearer(node_id, task.label, tuple(tree.ancestors(node_id)), carried)
-    held = (ground.project_id, tree, ground.is_main)
-    attached = judged_attachment(session, held, bearer, entry.attachment(creation=False), "")
+    attached = _attached(ground, node_id, entry)
     facet = _together(
         lambda: judged_change(tree, node_id, entry, applicable, held_defaults.constants), attached
     )
     return facet, attached
+
+
+def _attached[N: NodeColumns, T: TaskColumns](
+    ground: Ground[N, T], node_id: UUID, entry: TaskEntry
+) -> Attached:
+    """Judge what is sent of the attachment of a task to the work breakdown (WF-PLA-0170)."""
+    tree = ground.tree
+    task = tree.tasks[node_id]
+    carried = (task.work_package_id, task.order_item_id)
+    bearer = Bearer(node_id, task.label, tuple(tree.ancestors(node_id)), carried)
+    held = (ground.project_id, tree, ground.is_main)
+    return judged_attachment(ground.session, held, bearer, entry.attachment(creation=False), "")
+
+
+def judge_inert_cell[N: NodeColumns, T: TaskColumns](
+    ground: Ground[N, T], node_id: UUID, entry: TaskEntry
+) -> tuple[Facet, Attached]:
+    """Judge a write whose fields are all inert (``INERT_TASK_FIELDS``): its attachment alone.
+
+    What ``judge_cell`` gives of it, without the calendar of the task nor the units of duration:
+    they judge the mode, the duration and the dates sent, none of which is, and the time of the
+    task is left as it stands (US-5770).
+    """
+    attached = _attached(ground, node_id, entry)
+    return _together(lambda: kept_facet(ground.tree.tasks[node_id]), attached), attached
 
 
 def apply_cell(task: Task, entry: TaskEntry, judged: tuple[Facet, Attached]) -> None:
@@ -636,12 +651,13 @@ def _cell[N: NodeColumns, T: TaskColumns](
         raise PreconditionFailedError(
             STALE_LOCK_VERSION, {"expected_lock_version": node.lock_version}
         )
-    judged = judge_cell(ground, node_id, entry)
+    judge = judge_cell if write.inert is None else judge_inert_cell
+    judged = judge(ground, node_id, entry)
     write.before((node_id,))
     apply_cell(task, entry, judged)
     stamp(node, write.writer.act)
     redated = (
-        write.count()
+        write.count(judged[1].items)
         if write.inert is not None
         else write.redate((node_id, task.label), entered=dating_pointers(entry))
     )

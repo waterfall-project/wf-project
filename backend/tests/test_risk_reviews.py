@@ -20,7 +20,7 @@ from uuid import UUID
 import pytest
 from estimate_support import Costing, costing
 from nodes_support import faults, mark, refusal
-from projects_support import Scene, contribute, person, put_in_state
+from projects_support import Scene, put_in_state
 from projects_support import scene as make_scene
 from risk_own_estimate_support import rebased
 from risks_support import (
@@ -38,7 +38,6 @@ from risks_support import (
 )
 from sqlalchemy import func, select, update
 
-from waterfall.core.access_roles.predefined import PROJECT_MANAGER
 from waterfall.core.projects.interface import current_day
 from waterfall.core.revisions.tables import Revision
 from waterfall.core.risks.tables import Risk, RiskReview
@@ -283,12 +282,13 @@ def test_the_probability_is_written_by_the_review_and_the_provision_follows_it(
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
-def test_a_review_of_a_marked_revision_creates_the_current_one_and_the_marked_one_stays_as_it_was(
+def test_a_review_is_made_in_the_current_revision_and_the_marked_one_stays_as_it_was(
     risks: Risks, project: Costed
 ) -> None:
-    # An entry of the current revision, created by copy of the last marked one when none exists.
+    # An entry of the current revision, opened by copy of the last marked one, and of it alone.
     risk = risks.declared_costed()
     mark(project.stage, {"revision_id": str(project.revision_id)})
+    risks.revision()
     read = risks.risk(risk)
     risks.reviewed(read, probability="0.6", state="dismissed")
     frozen = risks.risk(risk, project.revision_id)
@@ -304,32 +304,6 @@ def test_a_review_of_a_marked_revision_creates_the_current_one_and_the_marked_on
             )
         )
     assert drafts == 1
-
-
-@pytest.mark.requirement("WF-RIS-0020-A")
-def test_a_review_that_would_create_the_revision_is_refused_to_who_may_not_create_one(
-    risks: Risks, project: Costed, database: Database, realm: TestRealm
-) -> None:
-    stage = project.stage
-    risk = risks.declared_costed()
-    mark(stage, {"revision_id": str(project.revision_id)})
-    entering = person(
-        database,
-        realm,
-        *(each for each in PROJECT_MANAGER if each != "revisions.write"),
-        name="Léa",
-    )
-    contribute(database, stage.project["project_id"], entering, "contributor")
-    read = risks.risk(risk)
-    refused_by(risks.review(read, entering, state="dismissed"), "may_create_revision")
-    with stage.database.transaction() as session:
-        drafts = session.scalar(
-            select(func.count()).where(
-                Revision.project_id == project.project_id, Revision.status == "draft"
-            )
-        )
-    assert drafts == 0
-    assert risks.risk(risk)["lock_version"] == read["lock_version"]
 
 
 # --- The refusals, in the order of the command ----------------------------------------------------
@@ -441,6 +415,7 @@ def test_the_history_of_a_risk_read_in_a_marked_revision_stops_at_its_marking(
     risk = risks.declared_costed()
     first = risks.reviewed(risk, probability="0.4")
     mark(project.stage, {"revision_id": str(project.revision_id)})
+    risks.revision(whole=True)
     second = risks.reviewed(risks.risk(risk), probability="0.7")
     assert [each["probability"] for each in risks.reviews(second)] == ["0.7", "0.4", "0.3"]
     assert [each["probability"] for each in risks.reviews(first, project.revision_id)] == [

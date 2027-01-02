@@ -20,7 +20,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import en from "../../../messages/en.json";
 import fr from "../../../messages/fr.json";
@@ -76,9 +76,13 @@ function holdsLink(node: ts.Node, file: ts.SourceFile): boolean {
   return ts.forEachChild(node, (child) => (holdsLink(child, file) ? true : undefined)) ?? false;
 }
 
+/** A source as the parser of TypeScript reads it, each node with its parent. */
+function parsed(source: string, name = "source.tsx"): ts.SourceFile {
+  return ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+}
+
 /** The headers of a source whose `actions` hold a link, each by its tag and its line. */
-function linkedActions(source: string, name = "source.tsx"): string[] {
-  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+function linkedActions(file: ts.SourceFile): string[] {
   const found: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -113,12 +117,20 @@ function words(label: string): string[] {
 const KINDS = Object.keys(HEADER_VIEWS) as HeaderViewKind[];
 
 describe("the buttons of the header of a screen (US-4320)", () => {
-  it("link to another view by the views of the header alone, never by a link among its commands [US-4320]", () => {
-    const linked = components()
-      .map((file): [string, string[]] => [
-        relative(SOURCES, file),
-        linkedActions(readFileSync(file, "utf-8"), file),
-      ])
+  let files: ts.SourceFile[];
+
+  // Every component is read and parsed once, on a budget of its own (#6942, the remedy of #6111 in
+  // `shortcuts-guard.test.ts`): a single test did all of it within the default 5 s, exceeded under
+  // coverage in the merge queue (run 52572087861). Measured on a developer's machine, the file
+  // alone, 421 components: the read 5 ms, the parse 285 to 305 ms, the walk left to the test 111 to
+  // 118 ms. Under coverage, in the full tier: 1.3 s for the file, hook and tests, imports left out.
+  beforeAll(() => {
+    files = components().map((path) => parsed(readFileSync(path, "utf-8"), path));
+  }, 60_000);
+
+  it("link to another view by the views of the header alone, never by a link among its commands [US-4320] [US-5830]", () => {
+    const linked = files
+      .map((file): [string, string[]] => [relative(SOURCES, file.fileName), linkedActions(file)])
       .filter(([, headers]) => headers.length > 0);
     expect(linked).toEqual([]);
   });
@@ -149,7 +161,7 @@ describe("the buttons of the header of a screen (US-4320)", () => {
       "<PageHeader title={x} actions={<Item href={y} />} />",
       "function H() { const commands = <Link href={y} />; return <PageHeader title={x} actions={commands} />; }",
     ]) {
-      expect(linkedActions(header), header).toHaveLength(1);
+      expect(linkedActions(parsed(header)), header).toHaveLength(1);
     }
   });
 
@@ -162,7 +174,7 @@ describe("the buttons of the header of a screen (US-4320)", () => {
       "function a() { const commands = <Link href={y} />; return commands; }\nfunction b() { const commands = <Button />; return <PageHeader title={x} actions={commands} />; }",
       "// <PageHeader actions={<Link href={y} />} />\nconst a = 1;",
     ]) {
-      expect(linkedActions(header), header).toEqual([]);
+      expect(linkedActions(parsed(header)), header).toEqual([]);
     }
   });
 });

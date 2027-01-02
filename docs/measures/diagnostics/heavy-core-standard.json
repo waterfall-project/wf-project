@@ -1,0 +1,2792 @@
+{
+  "subject": {
+    "set": "standard",
+    "project": "DA.2511-c01",
+    "runs": 5,
+    "taken_at": "2027-01-02T02:53:18+00:00",
+    "cores": 32,
+    "commit": "ede0d94fe3391183dd6d605d9bef8716f00eb2af"
+  },
+  "measures": [
+    {
+      "name": "open a revision",
+      "summary": {
+        "runs": 5,
+        "median_ms": 441.7,
+        "worst_ms": 509.1,
+        "spread_ms": 103.8
+      },
+      "facts": {
+        "partition_sets": 53,
+        "copies_prepared": 0,
+        "statements": 600,
+        "postgres_median_ms": 233.7,
+        "python_median_ms": 193.5
+      },
+      "rows": [
+        {
+          "step": "copy the nodes",
+          "structure": "18 structures",
+          "calls": 1,
+          "median_ms": 114.5
+        },
+        {
+          "step": "redate the copy",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 298.6
+        },
+        {
+          "step": "redate the copy > replay the engine",
+          "structure": "main, born in the operation",
+          "calls": 1,
+          "median_ms": 74.0
+        },
+        {
+          "step": "redate the copy > replay the engine",
+          "structure": "risk, born in the operation",
+          "calls": 17,
+          "median_ms": 208.0
+        }
+      ],
+      "notes": [
+        "postgres: the client waiting for its statements, the transfer included; python: the rest; a step counts those named under it"
+      ]
+    },
+    {
+      "name": "open a revision, decomposed",
+      "summary": {
+        "runs": 3,
+        "median_ms": 477.4,
+        "worst_ms": 488.3,
+        "spread_ms": 45.5
+      },
+      "facts": {
+        "triggers_median_ms": 6.6,
+        "foreign_keys_median_ms": 75.0,
+        "statements_median_ms": 30.5,
+        "keys_to_partitioned_checked_median_ms": 67.4,
+        "keys_to_partitioned_checked_calls": 5154,
+        "keys_to_partitioned_checked_us_per_call": 13.1,
+        "keys_to_plain_checked_median_ms": 8.1,
+        "keys_to_plain_checked_calls": 5752,
+        "keys_to_plain_checked_us_per_call": 1.4,
+        "foreign_keys_on_estimate_line_median_ms": 29.0,
+        "foreign_keys_on_task_median_ms": 13.9,
+        "foreign_keys_on_node_median_ms": 13.3,
+        "foreign_keys_on_task_link_median_ms": 12.5,
+        "foreign_keys_on_risk_evaluation_median_ms": 4.0,
+        "foreign_keys_on_cost_structure_median_ms": 0.9,
+        "foreign_keys_on_risk_median_ms": 0.6,
+        "foreign_keys_on_revision_rate_median_ms": 0.4,
+        "foreign_keys_on_revision_median_ms": 0.2,
+        "foreign_keys_on_project_median_ms": 0.2
+      },
+      "rows": [
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "estimate_line",
+          "median_ms": 13.2,
+          "calls": 467
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "estimate_line",
+          "median_ms": 11.7,
+          "calls": 467
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "node",
+          "median_ms": 7.1,
+          "calls": 806
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "task",
+          "median_ms": 5.5,
+          "calls": 430
+        },
+        {
+          "trigger": "fk fk_node_project_id_node",
+          "table": "node",
+          "median_ms": 5.4,
+          "calls": 806
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "task_link",
+          "median_ms": 4.9,
+          "calls": 420
+        },
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "task",
+          "median_ms": 4.7,
+          "calls": 430
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "task_link",
+          "median_ms": 4.3,
+          "calls": 420
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_cost_structure",
+          "table": "risk_evaluation",
+          "median_ms": 3.5,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "task",
+          "median_ms": 3.4,
+          "calls": 430
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "task_link",
+          "median_ms": 3.2,
+          "calls": 420
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_update",
+          "table": "estimate_line",
+          "median_ms": 2.7,
+          "calls": 20
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_subproject",
+          "table": "estimate_line",
+          "median_ms": 1.3,
+          "calls": 457
+        },
+        {
+          "trigger": "fk fk_estimate_line_cost_category_id_cost_category",
+          "table": "estimate_line",
+          "median_ms": 1.3,
+          "calls": 467
+        },
+        {
+          "trigger": "fk fk_estimate_line_resource_role_id_resource_role",
+          "table": "estimate_line",
+          "median_ms": 1.2,
+          "calls": 434
+        },
+        {
+          "trigger": "cost_structure_refuse_marked_change",
+          "table": "cost_structure",
+          "median_ms": 0.8,
+          "calls": 61
+        },
+        {
+          "trigger": "task_refuse_marked_insert",
+          "table": "task",
+          "median_ms": 0.5,
+          "calls": 1
+        },
+        {
+          "trigger": "node_refuse_marked_insert",
+          "table": "node",
+          "median_ms": 0.5,
+          "calls": 1
+        },
+        {
+          "trigger": "task_link_refuse_marked_insert",
+          "table": "task_link",
+          "median_ms": 0.5,
+          "calls": 1
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_insert",
+          "table": "estimate_line",
+          "median_ms": 0.4,
+          "calls": 1
+        },
+        {
+          "trigger": "risk_evaluation_refuse_marked_insert",
+          "table": "risk_evaluation",
+          "median_ms": 0.4,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_risk_created_by_user_account",
+          "table": "risk",
+          "median_ms": 0.4,
+          "calls": 17
+        },
+        {
+          "trigger": "task_refuse_marked_update",
+          "table": "task",
+          "median_ms": 0.4,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 61
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_risk",
+          "table": "cost_structure",
+          "median_ms": 0.3,
+          "calls": 60
+        },
+        {
+          "trigger": "fk fk_node_updated_by_user_account",
+          "table": "node",
+          "median_ms": 0.3,
+          "calls": 806
+        },
+        {
+          "trigger": "fk fk_node_created_by_user_account",
+          "table": "node",
+          "median_ms": 0.3,
+          "calls": 806
+        },
+        {
+          "trigger": "fk fk_revision_rate_cost_category_id_cost_category",
+          "table": "revision_rate",
+          "median_ms": 0.3,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_node_project_id_risk",
+          "table": "node",
+          "median_ms": 0.2,
+          "calls": 806
+        },
+        {
+          "trigger": "fk fk_task_order_item_id_order_item",
+          "table": "task",
+          "median_ms": 0.2,
+          "calls": 416
+        },
+        {
+          "trigger": "revision_rate_refuse_marked_insert",
+          "table": "revision_rate",
+          "median_ms": 0.2,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_cost_structure_pruned_revision_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.2,
+          "calls": 58
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_node",
+          "table": "risk_evaluation",
+          "median_ms": 0.2,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_task_work_package_id_work_package",
+          "table": "task",
+          "median_ms": 0.2,
+          "calls": 416
+        },
+        {
+          "trigger": "fk fk_estimate_line_created_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 0.2,
+          "calls": 390
+        },
+        {
+          "trigger": "fk fk_estimate_line_updated_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 0.2,
+          "calls": 390
+        },
+        {
+          "trigger": "fk fk_risk_project_id_project",
+          "table": "risk",
+          "median_ms": 0.2,
+          "calls": 17
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_subproject",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_project_activity_id_activity",
+          "table": "project",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_provision_cost_category_id_cost_category",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_revision_rate_project_id_revision",
+          "table": "revision_rate",
+          "median_ms": 0.1,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_risk_updated_by_user_account",
+          "table": "risk",
+          "median_ms": 0.1,
+          "calls": 17
+        },
+        {
+          "trigger": "fk fk_revision_created_by_user_account",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_activity_id_activity",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_project_id_project",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_project_current_revision_id_revision",
+          "table": "project",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_project_id_revision",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_created_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 20
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_created_by_user_account",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_updated_by_user_account",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_project_reference_revision_id_revision",
+          "table": "project",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 20
+        },
+        {
+          "trigger": "fk fk_cost_structure_updated_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 20
+        },
+        {
+          "trigger": "fk fk_revision_updated_by_user_account",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "statement": "select",
+          "median_ms": 8.2,
+          "count": 525
+        },
+        {
+          "statement": "insert node",
+          "median_ms": 5.2,
+          "count": 1
+        },
+        {
+          "statement": "insert estimate_line",
+          "median_ms": 5.0,
+          "count": 1
+        },
+        {
+          "statement": "update estimate_line",
+          "median_ms": 2.6,
+          "count": 20
+        },
+        {
+          "statement": "insert task_link",
+          "median_ms": 2.5,
+          "count": 1
+        },
+        {
+          "statement": "insert task",
+          "median_ms": 2.4,
+          "count": 1
+        },
+        {
+          "statement": "update cost_structure",
+          "median_ms": 2.0,
+          "count": 21
+        },
+        {
+          "statement": "insert cost_structure",
+          "median_ms": 1.1,
+          "count": 20
+        },
+        {
+          "statement": "insert risk_evaluation",
+          "median_ms": 0.6,
+          "count": 19
+        },
+        {
+          "statement": "update risk",
+          "median_ms": 0.3,
+          "count": 17
+        },
+        {
+          "statement": "update task",
+          "median_ms": 0.3,
+          "count": 4
+        },
+        {
+          "statement": "insert revision_rate",
+          "median_ms": 0.1,
+          "count": 5
+        },
+        {
+          "statement": "insert revision",
+          "median_ms": 0.1,
+          "count": 1
+        },
+        {
+          "statement": "update project",
+          "median_ms": 0.1,
+          "count": 1
+        }
+      ],
+      "notes": [
+        "passes as the owner of the tables, each statement of the operation explained and timed node by node: its parts are read against the total of these passes, slower than the timed runs",
+        "a trigger deferred to the commit is never fired in a transaction rolled back",
+        "keys checked: a row written whose reference is looked up; keys followed: a row deleted whose references are, the cascade included with what it fires"
+      ]
+    },
+    {
+      "name": "marked revision read whole from its rows",
+      "summary": {
+        "runs": 5,
+        "median_ms": 46.1,
+        "worst_ms": 110.0,
+        "spread_ms": 67.1
+      },
+      "facts": {
+        "nodes": 724
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision made and kept",
+      "summary": {
+        "runs": 1,
+        "median_ms": 58.5,
+        "worst_ms": 58.5,
+        "spread_ms": 0.0
+      },
+      "facts": {
+        "body_mb": 1.02,
+        "kept_mb": 0.071
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read as kept",
+      "summary": {
+        "runs": 5,
+        "median_ms": 3.2,
+        "worst_ms": 5.2,
+        "spread_ms": 2.2
+      },
+      "facts": {
+        "kept_over_rows": 0.069
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read whole from its rows, projected",
+      "summary": {
+        "runs": 5,
+        "median_ms": 44.4,
+        "worst_ms": 77.0,
+        "spread_ms": 38.5
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "marked revision read as kept, projected",
+      "summary": {
+        "runs": 5,
+        "median_ms": 8.3,
+        "worst_ms": 15.8,
+        "spread_ms": 8.1
+      },
+      "facts": {
+        "kept_over_rows": 0.186
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "volume of the readings kept",
+      "facts": {
+        "bytes_per_node": 98.4,
+        "revision_mb": 0.984,
+        "platform_gb": 106.2,
+        "share_of_200_gb": 0.531,
+        "share_of_150_gb": 0.708
+      },
+      "rows": [],
+      "notes": [
+        "10000 nodes a revision, 180 marked revisions a project, 600 projects (§4.6.2), at the bytes by node of DA.2511-c01 kept"
+      ]
+    },
+    {
+      "name": "mark the current revision",
+      "summary": {
+        "runs": 5,
+        "median_ms": 607.4,
+        "worst_ms": 664.7,
+        "spread_ms": 114.7
+      },
+      "facts": {
+        "keep_median_ms": 54.1,
+        "with_keeping_median_ms": 661.6
+      },
+      "rows": [],
+      "notes": [
+        "the minute of table 15 is the bound of a marking (§4.6.2)"
+      ]
+    },
+    {
+      "name": "mark the current revision, as its task",
+      "summary": {
+        "runs": 5,
+        "median_ms": 5819.9,
+        "worst_ms": 5904.4,
+        "spread_ms": 198.3
+      },
+      "facts": {
+        "partition_sets": 53,
+        "copies_prepared": 0,
+        "statements": 2049,
+        "postgres_median_ms": 3653.3,
+        "python_median_ms": 2143.6
+      },
+      "rows": [
+        {
+          "step": "before the marking",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 3952.6
+        },
+        {
+          "step": "before the marking > recompose an own estimate",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 1922.7
+        },
+        {
+          "step": "before the marking > recompose an own estimate > copy the nodes",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 4,
+          "median_ms": 376.3
+        },
+        {
+          "step": "before the marking > recompose an own estimate > copy the nodes",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 361.7
+        },
+        {
+          "step": "before the marking > recompose an own estimate > delete some nodes",
+          "structure": "risk",
+          "calls": 8,
+          "median_ms": 12.3
+        },
+        {
+          "step": "before the marking > recompose an own estimate > replay the engine",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 4,
+          "median_ms": 438.6
+        },
+        {
+          "step": "before the marking > recompose an own estimate > replay the engine",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 337.8
+        },
+        {
+          "step": "before the marking > update an own estimate",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 2000.5
+        },
+        {
+          "step": "before the marking > update an own estimate > copy the nodes",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 1,
+          "median_ms": 98.5
+        },
+        {
+          "step": "before the marking > update an own estimate > delete the nodes",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 4,
+          "median_ms": 760.3
+        },
+        {
+          "step": "before the marking > update an own estimate > replay the engine",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 407.8
+        },
+        {
+          "step": "mark",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 1874.6
+        },
+        {
+          "step": "mark > prune the own estimates",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 1171.0
+        },
+        {
+          "step": "mark > prune the own estimates > delete the nodes but those kept",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 838.9
+        },
+        {
+          "step": "mark > prune the own estimates > delete the nodes but those kept",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 1,
+          "median_ms": 204.1
+        }
+      ],
+      "notes": [
+        "postgres: the client waiting for its statements, the transfer included; python: the rest; a step counts those named under it"
+      ]
+    },
+    {
+      "name": "mark the current revision, as its task, decomposed",
+      "summary": {
+        "runs": 3,
+        "median_ms": 5991.1,
+        "worst_ms": 6049.8,
+        "spread_ms": 152.6
+      },
+      "facts": {
+        "triggers_median_ms": 35.0,
+        "foreign_keys_median_ms": 2303.9,
+        "statements_median_ms": 597.6,
+        "keys_to_partitioned_followed_median_ms": 1686.1,
+        "keys_to_partitioned_followed_calls": 62132,
+        "keys_to_partitioned_followed_us_per_call": 27.1,
+        "keys_to_partitioned_checked_median_ms": 533.6,
+        "keys_to_partitioned_checked_calls": 45996,
+        "keys_to_partitioned_checked_us_per_call": 11.6,
+        "keys_to_plain_checked_median_ms": 83.2,
+        "keys_to_plain_checked_calls": 48623,
+        "keys_to_plain_checked_us_per_call": 1.7,
+        "foreign_keys_on_node_median_ms": 1920.6,
+        "foreign_keys_on_estimate_line_median_ms": 193.0,
+        "foreign_keys_on_task_link_median_ms": 108.6,
+        "foreign_keys_on_task_median_ms": 60.3,
+        "foreign_keys_on_cost_structure_median_ms": 19.7,
+        "foreign_keys_on_revision_indicator_median_ms": 0.7,
+        "foreign_keys_on_revision_median_ms": 0.2,
+        "foreign_keys_on_revision_role_median_ms": 0.2,
+        "foreign_keys_on_revision_category_median_ms": 0.2,
+        "foreign_keys_on_risk_evaluation_median_ms": 0.2,
+        "foreign_keys_on_risk_median_ms": 0.1,
+        "foreign_keys_on_revision_calendar_median_ms": 0.1,
+        "foreign_keys_on_project_median_ms": 0.0
+      },
+      "rows": [
+        {
+          "trigger": "fk fk_node_project_id_node",
+          "table": "node",
+          "median_ms": 276.4,
+          "calls": 15872
+        },
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "node",
+          "median_ms": 248.8,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "node",
+          "median_ms": 217.9,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "node",
+          "median_ms": 214.6,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "node",
+          "median_ms": 191.4,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_node",
+          "table": "node",
+          "median_ms": 187.1,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "node",
+          "median_ms": 161.5,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "node",
+          "median_ms": 153.4,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "node",
+          "median_ms": 143.3,
+          "calls": 9429
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_node_id_node",
+          "table": "node",
+          "median_ms": 85.3,
+          "calls": 6495
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "estimate_line",
+          "median_ms": 79.9,
+          "calls": 3332
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "estimate_line",
+          "median_ms": 76.6,
+          "calls": 3332
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_project_id_task_link",
+          "table": "task_link",
+          "median_ms": 42.0,
+          "calls": 3632
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "task_link",
+          "median_ms": 23.0,
+          "calls": 3663
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "task_link",
+          "median_ms": 22.3,
+          "calls": 3663
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "task_link",
+          "median_ms": 21.3,
+          "calls": 3663
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "task",
+          "median_ms": 19.8,
+          "calls": 3168
+        },
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "task",
+          "median_ms": 19.8,
+          "calls": 3168
+        },
+        {
+          "trigger": "fk fk_node_created_by_user_account",
+          "table": "node",
+          "median_ms": 19.7,
+          "calls": 9411
+        },
+        {
+          "trigger": "fk fk_node_updated_by_user_account",
+          "table": "node",
+          "median_ms": 19.1,
+          "calls": 9411
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "task",
+          "median_ms": 18.1,
+          "calls": 3168
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 12.6,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_subproject",
+          "table": "estimate_line",
+          "median_ms": 7.7,
+          "calls": 3332
+        },
+        {
+          "trigger": "fk fk_estimate_line_cost_category_id_cost_category",
+          "table": "estimate_line",
+          "median_ms": 7.6,
+          "calls": 3332
+        },
+        {
+          "trigger": "fk fk_estimate_line_resource_role_id_resource_role",
+          "table": "estimate_line",
+          "median_ms": 7.6,
+          "calls": 3331
+        },
+        {
+          "trigger": "fk fk_estimate_line_created_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 6.9,
+          "calls": 3331
+        },
+        {
+          "trigger": "fk fk_estimate_line_updated_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 6.8,
+          "calls": 3331
+        },
+        {
+          "trigger": "node_refuse_marked_insert",
+          "table": "node",
+          "median_ms": 5.5,
+          "calls": 21
+        },
+        {
+          "trigger": "node_refuse_marked_delete",
+          "table": "node",
+          "median_ms": 4.1,
+          "calls": 18
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_insert",
+          "table": "estimate_line",
+          "median_ms": 3.4,
+          "calls": 17
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 3.4,
+          "calls": 36
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_delete",
+          "table": "estimate_line",
+          "median_ms": 2.9,
+          "calls": 22
+        },
+        {
+          "trigger": "task_refuse_marked_insert",
+          "table": "task",
+          "median_ms": 2.9,
+          "calls": 13
+        },
+        {
+          "trigger": "task_link_refuse_marked_insert",
+          "table": "task_link",
+          "median_ms": 2.6,
+          "calls": 13
+        },
+        {
+          "trigger": "node_refuse_marked_update",
+          "table": "node",
+          "median_ms": 2.5,
+          "calls": 24
+        },
+        {
+          "trigger": "fk fk_node_project_id_risk",
+          "table": "node",
+          "median_ms": 2.1,
+          "calls": 6511
+        },
+        {
+          "trigger": "task_refuse_marked_delete",
+          "table": "task",
+          "median_ms": 1.9,
+          "calls": 18
+        },
+        {
+          "trigger": "cost_structure_refuse_marked_change",
+          "table": "cost_structure",
+          "median_ms": 1.6,
+          "calls": 48
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_update",
+          "table": "estimate_line",
+          "median_ms": 1.5,
+          "calls": 5
+        },
+        {
+          "trigger": "task_link_refuse_marked_delete",
+          "table": "task_link",
+          "median_ms": 1.5,
+          "calls": 18
+        },
+        {
+          "trigger": "fk fk_task_order_item_id_order_item",
+          "table": "task",
+          "median_ms": 1.3,
+          "calls": 3164
+        },
+        {
+          "trigger": "fk fk_task_work_package_id_work_package",
+          "table": "task",
+          "median_ms": 1.2,
+          "calls": 3164
+        },
+        {
+          "trigger": "revision_indicator_refuse_marked_insert",
+          "table": "revision_indicator",
+          "median_ms": 1.0,
+          "calls": 55
+        },
+        {
+          "trigger": "task_refuse_marked_update",
+          "table": "task",
+          "median_ms": 0.8,
+          "calls": 8
+        },
+        {
+          "trigger": "task_link_refuse_marked_update",
+          "table": "task_link",
+          "median_ms": 0.8,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.7,
+          "calls": 5
+        },
+        {
+          "trigger": "revision_role_refuse_marked_insert",
+          "table": "revision_role",
+          "median_ms": 0.5,
+          "calls": 27
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.5,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_risk",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 31
+        },
+        {
+          "trigger": "fk fk_own_estimate_abandonment_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 5
+        },
+        {
+          "trigger": "task_link_conflict_refuse_marked_delete",
+          "table": "task_link_conflict",
+          "median_ms": 0.4,
+          "calls": 18
+        },
+        {
+          "trigger": "fk fk_revision_indicator_created_by_user_account",
+          "table": "revision_indicator",
+          "median_ms": 0.4,
+          "calls": 55
+        },
+        {
+          "trigger": "fk fk_cost_structure_created_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 11
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 38
+        },
+        {
+          "trigger": "fk fk_cost_structure_updated_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 41
+        },
+        {
+          "trigger": "risk_evaluation_refuse_marked_update",
+          "table": "risk_evaluation",
+          "median_ms": 0.3,
+          "calls": 2
+        },
+        {
+          "trigger": "revision_category_refuse_marked_insert",
+          "table": "revision_category",
+          "median_ms": 0.3,
+          "calls": 15
+        },
+        {
+          "trigger": "fk fk_revision_indicator_project_id_revision",
+          "table": "revision_indicator",
+          "median_ms": 0.3,
+          "calls": 55
+        },
+        {
+          "trigger": "fk fk_revision_role_project_id_revision",
+          "table": "revision_role",
+          "median_ms": 0.2,
+          "calls": 27
+        },
+        {
+          "trigger": "revision_calendar_refuse_marked_insert",
+          "table": "revision_calendar",
+          "median_ms": 0.2,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_structure_reading_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.2,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_revision_category_project_id_revision",
+          "table": "revision_category",
+          "median_ms": 0.2,
+          "calls": 15
+        },
+        {
+          "trigger": "own_estimate_abandonment_refuse_marked_delete",
+          "table": "own_estimate_abandonment",
+          "median_ms": 0.2,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_import_report_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_revision_activity_id_activity",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 2
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_cost_structure",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_project_id_project",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 2
+        },
+        {
+          "trigger": "fk fk_revision_updated_by_user_account",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_calendar_project_id_revision",
+          "table": "revision_calendar",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_project_id_project",
+          "table": "risk",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_node",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_paste_plan_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_risk_created_by_user_account",
+          "table": "risk",
+          "median_ms": 0.0,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_revision_project_id_revision",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 2
+        },
+        {
+          "trigger": "revision_refuse_marked_change",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 3
+        },
+        {
+          "trigger": "fk fk_project_updated_by_user_account",
+          "table": "project",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_pruned_revision_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 9
+        },
+        {
+          "trigger": "fk fk_risk_updated_by_user_account",
+          "table": "risk",
+          "median_ms": 0.0,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_subproject",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_provision_cost_category_id_cost_category",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "statement": "select",
+          "median_ms": 374.8,
+          "count": 1850
+        },
+        {
+          "statement": "insert estimate_line",
+          "median_ms": 61.0,
+          "count": 17
+        },
+        {
+          "statement": "update node",
+          "median_ms": 58.2,
+          "count": 24
+        },
+        {
+          "statement": "insert node",
+          "median_ms": 43.8,
+          "count": 21
+        },
+        {
+          "statement": "insert task_link",
+          "median_ms": 21.3,
+          "count": 13
+        },
+        {
+          "statement": "insert task",
+          "median_ms": 19.2,
+          "count": 13
+        },
+        {
+          "statement": "delete node",
+          "median_ms": 5.7,
+          "count": 13
+        },
+        {
+          "statement": "update cost_structure",
+          "median_ms": 3.9,
+          "count": 34
+        },
+        {
+          "statement": "insert revision_indicator",
+          "median_ms": 2.4,
+          "count": 55
+        },
+        {
+          "statement": "delete estimate_line",
+          "median_ms": 1.8,
+          "count": 9
+        },
+        {
+          "statement": "update task",
+          "median_ms": 1.3,
+          "count": 8
+        },
+        {
+          "statement": "delete cost_structure",
+          "median_ms": 1.2,
+          "count": 8
+        },
+        {
+          "statement": "update task_link",
+          "median_ms": 0.6,
+          "count": 4
+        },
+        {
+          "statement": "insert cost_structure",
+          "median_ms": 0.5,
+          "count": 5
+        },
+        {
+          "statement": "update estimate_line",
+          "median_ms": 0.5,
+          "count": 5
+        },
+        {
+          "statement": "update risk",
+          "median_ms": 0.3,
+          "count": 8
+        },
+        {
+          "statement": "update revision",
+          "median_ms": 0.2,
+          "count": 3
+        },
+        {
+          "statement": "insert revision_role",
+          "median_ms": 0.2,
+          "count": 27
+        },
+        {
+          "statement": "insert revision_category",
+          "median_ms": 0.2,
+          "count": 15
+        },
+        {
+          "statement": "insert audit_entry",
+          "median_ms": 0.2,
+          "count": 1
+        },
+        {
+          "statement": "update project",
+          "median_ms": 0.1,
+          "count": 1
+        },
+        {
+          "statement": "update risk_evaluation",
+          "median_ms": 0.1,
+          "count": 2
+        },
+        {
+          "statement": "insert revision_calendar",
+          "median_ms": 0.0,
+          "count": 1
+        },
+        {
+          "statement": "delete own_estimate_abandonment",
+          "median_ms": 0.0,
+          "count": 4
+        },
+        {
+          "statement": "delete undo_entry",
+          "median_ms": 0.0,
+          "count": 1
+        },
+        {
+          "statement": "delete paste_plan",
+          "median_ms": 0.0,
+          "count": 1
+        }
+      ],
+      "notes": [
+        "passes as the owner of the tables, each statement of the operation explained and timed node by node: its parts are read against the total of these passes, slower than the timed runs",
+        "a trigger deferred to the commit is never fired in a transaction rolled back",
+        "keys checked: a row written whose reference is looked up; keys followed: a row deleted whose references are, the cascade included with what it fires"
+      ]
+    },
+    {
+      "name": "comparison of two marked revisions from the rows",
+      "summary": {
+        "runs": 5,
+        "median_ms": 122.8,
+        "worst_ms": 194.4,
+        "spread_ms": 73.3
+      },
+      "facts": {
+        "body_mb": 1.08
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "comparison of two marked revisions, their readings made",
+      "summary": {
+        "runs": 1,
+        "median_ms": 143.1,
+        "worst_ms": 143.1,
+        "spread_ms": 0.0
+      },
+      "facts": {},
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "comparison of two marked revisions from the readings kept",
+      "summary": {
+        "runs": 5,
+        "median_ms": 36.6,
+        "worst_ms": 46.0,
+        "spread_ms": 13.8
+      },
+      "facts": {
+        "kept_over_rows": 0.298,
+        "same_body": true
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "filtered readings of a marked revision, rows against the document",
+      "facts": {
+        "under_the_third": 2
+      },
+      "rows": [
+        {
+          "filter": "kinds=task",
+          "rows_ms": 29.9,
+          "document_ms": 9.8,
+          "document_over_rows": 0.326,
+          "under_the_third": true
+        },
+        {
+          "filter": "search=revue&progress=not_started,started",
+          "rows_ms": 19.7,
+          "document_ms": 6.9,
+          "document_over_rows": 0.348,
+          "under_the_third": false
+        },
+        {
+          "filter": "max_level=2",
+          "rows_ms": 30.4,
+          "document_ms": 6.9,
+          "document_over_rows": 0.226,
+          "under_the_third": true
+        }
+      ],
+      "notes": [
+        "document: the least a filter of the reading kept costs, without ancestors, totals nor sort; over the third of the rows, the filtered reading keeps the rows (#3168)"
+      ]
+    },
+    {
+      "name": "merge a differential",
+      "summary": {
+        "runs": 5,
+        "median_ms": 5745.7,
+        "worst_ms": 5876.6,
+        "spread_ms": 224.5
+      },
+      "facts": {
+        "partition_sets": 53,
+        "copies_prepared": 2,
+        "statements": 2108,
+        "postgres_median_ms": 3401.7,
+        "python_median_ms": 2389.0
+      },
+      "rows": [
+        {
+          "step": "merge the parts",
+          "structure": "",
+          "calls": 2,
+          "median_ms": 216.2
+        },
+        {
+          "step": "before the marking",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 3855.2
+        },
+        {
+          "step": "before the marking > recompose an own estimate",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 1858.6
+        },
+        {
+          "step": "before the marking > recompose an own estimate > copy the nodes",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 4,
+          "median_ms": 347.2
+        },
+        {
+          "step": "before the marking > recompose an own estimate > copy the nodes",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 342.8
+        },
+        {
+          "step": "before the marking > recompose an own estimate > delete some nodes",
+          "structure": "risk",
+          "calls": 8,
+          "median_ms": 13.0
+        },
+        {
+          "step": "before the marking > recompose an own estimate > replay the engine",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 4,
+          "median_ms": 365.0
+        },
+        {
+          "step": "before the marking > recompose an own estimate > replay the engine",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 386.3
+        },
+        {
+          "step": "before the marking > update an own estimate",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 1960.5
+        },
+        {
+          "step": "before the marking > update an own estimate > delete the nodes",
+          "structure": "base, born in the operation, deleted before its end",
+          "calls": 4,
+          "median_ms": 757.7
+        },
+        {
+          "step": "before the marking > update an own estimate > replay the engine",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 398.7
+        },
+        {
+          "step": "merge the parts > replay the engine",
+          "structure": "main",
+          "calls": 1,
+          "median_ms": 85.3
+        },
+        {
+          "step": "mark",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 1705.1
+        },
+        {
+          "step": "mark > prune the own estimates",
+          "structure": "",
+          "calls": 1,
+          "median_ms": 1030.1
+        },
+        {
+          "step": "mark > prune the own estimates > delete the nodes but those kept",
+          "structure": "risk",
+          "calls": 4,
+          "median_ms": 831.7
+        }
+      ],
+      "notes": [
+        "postgres: the client waiting for its statements, the transfer included; python: the rest; a step counts those named under it"
+      ]
+    },
+    {
+      "name": "merge a differential, decomposed",
+      "summary": {
+        "runs": 3,
+        "median_ms": 5838.4,
+        "worst_ms": 5942.9,
+        "spread_ms": 250.2
+      },
+      "facts": {
+        "triggers_median_ms": 32.0,
+        "foreign_keys_median_ms": 2060.6,
+        "statements_median_ms": 521.1,
+        "keys_to_partitioned_followed_median_ms": 1502.7,
+        "keys_to_partitioned_followed_calls": 55212,
+        "keys_to_partitioned_followed_us_per_call": 27.2,
+        "keys_to_partitioned_checked_median_ms": 481.9,
+        "keys_to_partitioned_checked_calls": 41554,
+        "keys_to_partitioned_checked_us_per_call": 11.6,
+        "keys_to_plain_checked_median_ms": 74.9,
+        "keys_to_plain_checked_calls": 43973,
+        "keys_to_plain_checked_us_per_call": 1.7,
+        "foreign_keys_on_node_median_ms": 1727.8,
+        "foreign_keys_on_estimate_line_median_ms": 171.2,
+        "foreign_keys_on_task_link_median_ms": 92.8,
+        "foreign_keys_on_task_median_ms": 49.5,
+        "foreign_keys_on_cost_structure_median_ms": 17.5,
+        "foreign_keys_on_revision_indicator_median_ms": 0.5,
+        "foreign_keys_on_risk_reference_share_median_ms": 0.4,
+        "foreign_keys_on_revision_median_ms": 0.2,
+        "foreign_keys_on_risk_median_ms": 0.2,
+        "foreign_keys_on_risk_evaluation_median_ms": 0.1,
+        "foreign_keys_on_revision_role_median_ms": 0.1,
+        "foreign_keys_on_project_median_ms": 0.1,
+        "foreign_keys_on_revision_category_median_ms": 0.1,
+        "foreign_keys_on_revision_calendar_median_ms": 0.0
+      },
+      "rows": [
+        {
+          "trigger": "fk fk_node_project_id_node",
+          "table": "node",
+          "median_ms": 254.4,
+          "calls": 14426
+        },
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "node",
+          "median_ms": 220.7,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "node",
+          "median_ms": 194.0,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "node",
+          "median_ms": 190.3,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "node",
+          "median_ms": 170.5,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_node",
+          "table": "node",
+          "median_ms": 167.4,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "node",
+          "median_ms": 143.8,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "node",
+          "median_ms": 136.9,
+          "calls": 8706
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "node",
+          "median_ms": 136.4,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_node_id_node",
+          "table": "node",
+          "median_ms": 76.1,
+          "calls": 5772
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "estimate_line",
+          "median_ms": 70.9,
+          "calls": 2962
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "estimate_line",
+          "median_ms": 68.0,
+          "calls": 2962
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_project_id_task_link",
+          "table": "task_link",
+          "median_ms": 37.2,
+          "calls": 3228
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "task_link",
+          "median_ms": 18.7,
+          "calls": 3259
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "task_link",
+          "median_ms": 18.7,
+          "calls": 3259
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "task_link",
+          "median_ms": 18.3,
+          "calls": 3259
+        },
+        {
+          "trigger": "fk fk_node_created_by_user_account",
+          "table": "node",
+          "median_ms": 18.0,
+          "calls": 8688
+        },
+        {
+          "trigger": "fk fk_node_updated_by_user_account",
+          "table": "node",
+          "median_ms": 17.6,
+          "calls": 8689
+        },
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "task",
+          "median_ms": 16.2,
+          "calls": 2817
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "task",
+          "median_ms": 15.6,
+          "calls": 2817
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "task",
+          "median_ms": 15.3,
+          "calls": 2817
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 11.9,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_subproject",
+          "table": "estimate_line",
+          "median_ms": 6.9,
+          "calls": 2962
+        },
+        {
+          "trigger": "fk fk_estimate_line_cost_category_id_cost_category",
+          "table": "estimate_line",
+          "median_ms": 6.7,
+          "calls": 2962
+        },
+        {
+          "trigger": "fk fk_estimate_line_resource_role_id_resource_role",
+          "table": "estimate_line",
+          "median_ms": 6.7,
+          "calls": 2960
+        },
+        {
+          "trigger": "fk fk_estimate_line_created_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 6.0,
+          "calls": 2960
+        },
+        {
+          "trigger": "fk fk_estimate_line_updated_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 6.0,
+          "calls": 2960
+        },
+        {
+          "trigger": "node_refuse_marked_insert",
+          "table": "node",
+          "median_ms": 4.9,
+          "calls": 20
+        },
+        {
+          "trigger": "node_refuse_marked_delete",
+          "table": "node",
+          "median_ms": 3.7,
+          "calls": 16
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_insert",
+          "table": "estimate_line",
+          "median_ms": 2.8,
+          "calls": 16
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 2.7,
+          "calls": 44
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_delete",
+          "table": "estimate_line",
+          "median_ms": 2.7,
+          "calls": 20
+        },
+        {
+          "trigger": "task_refuse_marked_insert",
+          "table": "task",
+          "median_ms": 2.6,
+          "calls": 12
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_update",
+          "table": "estimate_line",
+          "median_ms": 2.4,
+          "calls": 10
+        },
+        {
+          "trigger": "node_refuse_marked_update",
+          "table": "node",
+          "median_ms": 2.4,
+          "calls": 25
+        },
+        {
+          "trigger": "task_link_refuse_marked_insert",
+          "table": "task_link",
+          "median_ms": 2.2,
+          "calls": 12
+        },
+        {
+          "trigger": "task_refuse_marked_delete",
+          "table": "task",
+          "median_ms": 1.7,
+          "calls": 16
+        },
+        {
+          "trigger": "fk fk_node_project_id_risk",
+          "table": "node",
+          "median_ms": 1.7,
+          "calls": 5788
+        },
+        {
+          "trigger": "cost_structure_refuse_marked_change",
+          "table": "cost_structure",
+          "median_ms": 1.6,
+          "calls": 53
+        },
+        {
+          "trigger": "task_link_refuse_marked_delete",
+          "table": "task_link",
+          "median_ms": 1.3,
+          "calls": 16
+        },
+        {
+          "trigger": "fk fk_task_order_item_id_order_item",
+          "table": "task",
+          "median_ms": 1.2,
+          "calls": 2812
+        },
+        {
+          "trigger": "fk fk_task_work_package_id_work_package",
+          "table": "task",
+          "median_ms": 1.1,
+          "calls": 2812
+        },
+        {
+          "trigger": "task_refuse_marked_update",
+          "table": "task",
+          "median_ms": 1.0,
+          "calls": 10
+        },
+        {
+          "trigger": "revision_indicator_refuse_marked_insert",
+          "table": "revision_indicator",
+          "median_ms": 0.8,
+          "calls": 55
+        },
+        {
+          "trigger": "task_link_refuse_marked_update",
+          "table": "task_link",
+          "median_ms": 0.6,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.5,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 44
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_cost_structure_updated_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.4,
+          "calls": 46
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_risk",
+          "table": "cost_structure",
+          "median_ms": 0.3,
+          "calls": 34
+        },
+        {
+          "trigger": "task_link_conflict_refuse_marked_delete",
+          "table": "task_link_conflict",
+          "median_ms": 0.3,
+          "calls": 16
+        },
+        {
+          "trigger": "fk fk_own_estimate_abandonment_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.3,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_revision_indicator_created_by_user_account",
+          "table": "revision_indicator",
+          "median_ms": 0.3,
+          "calls": 55
+        },
+        {
+          "trigger": "revision_role_refuse_marked_insert",
+          "table": "revision_role",
+          "median_ms": 0.3,
+          "calls": 27
+        },
+        {
+          "trigger": "fk fk_revision_indicator_project_id_revision",
+          "table": "revision_indicator",
+          "median_ms": 0.2,
+          "calls": 55
+        },
+        {
+          "trigger": "fk fk_risk_reference_share_created_by_user_account",
+          "table": "risk_reference_share",
+          "median_ms": 0.2,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_cost_structure_created_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.2,
+          "calls": 12
+        },
+        {
+          "trigger": "revision_category_refuse_marked_insert",
+          "table": "revision_category",
+          "median_ms": 0.2,
+          "calls": 15
+        },
+        {
+          "trigger": "own_estimate_abandonment_refuse_marked_delete",
+          "table": "own_estimate_abandonment",
+          "median_ms": 0.2,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_structure_reading_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_reference_share_project_id_revision",
+          "table": "risk_reference_share",
+          "median_ms": 0.1,
+          "calls": 19
+        },
+        {
+          "trigger": "risk_evaluation_refuse_marked_update",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 2
+        },
+        {
+          "trigger": "fk fk_risk_reference_share_project_id_risk",
+          "table": "risk_reference_share",
+          "median_ms": 0.1,
+          "calls": 19
+        },
+        {
+          "trigger": "fk fk_revision_role_project_id_revision",
+          "table": "revision_role",
+          "median_ms": 0.1,
+          "calls": 27
+        },
+        {
+          "trigger": "revision_refuse_marked_change",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 5
+        },
+        {
+          "trigger": "fk fk_import_report_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_revision_activity_id_activity",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 3
+        },
+        {
+          "trigger": "fk fk_risk_created_by_user_account",
+          "table": "risk",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_cost_structure",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_updated_by_user_account",
+          "table": "revision",
+          "median_ms": 0.1,
+          "calls": 3
+        },
+        {
+          "trigger": "fk fk_revision_category_project_id_revision",
+          "table": "revision_category",
+          "median_ms": 0.1,
+          "calls": 15
+        },
+        {
+          "trigger": "fk fk_risk_project_id_project",
+          "table": "risk",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_node",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_paste_plan_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_revision_calendar_project_id_revision",
+          "table": "revision_calendar",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_revision_project_id_project",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 3
+        },
+        {
+          "trigger": "fk fk_revision_project_id_revision",
+          "table": "revision",
+          "median_ms": 0.0,
+          "calls": 3
+        },
+        {
+          "trigger": "revision_calendar_refuse_marked_insert",
+          "table": "revision_calendar",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_project_updated_by_user_account",
+          "table": "project",
+          "median_ms": 0.0,
+          "calls": 2
+        },
+        {
+          "trigger": "fk fk_risk_updated_by_user_account",
+          "table": "risk",
+          "median_ms": 0.0,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_project_activity_id_activity",
+          "table": "project",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_project_reference_revision_id_revision",
+          "table": "project",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_subproject",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_provision_cost_category_id_cost_category",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_pruned_revision_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 4
+        },
+        {
+          "statement": "select",
+          "median_ms": 337.5,
+          "count": 1905
+        },
+        {
+          "statement": "update node",
+          "median_ms": 60.5,
+          "count": 25
+        },
+        {
+          "statement": "insert node",
+          "median_ms": 41.3,
+          "count": 20
+        },
+        {
+          "statement": "insert estimate_line",
+          "median_ms": 22.6,
+          "count": 16
+        },
+        {
+          "statement": "insert task_link",
+          "median_ms": 18.5,
+          "count": 12
+        },
+        {
+          "statement": "insert task",
+          "median_ms": 16.7,
+          "count": 12
+        },
+        {
+          "statement": "update task",
+          "median_ms": 6.1,
+          "count": 10
+        },
+        {
+          "statement": "delete node",
+          "median_ms": 5.1,
+          "count": 12
+        },
+        {
+          "statement": "update cost_structure",
+          "median_ms": 4.3,
+          "count": 37
+        },
+        {
+          "statement": "insert revision_indicator",
+          "median_ms": 2.6,
+          "count": 55
+        },
+        {
+          "statement": "delete estimate_line",
+          "median_ms": 1.4,
+          "count": 8
+        },
+        {
+          "statement": "update estimate_line",
+          "median_ms": 1.0,
+          "count": 10
+        },
+        {
+          "statement": "delete cost_structure",
+          "median_ms": 0.6,
+          "count": 4
+        },
+        {
+          "statement": "update task_link",
+          "median_ms": 0.6,
+          "count": 4
+        },
+        {
+          "statement": "insert cost_structure",
+          "median_ms": 0.4,
+          "count": 4
+        },
+        {
+          "statement": "update revision",
+          "median_ms": 0.4,
+          "count": 5
+        },
+        {
+          "statement": "insert audit_entry",
+          "median_ms": 0.4,
+          "count": 3
+        },
+        {
+          "statement": "update risk",
+          "median_ms": 0.3,
+          "count": 8
+        },
+        {
+          "statement": "insert revision_role",
+          "median_ms": 0.2,
+          "count": 27
+        },
+        {
+          "statement": "insert risk_reference_share",
+          "median_ms": 0.2,
+          "count": 19
+        },
+        {
+          "statement": "insert revision_category",
+          "median_ms": 0.2,
+          "count": 15
+        },
+        {
+          "statement": "update project",
+          "median_ms": 0.1,
+          "count": 2
+        },
+        {
+          "statement": "update risk_evaluation",
+          "median_ms": 0.1,
+          "count": 2
+        },
+        {
+          "statement": "insert revision_calendar",
+          "median_ms": 0.0,
+          "count": 1
+        },
+        {
+          "statement": "delete own_estimate_abandonment",
+          "median_ms": 0.0,
+          "count": 4
+        },
+        {
+          "statement": "delete risk_reference_share",
+          "median_ms": 0.0,
+          "count": 1
+        },
+        {
+          "statement": "delete undo_entry",
+          "median_ms": 0.0,
+          "count": 1
+        },
+        {
+          "statement": "delete paste_plan",
+          "median_ms": 0.0,
+          "count": 1
+        }
+      ],
+      "notes": [
+        "passes as the owner of the tables, each statement of the operation explained and timed node by node: its parts are read against the total of these passes, slower than the timed runs",
+        "a trigger deferred to the commit is never fired in a transaction rolled back",
+        "keys checked: a row written whose reference is looked up; keys followed: a row deleted whose references are, the cascade included with what it fires"
+      ]
+    },
+    {
+      "name": "occur a risk",
+      "summary": {
+        "runs": 5,
+        "median_ms": 804.7,
+        "worst_ms": 816.6,
+        "spread_ms": 26.0
+      },
+      "facts": {
+        "partition_sets": 53,
+        "copies_prepared": 3,
+        "statements": 181,
+        "postgres_median_ms": 509.0,
+        "python_median_ms": 300.9
+      },
+      "rows": [
+        {
+          "step": "merge the parts",
+          "structure": "",
+          "calls": 2,
+          "median_ms": 202.5
+        },
+        {
+          "step": "merge the parts > replay the engine",
+          "structure": "main",
+          "calls": 1,
+          "median_ms": 66.9
+        },
+        {
+          "step": "replay the engine",
+          "structure": "main",
+          "calls": 1,
+          "median_ms": 42.1
+        },
+        {
+          "step": "delete the nodes but those kept",
+          "structure": "risk",
+          "calls": 1,
+          "median_ms": 205.6
+        },
+        {
+          "step": "delete the nodes but those kept",
+          "structure": "base, deleted before its end",
+          "calls": 1,
+          "median_ms": 254.2
+        }
+      ],
+      "notes": [
+        "the own estimate of the risk is brought whole and up to date first when it is not, untimed",
+        "postgres: the client waiting for its statements, the transfer included; python: the rest; a step counts those named under it"
+      ]
+    },
+    {
+      "name": "occur a risk, decomposed",
+      "summary": {
+        "runs": 3,
+        "median_ms": 869.5,
+        "worst_ms": 880.6,
+        "spread_ms": 56.5
+      },
+      "facts": {
+        "triggers_median_ms": 4.7,
+        "foreign_keys_median_ms": 380.3,
+        "statements_median_ms": 63.0,
+        "keys_to_partitioned_followed_median_ms": 378.9,
+        "keys_to_partitioned_followed_calls": 13822,
+        "keys_to_partitioned_followed_us_per_call": 27.4,
+        "keys_to_partitioned_checked_median_ms": 1.1,
+        "keys_to_partitioned_checked_calls": 18,
+        "keys_to_partitioned_checked_us_per_call": 63.6,
+        "keys_to_plain_checked_median_ms": 0.7,
+        "keys_to_plain_checked_calls": 40,
+        "keys_to_plain_checked_us_per_call": 18.6,
+        "foreign_keys_on_node_median_ms": 366.4,
+        "foreign_keys_on_task_link_median_ms": 9.6,
+        "foreign_keys_on_cost_structure_median_ms": 3.6,
+        "foreign_keys_on_risk_evaluation_median_ms": 0.2,
+        "foreign_keys_on_task_median_ms": 0.2,
+        "foreign_keys_on_risk_review_median_ms": 0.2,
+        "foreign_keys_on_estimate_line_median_ms": 0.2,
+        "foreign_keys_on_risk_median_ms": 0.0
+      },
+      "rows": [
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "node",
+          "median_ms": 55.5,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "node",
+          "median_ms": 49.0,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "node",
+          "median_ms": 48.1,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "node",
+          "median_ms": 43.2,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_node",
+          "table": "node",
+          "median_ms": 42.0,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_node_project_id_node",
+          "table": "node",
+          "median_ms": 38.5,
+          "calls": 1448
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "node",
+          "median_ms": 36.1,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "node",
+          "median_ms": 34.3,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_node_id_node",
+          "table": "node",
+          "median_ms": 19.1,
+          "calls": 1445
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_project_id_task_link",
+          "table": "task_link",
+          "median_ms": 9.4,
+          "calls": 808
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 2.8,
+          "calls": 1
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_delete",
+          "table": "estimate_line",
+          "median_ms": 1.0,
+          "calls": 6
+        },
+        {
+          "trigger": "node_refuse_marked_delete",
+          "table": "node",
+          "median_ms": 1.0,
+          "calls": 4
+        },
+        {
+          "trigger": "node_refuse_marked_insert",
+          "table": "node",
+          "median_ms": 0.5,
+          "calls": 2
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "node",
+          "median_ms": 0.4,
+          "calls": 4
+        },
+        {
+          "trigger": "task_refuse_marked_delete",
+          "table": "task",
+          "median_ms": 0.4,
+          "calls": 4
+        },
+        {
+          "trigger": "task_link_refuse_marked_delete",
+          "table": "task_link",
+          "median_ms": 0.3,
+          "calls": 4
+        },
+        {
+          "trigger": "cost_structure_refuse_marked_change",
+          "table": "cost_structure",
+          "median_ms": 0.3,
+          "calls": 6
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.2,
+          "calls": 3
+        },
+        {
+          "trigger": "risk_review_refuse_marked_insert",
+          "table": "risk_review",
+          "median_ms": 0.2,
+          "calls": 1
+        },
+        {
+          "trigger": "task_refuse_marked_insert",
+          "table": "task",
+          "median_ms": 0.2,
+          "calls": 1
+        },
+        {
+          "trigger": "risk_evaluation_refuse_marked_update",
+          "table": "risk_evaluation",
+          "median_ms": 0.2,
+          "calls": 2
+        },
+        {
+          "trigger": "task_link_refuse_marked_insert",
+          "table": "task_link",
+          "median_ms": 0.2,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_node_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.2,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "node_refuse_marked_update",
+          "table": "node",
+          "median_ms": 0.1,
+          "calls": 2
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_updated_by_user_account",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 2
+        },
+        {
+          "trigger": "estimate_line_refuse_marked_insert",
+          "table": "estimate_line",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_node_created_by_user_account",
+          "table": "node",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_cost_structure",
+          "table": "risk_evaluation",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "task_link_conflict_refuse_marked_delete",
+          "table": "task_link_conflict",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_task_link_predecessor_id_node",
+          "table": "task_link",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_own_estimate_abandonment_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_task_node_id_node",
+          "table": "task",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_review_created_by_user_account",
+          "table": "risk_review",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_task_link_project_id_cost_structure",
+          "table": "task_link",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_node",
+          "table": "estimate_line",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_risk_review_project_id_revision",
+          "table": "risk_review",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_task_project_id_cost_structure",
+          "table": "task",
+          "median_ms": 0.1,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_node_project_id_risk",
+          "table": "node",
+          "median_ms": 0.1,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_cost_structure_project_id_risk",
+          "table": "cost_structure",
+          "median_ms": 0.1,
+          "calls": 3
+        },
+        {
+          "trigger": "fk fk_task_project_id_node",
+          "table": "task",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_updated_by_user_account",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 3
+        },
+        {
+          "trigger": "fk fk_task_link_successor_id_node",
+          "table": "task_link",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_structure_reading_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_revision_id_node",
+          "table": "estimate_line",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_review_project_id_risk",
+          "table": "risk_review",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_node_updated_by_user_account",
+          "table": "node",
+          "median_ms": 0.0,
+          "calls": 4
+        },
+        {
+          "trigger": "fk fk_task_link_conflict_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_import_report_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_created_by_user_account",
+          "table": "risk",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_cost_category_id_cost_category",
+          "table": "estimate_line",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_project_id_subproject",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_project_id_project",
+          "table": "risk",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_project_id_subproject",
+          "table": "estimate_line",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_resource_role_id_resource_role",
+          "table": "estimate_line",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_paste_plan_project_id_cost_structure",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_evaluation_provision_cost_category_id_cost_category",
+          "table": "risk_evaluation",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_created_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_cost_structure_pruned_revision_id_revision",
+          "table": "cost_structure",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_estimate_line_updated_by_user_account",
+          "table": "estimate_line",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_risk_updated_by_user_account",
+          "table": "risk",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_task_order_item_id_order_item",
+          "table": "task",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "trigger": "fk fk_task_work_package_id_work_package",
+          "table": "task",
+          "median_ms": 0.0,
+          "calls": 1
+        },
+        {
+          "statement": "select",
+          "median_ms": 59.3,
+          "count": 155
+        },
+        {
+          "statement": "delete node",
+          "median_ms": 1.4,
+          "count": 3
+        },
+        {
+          "statement": "update cost_structure",
+          "median_ms": 0.7,
+          "count": 7
+        },
+        {
+          "statement": "delete estimate_line",
+          "median_ms": 0.4,
+          "count": 3
+        },
+        {
+          "statement": "insert node",
+          "median_ms": 0.2,
+          "count": 2
+        },
+        {
+          "statement": "delete cost_structure",
+          "median_ms": 0.2,
+          "count": 1
+        },
+        {
+          "statement": "insert audit_entry",
+          "median_ms": 0.2,
+          "count": 1
+        },
+        {
+          "statement": "update risk_evaluation",
+          "median_ms": 0.1,
+          "count": 2
+        },
+        {
+          "statement": "update node",
+          "median_ms": 0.1,
+          "count": 2
+        },
+        {
+          "statement": "insert task",
+          "median_ms": 0.1,
+          "count": 1
+        },
+        {
+          "statement": "insert risk_review",
+          "median_ms": 0.1,
+          "count": 1
+        },
+        {
+          "statement": "insert estimate_line",
+          "median_ms": 0.1,
+          "count": 1
+        },
+        {
+          "statement": "insert task_link",
+          "median_ms": 0.1,
+          "count": 1
+        },
+        {
+          "statement": "update risk",
+          "median_ms": 0.0,
+          "count": 1
+        }
+      ],
+      "notes": [
+        "passes as the owner of the tables, each statement of the operation explained and timed node by node: its parts are read against the total of these passes, slower than the timed runs",
+        "a trigger deferred to the commit is never fired in a transaction rolled back",
+        "keys checked: a row written whose reference is looked up; keys followed: a row deleted whose references are, the cascade included with what it fires"
+      ]
+    }
+  ]
+}

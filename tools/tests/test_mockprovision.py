@@ -349,7 +349,7 @@ def test_a_risk_declared_on_a_main_structure_without_task_is_refused_naming_the_
     assert cited == [
         "risk_without_provision_category",
         "risk_without_task",
-        "risk_may_create_revision_refused",
+        "risk_without_current_revision_refused",
     ]
     refused = fixture("risk_without_task")
     assert (refused["status"], refused["code"]) == (409, "STATE_FORBIDS_OPERATION")
@@ -398,12 +398,13 @@ def test_the_declaration_of_a_risk_says_ahead_the_conditions_its_409_names() -> 
         commands = fixture(name)["available_commands"]
         entry = next(each for each in commands if each["command"] == "edit_risks")
         assert _declaration(commands)["missing_conditions"] == entry["missing_conditions"]
-    # On a project without a current revision, the revision the declaration would create: none of
-    # the project created today, which has no revision at all, nor of the offer in pricing.
+    # On a project without a current revision, always unavailable, the revision to open first
+    # (#7609), then the tasks of the one that opening would create: none for the project created
+    # today, which has no revision at all, nor for the offer in pricing.
     for name, missing in (
-        ("project_created", ["at_least_one_task"]),
-        ("project_pricing", ["at_least_one_task"]),
-        ("project_without_current_revision", []),
+        ("project_created", [OPENED, "at_least_one_task"]),
+        ("project_pricing", [OPENED, "at_least_one_task"]),
+        ("project_without_current_revision", [OPENED]),
     ):
         assert _declaration(fixture(name)["available_commands"])["missing_conditions"] == missing
     for path in sorted(mockwitness.FIXTURES.glob("*.json")):
@@ -428,9 +429,13 @@ def _commands(value: object) -> list[Entry]:
     return found
 
 
+OPENED = "current_revision_exists"
+"""The condition of every entry of a risk on a project without a current revision (#7609)."""
+
 STATE_FIRST = [
     "project_not_terminal",
     "no_background_task_running",
+    OPENED,
     "at_least_one_task",
     ACTIVE_PROVISION,
 ]
@@ -454,15 +459,14 @@ def test_the_declaration_names_the_state_of_the_entry_before_its_own_conditions(
         revision.split("\nRevisionCommand:\n", 1)[1].split("\nRevisionCommandAvailability:")[0]
     )
     paragraph = said.split(f"`{DECLARE}` tells in advance", 1)[1].split("`generate_skeleton`", 1)[0]
-    assert _in_order(paragraph, STATE_FIRST)
+    # The current revision carries the command: it exists.
+    assert _in_order(paragraph, [name for name in STATE_FIRST if name != OPENED])
     assert "the other conditions of `edit_risks`" in paragraph
     project = _flat((SCHEMAS / "projects.yaml").read_text(encoding="utf-8"))
     commands = project.split("ProjectCommand: type: string", 1)[1].split(
         "ProjectCommandAvailability:"
     )[0]
-    assert _in_order(
-        commands.split(f"`{DECLARE}` follows it", 1)[1], [*STATE_FIRST, "may_create_revision"]
-    )
+    assert _in_order(commands.split(f"`{DECLARE}` follows it", 1)[1], STATE_FIRST)
     general = project.split("CommandCondition: type: string", 1)[1].split(" enum: ", 1)[0]
     # `at_least_one_task`, the condition the sentence is of, between those of the state and the
     # active category.
@@ -471,7 +475,7 @@ def test_the_declaration_names_the_state_of_the_entry_before_its_own_conditions(
     )[0]
     told = told.split("`createRisk` names it in its 409, after", 1)[1]
     assert _in_order(told, [name for name in STATE_FIRST if name != "at_least_one_task"])
-    assert told.index("`no_background_task_running`, and before `active_provision_category`") > 0
+    assert told.index("`current_revision_exists`, and before `active_provision_category`") > 0
     refused = _flat(_block("createRisk", "409"))
     # On a terminal project the command is not listed and the 409 names `project_not_terminal`
     # (US-0702/L3); the order of the commands listed holds for the other states.
@@ -482,7 +486,7 @@ def test_the_declaration_names_the_state_of_the_entry_before_its_own_conditions(
     )
     assert len(terminal) == 2
     assert "`project_not_terminal`" in terminal[1][:60]
-    assert "of the current revision, or of the one the declaration would create" in refused
+    assert "the main structure of the current revision has no task" in refused
     # The examples name the conditions in that order, `project_not_terminal` first on a terminal
     # project; those of the entry of the risks alone, where the structure is not judged.
     for path in sorted(mockwitness.FIXTURES.glob("*.json")):
@@ -495,7 +499,7 @@ def test_the_declaration_names_the_state_of_the_entry_before_its_own_conditions(
     assert "la déclaration d'un risque indisponible faute de tâche" in _summary(
         "revision_without_tasks"
     )
-    assert "la déclaration d'un risque, qui attend une tâche" in _summary("project_pricing")
+    assert "la déclaration attend en outre une tâche" in _summary("project_pricing")
 
 
 def test_the_conditions_name_the_declaration_wherever_they_name_the_entry_of_the_risks() -> None:

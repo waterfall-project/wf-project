@@ -178,7 +178,8 @@ export async function costsSubprojects(api: Caller, project: string): Promise<st
   if (code === null || subprojects.length === 0) {
     const lacking = code === null ? "code" : "subproject";
     throw new Error(
-      `the project ${project} has no ${lacking}: the lines of an import of costs cannot be placed on its WBS`,
+      `the project ${project} has no ${lacking}: ` +
+        "the lines of an import of costs cannot be placed on its WBS",
     );
   }
   return subprojects.map((subproject) => subproject.code);

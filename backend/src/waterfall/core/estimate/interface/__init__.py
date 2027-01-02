@@ -79,6 +79,9 @@ from waterfall.core.estimate.comparing import (
 from waterfall.core.estimate.comparing import (
     compared_totals as compared_totals,
 )
+from waterfall.core.estimate.comparing import (
+    read_whole as read_whole,
+)
 
 # ``calendars`` (US-1490/L1; US-1500): the calendars of the roles, which a change must not idle.
 # ``entries`` (US-1490/L3): what a write sends of a line.
@@ -321,7 +324,7 @@ from waterfall.core.estimate.interface.lines import (
     load_lines as load_lines,
 )
 from waterfall.core.estimate.interface.lines import (
-    revision_has_lines as revision_has_lines,
+    revisions_with_lines as revisions_with_lines,
 )
 from waterfall.core.estimate.interface.lines import (
     update_line as update_line,
@@ -390,12 +393,15 @@ from waterfall.core.estimate.interface.recomposing import (
     compose_lines,
 )
 
-# ``remaining`` (US-1580/L1; US-1580/L2): a line reestimated.
+# ``remaining`` (US-1580/L1; US-1580/L2; US-5420/L2): a line reestimated, or several in one write.
 from waterfall.core.estimate.interface.remaining import (
     LineRemaining as LineRemaining,
 )
 from waterfall.core.estimate.interface.remaining import (
     set_line_remaining as set_line_remaining,
+)
+from waterfall.core.estimate.interface.remaining import (
+    set_lines_remaining as set_lines_remaining,
 )
 
 # ``remaining_excel`` (US-1580/L1; US-1630): the format and the exporter of a remaining to commit.
@@ -712,7 +718,7 @@ from waterfall.core.revisions.interface import (
 # estimate, the lines laid after the planning's tasks (US-3070/L5). The exporters of the detail of
 # the spending projection and of the workload of a project (US-4270/L1).
 register_facet("estimate_line", LINE_FACET)
-register_tasks_and_lines("lines", revision_has_lines)
+register_tasks_and_lines("lines", revisions_with_lines)
 register_rate_update(rate_update_offered)
 register_closing("content", close_rates)
 register_employment(category_is_employed, reprice_after_rate)

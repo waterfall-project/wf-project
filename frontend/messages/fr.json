@@ -371,6 +371,7 @@
         "undo": "Modification annulée. {count, plural, =0 {Aucune autre modification à annuler.} one {# modification reste à annuler.} other {# modifications restent à annuler.}}",
         "redo": "Modification rétablie. {count, plural, =0 {Aucune autre modification à rétablir.} one {# modification reste à rétablir.} other {# modifications restent à rétablir.}}"
       },
+      "givenUp": "Rien n’a été annulé ni rétabli : le geste demandé avant n’a rien modifié, ou son résultat n’est pas connu.",
       "told": {
         "undo": "Annuler est indisponible : le serveur ne conserve pas encore l’historique des saisies.",
         "redo": "Rétablir est indisponible : le serveur ne conserve pas encore l’historique des saisies."
@@ -448,7 +449,11 @@
       "taskHint": "Nommez la tâche. Elle est créée feuille, en mode automatique, d’un jour, sans prédécesseur.",
       "lineHint": "Choisissez la nature, puis le rôle ou la catégorie en tapant quelques lettres, et la quantité de la ligne. Les autres champs se saisissent dans la grille.",
       "composedLabel": "Facultatif : à défaut, le libellé de la tâche qui porte la ligne, suivi de celui de son rôle.",
-      "busy": "Attend la fin de l’écriture en cours."
+      "busy": "Attend la fin de l’écriture en cours.",
+      "drop": "Déplacer",
+      "paste": "Coller",
+      "givenUp": "« {gesture} » n’a pas été fait : la ligne « {label} » n’est plus dans la grille.",
+      "noLongerOffered": "« {gesture} » n’est plus possible sur « {label} » : rien n’a été fait."
     },
     "columnsMenu": {
       "open": "Colonnes",
@@ -1356,6 +1361,9 @@
   "commands": {
     "label": "Commandes",
     "unmet": "{count, plural, one {Condition non remplie} other {Conditions non remplies}} : {conditions}.",
+    "remedy": {
+      "current_revision_exists": "Ouvrir la révision d’abord, depuis la gestion des révisions."
+    },
     "or": " ou ",
     "sidebar": {
       "help": "Replie la barre latérale à ses icônes, ou la déplie."
@@ -2790,7 +2798,6 @@
   "riskOccurrenceReport": {
     "title": "Compte rendu de la survenance",
     "reading": "Lecture du compte rendu…",
-    "createsRevision": "Le projet n’a pas de révision en cours : la survenance la crée d’abord par copie de la dernière révision marquée, y fusionne le chiffrage du risque, dans la même tâche de fond. Si elle échoue, aucune révision n’est créée.",
     "completedTitle": "Tâches terminées par la survenance",
     "completed": "{count, plural, =0 {Aucune tâche terminée par la survenance} one {# tâche terminée par la survenance} other {# tâches terminées par la survenance}}",
     "completedTask": "« {label} » : le chiffrage du risque l’abandonne ; elle est conservée et terminée le jour de la survenance, son reste à engager porté à zéro.",
@@ -2801,7 +2808,6 @@
     "earnedRemoved": "Valeur acquise retirée : {amount}",
     "provision": "La ligne de provision du risque est retirée du reste à engager : {amount} de provision en moins.",
     "refusals": "{count, plural, one {# motif refuse la survenance} other {# motifs refusent la survenance}}",
-    "unavailable": "Si le projet n’a aucune révision en cours, le compte rendu est lu sur une copie que le serveur n’achève pas à temps : ouvrez une révision, préparez-y le chiffrage du risque, puis redemandez le compte rendu.",
     "reread": "Relire le compte rendu"
   },
   "projectForm": {

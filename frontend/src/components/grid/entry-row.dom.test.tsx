@@ -29,6 +29,8 @@ const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: un
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+// The note of a page read whole out of the closed list, which goes to the log of the server.
+vi.mock("@/api/actions/readings", () => ({ noteUnlistedReading: vi.fn(() => Promise.resolve()) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,
@@ -86,7 +88,7 @@ function grid(nodes: NodeList = planning, shown: Shown = {}) {
         preferences={undefined}
         undoable={editable}
         editable={editable}
-        {...(comparing === undefined ? {} : { comparing })}
+        base={comparing === true ? "base" : undefined}
       />
     </NextIntlClientProvider>
   );
@@ -520,7 +522,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     });
   });
 
-  it("is undone by the undo of the grid, one task at a time, once its write is done [US-4450]", async () => {
+  it("is undone by the undo of the grid, one task at a time, once its write is done [US-4450] [US-5740]", async () => {
     const wait = held();
     const client = fakeClient(
       { [CREATE]: { example: "node_created", status: 201 }, [UNDO]: "undo_task_renamed" },
@@ -533,22 +535,40 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     await waitFor(() => {
       expect(sent(client)).toHaveLength(1);
     });
-    // The undo is held while the creation is under way: pressed, it undoes nothing before it.
-    const undo = screen.getByRole("button", { name: "Annuler" });
-    expect(undo).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(undo);
+    // Pressed while the creation is under way, the undo waits for it: it undoes nothing before it.
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
     expect(client.calls.filter((call) => call.route === UNDO)).toEqual([]);
     wait.release();
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Annuler" })).not.toHaveAttribute("aria-disabled");
-    });
-    await screen.findByText("« Note de calcul des protections » créée.");
-    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
     await screen.findByText("Modification annulée. Aucune autre modification à annuler.");
     const routes = client.calls.map((call) => call.route);
     expect(routes.filter((route) => route === UNDO)).toHaveLength(1);
     expect(routes.indexOf(CREATE)).toBeGreaterThanOrEqual(0);
     expect(routes.indexOf(CREATE)).toBeLessThan(routes.indexOf(UNDO));
+  });
+
+  it("is undone after the last task of a suite typed before, though the first is still written [US-5740]", async () => {
+    const wait = held();
+    const client = fakeClient(
+      { [CREATE]: { example: "node_created", status: 201 }, [UNDO]: "undo_task_renamed" },
+      { hold: (route, index) => (route === CREATE && index === 0 ? wait.until : undefined) },
+    );
+    server.client = client;
+    render(grid());
+    await reach();
+    await userEvent.keyboard("Note de calcul{Enter}");
+    await waitFor(() => {
+      expect(sent(client)).toHaveLength(1);
+    });
+    await userEvent.keyboard("Plan de pose{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    wait.release();
+    await screen.findByText("Modification annulée. Aucune autre modification à annuler.");
+    const routes = client.calls.map((call) => call.route);
+    expect(routes.filter((route) => route === CREATE || route === UNDO)).toEqual([
+      CREATE,
+      CREATE,
+      UNDO,
+    ]);
   });
 
   it("creates after a summary folded, the last row shown, at its level [US-4450]", async () => {

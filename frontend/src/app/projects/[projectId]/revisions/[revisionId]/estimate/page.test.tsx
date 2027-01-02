@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { plain, streamUntil, textOfMarkup } from "@/test/page-stream";
 import { estimateGrid } from "@/components/grid/estimate";
+import { readEstimateNodes } from "@/api/actions/nodes";
 import type { EstimateGridProps } from "@/components/grid/estimate-grid";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -152,6 +153,17 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     server.answers = { ...server.answers, [STRUCTURES]: "structures_without_tasks" };
     const inPricing = await estimateFor("me");
     expect([inPricing?.editable, inPricing?.tasksEditable]).toEqual([true, true]);
+  });
+
+  it("hands the grid the year and the rate of inflation of the revision, and neither when the revision omits the rate [US-5450]", async () => {
+    expect((await estimateFor("me"))?.inflation).toEqual({ referenceYear: 2026, rate: "0.03" });
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision_without_project_settings",
+    };
+    const grid = await estimateFor("me");
+    expect(grid).toBeDefined();
+    expect(grid?.inflation).toBeUndefined();
   });
 
   it("reads the natures and the tree of the organisation for « Insérer une ligne » only where the estimate is entered, and hands them to its grid alone [US-3650]", async () => {
@@ -461,6 +473,40 @@ describe("the estimate served by the service", () => {
     const page = await estimatePage("me");
     expect(page).not.toContain('role="note"');
     expect(page).not.toContain("Filters, search, sort and pages are ignored");
+  });
+});
+
+describe("the nodes a gesture of the estimate reads alone", () => {
+  it("are not what the grid of an own estimate in arrears reads, told it is updated before it is written, and no other is [US-5740]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures":
+        "structures_own_estimate_late",
+    };
+    await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
+    expect(grids.estimate.at(-1)?.updatedFirst).toBe("updatedFirst");
+    await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000204" });
+    expect(grids.estimate.at(-1)?.updatedFirst).toBeUndefined();
+  });
+
+  it("are asked by the very request of the page, its search, its sort and its filters included [US-5740]", async () => {
+    await estimatePage("me", { search: "Borniers", sort_by: "base_amount", sort_order: "desc" });
+    const given = grids.estimate.at(-1);
+    if (given === undefined) {
+      throw new Error("the page handed no grid");
+    }
+    const anew = await readEstimateNodes(given.structure, {
+      sort: given.query.sort,
+      filters: given.filters,
+    });
+    const [page, alone, ...others] = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route.endsWith("/nodes"));
+    expect(others).toEqual([]);
+    expect(page?.query.get("search")).toBe("Borniers");
+    expect(page?.query.get("sort_by")).toBe("base_amount");
+    expect(alone?.query.toString()).toBe(page?.query.toString());
+    expect(anew).toMatchObject({ kind: "done", data: { nodes: given.nodes } });
   });
 });
 

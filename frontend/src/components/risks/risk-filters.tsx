@@ -18,7 +18,6 @@
 "use client";
 
 import { Circle, CircleCheck } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -31,6 +30,7 @@ import { PeriodFilter } from "@/components/grid/period-filter";
 import { OFFSET } from "@/components/grid/query";
 import { RangeFilter } from "@/components/grid/range-filter";
 import { ValuesFilter } from "@/components/grid/values-filter";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
@@ -70,7 +70,7 @@ export function UnreviewedSince({ day }: { readonly day: string }) {
     filterHref(pathname, query, REVIEW_PERIOD.to, day, OFFSET),
   );
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onClick}
       scroll={false}
@@ -83,7 +83,7 @@ export function UnreviewedSince({ day }: { readonly day: string }) {
     >
       <Icon aria-hidden="true" className="size-3.5" />
       {t("unreviewed")}
-    </Link>
+    </AppLink>
   );
 }
 

@@ -148,47 +148,33 @@ test("the menu of the account leads to the pages of the account", async ({ page 
   await expect(page).toHaveTitle("Changer l’avatar — Waterfall");
 });
 
-test("a page of the account clicked in the menu while its prefetch is on its way keeps its title (#1499)", async ({
+// The links of the shell prefetch nothing (US-5730): no page asks the API for a screen the user
+// has not opened, and the prefetch a click once overtook, which lost the title of the page
+// (#1499, vercel/next.js#98684), is no longer sent. A development build prefetches nothing anyway:
+// the walks run against the built front (E2E_BUILT=1).
+test("a page of the account clicked in the menu was not prefetched, and keeps its title [US-5730]", async ({
   page,
 }) => {
   await compile(page.request, "/account/avatar");
-  // The prefetch of the page down to its loading boundary — an RSC request marked as a prefetch,
-  // for no segment — held on the network until the click has fallen, as the load of four workers
-  // holds it. Next 16.4.3 then kept the empty head of the pending prefetch, and the title of the
-  // page was lost for good (vercel/next.js#98684); Next 16.5 fixed it (vercel/next.js#99706), and
-  // the menu of the account prefetches its pages again.
-  let release: () => void = () => undefined;
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/account/avatar*", async (route) => {
-    const headers = route.request().headers();
-    if (
-      headers.rsc === "1" &&
-      headers["next-router-prefetch"] === "1" &&
-      headers["next-router-segment-prefetch"] === undefined
-    ) {
-      await released;
+  const prefetched: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"] !== undefined) {
+      prefetched.push(new URL(request.url()).pathname);
     }
-    await route.fallback();
   });
   await page.goto("/");
   await openMenu(
     page.getByRole("button", { name: "Compte de Camille Martin, CM" }),
     page.getByRole("menu"),
   );
-  // Hovered first, as a pointer does. Next prefetches a link when it enters the viewport, and
-  // reschedules that prefetch at a higher priority on hover (not in a development build, which
-  // skips it; the walks run against the built front, E2E_BUILT=1, so the hover is useful): it lets
-  // a link that prefetches send its prefetch before the click.
-  // Without the fix, it has in nearly every run at four workers (62 out of 64); in the others it
-  // goes out during the click, too late to be held across it, and the run passes.
   await page.getByRole("menuitem", { name: "Changer l’avatar" }).hover();
   await expect(page.getByRole("menuitem", { name: "Se déconnecter" })).not.toHaveAttribute(
     "aria-disabled",
   );
+  await page.waitForLoadState("networkidle");
+  // The links in view, of the side bar, the bar and the menu, and the one hovered: none asked.
+  expect(prefetched).toEqual([]);
   await page.getByRole("menuitem", { name: "Changer l’avatar" }).click();
-  release();
 
   await expect(page).toHaveURL("/account/avatar");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Changer l’avatar");

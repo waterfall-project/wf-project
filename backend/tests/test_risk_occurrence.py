@@ -4,16 +4,13 @@
 
 US-2620/L2. The confirmation of the report, handed to the worker as a task of the kind
 ``risk_occurrence``, one operation: the own estimate merged into the main structure of the current
-revision — created first, a copy of the last marked one, if the project has none —, the provision
+revision — without which it is refused (``test_risks_without_current_revision``) —, the provision
 line removed, the cost at occurrence frozen, a review of the occurrence written, the own estimate
 marked merged; nothing marked, the reference where it was, nothing in the history that can be
 undone (WF-RIS-0060). Every answer is checked against the contract (``ContractClient``).
 """
 
-from datetime import timedelta
 from decimal import Decimal
-from threading import Event, Thread
-from time import monotonic
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -29,22 +26,19 @@ from occurrence_support import (
     WIRES,
     Occurring,
     fill_own_estimate,
-    follows,
     idle_diagnostic,
     occurring,
 )
 from projects_support import PROJECTS, Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
-from risks_support import MAKING, STUDY, Costed, costed, material
+from risks_support import STUDY, Costed, costed, material
 from sqlalchemy import func, select, update
 from support import ContractClient, nowhere
 
-import waterfall.core.risks.occurring as reporting
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.projects.tables import Project
-from waterfall.core.revisions.interface import open_revision_by_task
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.interface import OccurrenceRequest, submit_occurrence
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
@@ -61,7 +55,6 @@ if TYPE_CHECKING:
     from openapi_core import OpenAPI
     from realm import TestRealm
     from sqlalchemy import Engine
-    from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
@@ -72,8 +65,6 @@ CONDITION = "STATE_FORBIDS_OPERATION"
 STALE = "STALE_LOCK_VERSION"
 TASKS = "/api/v1/tasks"
 AT_ONCE = Timing(claim_after=0, block=0.01, redeposit_every=0)
-# How long the copy of a revision is made to last, against the bound of the report.
-SLOW_COPY = timedelta(seconds=4)
 
 
 @pytest.fixture
@@ -117,15 +108,13 @@ def ready(api: ContractClient, project: Costed) -> Occurring:
     return occurring(api, project)
 
 
-def confirm(ready: Occurring, **changes: Any) -> Any:
-    """Confirm the occurrence as its report was read, but for the changes; give the answer."""
+def confirm(ready: Occurring) -> Any:
+    """Confirm the occurrence as its report was read; give the answer."""
     report = ready.reported()
     sent = {
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
-        **changes,
     }
     return ready.api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
 
@@ -318,9 +307,8 @@ def test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the
 
 @pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occurring) -> None:
-    # One of the three values changed since the read: the counter of the main structure (a
-    # provision line written), of the risk (an entry in its own estimate), or the revision created
-    # that the report read as not to be.
+    # One of the two counters changed since the read: that of the main structure (a provision line
+    # written); that of the risk (an entry in its own estimate) is the test that follows.
     report = ready.reported()
     # A provision line written in the main structure moves its counter and leaves the own estimate
     # up to date, which a task added would not (``own_estimate_up_to_date``, WF-RIS-0070).
@@ -332,11 +320,9 @@ def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occu
             "confirmed": True,
             "main_structure_lock_version": report["main_structure_lock_version"],
             "risk_lock_version": report["risk_lock_version"],
-            "creates_current_revision": False,
         },
     )
     assert refusal(answer)[:2] == (412, STALE)
-    assert refusal(confirm(ready, creates_current_revision=True))[:2] == (412, STALE)
     assert ready.read()["state"] == "identified"
 
 
@@ -353,237 +339,51 @@ def test_an_entry_in_the_own_estimate_after_the_report_has_the_confirmation_refu
             "confirmed": True,
             "main_structure_lock_version": report["main_structure_lock_version"],
             "risk_lock_version": report["risk_lock_version"],
-            "creates_current_revision": report["creates_current_revision"],
         },
     )
     assert refusal(answer)[:2] == (412, STALE)
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
-def test_without_a_current_revision_the_occurrence_creates_one_by_copy_and_merges_into_it(
+def test_the_occurrence_in_a_revision_opened_after_a_marking_leaves_the_marked_one_untouched(
     ready: Occurring, worker: Worker
 ) -> None:
-    # The second revision marked: the occurrence opens the third, a copy of it, and applies there;
-    # the revision marked is untouched, the task fails nothing.
+    # The second revision marked, the third opened by its command, the own estimate recomposed as
+    # the screen does: the occurrence opens none and applies there; the marked one is untouched.
     stage = ready.project.stage
     mark(stage, ready.revision, "v2.0")
-    report = ready.reported()
-    assert report["creates_current_revision"] is True
-    answer = confirm(ready)
-    assert answer.status_code == 202, answer.text
-    assert worker.step()
-    task = ready.api.get(f"{TASKS}/{answer.json()['task_id']}", headers=ready.risks.headers).json()
-    assert task["status"] == "succeeded", task
+    current = ready.risks.revision(whole=True)["revision_id"]
+    assert occurred(ready, worker)["status"] == "succeeded"
     with stage.database.transaction() as session:
         statuses = sorted(session.scalars(select(Revision.status)))
-        current = session.scalar(select(Project.current_revision_id))
+        assert session.scalar(select(Project.current_revision_id)) == UUID(current)
     assert statuses == ["draft", "marked", "marked"]
-    assert current is not None
-    risk = ready.risks.risk(ready.risk)
-    assert risk["state"] == "occurred"
-    with stage.database.transaction() as session:
-        held = session.scalar(
-            select(RiskEvaluation.state).where(
-                RiskEvaluation.risk_id == UUID(ready.risk["risk_id"]),
-                RiskEvaluation.revision_id == current,
-            )
-        )
-    assert held == "occurred"
+    assert ready.risks.risk(ready.risk, current)["state"] == "occurred"
     assert ready.risks.risk(ready.risk, ready.revision["revision_id"])["state"] == "identified"
-    assert [each for each in labels(ready.main(str(current))) if each == DIAGNOSTIC] == [DIAGNOSTIC]
-
-
-def late_with_a_loop(ready: Occurring) -> None:
-    """Leave the own estimate out of date in the revision marked, its update closing a loop.
-
-    In the own estimate ``Étude`` follows ``Réalisation``; then, in the main structure,
-    ``Réalisation`` follows ``Étude``: the own estimate waits for its update, which the loop
-    refuses (``LINK_CYCLE``), and the marking leaves it whole and out of date (US-3070/L4).
-    """
-    stage, risks = ready.project.stage, ready.risks
-    own = risks.own(ready.risk, ready.revision["revision_id"])
-    held = {
-        each["task"]["label"]: each
-        for each in ready.api.get(own, headers=risks.headers).json()["items"]
-        if each["task"]
-    }
-    follows(risks, own, held[STUDY], held[MAKING])
-    main = f"{ready.main_path()}/nodes"
-    tasks = {each["task"]["label"]: each for each in ready.main() if each["task"]}
-    follows(risks, main, tasks[MAKING], tasks[STUDY])
-    mark(stage, ready.revision, "v2.0")
+    assert [each for each in labels(ready.main(current)) if each == DIAGNOSTIC] == [DIAGNOSTIC]
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
-@pytest.mark.requirement("WF-RIS-0070-A")
-def test_without_a_current_revision_an_update_refused_fails_the_whole_occurrence(
+@pytest.mark.story("US-5440")
+def test_a_current_revision_gone_before_the_task_runs_fails_it_by_409_and_opens_none(
     ready: Occurring, worker: Worker
 ) -> None:
-    # Without a current revision, the occurrence updates the own estimate in the revision it opens
-    # before it merges (EP-30, "La survenance"): the report names the reason that refuses the
-    # update; the task, confirmed, fails with it, and writes nothing, not even the revision.
-    late_with_a_loop(ready)
-    report = ready.reported()
-    assert report["creates_current_revision"] is True
-    assert [each["code"] for each in report["refusals"]] == ["LINK_CYCLE"]
-    before = (ready.read(), counted(ready.project.stage))
+    # The revision marked around the service between the request and the task: the worker judges
+    # the state again under the lock of the project, and opens no revision of its own.
     answer = confirm(ready)
     assert answer.status_code == 202, answer.text
+    mark(ready.project.stage, ready.revision, "v2.0")
+    before = (ready.read(), counted(ready.project.stage))
     assert worker.step()
     task = ready.api.get(f"{TASKS}/{answer.json()['task_id']}", headers=ready.risks.headers).json()
     assert task["status"] == "failed"
-    assert task["problem"]["code"] == "LINK_CYCLE"
+    assert (task["problem"]["code"], task["problem"]["params"]) == (
+        CONDITION,
+        {"missing_condition": "current_revision_exists"},
+    )
     assert (ready.read(), counted(ready.project.stage)) == before
     with ready.project.stage.database.transaction() as session:
-        statuses = sorted(session.scalars(select(Revision.status)))
-        current = session.scalar(select(Project.current_revision_id))
-        written = list(
-            session.scalars(select(RiskReview.state).where(RiskReview.state == "occurred"))
-        )
-    assert (statuses, current, written) == (["marked", "marked"], None, [])
-
-
-@pytest.mark.requirement("WF-RIS-0070-A")
-def test_without_a_current_revision_a_review_that_keeps_the_risk_identified_is_refused_whole(
-    ready: Occurring,
-) -> None:
-    # The review that leaves the risk identified takes the same path (reviewRisk, EP-30): the
-    # update refused in the revision it would open, it is refused by its reason (422), and nothing
-    # is written, the revision included.
-    late_with_a_loop(ready)
-    before = (ready.read(), counted(ready.project.stage))
-    answer = ready.risks.review(ready.read(), probability="0.5")
-    assert answer.status_code == 422, answer.text
-    assert answer.json()["code"] == "LINK_CYCLE"
-    assert (ready.read(), counted(ready.project.stage)) == before
-    with ready.project.stage.database.transaction() as session:
-        assert session.scalar(select(Project.current_revision_id)) is None
-
-
-def project_locked(project_id: object) -> Any:
-    """Give the statement that locks the row of a project, as a writer of the project does."""
-    return select(Project.id).where(Project.id == project_id).with_for_update()
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_without_a_current_revision_the_report_waits_a_bounded_time_for_the_lock_of_the_project(
-    ready: Occurring, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The report that opens the revision takes the lock of the project, as the occurrence does: a
-    # write that holds it refuses the report 503 once the wait is over, and the report answers
-    # once the lock is released.
-    stage = ready.project.stage
-    mark(stage, ready.revision, "v2.0")
-    monkeypatch.setattr(reporting, "REPORT_WAIT", timedelta(milliseconds=200))
-    with stage.owner.begin() as connection:
-        connection.execute(project_locked(ready.project.project_id))
-        refused = ready.report()
-    assert refusal(refused) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
-    assert ready.reported()["creates_current_revision"] is True
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_a_writer_of_the_project_waits_for_the_report_that_opens_the_revision_a_bounded_time(
-    ready: Occurring, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The report holds the lock of the project for the copy of a revision, a read: the copy made
-    # slow, the report is refused 503 at its bound, and a writer of the project that waited for it
-    # gets the lock well before the copy would have ended.
-    stage = ready.project.stage
-    mark(stage, ready.revision, "v2.0")
-    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
-    holding = Event()
-    opening = reporting.open_revision_by_task
-
-    def slow_opening(session: Session, *args: Any) -> Any:
-        holding.set()
-        session.execute(select(func.pg_sleep(SLOW_COPY.total_seconds())))
-        return opening(session, *args)
-
-    monkeypatch.setattr(reporting, "open_revision_by_task", slow_opening)
-    answers: list[Any] = []
-    reader = Thread(target=lambda: answers.append(ready.report()))
-    reader.start()
-    try:
-        assert holding.wait(timeout=30)
-        with stage.owner.begin() as connection:
-            started = monotonic()
-            connection.execute(project_locked(ready.project.project_id))
-            waited = monotonic() - started
-    finally:
-        reader.join(timeout=30)
-    assert waited < SLOW_COPY.total_seconds() / 2
-    assert refusal(answers[0]) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_a_statement_started_after_the_hold_is_refused_though_none_outlasts_the_timeout(
-    ready: Occurring, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Two 0.2 s statements under a 0.3 s hold: none reaches the timeout, but the first statement
-    # of the opening, at about 0.4 s, is started after the hold and the listener refuses it.
-    mark(ready.project.stage, ready.revision, "v2.0")
-    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
-    opening = reporting.open_revision_by_task
-
-    def two_short_statements(session: Session, *args: Any) -> Any:
-        session.execute(select(func.pg_sleep(0.2)))
-        session.execute(select(func.pg_sleep(0.2)))
-        return opening(session, *args)
-
-    monkeypatch.setattr(reporting, "open_revision_by_task", two_short_statements)
-    assert refusal(ready.report()) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_a_project_whose_copy_outlasts_the_bound_is_reported_once_a_revision_is_opened(
-    ready: Occurring, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Without a current revision, the copy that opens one outlasts the bound (#4693): the report is
-    # refused 503. Once a revision is opened (here by the helper, with its pruned own estimate
-    # recomposed), the report is a 200 judged in that revision, without any copy.
-    mark(ready.project.stage, ready.revision, "v2.0")
-    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
-    opening = reporting.open_revision_by_task
-
-    def slow_opening(session: Session, *args: Any) -> Any:
-        session.execute(select(func.pg_sleep(SLOW_COPY.total_seconds())))
-        return opening(session, *args)
-
-    monkeypatch.setattr(reporting, "open_revision_by_task", slow_opening)
-    assert refusal(ready.report()) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
-    opened = ready.risks.revision(whole=True)
-    answer = ready.report()
-    assert answer.status_code == 200, answer.text
-    assert answer.json()["creates_current_revision"] is False
-    with ready.project.stage.database.transaction() as session:
-        assert session.scalar(select(Project.current_revision_id)) == UUID(opened["revision_id"])
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_a_revision_born_before_the_report_locks_the_project_has_the_report_judged_in_it(
-    ready: Occurring, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # A current revision opened between the read of the facts and the lock of the project: the
-    # report reads them again under the lock, and is judged in that revision, as any report with a
-    # current revision — its own estimate pruned by the marking, it names `own_estimate_whole`.
-    stage = ready.project.stage
-    mark(stage, ready.revision, "v2.0")
-    locking = reporting.lock_project
-    born: list[UUID] = []
-
-    def opened_first(session: Session, project_id: UUID) -> Any:
-        if not born:
-            act = Act(stage.manager.user_id, utc_now())
-            with stage.database.transaction() as other:
-                born.append(open_revision_by_task(other, project_id, act, None))
-        return locking(session, project_id)
-
-    monkeypatch.setattr(reporting, "lock_project", opened_first)
-    answer = ready.report()
-    assert refusal(answer) == (409, CONDITION, {"missing_condition": "own_estimate_whole"})
-    with stage.database.transaction() as session:
-        assert session.scalar(select(Project.current_revision_id)) == born[0]
+        assert sorted(session.scalars(select(Revision.status))) == ["marked", "marked"]
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
@@ -637,7 +437,6 @@ def test_no_undoing_takes_back_an_occurrence(
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
     }
     answer = ready.api.post(f"{ready.path}/occurrence", headers=who.headers, json=sent)
     assert answer.status_code == 202, answer.text
@@ -666,7 +465,6 @@ def test_an_identified_risk_only_occurs_and_a_second_confirmation_is_refused(
             "confirmed": True,
             "main_structure_lock_version": report["main_structure_lock_version"],
             "risk_lock_version": report["risk_lock_version"],
-            "creates_current_revision": False,
         },
     )
     assert refusal(answer) == (409, CONDITION, {"missing_condition": "risk_identified"})
@@ -867,7 +665,6 @@ def test_the_confirmation_is_refused_by_the_conditions_of_the_project_and_of_the
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": False,
     }
     path = f"{ready.path}/occurrence"
     unknown = f"{ready.risks.base}/risks/{uuid4()}/occurrence"
@@ -883,28 +680,26 @@ def test_the_confirmation_is_refused_by_the_conditions_of_the_project_and_of_the
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
-def test_who_may_not_create_the_revision_is_refused_and_who_lacks_the_permission_is_forbidden(
+def test_who_may_not_create_a_revision_declares_the_occurrence_and_who_lacks_its_permission_not(
     ready: Occurring, realm: TestRealm
 ) -> None:
-    # Without a current revision the occurrence creates one: ``may_create_revision`` is missing for
-    # who lacks ``revisions.write`` (409); who lacks ``risk_occurrence`` is forbidden (403).
+    # The occurrence is written in the current revision and creates none: ``revisions.write`` is
+    # not asked; who lacks ``risk_occurrence`` is forbidden (403).
     stage = ready.project.stage
-    mark(stage, ready.revision, "v2.0")
     report = ready.reported()
     sent = {
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": True,
     }
     path = f"{ready.path}/occurrence"
-    keeper = person(stage.database, realm, "risks.read", "risk_occurrence", "planning.read")
-    contribute(stage.database, stage.project["project_id"], keeper, "project_manager")
-    answer = ready.api.post(path, headers=keeper.headers, json=sent)
-    assert refusal(answer) == (409, CONDITION, {"missing_condition": "may_create_revision"})
     reader = person(stage.database, realm, "risks.read")
     contribute(stage.database, stage.project["project_id"], reader, "project_manager")
     assert ready.api.post(path, headers=reader.headers, json=sent).status_code == 403
+    keeper = person(stage.database, realm, "risks.read", "risk_occurrence", "planning.read")
+    contribute(stage.database, stage.project["project_id"], keeper, "project_manager")
+    answer = ready.api.post(path, headers=keeper.headers, json=sent)
+    assert answer.status_code == 202, answer.text
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -924,7 +719,6 @@ def test_a_participant_holding_the_permission_does_not_declare_the_occurrence_bu
         "confirmed": True,
         "main_structure_lock_version": report.json()["main_structure_lock_version"],
         "risk_lock_version": report.json()["risk_lock_version"],
-        "creates_current_revision": report.json()["creates_current_revision"],
     }
     before = counted(stage)
     answer = ready.api.post(f"{ready.path}/occurrence", headers=participant.headers, json=sent)
@@ -960,7 +754,6 @@ def test_the_service_refuses_a_participant_by_itself_and_deposits_nothing(
         UUID(ready.risk["risk_id"]),
         report["main_structure_lock_version"],
         report["risk_lock_version"],
-        report["creates_current_revision"],
     )
     with stage.database.transaction() as session, pytest.raises(ForbiddenError) as refused:
         submit_occurrence(session, queue, request, Act(viewer.user_id, utc_now()), viewer)

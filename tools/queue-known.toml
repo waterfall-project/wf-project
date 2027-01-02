@@ -634,42 +634,6 @@ runs = [45972023627]
 frequency = "1 passage, le 2026-11-27 (45972023627, file d'`epic/EP-13`, pr-5117, service / paths (1/4))"
 cause = "hypothèse : `docker pull` depuis ghcr.io reste suspendu sans rendre d'erreur ; les quatre essais de l'étape ne jouent que sur un pull qui échoue"
 
-# Les tests du témoin qui chargent deux plateformes, au-delà du délai de pytest-timeout dans la file
-# chargée (#5629) : le chargement du modèle témoin y prend de 300 à 606 s selon le job, le test passe
-# en 254 s sur le poste. Le délai coupe le test au milieu d'une requête, d'où le second message de
-# psycopg. Décision de l'auteur du 2026-12-03 : vu une fois, une entrée ; vu deux fois, un lot
-# d'EP-30 le corrige. Vu trois fois au délai de 900 s : le 2026-12-03 (test_witness_lines) et deux
-# fois le 2026-12-04 (test_witness_projects, le témoin rechargé sur une plateforme neuve). Depuis
-# US-3090/L2b (#5697), un seul test charge deux plateformes, test_witness_two_platforms.py, au délai
-# propre de 1000 s ; le motif `test` garde les anciens noms (test_witness.py, _projects, _lines,
-# _indicators), que nomment les passages de `runs`. L'ancien test_witness_risks.py
-# (test_two_loadings_give_the_same_identifiers), qu'aucun de ces passages ne nomme, en est retiré
-# (US-3100/L3, #5704).
-[[known]]
-class = "infrastructure"
-family = "le témoin rechargé, le délai de pytest-timeout dépassé dans la file"
-issue = "#5629"
-job = '^back / tests(?: \(\d+/\d+\))?$'
-test = 'tests/test_witness(?:_two_platforms|_projects|_lines|_indicators|_costs|_tasks)?\.py.*(?:two[ _](?:new[ _])?platforms[ _]loaded[ _]with[ _]the[ _]witness)'
-message = 'Timeout \(>(?:900|1000)\.0s\) from pytest-timeout|cannot exit pipeline mode while busy'
-runs = [47147569575, 47284741926, 47301581940, 47309576933, 47310062149, 47315613630]
-frequency = "6 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, le test passé en 254 s sur le poste) ; 47284741926 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s) et 47310062149 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)` et `(1/6)`, test_witness_projects) ; 47315613630 (palier rapide de pr-5683) ; 47301581940 (palier rapide de pr-5688, test_witness.py, morceau de 1312 tests en 1287,67 s) ; 47309576933 (palier rapide de pr-5688, `back / tests (3/6)` test_witness_indicators.py et `(4/6)` test_witness_lines.py, chargement du gabarit de 619 à 634 s) ; depuis US-3090/L2b (#5697), un seul test, test_witness_two_platforms.py, au délai propre de 1000 s"
-cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par test_witness_two_platforms.py, prend de 300 à 606 s par plateforme et le test dépasse son délai de pytest-timeout, 1000 s (900 s pour les anciens tests des passages de runs)"
-
-# La même famille sous une autre forme : le gabarit du témoin, partagé par un morceau de
-# `back / tests`, pas chargé à son délai (`deadline_of`), et tous les tests du morceau sur le témoin
-# en erreur à leur mise en place (tests/witness_template.py).
-[[known]]
-class = "infrastructure"
-family = "le gabarit du témoin pas chargé à son délai dans la file"
-issue = "#5629"
-job = '^back / tests(?: \(\d+/\d+\))?$'
-test = 'tests/test_witness'
-message = 'the template of the witness was not loaded by its deadline'
-runs = [50450463311]
-frequency = "1 passage : le 2026-12-19 (50450463311, file d'`epic/EP-39`, pr-6798, `back / tests (6/7)`, 88 erreurs à la mise en place, le chargement commencé à 05:46:49 et coupé à son délai à 06:02:54)"
-cause = "hypothèse : sous la charge de la file, le chargement du gabarit du témoin dépasse le délai que lui donne le morceau, comme celui des deux plateformes de #5629"
-
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
 
 # Le morceau 1/4 des parcours de service annulé à la borne de 25 min de son job, tous ses parcours
@@ -895,6 +859,9 @@ cause = "hypothèse : le service d'artefacts de GitHub ou le réseau du runner e
 # que l'annulation, et l'outil retire les horodatages : la durée du téléchargement n'est exprimable
 # par aucun motif. `runs` borne donc l'entrée au passage relevé ; une autre annulation de ce job
 # reste « à classer ».
+# Corrigé par US-5870 (#7818) : chaque téléchargement d'artefact d'un job de la file est borné à
+# 3 minutes au plus et rejoué une fois ; un second échec fait échouer le job en nommant
+# l'artefact.
 [[known]]
 class = "infrastructure"
 family = "chart / check (kind), le délai atteint après un téléchargement d'artefact lent"
@@ -903,7 +870,23 @@ job = '^chart / check \(kind\)$'
 step = '^Run make check-chart$'
 message = 'The operation was canceled'
 runs = [52021907136]
-frequency = "1 passage, le 2026-12-26 (52021907136, job 160848640344, file d'`epic/EP-49`, pr-7530, `chart / check (kind)` : `actions/download-artifact` en 728 s, contre 3 à 15 s aux quatre passages précédents lus, puis `make check-chart` annulé à 1 650 s)"
+frequency = "1 passage, le 2026-12-26 (52021907136, job 160848640344, file d'`epic/EP-49`, pr-7530, `chart / check (kind)` : `actions/download-artifact` en 728 s, contre 3 à 15 s aux quatre passages précédents lus, puis `make check-chart` annulé à 1 650 s) ; revue le 2026-12-31 sur `service / paths` (52977228898, entrée suivante)"
+cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou du réseau du runner ; ni l'un ni l'autre n'est établi"
+
+# La récurrence sur un morceau de `service / paths`, bornée de même à son passage : le téléchargement
+# de l'image de Keycloak prend vingt minutes, et `make check-service` est annulé par le délai du job.
+# Corrigé par US-5870 (#7818) : chaque téléchargement d'artefact d'un job de la file est borné à
+# 3 minutes au plus et rejoué une fois ; un second échec fait échouer le job en nommant
+# l'artefact.
+[[known]]
+class = "infrastructure"
+family = "service / paths, le délai atteint après un téléchargement d'artefact lent"
+issue = "#7546"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = '^Run make check-service$'
+message = 'The operation was canceled'
+runs = [52977228898]
+frequency = "1 passage, le 2026-12-31 (52977228898, job 164028130559, file d'`epic/EP-40`, pr-7803, `service / paths (3/5)` : `actions/download-artifact` de `keycloak-image` en 1 223 s, puis `make check-service`, commencé à 14:21:24, annulé à 14:34:07 par le délai du job de 35 min)"
 cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou du réseau du runner ; ni l'un ni l'autre n'est établi"
 
 # La saisie d'une ligne entière du devis, dont la cellule de la ligne suivante prend le focus et reste
@@ -919,3 +902,19 @@ test = 'e2e/entry\.spec\.ts:\d+ enters a whole line of the estimate without the 
 message = 'toBeInViewport\(\) failed[\s\S]*Received: viewport ratio 0(?![.\d])'
 frequency = "3 passages (47692898443, le 2026-12-06, file d'`epic/EP-35`, pr-5855, #5859 ; 52011633457, le 2026-12-26, job 160815848270, file d'`epic/EP-49`, pr-7530 ; 52133700533, le 2026-12-27, job 161206946245, file d'`epic/EP-49`, pr-7626)"
 cause = "hypothèse : sous la charge de la file, la grille virtualisée ne ramène pas dans la fenêtre la cellule qui a reçu le focus"
+
+# Le checkout du job `changes` qui se fige : le `git fetch` d'`actions/checkout` reste muet cinq
+# minutes, le job atteint sa borne et il est annulé (#7663). Le journal ne porte que l'annulation ;
+# « The job has exceeded the maximum execution time of 5m0s » n'est que dans l'annotation du job.
+# `runs` borne donc l'entrée au passage relevé. Limite : GitHub conclut ce passage `cancelled` et
+# l'outil ne lit que les `failure`, `make queue-report` ne se sert donc pas de l'entrée.
+[[known]]
+class = "infrastructure"
+family = "changes, le git fetch du checkout figé"
+issue = "#7663"
+job = '^changes$'
+step = '^Run actions/checkout@'
+message = 'git [^\n]* fetch [^\n]*\nThe operation was canceled\.'
+runs = [52402387279]
+frequency = "1 passage, le 2026-12-28 (52402387279, job 162093854255, file d'`epic/EP-40`, pr-7662, `changes` : `git fetch` muet de 22:48:48 à 22:53:47, puis le job annulé à sa borne de 5 min)"
+cause = "hypothèse : le réseau entre le runner et GitHub a figé le transfert ; le journal ne le dit pas"

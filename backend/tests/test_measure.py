@@ -143,7 +143,7 @@ def test_the_report_is_written_in_a_folder_that_did_not_exist_before_the_measure
     report = tmp_path / "absent" / "deeper" / "measure.json"
     held: list[bool] = []
 
-    def passage(*_: object) -> tuple[Measure, ...]:
+    def passage(*_: object, **__: object) -> tuple[Measure, ...]:
         held.append(report.parent.is_dir())
         return ()
 

@@ -28,7 +28,7 @@ import {
   readUnlessRefused,
 } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { findOffer } from "@/components/commands/offer";
+import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
 import { type ProjectReading, readProjectContext } from "@/components/context/reading";
 import { readPage } from "@/components/costs/address";
@@ -427,6 +427,23 @@ async function matrixOf({
 }
 
 /**
+ * The declaration of a risk as it is listed: by the project while it has no revision in progress,
+ * unavailable, `current_revision_exists` missing — a marked revision carries no entry of the risks
+ * —, by the revision otherwise; none when neither lists it, or nothing is read.
+ */
+function declarationOf(
+  read: Awaited<ReturnType<typeof readProjectContext>>,
+): CommandOffer | undefined {
+  if (read === "not_found") {
+    return undefined;
+  }
+  return (
+    findOffer(read.project.available_commands, "declare_risk") ??
+    findOffer(read.revision?.available_commands ?? [], "declare_risk")
+  );
+}
+
+/**
  * Render the risks of a revision: their totals and their coverage, their filter, their grid, their
  * matrix.
  */
@@ -454,15 +471,11 @@ export default async function RisksPage({
   );
   // The risks take neither a sub-project nor a date: the banner shows no filter (#302).
   const reading = readProjectContext(at.pathname, at.context, []);
-  // « Identifier un risque » as the revision lists `declare_risk`, and the modification and the
-  // review of the risk shown, as it lists `update` and `review`: the choices of the provision are
-  // read as soon as the revision and the risk are, beside the other reads, when any of these
-  // commands is available.
-  const declare = reading.then((read) =>
-    read === "not_found" || read.revision === undefined
-      ? undefined
-      : findOffer(read.revision.available_commands, "declare_risk"),
-  );
+  // « Identifier un risque » as `declare_risk` is listed (`declarationOf`), and the modification
+  // and the review of the risk shown, as it lists `update` and `review`: the choices of the
+  // provision are read as soon as the revision and the risk are, beside the other reads, when any
+  // of these commands is available.
+  const declare = reading.then(declarationOf);
   const shown = readDetail(at, readRisk(at.address));
   // The coverage and the matrix are not waited for: they stream in their own boundaries. A read
   // refused is thrown where they are shown, never left unobserved.
@@ -558,7 +571,6 @@ export default async function RisksPage({
               revisionId={at.revision.revisionId}
               options={choices}
               estimate={estimate}
-              inProgress={read.revision?.status === "draft"}
             />
           </RiskSheet>
         )}

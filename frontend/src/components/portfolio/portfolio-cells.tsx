@@ -10,13 +10,13 @@
  */
 "use client";
 
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
 import { LocalTime } from "@/components/local-time";
 import { ProjectStateBadge } from "@/components/projects/project-state-badge";
 import { Signal } from "@/components/signal/signal";
+import { AppLink } from "@/components/ui/app-link";
 import { formatDecimal } from "@/i18n/format";
 
 import type { ProjectState } from "./address";
@@ -41,13 +41,13 @@ export function ProjectLabelCell({
     return <span className="block truncate">{label}</span>;
   }
   return (
-    <Link
+    <AppLink
       href={`/projects/${id}`}
       tabIndex={-1}
       className="block truncate underline-offset-2 hover:underline"
     >
       {label}
-    </Link>
+    </AppLink>
   );
 }
 

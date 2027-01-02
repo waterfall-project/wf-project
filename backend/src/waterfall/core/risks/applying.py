@@ -7,29 +7,30 @@ the very computation of the report — the merge of the own estimate in the mode
 (``merge_parts``, EP-30, "La survenance") —, applied under the locks, so that what the report
 presented is what is written (WF-RIS-0060).
 
-- **The request** judges the confirmation in the order of the contract, under the lock of the
+- **The request** refuses a project whose state forbids the occurrence before any lock — among its
+  conditions, a current revision, which no occurrence opens (``current_revision_exists``; #7054,
+  #7611). It then judges the confirmation in the order of the contract, under the lock of the
   project, then of the two structures and of the risk (the order of ``enter``): the conditions of
-  the project (409), the risk read (404), those of the risk (409), then the counters it read — the
-  main structure, the risk — and ``creates_current_revision`` (412 ``STALE_LOCK_VERSION``,
-  ``params.expected_lock_version`` the counter of the risk, whichever advanced). Nothing is written
-  but the task.
-- **The worker** judges the same again as it stands when the task runs, under the same locks; the
-  project having no current revision, it opens one first, a copy of the last marked one at the
-  rates it kept, projected (``open_revision_by_task``), after the counters were judged on the
-  revision marked, whose structure the marking froze, and recomposes and updates there the own
-  estimate the marking pruned or left out of date (``prepare_own_estimate``; EP-30, "La
-  survenance"): a refusal of the update fails the whole occurrence, the revision with it. Then the
-  evaluation passes to occurred — the cost at occurrence frozen, the severity recorded at that
+  the project (409), the risk read (404), those of the risk (409), then the counters it read, of the
+  main structure and of the risk (412 ``STALE_LOCK_VERSION``, ``params.expected_lock_version`` the
+  counter of the risk, whichever advanced). Nothing is written but the task.
+- **The worker** judges the same again as it stands when the task runs, under the same locks. Then
+  the evaluation passes to occurred — the cost at occurrence frozen, the severity recorded at that
   instant, the provision line no longer named —, the own estimate is merged into the main structure
   (a reason of the report refuses it, 422, as a merge's does), what it adds marked with the risk,
   the provision line removed, what the occurrence froze written — the share of the cost at
-  occurrence the lines it added do not hold, the earned value it brought: the budgeted amount of
-  the tasks it completed less that of those it reopened —, the own estimate marked merged and
-  pruned to what it designated, a review of the occurrence is written, and the counter of the risk
-  advances. Nothing is marked, the reference does not move, nothing
-  enters the history that can be undone. A refusal, or any failure, leaves nothing written.
-- **The locks**, in one order: the natures of cost, the project, the own estimate, its base, the
-  main structure, then the risk.
+  occurrence the lines it added do not hold, the earned value it brought: the budgeted amount of the
+  tasks it completed less that of those it reopened —, the own estimate marked merged and pruned to
+  what it designated, a review of the occurrence is written, and the counter of the risk advances.
+  Nothing is marked, the reference does not move, nothing enters the history that can be undone. A
+  refusal, or any failure, leaves nothing written.
+- **The locks**, in one order: the natures of cost, the current revision, shared, the project, the
+  own estimate, its base, the main structure, then the risk. The revision comes before the project,
+  as everywhere (``revision_draft``): the abandonment and the request of a marking hold it when they
+  await the project, and judge the task of the occurrence under the two only, so that its worker,
+  the project locked first, deadlocked with them (#7645). The request takes neither the natures nor
+  the revision: it writes nothing but its task, and an abandonment or a marking cannot go past the
+  project it holds.
 - **The witness** (``load_occurrence``) declares the occurrence of one of its risks at the instant
   it imposes, as the worker applies it, without a report to confirm (US-2650/L1); the identifiers
   it imposes on the nodes the merge adds are those its examples read (US-3150/L1, #4840).
@@ -46,7 +47,6 @@ from waterfall.core.projects.interface import (
     current_day,
     lock_project,
     project_code,
-    project_facts,
     project_label,
     require_project_manager,
 )
@@ -54,8 +54,8 @@ from waterfall.core.revisions.interface import (
     aimed_structure,
     branch_base,
     consume_own_estimate,
+    hold_current_revision,
     merge_parts,
-    open_revision_by_task,
     own_estimate_lacks,
     prune_consumed_own_estimate,
     refuse_by_parts,
@@ -70,8 +70,7 @@ from waterfall.core.risks.occurring import (
     judge_risk,
     occurrence_merging,
 )
-from waterfall.core.risks.preparing import prepare_own_estimate
-from waterfall.core.risks.reading import evaluation_of, found_risk, read_found, recorded_severity
+from waterfall.core.risks.reading import evaluation_of, found_risk, recorded_severity
 from waterfall.core.risks.tables import RiskReview
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import AuditObject, AuditProject, AuditRevision, Inscription, record
@@ -100,7 +99,6 @@ if TYPE_CHECKING:
 RISK = "risk_id"
 MAIN_LOCK_VERSION = "main_structure_lock_version"
 RISK_LOCK_VERSION = "risk_lock_version"
-CREATES_REVISION = "creates_current_revision"
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +109,6 @@ class OccurrenceRequest:
     risk_id: UUID
     main_structure_lock_version: int
     risk_lock_version: int
-    creates_current_revision: bool
 
     def payload(self) -> dict[str, Any]:
         """Give what the task carries of it."""
@@ -120,7 +117,6 @@ class OccurrenceRequest:
             RISK: str(self.risk_id),
             MAIN_LOCK_VERSION: self.main_structure_lock_version,
             RISK_LOCK_VERSION: self.risk_lock_version,
-            CREATES_REVISION: self.creates_current_revision,
         }
 
     @classmethod
@@ -131,7 +127,6 @@ class OccurrenceRequest:
             UUID(payload[RISK]),
             payload[MAIN_LOCK_VERSION],
             payload[RISK_LOCK_VERSION],
-            payload[CREATES_REVISION],
         )
 
 
@@ -145,12 +140,6 @@ def _judge_counters(request: OccurrenceRequest, main_counter: int, risk: Risk) -
     if main_counter != request.main_structure_lock_version:
         raise _stale(risk)
     if risk.lock_version != request.risk_lock_version:
-        raise _stale(risk)
-
-
-def _judge_creation(request: OccurrenceRequest, current: UUID | None, risk: Risk) -> None:
-    """Refuse (412) a current revision born since the report, or gone."""
-    if (current is None) != request.creates_current_revision:
         raise _stale(risk)
 
 
@@ -185,43 +174,44 @@ def _locked(
     return risk, evaluation, main, main_counter
 
 
+def _entered(session: Session, project_id: UUID, running: UUID | None = None) -> UUID:
+    """Lock the current revision, then its project, and judge the project under the two; give it.
+
+    The natures of cost are shared before. Nothing is decided on the revision held first: it is the
+    project, read under its lock, that names the current one and refuses in the order of the
+    contract, and ``revision_draft`` finds that one held already. ``running`` the task of the
+    occurrence, none for the witness.
+    """
+    share_natures(session)
+    hold_current_revision(session, project_id)
+    lock_project(session, project_id)
+    revision_id = judge_project(session, project_id, running)
+    revision_draft(session, project_id, revision_id)
+    return revision_id
+
+
 def submit_occurrence_task(
     session: Session, queue: TaskQueue, request: OccurrenceRequest, act: Act, viewer: Viewer
 ) -> UUID:
     """Judge an occurrence confirmed, then submit its task, in the transaction of the request.
 
-    Under the lock of the project, the requester judged a project manager of it (403,
-    ``require_project_manager``, WF-PRJ-0060), the conditions of the project (409), the risk read
+    The requester judged a project manager of the project (403, ``require_project_manager``,
+    WF-PRJ-0060), then the conditions of the project (409), before any lock, so that a refusal
+    waits for nobody, then again under the lock of the project, which decides; there, the risk read
     (404), those of the risk (409), then, under the locks of the structures and of the risk, the
-    counters and ``creates_current_revision`` (412), as the report read them. Nothing is written
-    then.
+    counters (412), as the report read them. Nothing is written then. The revision is not locked:
+    the request never awaits what an abandonment or a marking that waits for the project holds.
     """
     project_id = request.project_id
-    lock_project(session, project_id)
     require_project_manager(session, project_id, viewer)
     judge_project(session, project_id)
-    found = judge_risk(session, project_id, request.risk_id, viewer)
-    revision_id = found.evaluation.revision_id
+    lock_project(session, project_id)
+    require_project_manager(session, project_id, viewer)
+    revision_id = judge_project(session, project_id)
+    judge_risk(session, project_id, request.risk_id, revision_id)
     risk, _, _, main_counter = _locked(session, project_id, request.risk_id, revision_id)
-    _judge_creation(request, project_facts(session, project_id).current_revision_id, risk)
     _judge_counters(request, main_counter, risk)
     return submit(session, queue, "risk_occurrence", act.author, request.payload())
-
-
-def _opened(
-    session: Session, request: OccurrenceRequest, revision_id: UUID, running: tuple[Act, UUID]
-) -> UUID:
-    """Open the current revision the occurrence creates, the counters judged on the marked one.
-
-    ``revision_id`` the revision marked the risk is read in, ``running`` the act and the task that
-    open it. The locks in the order of the request, the counter judged being the one the opening
-    starts from, which advances it. The structure marked is frozen.
-    """
-    project_id = request.project_id
-    act, task_id = running
-    risk, _, _, main_counter = _locked(session, project_id, request.risk_id, revision_id)
-    _judge_counters(request, main_counter, risk)
-    return open_revision_by_task(session, project_id, act, task_id)
 
 
 def run_occurrence_task(
@@ -230,32 +220,17 @@ def run_occurrence_task(
     """Apply the occurrence a task names, in the transaction of the task (the worker's).
 
     Judged again under the locks as the request judged it, the task itself not counting as a task
-    that writes in the project; refused, it fails with its code and nothing is written. The
-    revision is created first if the project has none, its own estimate made whole and up to date.
+    that writes in the project; refused, it fails with its code and nothing is written.
     """
     request = OccurrenceRequest.of(payload)
     project_id, risk_id = request.project_id, request.risk_id
-    share_natures(session)
-    facts = lock_project(session, project_id)
-    judge_project(session, project_id, task_id)
-    found = read_found(session, project_id, risk_id, None)
-    current = facts.current_revision_id
-    _judge_creation(request, current, found.risk)
-    if current is None:
-        revision_id = _opened(session, request, found.evaluation.revision_id, (act, task_id))
-        prepare_own_estimate(
-            session, (project_id, risk_id, revision_id), Writer(act, None, task_id)
-        )
-    else:
-        revision_draft(session, project_id, current)
-        revision_id = current
+    revision_id = _entered(session, project_id, task_id)
     risk, evaluation, main, main_counter = _locked(session, project_id, risk_id, revision_id)
     # The own estimate judged again under the locks, as the request judged it without (#5625).
     missing = own_estimate_lacks(session, project_id, evaluation.structure_id)
     if missing:
         raise refuse(missing[0])
-    if current is not None:
-        _judge_counters(request, main_counter, risk)
+    _judge_counters(request, main_counter, risk)
     _apply(session, (risk, evaluation, main), Writer(act, None, task_id))
     _inscribe(session, risk, revision_id, act)
 
@@ -275,20 +250,10 @@ class OccurrenceLoad:
 def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad, act: Act) -> None:
     """Apply the occurrence of a risk of the witness at the instant it imposes, as the worker does.
 
-    Judged as the worker judges it, no report confirmed: the conditions of the project, the risk
-    identified; the project without a current revision has one opened first, its own estimate made
-    whole and up to date there.
+    Judged as the worker judges it, no report confirmed: the conditions of the project, its
+    current revision among them, the risk identified.
     """
-    share_natures(session)
-    facts = lock_project(session, project_id)
-    judge_project(session, project_id)
-    current = facts.current_revision_id
-    if current is None:
-        revision_id = open_revision_by_task(session, project_id, act, None)
-        prepare_own_estimate(session, (project_id, load.risk_id, revision_id), Writer(act, None))
-    else:
-        revision_draft(session, project_id, current)
-        revision_id = current
+    revision_id = _entered(session, project_id)
     risk, evaluation, main, _ = _locked(session, project_id, load.risk_id, revision_id)
     _apply(session, (risk, evaluation, main), Writer(act, None), load.nodes)
     _inscribe(session, risk, revision_id, act)

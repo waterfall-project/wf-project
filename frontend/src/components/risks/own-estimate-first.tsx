@@ -18,7 +18,6 @@
  */
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -32,6 +31,7 @@ import { STRUCTURE_PARAMETER } from "@/components/context/structure";
 import { filterHref } from "@/components/grid/filters";
 import { type Refused, settleStructure } from "@/components/revisions/own-estimate-settle";
 import { type Report, ReportBody } from "@/components/revisions/rebase-report";
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 
 /** A risk, as the contract gives it. */
@@ -303,9 +303,9 @@ export function OwnEstimateStep({
       <p>{t(refused ? "refused" : "keeps", { label })}</p>
       {refused && estimate !== undefined ? (
         <p>
-          <Link className="underline" href={estimateOf(estimate, structureId)}>
+          <AppLink className="underline" href={estimateOf(estimate, structureId)}>
             {t("openGrid")}
-          </Link>
+          </AppLink>
         </p>
       ) : null}
       <ReportBody report={report} nature="risk" where={{ projectId, revisionId, structureId }} />

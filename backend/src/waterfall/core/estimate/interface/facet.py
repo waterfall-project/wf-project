@@ -81,8 +81,16 @@ AMOUNTS = {
 
 
 def _columns(row: EstimateLine) -> dict[str, object]:
-    """Give the columns of a line, by name."""
-    return {column.key: getattr(row, column.key) for column in inspect(row).mapper.column_attrs}
+    """Give the columns of a line the history keeps, by name: all but its revision, its node's.
+
+    A line restored takes that of its node again, and the entry stays one the code before the column
+    (migration 0081) reads.
+    """
+    return {
+        column.key: getattr(row, column.key)
+        for column in inspect(row).mapper.column_attrs
+        if column.key != "revision_id"
+    }
 
 
 def delete_lines(session: Session, project_id: UUID, node_ids: Collection[UUID]) -> None:
@@ -185,9 +193,14 @@ def reestimated_line(before: JsonValue, after: JsonValue) -> bool:
 
 
 def restore_lines(
-    session: Session, project_id: UUID, rows: Mapping[UUID, JsonValue], act: Act
+    session: Session, revision: tuple[UUID, UUID], rows: Mapping[UUID, JsonValue], act: Act
 ) -> None:
-    """Write back the facets of lines a snapshot kept, at the counter that follows, by ``act``."""
+    """Write back the facets of lines a snapshot kept, at the counter that follows, by ``act``.
+
+    ``revision`` is their project and theirs: a snapshot does not keep the revision of a line, which
+    a version before US-5760 could not read back.
+    """
+    project_id, revision_id = revision
     held = {row.node_id: row for row in rows_of(session, project_id, rows)}
     for node_id, kept in rows.items():
         columns = {
@@ -201,6 +214,7 @@ def restore_lines(
                 EstimateLine(
                     **{
                         **columns,
+                        "revision_id": revision_id,
                         "lock_version": counter,
                         "updated_at": act.at,
                         "updated_by": act.author,

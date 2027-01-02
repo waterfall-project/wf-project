@@ -23,6 +23,7 @@ from openapi_core import Config, OpenAPI
 from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
+from revision_given import let_the_base_fill_again, refuse_rows_without_revision
 from sharding import (
     ON_THE_WITNESS,
     heavy,
@@ -64,6 +65,7 @@ from witness_template import (
     cloned,
     dropped,
     finished,
+    settled,
     start,
     took,
 )
@@ -95,6 +97,10 @@ if TYPE_CHECKING:
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440): the plugin is
 # the tools', shared with their tests, and found on the ``pythonpath`` of pyproject.toml.
 pytest_plugins = ("wftools.unexecuted",)
+
+
+# The name pytest-xdist gives the first of its processes.
+FIRST_WORKER = "gw0"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -189,6 +195,23 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         and not config.option.collectonly
     ):
         start(config.stash[TEMPLATE])
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtestloop(session: pytest.Session) -> None:
+    """Hold the tests of a part of the chain (``--shard``) until the loading of the template ended.
+
+    Each process of pytest-xdist but the first waits here, once it has collected, outside any test,
+    whose timeout does not count the wait. The first plays the head of its slice, a heavy test off
+    the witness (``sharding``), on the processors the loading leaves. On a workstation, whose
+    processors are many, every process runs beside the loading. Returning nothing leaves the loop
+    to pytest, or to pytest-xdist.
+    """
+    config = session.config
+    given = cast("dict[str, object] | None", getattr(config, "workerinput", None))
+    held = given is not None and given["workerid"] != FIRST_WORKER
+    if held and config.getoption("shard") is not None:
+        settled(config.stash[TEMPLATE])
 
 
 @pytest.fixture(autouse=True)
@@ -510,6 +533,18 @@ def owner(database_url: str) -> Iterator[Engine]:
     engine = create_database_engine(database_url)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def refusing_rows_without_revision(owner: Engine) -> Iterator[None]:
+    """Refuse, for the test, a task or a line inserted without its revision (``revision_given``).
+
+    On the database of the test: the sites of the code that write them are held one by one by the
+    tests that ask for it (US-5760).
+    """
+    refuse_rows_without_revision(owner)
+    yield
+    let_the_base_fill_again(owner)
 
 
 @pytest.fixture

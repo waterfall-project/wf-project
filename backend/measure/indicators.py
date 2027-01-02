@@ -91,6 +91,13 @@ def _keys(session: Session, reading: DayReading, scopes: Sequence[CostScope]) ->
     return [PREFIX + scope_key(key, scope) for scope in scopes]
 
 
+def entry_keys(database: Database, project_id: UUID) -> list[str]:
+    """Give the keys of the entries of the day of every scope of a project."""
+    with database.transaction() as session:
+        every = _scopes(session, project_id, "all")
+        return _keys(session, _reading(session, project_id), every)
+
+
 def _size(cache: IndicatorsCache, keys: Sequence[str]) -> int:
     kept = cache.client.mget(list(keys))
     if any(each is None for each in kept):
@@ -192,7 +199,7 @@ def measure_cache(
             "of subprojects, its figures repeated in the rows"
         ),
         (
-            f"every scope linear through one scope and the {scopes} of the witness, no larger set; "
+            f"every scope linear through one scope and the {scopes} of the project, no larger set; "
             "flat when every scope was measured no dearer than one"
         ),
         f"one scope read cold is {alone} the {OBJECTIVE_S:g} s objective",

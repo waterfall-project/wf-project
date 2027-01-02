@@ -171,6 +171,7 @@ def _created(row: Row, facet: Facet, facts: StructureFacts) -> dict[str, object]
     finish = facet.finish or start
     return {
         "node_id": row.node_id,
+        "revision_id": facts.revision_id,
         "structure_id": facts.structure_id,
         "kind": TASK,
         "label": facet.label,

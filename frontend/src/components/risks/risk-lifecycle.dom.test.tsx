@@ -60,7 +60,7 @@ function serve(answers: FakeAnswers): FakeClient {
 }
 
 /** The detail of a risk, in French, in the shell that follows the tasks. */
-function detail(risk: Risk, inProgress = false) {
+function detail(risk: Risk) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <TaskTracker>
@@ -73,7 +73,6 @@ function detail(risk: Risk, inProgress = false) {
             projectId={PROJECT}
             revisionId={REVISION}
             options={undefined}
-            inProgress={inProgress}
           />
         </PendingAddress>
       </TaskTracker>
@@ -329,11 +328,10 @@ describe("« Déclarer survenu »", () => {
     await vi.waitFor(() => {
       expect(client.calls.filter((call) => call.route === OCCURRENCE)).toHaveLength(1);
     });
-    // The counters of the report shown, and `creates_current_revision`, as read.
+    // The counters of the report shown, as read, and nothing else.
     const report = example("risk_occurrence_report") as {
       main_structure_lock_version: number;
       risk_lock_version: number;
-      creates_current_revision: boolean;
     };
     const sent = client.calls.find((call) => call.route === OCCURRENCE);
     expect(sent?.path).toBe(`/projects/${PROJECT}/risks/${IDENTIFIED.risk_id}/occurrence`);
@@ -341,7 +339,6 @@ describe("« Déclarer survenu »", () => {
       confirmed: true,
       main_structure_lock_version: report.main_structure_lock_version,
       risk_lock_version: report.risk_lock_version,
-      creates_current_revision: report.creates_current_revision,
     });
     // Handed to the worker, the task is followed in the tasks like a merge.
     expect(
@@ -370,45 +367,18 @@ describe("« Déclarer survenu »", () => {
     expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
   });
 
-  it("says to open a revision, recompose the own estimate in it and ask the report again when the server answers 503 [US-3140] [WF-RIS-0060-A]", async () => {
-    const client = serve({
-      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
-    });
-    render(detail(IDENTIFIED));
-    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
-    const form = screen.getByRole("form", { name: "Déclarer survenu" });
-    expect(await within(form).findByRole("note")).toHaveTextContent(
-      /ouvrez une révision, préparez-y le chiffrage du risque, puis redemandez le compte rendu/,
-    );
-    expect(
-      within(form).getByRole("button", { name: "Déclarer le risque survenu" }),
-    ).toHaveAttribute("aria-disabled", "true");
-    expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
-  });
-
-  it("does not give that advice when a revision is in progress, the 503 being told as a refusal [US-3140] [WF-RIS-0060-A]", async () => {
-    const client = serve({
-      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
-    });
-    render(detail(IDENTIFIED, true));
-    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
-    const form = screen.getByRole("form", { name: "Déclarer survenu" });
-    await within(form).findByRole("alert");
-    expect(within(form).queryByRole("note")).toBeNull();
-    expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
-  });
-
-  it("does not give that advice for another refusal of the report [US-3140]", async () => {
+  it("tells a report that could not be read (503) as a refusal, with no way round a copy of the revision [WF-RIS-0060-A] [US-5440]", async () => {
     serve({
-      [OCCURRENCE_REPORT]: {
-        problem: example("risk_occurrence_not_identified") as Problem & { status: 409 },
-      },
+      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
     });
     render(detail(IDENTIFIED));
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
     const form = screen.getByRole("form", { name: "Déclarer survenu" });
-    await within(form).findByRole("alert");
+    expect(await within(form).findByRole("alert")).toBeVisible();
+    // Without a revision in progress the command is unavailable: the note on the copy of a large
+    // project (US-3140/L3) describes a case the service no longer produces.
     expect(within(form).queryByRole("note")).toBeNull();
+    expect(form).not.toHaveTextContent(/ouvrez une révision|puis redemandez le compte rendu/);
   });
 
   it("proposes to read the report again on a stale version (412), and shows it anew [WF-IHM-0110-A]", async () => {

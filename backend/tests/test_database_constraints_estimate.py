@@ -206,6 +206,8 @@ DISBURSEMENT = {"resource_role_id": None, "hours": None, "unit_disbursement": De
 
 REFUSALS: list[Refusal] = [
     (EstimateLine, {"node_id": TASK}, "fk_estimate_line_project_id_node"),
+    # [US-5760] the revision of a line is that of its node.
+    (EstimateLine, {"revision_id": uuid4()}, "fk_estimate_line_revision_id_node"),
     (EstimateLine, {"kind": "task"}, "ck_estimate_line_kind_estimate_line"),
     *bounds(EstimateLine, "label", 300),
     (EstimateLine, {"quantity": Decimal(-1)}, "ck_estimate_line_quantity_not_negative"),

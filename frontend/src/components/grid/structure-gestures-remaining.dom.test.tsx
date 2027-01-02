@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, fakeClient, type Problem } from "@/test/fixtures";
+import { example, fakeClient, held, type Problem } from "@/test/fixtures";
 import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
@@ -89,6 +89,21 @@ function grid(name: (typeof GRIDS)[number][0]) {
   );
 }
 
+/** Open the menu of the label of a task or a line. */
+async function menuOf(nodes: NodeList, label: string): Promise<HTMLElement> {
+  const row = nodes.items.findIndex(
+    (item) => (item.task?.label ?? item.estimate_line?.label) === label,
+  );
+  const cell = screen
+    .getByRole("treegrid")
+    .querySelector<HTMLElement>(`td[data-row="${row.toString()}"][data-column="label"]`);
+  if (cell === null) {
+    throw new Error(`no label for ${label}`);
+  }
+  fireEvent.contextMenu(cell, { clientX: 300, clientY: 200 });
+  return screen.findByRole("menu", { name: "Menu de la cellule" });
+}
+
 /**
  * Ask the deletion of a task or a line by its label, refused as started unless another refusal is
  * named, and give the alert that tells it.
@@ -103,17 +118,7 @@ async function refused(
   });
   render(grid(name));
   const nodes = name === "planning" ? planning : estimate;
-  const row = nodes.items.findIndex(
-    (item) => (item.task?.label ?? item.estimate_line?.label) === label,
-  );
-  const cell = screen
-    .getByRole("treegrid")
-    .querySelector<HTMLElement>(`td[data-row="${row.toString()}"][data-column="label"]`);
-  if (cell === null) {
-    throw new Error(`no label for ${label}`);
-  }
-  fireEvent.contextMenu(cell, { clientX: 300, clientY: 200 });
-  const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
+  const menu = await menuOf(nodes, label);
   await userEvent.click(within(menu).getByRole("menuitem", { name: "Supprimer" }));
   // A summary asks its confirmation first.
   const dialog = screen.queryByRole("dialog");
@@ -174,5 +179,35 @@ describe("the refusal to delete a task started, in the grids of the structure [W
       "node_delete_line_completed_refused",
     );
     expect(within(alert).queryByRole("link")).toBeNull();
+  });
+});
+
+describe("the gestures of the remaining to commit, which has no queue", () => {
+  it("are held, inactive, while a write is under way, and none asked meanwhile is done after it [US-5740]", async () => {
+    const LINE = "Raccordement des borniers";
+    const hold = held();
+    const client = fakeClient({ [DELETE]: "node_deleted" }, hold.timing);
+    server.client = client;
+    render(grid("remaining to commit"));
+    await userEvent.click(
+      within(await menuOf(estimate, LINE)).getByRole("menuitem", { name: "Supprimer" }),
+    );
+    const menu = await menuOf(estimate, LINE);
+    const item = within(menu).getByRole("menuitem", { name: "Supprimer" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAccessibleDescription(/Attend la fin de l’écriture en cours\./u);
+    await userEvent.click(item);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Annuler" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    hold.release();
+    await screen.findByText(`« ${LINE} » supprimée.`);
+    const after = await menuOf(estimate, LINE);
+    expect(within(after).getByRole("menuitem", { name: "Supprimer" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expect(client.calls).toHaveLength(1);
   });
 });

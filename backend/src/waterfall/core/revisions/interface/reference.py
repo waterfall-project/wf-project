@@ -35,11 +35,15 @@ from sqlalchemy import func, select
 from waterfall.core.projects.interface import (
     PROJECT_NOT_TERMINAL,
     TERMINAL,
+    DesignationFacts,
     lock_for_designation,
     no_background_task_running,
+    project_facts,
     project_has_actual_costs,
+    refuse_while_task_runs,
     require_project_manager,
     set_reference_revision,
+    stored_lock_version,
 )
 from waterfall.core.revisions.commands import (
     RevisionState,
@@ -59,11 +63,10 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.errors import STALE_LOCK_VERSION, PreconditionFailedError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Collection, Iterable
     from datetime import datetime
     from uuid import UUID
 
-    from sqlalchemy import Select
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import Viewer
@@ -71,16 +74,18 @@ if TYPE_CHECKING:
 # The two parts of what a designated revision bears: its tasks (EP-06), its lines (EP-07).
 type RevisionPart = Literal["tasks", "lines"]
 REVISION_PARTS: frozenset[RevisionPart] = frozenset(("tasks", "lines"))
+# A question on rows of a project — its revisions, or structures of theirs —, asked of several at
+# once so that a list sends one statement and not one for each (US-5400): it gives, of those named,
+# the ones that answer yes.
+type RowsQuestion = Callable[[Session, UUID, Collection[UUID]], frozenset[UUID]]
 # The questions a revision answers to bear tasks and lines, each under its part.
-_TASKS_AND_LINES: Registry[tuple[RevisionPart, Callable[[Session, UUID, UUID], bool]]] = Registry(
+_TASKS_AND_LINES: Registry[tuple[RevisionPart, RowsQuestion]] = Registry(
     "revisions.tasks_and_lines"
 )
 # What a module does once a reference is designated, in the order of registration: EP-07's.
 _DESIGNATIONS: Registry[Callable[[ReferenceDesignated], None]] = Registry("revisions.designation")
-# The questions on the main structure of a revision: does it bear a task, by the planning.
-_MAIN_TASK: Registry[Callable[[Session, UUID, Select[UUID]], bool]] = Registry(
-    "revisions.main_task"
-)
+# The questions on the main structures of revisions: which bear a task, by the planning.
+_MAIN_TASK: Registry[RowsQuestion] = Registry("revisions.main_task")
 
 
 def reference_correctable(session: Session, project_id: UUID) -> bool:
@@ -227,12 +232,41 @@ def designate_reference(
     it (403, 404; #2207), then at the counter read; nothing is written if refused. The
     revision that is the reference already is designated again without a write: no counter, no
     inscription, no transition. The moment of the designation is taken under the lock, unless the
-    witness imposes it.
+    witness imposes it. While a background task writes in the project, a marking holds its current
+    revision and itself: the same is judged without those locks, which are not asked
+    (``refuse_while_task_runs``, US-5410).
     """
+
+    def earlier() -> None:
+        state = project_facts(session, project_id).state
+        read = DesignationFacts(state, stored_lock_version(session, project_id))
+        _judge_designation(session, project_id, read, designated, viewer)
+
+    refuse_while_task_runs(session, project_id, earlier=earlier)
     hold_current_revision(session, project_id)
     project = lock_for_designation(session, project_id)
-    require_project_manager(session, project_id, viewer)
     act = replace(act, at=utc_now() if designated.at is None else designated.at)
+    target = _judge_designation(session, project_id, project, designated, viewer)
+    if target.is_reference:
+        return
+    # Judged correctable above: the designation corrects the one before it.
+    _refer(session, (project_id, target.id), act, corrects=True)
+
+
+def _judge_designation(
+    session: Session,
+    project_id: UUID,
+    project: DesignationFacts,
+    designated: ReferenceToDesignate,
+    viewer: Viewer,
+) -> Revision:
+    """Refuse a designation in the order of the contract, or give the revision it names.
+
+    ``project`` the facts of the project, read under its lock, or without it for a refusal that
+    awaits nobody. The writer no project manager any more (403, 404), the revision unknown (404),
+    another counter (412), a terminal project, then the first condition the command lacks (409).
+    """
+    require_project_manager(session, project_id, viewer)
     revision_id = designated.revision_id
     target = found_revision(session, revision_id, project_id, lock=False)
     if project.lock_version != designated.lock_version:
@@ -250,9 +284,7 @@ def designate_reference(
     lacking = revision_conditions("designate_reference", state)
     if lacking:
         raise refuse(lacking[0])
-    if target.is_reference:
-        return
-    _refer(session, (project_id, revision_id), act, corrects=state.reference_correctable)
+    return target
 
 
 def _refer(session: Session, revision: tuple[UUID, UUID], act: Act, *, corrects: bool) -> None:
@@ -321,37 +353,77 @@ def register_designation(follow: Callable[[ReferenceDesignated], None]) -> Calla
     return _DESIGNATIONS.register(follow)
 
 
-def register_tasks_and_lines(
-    part: RevisionPart, question: Callable[[Session, UUID, UUID], bool]
-) -> Callable[[], None]:
+def register_tasks_and_lines(part: RevisionPart, question: RowsQuestion) -> Callable[[], None]:
     """Add a question a revision must answer yes for one part it bears; give its withdrawal.
 
-    The planning registers its tasks (``tasks``), the estimate its lines (``lines``).
+    The planning registers its tasks (``tasks``), the estimate its lines (``lines``). The question
+    is given revisions of a project, and gives those that bear the part.
     """
     return _TASKS_AND_LINES.register((part, question))
 
 
-def revision_has_tasks_and_lines(session: Session, project_id: UUID, revision_id: UUID) -> bool:
-    """Tell whether a revision bears tasks and lines of estimate (WF-CYC-0030).
+def _answering_all(
+    session: Session, project_id: UUID, rows: Collection[UUID], questions: Iterable[RowsQuestion]
+) -> frozenset[UUID]:
+    """Give the rows every question retains, each asked of those the previous ones retained."""
+    retained = frozenset(rows)
+    for question in questions:
+        if not retained:
+            break
+        retained &= question(session, project_id, retained)
+    return retained
+
+
+def revisions_with_tasks_and_lines(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give, of revisions of a project, those that bear tasks and lines of estimate (WF-CYC-0030).
 
     Each part — the tasks, the lines — must have a question registered, and every question
-    registered must say yes: a part without one is a part the revision does not bear, so that the
-    tasks alone never make a designation pass before EP-07 registers the lines.
+    registered must say yes: a part without one is a part no revision bears, so that the tasks
+    alone never make a designation pass before EP-07 registers the lines. One statement for each
+    question, however many the revisions.
     """
     questions = _TASKS_AND_LINES.entries()
     if not {part for part, _ in questions} >= REVISION_PARTS:
-        return False
-    return all(question(session, project_id, revision_id) for _, question in questions)
+        return frozenset()
+    return _answering_all(session, project_id, revision_ids, [each for _, each in questions])
 
 
-def register_main_task_question(
-    question: Callable[[Session, UUID, Select[UUID]], bool],
-) -> Callable[[], None]:
-    """Add a question on the main structure of a revision, given as a selection: has it a task.
+def revision_has_tasks_and_lines(session: Session, project_id: UUID, revision_id: UUID) -> bool:
+    """Tell whether a revision bears tasks and lines of estimate (WF-CYC-0030)."""
+    return revision_id in revisions_with_tasks_and_lines(session, project_id, (revision_id,))
+
+
+def register_main_task_question(question: RowsQuestion) -> Callable[[], None]:
+    """Add a question on the main structures of revisions: which of them have a task.
 
     The planning registers it. Give its withdrawal.
     """
     return _MAIN_TASK.register(question)
+
+
+def revisions_with_main_task(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give, of revisions of a project, those whose main structure bears a task.
+
+    By the questions registered, every one of which must say yes; none while no question is
+    registered. One statement for the main structures, one for each question, however many the
+    revisions.
+    """
+    questions = _MAIN_TASK.entries()
+    if not questions:
+        return frozenset()
+    rows = session.execute(
+        select(CostStructure.id, CostStructure.revision_id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id.in_(revision_ids),
+            CostStructure.kind == MAIN,
+        )
+    )
+    mains = {row[0]: row[1] for row in rows}
+    return frozenset(mains[each] for each in _answering_all(session, project_id, mains, questions))
 
 
 def main_structure_has_task(session: Session, project_id: UUID, revision_id: UUID) -> bool:
@@ -359,13 +431,6 @@ def main_structure_has_task(session: Session, project_id: UUID, revision_id: UUI
 
     What the declaration of a risk (WF-RIS-0010) and the generation of the planning skeleton
     (WF-PRJ-0030, #2541) ask of the revision: a task of the main structure alone, whichever tasks
-    the differentials bear; false while no question is registered. The structure is given to the
-    questions as a selection, so that they read it in one statement.
+    the differentials bear; false while no question is registered.
     """
-    questions = _MAIN_TASK.entries()
-    main = select(CostStructure.id).where(
-        CostStructure.project_id == project_id,
-        CostStructure.revision_id == revision_id,
-        CostStructure.kind == MAIN,
-    )
-    return bool(questions) and all(question(session, project_id, main) for question in questions)
+    return revision_id in revisions_with_main_task(session, project_id, (revision_id,))

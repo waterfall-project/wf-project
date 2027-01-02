@@ -12,10 +12,10 @@
  * the projects, `incomplete` for the reference.
  */
 import { FolderSearch, TriangleAlert } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
+import { AppLink } from "@/components/ui/app-link";
 import { functionOf, type PlatformFunction } from "@/navigation/functions";
 
 const EMPTY = "flex flex-col items-start gap-2 py-6 text-sm text-muted-foreground";
@@ -85,9 +85,9 @@ export function ReferenceIncomplete({ readiness, permissions }: ReferenceIncompl
           return (
             <li key={prerequisite}>
               {permissions.includes(`${fn.permission}.read`) ? (
-                <Link href={fn.route} className={LINK}>
+                <AppLink href={fn.route} className={LINK}>
                   {label}
-                </Link>
+                </AppLink>
               ) : (
                 label
               )}

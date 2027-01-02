@@ -7,9 +7,9 @@
  * role of a disabled link, which a screen reader would offer to follow.
  */
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
 import type { ComponentProps } from "react";
 
+import { AppLink } from "./app-link";
 import { cn } from "./utils";
 
 /** A breadcrumb: a navigation, named by its caller. */
@@ -43,9 +43,9 @@ export function BreadcrumbItem({ className, ...props }: ComponentProps<"li">) {
 }
 
 /** A step before the page shown: a link to it. */
-export function BreadcrumbLink({ className, ...props }: ComponentProps<typeof Link>) {
+export function BreadcrumbLink({ className, ...props }: ComponentProps<typeof AppLink>) {
   return (
-    <Link
+    <AppLink
       data-slot="breadcrumb-link"
       className={cn("min-w-0 truncate rounded-sm hover:text-foreground", className)}
       {...props}

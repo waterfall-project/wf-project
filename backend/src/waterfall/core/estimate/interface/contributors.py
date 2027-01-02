@@ -14,10 +14,10 @@ line of the base of a differential employs nothing, and is not one a marked revi
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import literal_column, select
 
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import node_revisions, outside_bases
+from waterfall.core.planning.interface import line_nodes_of_revisions, revision_line_nodes
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import last_marked_revision, marked_revisions
 
@@ -38,40 +38,39 @@ def roles_employed(session: Session, project_id: UUID) -> frozenset[UUID]:
         revision = last_marked_revision(session, project_id)
     if revision is None:
         return frozenset()
-    held = [
-        (node, role)
-        for node, role in session.execute(
-            select(EstimateLine.node_id, EstimateLine.resource_role_id).where(
-                EstimateLine.project_id == project_id, EstimateLine.resource_role_id.is_not(None)
-            )
-        )
-        if role is not None
-    ]
-    revisions = node_revisions(session, project_id, [node for node, _ in held])
-    kept = outside_bases(session, project_id, [node for node, _ in held])
-    return frozenset(
-        role for node, role in held if revisions.get(node) == revision and node in kept
+    held = revision_line_nodes(project_id, revision)
+    employed = session.scalars(
+        select(EstimateLine.resource_role_id)
+        .join(held, held.c.node_id == EstimateLine.node_id)
+        .where(EstimateLine.project_id == project_id, EstimateLine.resource_role_id.is_not(None))
+        .distinct()
     )
+    return frozenset(role for role in employed if role is not None)
 
 
 def marked_revision_has_lines(session: Session, project_id: UUID) -> bool:
     """Tell whether a marked revision of a project bears a line of estimate (WF-CYC-0050).
 
     The condition ``revision_has_tasks_and_lines`` of the designation, which the next state names
-    as long as no revision marked bears one: a line hangs from a task, so a line is enough.
+    as long as no revision marked bears one: a line hangs from a task, so a line is enough. Asked
+    of all the marked revisions in one statement, their bases left out: the first line in the
+    order of the index of the revisions of the nodes, under no setting of the planner, though on a
+    partition never analysed it may sort the lines rather than follow that index. An
+    ``EXISTS`` was looked for by reading the partition whole, the plan a connection keeps of the
+    statement expecting to meet a line at once. The limit is written in the statement: as a
+    parameter, that plan would not know it.
     """
     marked = marked_revisions(session, project_id)
     if not marked:
         return False
-    nodes = outside_bases(
-        session,
-        project_id,
-        list(
-            session.scalars(
-                select(EstimateLine.node_id).where(EstimateLine.project_id == project_id)
-            )
-        ),
+    held = line_nodes_of_revisions(project_id, marked)
+    first = (
+        select(held.c.node_id)
+        .join(
+            EstimateLine,
+            (EstimateLine.project_id == project_id) & (EstimateLine.node_id == held.c.node_id),
+        )
+        .order_by(held.c.revision_id, held.c.node_id)
+        .limit(literal_column("1"))
     )
-    return any(
-        revision in marked for revision in node_revisions(session, project_id, nodes).values()
-    )
+    return session.scalar(first) is not None

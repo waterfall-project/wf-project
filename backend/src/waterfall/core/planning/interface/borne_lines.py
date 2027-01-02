@@ -23,10 +23,10 @@ Filled by US-2570/L1; completed by US-2580/L1.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ColumnElement, exists, select
+from sqlalchemy import ColumnElement, select, true
 
+from waterfall.core.planning.entering import judge_bearer
 from waterfall.core.planning.interface.lines import (
-    judge_bearer,
     judge_line_creation,
     write_line_node,
 )
@@ -37,6 +37,7 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.tree import LINE, TASK
 from waterfall.core.planning.writing import Writer, writing
 from waterfall.core.revisions.interface import provision_written
+from waterfall.platform.database import unnested
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -44,7 +45,6 @@ if TYPE_CHECKING:
     from collections.abc import Collection
     from uuid import UUID
 
-    from sqlalchemy import Select
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.writing import Place
@@ -76,24 +76,31 @@ def first_task(session: Session, project_id: UUID, structure_id: UUID) -> TaskNa
     return found[0] if found else None
 
 
-def structures_have_task(session: Session, project_id: UUID, structures: Select[UUID]) -> bool:
-    """Tell whether one of the structures selected has a task at its first level.
+def structures_with_task(
+    session: Session, project_id: UUID, structure_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give, of structures of a project, those that have a task at their first level.
 
     What the declaration of a risk asks of the main structure of a revision (WF-RIS-0010,
-    ``createRisk``): as ``first_task`` judges it, in one statement, whichever tasks the other
-    structures of the revision bear.
+    ``createRisk``): as ``first_task`` judges it, in one statement for them all, whichever tasks
+    the other structures of the revision bear. Each structure is probed for one task, however many
+    it bears: ordered as the index of the structures, the probe is answered by it, with no setting.
     """
-    return bool(
-        session.scalar(
-            select(
-                exists().where(
-                    Node.project_id == project_id,
-                    Node.structure_id.in_(structures),
-                    Node.kind == TASK,
-                    Node.parent_id.is_(None),
-                )
-            )
+    asked = unnested("asked", {"structure_id": list(structure_ids)})
+    probe = (
+        select(true().label("held"))
+        .where(
+            Node.project_id == project_id,
+            Node.structure_id == asked.c.structure_id,
+            Node.kind == TASK,
+            Node.parent_id.is_(None),
         )
+        .order_by(Node.structure_id, Node.parent_id, Node.kind, Node.rank)
+        .limit(1)
+        .lateral()
+    )
+    return frozenset(
+        session.scalars(select(asked.c.structure_id).select_from(asked).join(probe, true()))
     )
 
 
@@ -161,7 +168,7 @@ def recreate_borne_line(
     the entry of the module that asks (US-2590/L2).
     """
     task_id, node_id = borne
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     with (
         provision_written(session),
         writing(session, place, unrecorded, ("node_create", (node_id,))) as write,
@@ -187,7 +194,7 @@ def move_borne_line(
     redated and the line priced again on the dates of its task. A line already there is left as it
     is. No entry of the history is kept: the module that asks keeps its own.
     """
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     with (
         provision_written(session),
         writing(session, place, unrecorded, ("node_move", (line_id,))) as write,
@@ -217,7 +224,7 @@ def delete_borne_line(session: Session, place: Place, line_id: UUID, writer: Wri
     the module that asks deletes it for good — a risk dismissed or deleted. No entry of the
     history is kept.
     """
-    unrecorded = Writer(writer.act, None, writer.running)
+    unrecorded = Writer(writer.act, None, writer.running, holds_revision=True)
     with (
         provision_written(session),
         writing(session, place, unrecorded, ("node_delete", (line_id,))) as write,

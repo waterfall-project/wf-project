@@ -13,10 +13,10 @@
 "use client";
 
 import { ChevronsUpDown, FolderKanban, FolderOpen, Waves } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { AppLink } from "@/components/ui/app-link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -99,17 +99,17 @@ export function ProjectSwitcher({
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
           >
             <DropdownMenuItem asChild>
-              <Link href={everyProject ? ALL_PROJECTS : HOME}>
+              <AppLink href={everyProject ? ALL_PROJECTS : HOME}>
                 <FolderKanban aria-hidden="true" />
                 {t(everyProject ? "allProjects" : "myProjects")}
-              </Link>
+              </AppLink>
             </DropdownMenuItem>
             {context === undefined ? null : (
               <DropdownMenuItem asChild>
-                <Link href={`/projects/${context.projectId}${contextQuery(context, true)}`}>
+                <AppLink href={`/projects/${context.projectId}${contextQuery(context, true)}`}>
                   <FolderOpen aria-hidden="true" />
                   {t("projectPage")}
-                </Link>
+                </AppLink>
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

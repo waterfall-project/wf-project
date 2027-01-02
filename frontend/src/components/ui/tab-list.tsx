@@ -21,9 +21,9 @@
  */
 "use client";
 
-import Link from "next/link";
 import type { ComponentProps, KeyboardEvent } from "react";
 
+import { AppLink } from "./app-link";
 import { tabVariants } from "./tabs";
 import { cn } from "./utils";
 
@@ -82,7 +82,7 @@ function moveFocus(event: KeyboardEvent<HTMLAnchorElement>) {
 }
 
 /** What a tab is besides a link: whether it is the one read. */
-export type TabLinkProps = Omit<ComponentProps<typeof Link>, "role" | "tabIndex"> & {
+export type TabLinkProps = Omit<ComponentProps<typeof AppLink>, "role" | "tabIndex"> & {
   readonly selected: boolean;
 };
 
@@ -92,7 +92,7 @@ export type TabLinkProps = Omit<ComponentProps<typeof Link>, "role" | "tabIndex"
  */
 export function TabLink({ selected, className, onKeyDown, ...props }: TabLinkProps) {
   return (
-    <Link
+    <AppLink
       role="tab"
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}

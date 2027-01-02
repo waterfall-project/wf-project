@@ -20,9 +20,13 @@ that mark a revision — the API, the loader of the witness, which marks by ``lo
 worker, which imports it from US-1670/L1 on (EP-10, "Le worker") — import it (#2180).
 """
 
-# ``curves`` (US-1660/L1; US-1690/L2, US-1690/L3): the cumulative costs, the earned value curves.
+# ``curves`` (US-1660/L1; US-1690/L2, US-1690/L3; US-5390): the cumulative costs, those of a reading
+# of the day, the earned value curves.
 from waterfall.core.indicators.interface.curves import (
     cost_curve as cost_curve,
+)
+from waterfall.core.indicators.interface.curves import (
+    day_cost_curve as day_cost_curve,
 )
 from waterfall.core.indicators.interface.curves import (
     earned_value_curves as earned_value_curves,

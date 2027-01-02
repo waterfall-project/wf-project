@@ -15,6 +15,9 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 OBJECTIVE_MS = 1000.0
+# What the report of make measure-core names when it is of the witness (backend/measure).
+WITNESS_SET = "witness"
+WITNESS_PROJECT = "PRJ-001"
 # The step of the journey that opens each grid by itself: the planning by its address, the quote by
 # the navigation from the planning.
 OPENINGS = {"planning": "planning.by-address", "estimate": "estimate.from-planning"}
@@ -44,17 +47,49 @@ def _opening_steps(journey: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return steps
 
 
+def _check_witness_core(core: dict[str, Any]) -> None:
+    """Stop unless the report of make measure-core is of PRJ-001 of the witness.
+
+    A report taken before it named its set and project says nothing of them, and passes.
+    """
+    subject = core.get("subject", {})
+    if (subject.get("set", WITNESS_SET), subject.get("project", WITNESS_PROJECT)) != (
+        WITNESS_SET,
+        WITNESS_PROJECT,
+    ):
+        _refuse(
+            "the report of make measure-core is not of PRJ-001 of the witness "
+            "(MEASURE_SET or PROJECT): it is no reference"
+        )
+
+
 def assemble(core: dict[str, Any], journey: dict[str, Any], commit: str) -> dict[str, Any]:
     """Return the reference of the two reports, the commit measured and the target of the API."""
+    _check_witness_core(core)
+    if "partial" in journey:
+        _refuse("the report of make measure is partial, its measure failed: it is no reference")
+    if "set" in journey or "projects" in journey:
+        _refuse(
+            "the report of make measure is not of the witness (MEASURE_SET or PROJECT): "
+            "it is no reference"
+        )
+    if "failure" in journey:
+        _refuse(
+            "the report of make measure says its measure failed, it is no reference: "
+            f"{journey['failure']['error']}"
+        )
     steps = _opening_steps(journey)
     try:
         targets = {grid: api_target(step) for grid, step in steps.items()}
     except (KeyError, TypeError) as error:
         _refuse(f"a step of the report of make measure lacks its medians: {error}")
+    taken_at = journey.get("taken_at")
+    if not isinstance(taken_at, str) or not taken_at:
+        _refuse("the report of make measure has no taken_at: the reference says when it was taken")
     return {
         "reference": "before the corrections of EP-26 (US-2210)",
         "commit": commit,
-        "taken_at": journey.get("taken_at"),
+        "taken_at": taken_at,
         "targets": {
             "objective_ms": OBJECTIVE_MS,
             "api_target_ms": targets,
@@ -71,7 +106,7 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("core", type=Path, help="the JSON of make measure-core")
     parser.add_argument("journey", type=Path, help="the JSON of make measure")
     parser.add_argument("output", type=Path, help="the reference to write")
-    parser.add_argument("--commit", required=True, help="the commit of epic/EP-26 measured")
+    parser.add_argument("--commit", required=True, help="the commit the two measures were taken on")
     options = parser.parse_args(arguments)
     reference = assemble(
         json.loads(options.core.read_text(encoding="utf-8")),

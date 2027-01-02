@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The journey of the grids the measure plays for each user (US-2210), on PRJ-001: open the grid of
+ * The journey of the grids the measure plays for each user (US-2210), on the project of the user
+ * (`projects.ts`: PRJ-001 of the witness or a clone of the standard set, US-5720): open the grid of
  * the planning by its address; go to that of the estimate, filter it by a lot, sort it, search it;
  * go to that of the remaining to commit, then back to the planning; enter a label, then a duration
  * that redates its task. Then the same grids compared to the reference (EP-27, US-2390): the base
@@ -38,13 +39,15 @@ import { type Browser, expect, type Locator, type Page, type Request } from "@pl
 
 import { ESTIMATE_SEARCH, ESTIMATE_SORT } from "../../bench/screens";
 import { banner } from "../banner";
-import { LOADED } from "../bounds";
+import { LOADED, WORKING } from "../bounds";
 import { pick } from "../check-menu";
 import { columnsOf, hideColumns, showColumns } from "../columns";
-import { scrollToPosition } from "../scroll";
 import { type Person, signIn } from "../service/realm";
 import { isServerAction } from "../server-action";
 import { armUsable, type Expected } from "./armed";
+import { writesHidden } from "./preference-write";
+import type { Place } from "./projects";
+import { rowOfLabel } from "./task-row";
 import {
   CLICKED,
   followRequests,
@@ -55,9 +58,11 @@ import {
   usableAt,
   watchGrids,
 } from "../usable";
+import { nameUser, scrollToPosition } from "./watched-scroll";
 import { failedRequest, type FrontRequest, type Interval, screenOf } from "./report";
 import { MEASURE_WINDOW } from "./window";
 
+/** The project and revision of PRJ-001 of the witness, which a user without a place plays on. */
 export const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 export const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 
@@ -96,13 +101,13 @@ export const STEPS = [
 export type Step = (typeof STEPS)[number];
 
 /** A screen of a grid: its address, the link of the navigation to it, its grid. */
-interface GridScreen {
+export interface GridScreen {
   readonly segment: string;
   readonly link: string;
   readonly grid: string;
 }
 
-const PLANNING: GridScreen = {
+export const PLANNING: GridScreen = {
   segment: "planning",
   link: "Planification",
   grid: "Grille de planning",
@@ -118,23 +123,35 @@ const REMAINING: GridScreen = {
   grid: "Grille de reste à engager",
 };
 
-/** The address of the screen of a grid. */
-function address(screen: GridScreen): string {
-  return `/projects/${PROJECT}/revisions/${measured}/${screen.segment}`;
+/** The lot of PRJ-001 of the witness the estimate is filtered by. */
+const WITNESS_LOT = "Lot 1";
+
+/**
+ * The address of the screen of a grid, on the project of a place (`projects.ts`), or on PRJ-001 of
+ * the witness at the revision measured.
+ */
+export function address(screen: GridScreen, place?: Place): string {
+  const project = place?.project ?? PROJECT;
+  const revision = place?.revision ?? measured;
+  return `/projects/${project}/revisions/${revision}/${screen.segment}`;
 }
 
-/** Where the start of a gesture by a key that sends — Enter — is kept, beside that of a click. */
-const KEYED = "wf_measure_keyed";
+/**
+ * Where the start of a gesture by a key that sends — Enter, the move of a row by Alt+Shift and an
+ * arrow, its deletion by Ctrl+Delete — is kept, beside that of a click.
+ */
+export const KEYED = "wf_measure_keyed";
 
 /** Where the script started before a gesture in place writes the moment the grid became usable. */
-const ARMED = "wfMeasureUsable";
+export const ARMED = "wfMeasureUsable";
 
-/** Run in each document from its start: keep the time of each key Enter, as that of a click. */
+/** Run in each document from its start: keep the time of each key that sends, as of a click. */
 function markKeys(keyed: string): void {
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Enter") {
+      const moves = event.altKey && event.shiftKey && event.key.startsWith("Arrow");
+      if (event.key === "Enter" || moves || (event.ctrlKey && event.key === "Delete")) {
         sessionStorage.setItem(keyed, String(performance.timeOrigin + event.timeStamp));
       }
     },
@@ -150,6 +167,8 @@ export interface Player {
   readonly front: readonly FrontRequest[];
   /** Wait until every request finished so far is kept, its bytes read. */
   readonly drained: () => Promise<void>;
+  /** The project the user plays on; none for PRJ-001 of the witness. */
+  readonly place?: Place;
 }
 
 /**
@@ -239,15 +258,17 @@ export async function signedIn(
   browser: Browser,
   users: readonly Person[],
   origin: string,
+  viewport: { readonly width: number; readonly height: number } = MEASURE_WINDOW,
 ): Promise<Player[]> {
   const players: Player[] = [];
   for (const user of users) {
-    const context = await browser.newContext({ viewport: MEASURE_WINDOW });
+    const context = await browser.newContext({ viewport });
+    nameUser(context, user.email);
     const page = await context.newPage();
     const one = await player(page, origin);
     await signIn(page, user, "/account");
-    // The screen of the account prefetches the screens its links lead to: a navigation away before
-    // they are answered leaves requests the browser never ends, and the page would never settle.
+    // A navigation away while a request of the screen of the account is unanswered leaves one the
+    // browser never ends, and the page would never settle.
     await settle(one.requests);
     players.push(one);
   }
@@ -287,8 +308,8 @@ const FROM = 20;
  * another, read on the planning as the first user sees it, outside the measure — a duration
  * entered redates such a task.
  */
-export async function targets({ page, requests }: Player, count: number): Promise<Target[]> {
-  await page.goto(address(PLANNING));
+export async function targets({ page, requests, place }: Player, count: number): Promise<Target[]> {
+  await page.goto(address(PLANNING, place));
   await usableAt(page, PLANNING.grid, LOADED);
   const grid = page.getByRole("treegrid", { name: PLANNING.grid });
   // The planning opens on the columns of use alone (US-3720): the status icon of a task, « Non
@@ -316,15 +337,18 @@ export async function targets({ page, requests }: Player, count: number): Promis
   const written = page.waitForResponse(
     (response) =>
       isServerAction(response.request()) &&
-      (response.request().postData() ?? "").includes("hidden_columns"),
+      writesHidden(response.request().postData(), "planning", "progress"),
     { timeout: LOADED },
   );
   await hideColumns(page, ["Avancement"]);
-  expect((await written).ok()).toBe(true);
+  await written;
   // Proof the preference is back: the planning read anew has no such column.
-  await page.goto(address(PLANNING));
+  await page.goto(address(PLANNING, place));
   await usableAt(page, PLANNING.grid, LOADED);
-  await expect(grid.getByRole("columnheader", { name: "Avancement" })).toHaveCount(0);
+  await expect(
+    grid.getByRole("columnheader", { name: "Avancement" }),
+    "the column hidden again was not kept by the preference of the planning",
+  ).toHaveCount(0);
   await settle(requests, LOADED);
   return found;
 }
@@ -349,8 +373,8 @@ export async function gestureStart(page: Page, key: string): Promise<number> {
 }
 
 /** Open the screen of a grid by its address: from the start of the navigation. */
-async function byAddress(page: Page, screen: GridScreen): Promise<Interval> {
-  await page.goto(address(screen), { waitUntil: "commit" });
+async function byAddress(page: Page, screen: GridScreen, place?: Place): Promise<Interval> {
+  await page.goto(address(screen, place), { waitUntil: "commit" });
   const { drawn, hydrated } = await usableAt(page, screen.grid, LOADED);
   const start = await page.evaluate(() => performance.timeOrigin);
   return { start, end: Math.max(drawn, hydrated) };
@@ -419,7 +443,7 @@ async function inPlace(
  * its body has come — waited for within the bound of a wait, an answer whose end the browser never
  * reports (`Response.finished()` then never settles) failing the step instead.
  */
-async function answeredAt(request: Request): Promise<number> {
+export async function answeredAt(request: Request): Promise<number> {
   await expect
     .poll(() => request.timing().responseEnd >= 0, {
       message: "the answer of the server action ends",
@@ -462,7 +486,7 @@ function otherDuration(shown: string): string {
 }
 
 /** What the grids of the page say of themselves, for the log of a step not reached. */
-async function gridsShown(page: Page): Promise<string> {
+export async function gridsShown(page: Page): Promise<string> {
   const shown = await page.evaluate((reachedName) => {
     const seen = (element: Element | null) => {
       if (element === null) {
@@ -481,7 +505,9 @@ async function gridsShown(page: Page): Promise<string> {
         `busy ${grid.getAttribute("aria-busy") ?? "?"}`,
         `first row ${first}`,
         `window ${innerWidth.toString()}x${innerHeight.toString()} scrolled ${scrollY.toString()}`,
-        `boxes top/bottom/left/right: header ${seen(grid.querySelector("thead th"))}, totals ${seen(grid.querySelector("tfoot td"))}, row 2 ${seen(grid.querySelector('tbody tr[aria-rowindex="2"] td'))}`,
+        `boxes top/bottom/left/right: header ${seen(grid.querySelector("thead th"))}, ` +
+          `totals ${seen(grid.querySelector("tfoot td"))}, ` +
+          `row 2 ${seen(grid.querySelector('tbody tr[aria-rowindex="2"] td'))}`,
         `drawn ${String(reached?.drawn(grid))}, hydrated ${String(reached?.hydrated(grid))}`,
         `marks ${performance
           .getEntriesByType("mark")
@@ -500,31 +526,75 @@ async function gridsShown(page: Page): Promise<string> {
  */
 export const STEP_BOUND = 180_000;
 
-/** Play a step within its bound; past it, the step fails. */
-async function bounded<T>(step: Step, play: () => Promise<T>): Promise<T> {
+/**
+ * How long a play past its bound is given to stop, in milliseconds: it ends its wait under way,
+ * which its own bound ends, and then finds its signal aborted.
+ */
+export const STOP_BOUND = 2 * LOADED;
+
+/**
+ * Play a step within its bound; past it, the step fails. A race alone cancels nothing: the signal
+ * given to the play is aborted, which a play that sends writes reads before each of them, and the
+ * play is waited for until it stops, so that what follows — the next step, the cleanup — finds the
+ * page to itself.
+ */
+export async function bounded<T>(
+  step: string,
+  play: (signal: AbortSignal) => Promise<T>,
+  bound = STEP_BOUND,
+): Promise<T> {
+  const aborting = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(`${step} took more than ${String(STEP_BOUND / 1000)} s`));
-    }, STEP_BOUND);
+      const error = new Error(`${step} took more than ${String(bound / 1000)} s`);
+      aborting.abort(error);
+      reject(error);
+    }, bound);
   });
+  const playing = play(aborting.signal);
   try {
-    return await Promise.race([play(), late]);
+    return await Promise.race([playing, late]);
+  } catch (error) {
+    if (aborting.signal.aborted) {
+      await stopped(playing);
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Wait until a play ends, however it ends, or for `STOP_BOUND`. */
+async function stopped(playing: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const given = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, STOP_BOUND);
+  });
+  await Promise.race([
+    playing.then(
+      () => undefined,
+      () => undefined,
+    ),
+    given,
+  ]);
+  clearTimeout(timer);
 }
 
 /**
  * A step of the journey: its name, its span if the user reached its end, and the screen
  * it ended on (`screenOf`), which the parts of the step take for its destination (`partsOf`).
  */
-export interface Timed {
-  readonly step: Step;
+export interface Timed<S extends string = Step> {
+  readonly step: S;
   readonly span: Interval | undefined;
   readonly destination: string;
+  /** When the page had settled after the step: the requests made until then are the step's. */
+  readonly settled?: number;
+  /** How many times a gesture of structure was refused for a stale version (`structure.ts`). */
+  readonly conflicts?: number;
   /** The step that ended the journey of the pass, when this one was not played for it. */
-  readonly after?: Step;
+  readonly after?: S;
 }
 
 /**
@@ -534,20 +604,20 @@ export interface Timed {
  * alone, they fail the measure once its report is written (`brokenSteps`).
  */
 export async function journey(player: Player, target: Target, tag: string): Promise<Timed[]> {
-  const { page, requests } = player;
+  const { page, requests, place } = player;
   const planning = page.getByRole("treegrid", { name: PLANNING.grid });
   const estimate = page.getByRole("treegrid", { name: ESTIMATE.grid });
   // The label the task is given, which makes it differ from the base; the duration entered last.
   const label = `${target.label} · ${tag}`;
   let entered = "";
   const plays: readonly (readonly [Step, () => Promise<Interval>])[] = [
-    ["planning.by-address", () => byAddress(page, PLANNING)],
+    ["planning.by-address", () => byAddress(page, PLANNING, place)],
     ["estimate.from-planning", () => byLink(page, ESTIMATE)],
     [
       "estimate.filter",
       () =>
         inPlace(page, { grid: ESTIMATE.grid, query: "work_package_id=" }, CLICKED, () =>
-          pick(page, "Lot ou poste", "Lot : Lot 1", "radio"),
+          pick(page, "Lot ou poste", `Lot\u00a0: ${place?.lot ?? WITNESS_LOT}`, "radio"),
         ),
     ],
     [
@@ -610,11 +680,10 @@ export async function journey(player: Player, target: Target, tag: string): Prom
       async () => {
         const at = await planningColumns(page);
         // The planning compared reads the union of the two structures, which may hold rows of the
-        // base above the task (one on the witness): the task is found near its position by its
-        // label entered, which the tag makes its own, and its row read where it is.
+        // base above the task: the task is found near its position by its label entered, which the
+        // tag makes its own, and its row read where it is.
         await scrollToPosition(planning, target.position);
-        const row = planning.getByRole("row").filter({ hasText: label });
-        await expect(row).toHaveCount(1);
+        const row = await rowOfLabel(planning, label, target.position, WORKING);
         const rowIndex = Number(await row.getAttribute("aria-rowindex"));
         const cells = row.getByRole("gridcell");
         const finish = (await cells.nth(at.finish).textContent()) ?? "";
@@ -641,12 +710,12 @@ export async function journey(player: Player, target: Target, tag: string): Prom
       continue;
     }
     try {
-      const span = await bounded(step, async () => {
+      const { span, settled } = await bounded(step, async () => {
         const played = await play();
         await settle(requests, LOADED);
-        return played;
+        return { span: played, settled: Date.now() };
       });
-      timed.push({ step, span, destination: screenOf(page.url()) });
+      timed.push({ step, span, settled, destination: screenOf(page.url()) });
     } catch (error) {
       const [why = ""] = (error instanceof Error ? error.message : String(error)).split("\n");
       console.log(`${step}: not reached at ${page.url()}, ${await gridsShown(page)} (${why})`);

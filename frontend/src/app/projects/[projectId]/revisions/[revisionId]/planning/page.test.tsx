@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readPlanningNodes } from "@/api/actions/nodes";
 import type { PlanningGridProps } from "@/components/grid/planning-grid";
 import type { StructureChoiceProps } from "@/components/context/structure-choice";
 import { TaskTracker } from "@/components/tasks/task-tracker";
@@ -296,6 +297,33 @@ describe("the filter of the planning by a lot or a post", () => {
   });
 });
 
+describe("the nodes a gesture of the planning reads alone", () => {
+  it("are asked by the very request of the page — fields, kinds, search and filters —, and are the rows it hands its grid [US-5740]", async () => {
+    await planning({ order_item_id: ITEM, search: "Revue" });
+    const given = grid.given.at(-1);
+    if (given === undefined) {
+      throw new Error("the page handed no grid");
+    }
+    const anew = await readPlanningNodes(given.structure, {
+      sort: given.query.sort,
+      filters: given.filters,
+    });
+    const [page, alone, ...others] = callsOf(NODES);
+    expect(others).toEqual([]);
+    expect(alone?.path).toBe(page?.path);
+    expect(alone?.query.toString()).toBe(page?.query.toString());
+    expect(anew).toMatchObject({ kind: "done", data: { nodes: given.nodes } });
+  });
+
+  it("belong to one reading of the page: each has its own identity [US-5740]", async () => {
+    await planning();
+    const first = grid.given.at(-1)?.page;
+    await planning();
+    expect(first).toBeTruthy();
+    expect(grid.given.at(-1)?.page).not.toBe(first);
+  });
+});
+
 describe("the planning whose work breakdown the API refuses", () => {
   it.each([
     { code: "NOT_FOUND", status: 404 },
@@ -572,7 +600,7 @@ describe("« Écarts seulement » on the grid of the planning [WF-REV-0100-A] [W
     expect(read?.query.has("difference")).toBe(false);
     expect(BUTTON.exec(page)?.[1]).toBe("false");
     expect(page).not.toContain("Active filters");
-    expect(grid.given.at(-1)?.comparing).toBe(true);
+    expect(grid.given.at(-1)?.base).toBe(reference);
   });
 
   it("neither offers, nor sends, nor says it on the main structure", async () => {
@@ -783,6 +811,18 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
     expect(page).toContain("Update the risk estimate");
     expect(grid.given.at(-1)?.editable).toBe(true);
     expect(grid.given.at(-1)?.differential).toBe(true);
+  });
+
+  it("tells the grid of an own estimate in arrears that it is updated before it is written, and no other [US-5740]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures":
+        "structures_own_estimate_late",
+    };
+    await planning({ structure: LATE });
+    expect(grid.given.at(-1)?.updatedFirst).toBe("updatedFirst");
+    await planning({ structure: UP_TO_DATE });
+    expect(grid.given.at(-1)?.updatedFirst).toBeUndefined();
   });
 
   it("opens an own estimate up to date to entry without a word of delay [US-3140]", async () => {

@@ -52,7 +52,6 @@ from waterfall.core.projects.interface import (
     ContributorsLoad,
     ProjectDraft,
     ProjectLoad,
-    Viewer,
     load_contributors,
     load_project,
     projects_present,
@@ -287,7 +286,7 @@ def write_branches(session: Session, witness: Witness, risks: int = RISKS) -> bo
     category = Risks.read(witness).risks[0].provision_cost_category_id
     for rank in range(1, risks + 1):
         changed, abandoned = chosen(tasks, lines, rank)
-        _declare(session, (manager, writer), rank, category)
+        _declare(session, writer, rank, category)
         _enter(session, writer, rank, (changed, abandoned, start))
     return True
 
@@ -317,13 +316,12 @@ def _main(session: Session, revision_id: UUID) -> Place:
     return Place(PROJECT_ID, revision_id, structure_id)
 
 
-def _declare(session: Session, who: tuple[Viewer, Writer], rank: int, category: UUID) -> None:
+def _declare(session: Session, writer: Writer, rank: int, category: UUID) -> None:
     """Declare the ``rank``-th risk in the revision in progress: its own estimate born whole.
 
     Its provision in ``category``, the one the risks of the witness bear theirs in, borne by the
     first task of the first level, as a declaration that designates none does (WF-RIS-0010).
     """
-    manager, writer = who
     label = f"Risque {rank:02d} de la mesure des branches"
     entry = RiskEntry(label=label, probability=_PROBABILITY, provision_cost_category_id=category)
     load = RiskLoad(
@@ -332,7 +330,7 @@ def _declare(session: Session, who: tuple[Viewer, Writer], rank: int, category: 
         identifier("own_estimate", rank),
         identifier("provision", rank),
     )
-    load_risk(session, PROJECT_ID, load, writer, manager)
+    load_risk(session, PROJECT_ID, load, writer)
 
 
 def _enter(

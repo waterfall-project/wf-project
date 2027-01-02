@@ -5,10 +5,12 @@
  * risque » on the screen of the risks, and, in the detail of a risk, « Modifier » with the commands
  * that go with it (`RiskCommands`: « Réexaminer », « Déclarer survenu », « Supprimer le risque »).
  *
- * « Identifier un risque » follows `declare_risk` as the revision lists it: absent, nothing is
- * offered; listed, available or not, it is shown — unavailable, `aria-disabled` and described by
- * the conditions it lacks: the revision marked, a processing under way, no task in the main
- * structure (`at_least_one_task`), no active category of the type provision for risks
+ * « Identifier un risque » follows `declare_risk` as the project lists it while it has no revision
+ * in progress — a marked revision carries no entry of the risks —, as the revision lists it
+ * otherwise: absent, nothing is offered; listed, available or not, it is shown — unavailable,
+ * `aria-disabled` and described by the conditions it lacks: no revision in progress
+ * (`current_revision_exists`), a processing under way, no task in the main structure
+ * (`at_least_one_task`), no active category of the type provision for risks
  * (`active_provision_category`, WF-RIS-0010) —, a press saying nothing more than the description.
  * The declaration is made by the form (`RiskForm`); the server judges it all the same, and a 409 it
  * opposes is told under the form, which stays open. Once declared, the risk opens its estimate of
@@ -69,7 +71,7 @@ export function IdentifyRisk({
   estimate,
 }: {
   readonly projectId: string;
-  /** What the revision lists of `declare_risk`; none, and the command is not offered. */
+  /** What is listed of `declare_risk`; none, and the command is not offered. */
   readonly offer: CommandOffer | undefined;
   /** What the provision is chosen among; read while the command is available. */
   readonly options: ProvisionOptions | undefined;
@@ -161,10 +163,10 @@ export function IdentifyRisk({
  *
  * A detail opened by a link reads nothing anew at its mount: the router of Next keeps no dynamic
  * page across a link (`staleTimes.dynamic`, fixed at 0 in `next.config.ts`, and no link of the
- * front prefetches a page whole), so the page the detail comes with was just read. Read anew
- * there, it read the whole tree of the project a second time, the router dropped its cache and
- * the links of the shell asked their pages again, while the steps of the sheet went on to the
- * next risk; the measures are in #6756.
+ * front prefetches, US-5730), so the page the detail comes with was just read. Read anew there,
+ * it read the whole tree of the project a second time, and the router dropped its cache: the
+ * links of the shell, which then prefetched, asked their pages again, while the steps of the
+ * sheet went on to the next risk; the measures are in #6756.
  */
 function useRereadWhenShown(): void {
   const router = useRouter();
@@ -199,7 +201,6 @@ export function RiskCommands({
   risk,
   options,
   estimate,
-  inProgress,
 }: {
   readonly projectId: string;
   readonly revisionId: string;
@@ -210,8 +211,6 @@ export function RiskCommands({
   readonly options: ProvisionOptions | undefined;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
-  /** Whether a revision is in progress; see `inProgress` of `OccurrencePanel`. */
-  readonly inProgress?: boolean | undefined;
 }) {
   const [writes, setWrites] = useState<Readonly<Record<string, Write>>>({});
   useRereadWhenShown();
@@ -265,7 +264,6 @@ export function RiskCommands({
         revisionId={revisionId}
         risk={shown}
         estimate={estimate}
-        inProgress={inProgress}
       />
       <DeleteRisk key={`delete-${id}`} projectId={projectId} risk={shown} />
     </div>

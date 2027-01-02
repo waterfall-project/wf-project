@@ -27,8 +27,14 @@ COMPOSE_DEV := docker compose -f deploy/compose/compose.dev.yaml
 # WATERFALL_KEYCLOAK_LOADED=1 says the image of Keycloak was loaded (load-keycloak): the platform then
 # starts it as it is and never builds it again (ci.yml builds it, service.yml and keycloak.yml load it;
 # so do chart.yml and production.yml, for make images).
+# MEASURE_POSTGRES=image starts PostgreSQL with the memory of its image in place of that written in
+# compose.service.yaml, for a measure of what that setting does alone (US-5380, #7685): empty, the
+# default, changes nothing; anything else is refused rather than measured under a wrong name.
+MEASURE_POSTGRES ?=
+$(if $(filter-out image,$(MEASURE_POSTGRES)),$(error unknown MEASURE_POSTGRES: $(MEASURE_POSTGRES): image, or none for the settings of the service platform))
 COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/compose/compose.service.yaml \
-	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml)
+	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml) \
+	$(if $(MEASURE_POSTGRES),-f deploy/compose/compose.measure-image-postgres.yaml)
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
 # The profiles of the services of that file the platform starts: service-down stops them, and the
 # logs are read under them, Compose leaving out of its commands the services of a profile not given.
@@ -77,7 +83,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
-	mock-spec mock-data mock-data-up-to-date demo-data demo-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
+	mock-spec mock-data mock-data-up-to-date demo-data demo-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-standard service-standard-backup service-standard-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
 	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
@@ -138,6 +144,9 @@ heavy = $(if $(TESTS),,$(SLOTS) run --heavy -- env)
 # fixed order, once those in progress have ended; the heavy runs started meanwhile wait for it. The
 # light work of the other deliverers goes on. TESTS changes nothing: a measure is never a light run.
 exclusive = $(SLOTS) run --exclusive -- env
+# `n` among the short options of make, its first word, when it runs dry (-n, --dry-run): never the
+# `n` of a long option or of a variable given. A line that holds $(MAKE) is run even then.
+dry-run = $(findstring n,$(firstword -$(MAKEFLAGS)))
 # A ceiling of memory on the tests of the tools (2026-11-12: a test whose fake never ended its pages
 # filled the 122 GB of the workstation twice, and the kernel killed the whole session of the pilot
 # with its four deliverers). Under systemd the run is a scope of its own: past TOOLS_MEMORY the
@@ -190,7 +199,7 @@ SLOT_SERVICE := WATERFALL_SERVICE_PROJECT WATERFALL_KEYCLOAK_IMAGE WATERFALL_OPE
 	WATERFALL_POSTGRES_PORT WATERFALL_REDIS_PORT WATERFALL_API_PORT WATERFALL_KEYCLOAK_PORT \
 	WATERFALL_MAILPIT_PORT WATERFALL_PROXY_PORT
 SLOT_PATHS := E2E_API_PORT E2E_FRONT_PORT E2E_METRICS_FRONT_PORT E2E_METRICS_PORT
-$(call slot-export,service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
+$(call slot-export,service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-standard service-standard-backup service-standard-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
 	test-keycloak e2e-service e2e-reference,$(SLOT_SERVICE))
 # e2e-down is not tolerant of a worktree without a slot, on purpose: its first command, stop-servers,
 # already stops on "run make slot" (US-1300), because without a slot there are no ports to look at and
@@ -460,13 +469,15 @@ service-reference-check: ## Check the reference set the service platform holds: 
 # in a container of the service of the restoration, as their owners), then starts the platform.
 REFERENCE_ARCHIVES ?= $(HOME)/.local/share/waterfall/reference
 REFERENCE_VOLUMES = --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+# The set the two targets keep and restore, as the commands name it: the standard one is given below.
+KEPT_SET = $(REFERENCE_VOLUMES)
 service-reference-backup: ## Keep the reference set the service platform holds as a backup, its archive and manifest in REFERENCE_ARCHIVES (~/.local/share/waterfall/reference), named after the version and the seed; same REFERENCE_* variables
 	@mkdir -p $(REFERENCE_ARCHIVES) && chmod 700 $(REFERENCE_ARCHIVES)
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet worker
 	@$(COMPOSE_SERVICE) run --rm --no-TTY --no-deps --user "$$(id -u):$$(id -g)" \
 		--env WATERFALL_WITNESS_PATH=/fixtures/api --volume "$(CURDIR)/fixtures/api:/fixtures/api:ro" \
 		--volume "$(CURDIR)/fixtures/witness:/fixtures/witness:ro" --volume "$(REFERENCE_ARCHIVES):/reference" \
-		worker waterfall-api backup-reference $(REFERENCE_VOLUMES) --into /reference
+		worker waterfall-api backup-reference $(KEPT_SET) --into /reference
 
 service-reference-restore: ## Drop the data of the service platform, restore on it the reference set kept in REFERENCE_ARCHIVES (make service-reference-backup) before it starts, then start it; same REFERENCE_* variables
 	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
@@ -476,8 +487,38 @@ service-reference-restore: ## Drop the data of the service platform, restore on 
 	@$(COMPOSE_SERVICE) run --rm --no-TTY migrate
 	@$(COMPOSE_SERVICE) run --rm --no-TTY --no-deps --user "$$(id -u):$$(id -g)" \
 		--volume "$(REFERENCE_ARCHIVES):/reference:ro" \
-		restore waterfall-api restore-reference $(REFERENCE_VOLUMES) --from /reference
+		restore waterfall-api restore-reference $(KEPT_SET) --from /reference
 	@$(MAKE) --no-print-directory service-up
+
+# The set of the standard profile (US-5720): the demonstration set, loaded by make service-demo, its
+# projects multiplied in the database by backend/measure/standard.py, a tool out of the image, which
+# refuses any database but that of the platform of a slot, and one that holds clones already. Kept and
+# restored as the reference set, beside it (standard-<version>.tar), once the tool has replayed its
+# verification: the image, which does not hold it, cannot.
+standard-set = cd $(BACK) && PYTHONPATH=../tools/src PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.standard
+service-standard: ## Multiply the demonstration set the service platform holds (make service-demo) into the set of the standard profile: twenty-five clones of DA.2511, fifty projects in all, verified, or nothing at all (US-5720)
+	@$(standard-set)
+
+service-standard-backup: ## Verify the set of the standard profile the service platform holds, then keep it as a backup, standard-<version>.tar and its manifest, in REFERENCE_ARCHIVES
+	@$(standard-set) --check
+	@$(MAKE) --no-print-directory service-reference-backup KEPT_SET='--set standard'
+
+# The archive restore-reference will look for, that of the version of this branch, without its
+# suffix: asked with its manifest before anything is dropped.
+STANDARD_ARCHIVE = $(REFERENCE_ARCHIVES)/standard-$(shell sed -n 's/^version = "\(.*\)"$$/\1/p' $(BACK)/pyproject.toml)
+standard-kept = test -f "$(STANDARD_ARCHIVE).tar" && test -f "$(STANDARD_ARCHIVE).manifest.json" || { echo 'make $(1): no $(notdir $(STANDARD_ARCHIVE)).tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
+# The archive of the reference set restore-reference will look for, under the key that names it
+# (make release-reference-key: the version of this branch, the seed of its draw and the REFERENCE_*
+# volumes): that of another version is given under this name, by a hard link (ln, not ln -s) in a
+# folder of its own, REFERENCE_ARCHIVES, and the restoration migrates it. A symbolic link is refused:
+# the container of the restoration mounts that folder alone, and cannot follow one that leaves it.
+reference-kept = key="$$(REFERENCE_PROJECTS='$(REFERENCE_PROJECTS)' REFERENCE_REVISIONS='$(REFERENCE_REVISIONS)' REFERENCE_COST_LINES='$(REFERENCE_COST_LINES)' $(WFTOOLS).release key)" || exit 1; \
+	name="$${key\#key=}"; archive="$(REFERENCE_ARCHIVES)/$$name"; \
+	test -f "$$archive.tar" && test -f "$$archive.manifest.json" || { echo "make $(1): no $$name.tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-reference-backup first." >&2; exit 1; }; \
+	test ! -L "$$archive.tar" && test ! -L "$$archive.manifest.json" || { echo "make $(1): $$name.tar or its manifest in $(REFERENCE_ARCHIVES) is a symbolic link, which the restoration cannot follow, nothing is dropped: give it by a hard link (ln, not ln -s)." >&2; exit 1; }
+service-standard-restore: ## Drop the data of the service platform, restore on it the set of the standard profile kept in REFERENCE_ARCHIVES (make service-standard-backup) before it starts, then start it
+	@$(call standard-kept,service-standard-restore)
+	@$(MAKE) --no-print-directory service-reference-restore KEPT_SET='--set standard'
 
 # The purge of what expired (EP-06, "La purge"), by hand: the schedule the scheduler calls every five
 # minutes, run in its container with a purge interval of one second, so that the purge is due now;
@@ -495,7 +536,8 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 # changes nothing of the next. It never fails on a duration and the chain does not run it. RUNS
 # identical runs of the whole read, the cell entered and the revision opened (5; the profile and the
 # waves of reads make one pass), ONLY=<part> one of read, profile, parallel, write, revision, kept,
-# current, indicators, merge, occurrence, reference, branches (several by repeating: ONLY="read write"), JSON=<file>
+# current, indicators, merge, occurrence, reference, branches, page, portfolio, role-move, remaining-apply (several by repeating:
+# ONLY="read write"), JSON=<file>
 # the report also written as JSON. A lot that corrects the back measures before and after it in one pass: ONLY and RUNS
 # the same, two commands in one. The part branches (US-4870, EP-45) reads PRJ-001 and the project of twenty risks
 # `waterfall-api load-branches` writes beside the witness, loaded after it only when ONLY names branches: the measure of
@@ -503,20 +545,51 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 # missing; it connects as the owner of the tables too (WATERFALL_POSTGRES_PASSWORD), for the plans of the openings it
 # decomposes: `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45.
 .PHONY: measure-core measure-core-run measure-fresh-witness measure-secrets
+# MEASURE_SET=standard measures the set of the standard profile instead of the witness (US-5720): its
+# archive restored (service-standard-restore) where the witness would be loaded afresh, by the target
+# the measures share, measure-set; its project measured the first clone of DA.2511 (DA.2511-c01), the
+# set holding no PRJ-001. PROJECT=<code> measures another project of either set; the part branches, of
+# PRJ-001 of the witness alone, is refused then. The part page (ONLY=page), each read of the planning
+# and estimate pages with its statements, is played when asked alone.
+MEASURE_SET ?=
+# The sets MEASURE_SET names besides the witness, which it names by nothing: the reference set, for
+# make measure-core alone (US-5390), whose archive is refused before anything is dropped when it lacks,
+# as that of the standard set is.
+MEASURE_SETS := standard
+measure-core measure-core-run: MEASURE_SETS := standard reference
+# The parts ONLY names, those of python -m measure (tools/tests/test_service_reference.py holds the
+# two lists together): an unknown one is refused before anything of the platform is touched.
+MEASURE_PARTS := read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio role-move remaining-apply
+measure-set-kind = $(if $(filter $(MEASURE_SETS),$(MEASURE_SET)),$(MEASURE_SET))
+.PHONY: measure-set measure-set-check measure-core-check
+# Before anything of the platform is touched: an unknown set, a set whose archive is not kept.
+measure-set-check:
+	@case '$(subst ','\'',$(MEASURE_SET))' in ''|$(subst $() ,|,$(MEASURE_SETS))) ;; *) echo 'make: unknown MEASURE_SET: $(subst ','\'',$(MEASURE_SET)): $(MEASURE_SETS), or none for the witness. Nothing is dropped.' >&2; exit 1;; esac
+	@$(if $(filter standard,$(measure-set-kind)),$(call standard-kept,$(firstword $(MAKECMDGOALS) measure-set)),:)
+	@$(if $(filter reference,$(measure-set-kind)),$(call reference-kept,$(firstword $(MAKECMDGOALS) measure-set)),:)
+# The data of the set measured, on the platform of the slot, started: the witness freshly loaded, or
+# the set restored. Called under the exclusive turn of a measure.
+measure-set: measure-set-check
+	@$(MAKE) --no-print-directory $(if $(measure-set-kind),service-$(measure-set-kind)-restore,measure-fresh-witness)
+measure-core-check: measure-set-check
+	@$(if $(filter-out $(MEASURE_PARTS),$(ONLY)),echo 'make measure-core: unknown ONLY: $(subst ','\'',$(filter-out $(MEASURE_PARTS),$(ONLY))): $(MEASURE_PARTS). Nothing is dropped.' >&2; exit 1,:)
+	@$(if $(and $(filter branches,$(ONLY)),$(or $(MEASURE_SET),$(filter-out PRJ-001,$(PROJECT)))),echo 'make measure-core: the part branches reads PRJ-001 of the witness alone: play it without PROJECT and MEASURE_SET. Nothing is dropped.' >&2; exit 1,:)
 # The secrets of service-up, asked before the workstation is taken: the Compose file refuses to
 # render without them and names the one missing (the same check as lint-compose).
 $(call slot-export,measure-secrets,$(SLOT_SERVICE))
 measure-secrets:
 	@$(COMPOSE_SERVICE) --profile install --profile witness config --quiet
 
-measure-core: measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches", JSON=<file>
+measure-core: measure-core-check measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform, or MEASURE_SET=standard the set of the standard profile restored, or MEASURE_SET=reference the reference set restored (its archive of this version in REFERENCE_ARCHIVES); ONLY=portfolio each view of the portfolio on the current day, cold and hot, and its statements (US-5390); PROJECT=<code> the project measured (PRJ-001, DA.2511-c01 on the standard set); PARTITIONS=<n> the sets of partitions the database is brought to first, those added empty (US-5780); ONLY=page each read of the planning and estimate pages and its statements (US-5720); ONLY=role-move a resource role moved to another category and ONLY=remaining-apply a remaining to commit that completes many tasks, their duration, longest statement and locks (US-5420) (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), these two, the opening and the marking broken down (US-5780), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio role-move remaining-apply", JSON=<file>
 	@$(exclusive) $(MAKE) --no-print-directory measure-core-run
 
 $(call slot-export,measure-core-run,$(SLOT_SERVICE))
-measure-core-run: measure-fresh-witness
+measure-core-run: measure-set
 	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches $(call name-bootstrap,measure-core))
-	@cd $(BACK) && PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
-		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) --commit "$$(git rev-parse HEAD)"
+	@cd $(BACK) && PYTHONPATH=../tools/src PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
+		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) \
+		$(if $(measure-set-kind),--set $(measure-set-kind)) $(if $(PROJECT),--project '$(subst ','\'',$(PROJECT))') \
+		$(if $(PARTITIONS),--partitions '$(subst ','\'',$(PARTITIONS))') --commit "$$(git rev-parse HEAD)"
 
 # The measure of the workbooks (US-3190/L2b, EP-33, "Les bornes des classeurs"): backend/measure/workbooks.py,
 # on workbooks it engenders alone (tests/workbook_bombs.py, the writers of the exports, the support of the
@@ -1292,12 +1365,30 @@ release-assets: ## Keep the reports, and the digests of the images, with the rel
 # API (E2E_SERVICE_API) for its part of each step. One, four and eight users (MEASURE_USERS), five
 # passes (MEASURE_PASSES); the report, a JSON, where MEASURE_REPORT says. It takes the workstation for
 # itself alone (the exclusive turn, US-2210/L2), once the front is built, and starts from a witness
-# freshly loaded: the platform stopped and its data dropped, then started again. It fails on no
-# duration, and no goal of the chain plays it (E2E_PART).
-MEASURE_USERS ?= 1 4 8
+# freshly loaded: the platform stopped and its data dropped, then started again. With
+# MEASURE_SET=standard, the set of the standard profile is restored in its place (measure-set, US-5720).
+# It fails on no duration, and no goal of the chain plays it (E2E_PART).
+# One, four and eight users on the witness; one and twenty-five on the set of the standard profile,
+# each on a project of its own, one user alone when PROJECT names it (US-5720).
+MEASURE_USERS ?= $(if $(measure-set-kind),$(if $(PROJECT),1,1 25),1 4 8)
 MEASURE_PASSES ?= 5
 MEASURE_REPORT ?= $(FRONT)/.e2e/measure.json
-.PHONY: measure measure-run
+.PHONY: measure measure-run measure-levels-check
+# Before anything is dropped, whatever the set: what the front refuses once the data are restored
+# (frontend/e2e/measure/levels.ts), whole numbers of 1 or more, 1 among them, empty for the default;
+# and the standard set has a project for each of twenty-five users, the clones of DA.2511, and one
+# alone when PROJECT names it (frontend/e2e/measure/projects.ts). The value is read from the
+# environment, never written into the recipe.
+measure-levels-check: export E2E_MEASURE_USERS = $(MEASURE_USERS)
+measure-levels-check:
+	@set -f; asked=$${E2E_MEASURE_USERS:-1 4 8}; alone=; \
+	refuse() { echo "make measure: MEASURE_USERS=$$asked: $$1. Nothing is dropped." >&2; exit 1; }; \
+	set -- $$asked; [ $$# -gt 0 ] || refuse 'whole numbers of 1 or more, apart by spaces'; \
+	for users do \
+		case $$users in *[!0-9]*|0*) refuse 'whole numbers of 1 or more, apart by spaces';; 1) alone=1;; esac; \
+		$(if $(measure-set-kind),[ $${#users} -le 2 ] && [ $$users -le $(if $(PROJECT),1,25) ] || refuse 'the standard profile gives each user a project of its own: $(if $(PROJECT),one alone with PROJECT,25 at most)';,) \
+	done; \
+	[ -n "$$alone" ] || refuse 'it must name 1: only a user alone can fail the measure'
 $(call slot-export,measure measure-run,$(SLOT_SERVICE) $(SLOT_PATHS))
 measure: export WATERFALL_FRONT_ADDRESS = http://127.0.0.1:$(E2E_FRONT_PORT)
 measure: export WATERFALL_FRONT_BACKCHANNEL = http://host.docker.internal:$(E2E_FRONT_PORT)
@@ -1308,16 +1399,18 @@ measure: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 measure: export E2E_MEASURE_USERS = $(MEASURE_USERS)
 measure: export E2E_MEASURE_PASSES = $(MEASURE_PASSES)
 measure: export E2E_MEASURE_REPORT = $(abspath $(MEASURE_REPORT))
-measure: measure-secrets install-front $(call e2e-build) ## Measure the journey of the grids against the service, the front built for production and no proxy of the contract, at one, four and eight users, five passes, in three parts: the API, Next, the browser (US-2210); MEASURE_USERS="1 4 8", MEASURE_PASSES=5, MEASURE_REPORT=<file of the JSON> (frontend/.e2e/measure.json); the workstation for itself alone, on a witness freshly loaded; needs the secrets of service-up and a browser
-	@$(exclusive) $(MAKE) --no-print-directory measure-run
+measure: export E2E_MEASURE_SET = $(measure-set-kind)
+measure: export E2E_MEASURE_PROJECT = $(PROJECT)
+measure: measure-set-check measure-levels-check measure-secrets install-front $(call e2e-build) ## Measure the journey of the grids against the service, the front built for production and no proxy of the contract, at one, four and eight users, five passes, in three parts: the API, Next, the browser (US-2210); MEASURE_USERS="1 4 8", MEASURE_PASSES=5, MEASURE_REPORT=<file of the JSON> (frontend/.e2e/measure.json); the workstation for itself alone, on a witness freshly loaded, or MEASURE_SET=standard on the set of the standard profile restored, at one and twenty-five users, each on a project of its own (US-5720); PROJECT=<code> the project every user plays on; MEASURE_POSTGRES=image the PostgreSQL of its image, without the settings of the service platform (#7685); needs the secrets of service-up and a browser
+	@$(if $(dry-run),,$(exclusive)) $(MAKE) --no-print-directory measure-run
 
+# The data of the set measured (measure-set) take the place of those of the platform. The bootstrap,
+# run again, gives the link of the administrator, who has set no password, on the witness freshly
+# loaded as on the standard set restored.
 measure-run:
-	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
-	@$(MAKE) --no-print-directory service-down WATERFALL_RESET_DATA=yes
-	@$(MAKE) --no-print-directory service-up
-	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
+	@$(MAKE) --no-print-directory measure-set
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install
 	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
-		$(COMPOSE_SERVICE) run --rm --no-TTY witness && \
 		E2E_SERVICE_API=$$($(COMPOSE_SERVICE) ps --quiet api) && \
 		WATERFALL_API_ADDRESS=http://127.0.0.1:$${WATERFALL_API_PORT:-8000} && \
 		WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
@@ -1357,7 +1450,7 @@ MEASURE_CACHE ?= $(FRONT)/.e2e/measure-core-indicators.json
 # no minute. (Prerequisites run in order; the measure is never played with -j.)
 .PHONY: measure-cache-present
 measure-cache-present:
-	@test -f $(MEASURE_CACHE) || { echo 'The cost of the cache of the indicators is missing: run make measure-core ONLY=indicators JSON=$(MEASURE_CACHE) first.' >&2; exit 1; }
+	@$(if $(MEASURE_VENTILATION),:,test -f $(MEASURE_CACHE)) || { echo 'The cost of the cache of the indicators is missing: run make measure-core ONLY=indicators JSON=$(MEASURE_CACHE) first.' >&2; exit 1; }
 .PHONY: measure-version
 $(call slot-export,measure-version,$(SLOT_SERVICE) $(SLOT_PATHS))
 measure-version: export WATERFALL_FRONT_ADDRESS = http://127.0.0.1:$(E2E_FRONT_PORT)
@@ -1375,18 +1468,21 @@ measure-version: export E2E_MEASURE_VERSION = $(MEASURE_VERSION)
 measure-version: export E2E_MEASURE_VERSION_REPORT = $(abspath $(MEASURE_VERSION_REPORT))
 measure-version: export E2E_MEASURE_CACHE = $(abspath $(MEASURE_CACHE))
 measure-version: export E2E_MEASURE_SCALE = $(abspath $(SCALE_REPORT))
+measure-version: export E2E_MEASURE_FROM = $(MEASURE_FROM)
+measure-version: export E2E_MEASURE_VENTILATION = $(if $(MEASURE_VENTILATION),$(abspath $(MEASURE_VENTILATION)))
 measure-version: export PRISM_VERSION := $(PRISM_VERSION)
-measure-version: measure-cache-present measure-secrets install-front $(call e2e-build) ## The report of the measures of a version (US-2300, US-2970): on the reference set of 300 projects restored from its archive (make service-reference-backup; MEASURE_FROM=witness for the witness loaded afresh, a trial), each operation of table 15 the service serves, measured by a browser under the load of fifty users played by k6, then the portfolio view read cold and hot, the indicators kept at past dates, the export, the import of 18,000 lines of actual costs and the marking, read at their tasks; takes the workstation alone; MEASURE_VERSION (that of frontend/package.json), MEASURE_PASSES=5, MEASURE_TASK_PASSES=3, MEASURE_VERSION_REPORT=<file> (frontend/.e2e/measures/<version>.json); the cost of the entry of the cache of the indicators is read in MEASURE_CACHE (frontend/.e2e/measure-core-indicators.json), which make measure-core ONLY=indicators JSON=<that file> writes first; needs the secrets of service-up and a browser
+measure-version: measure-cache-present measure-secrets install-front $(call e2e-build) ## The report of the measures of a version (US-2300, US-2970): on the reference set of 300 projects restored from its archive (make service-reference-backup; MEASURE_FROM=witness for the witness loaded afresh, a trial), each operation of table 15 the service serves, measured by a browser under the load of fifty users played by k6, then the portfolio view read cold and hot, the indicators kept at past dates, the export, the import of 18,000 lines of actual costs and the marking, read at their tasks; takes the workstation alone; MEASURE_VERSION (that of frontend/package.json), MEASURE_PASSES=5, MEASURE_TASK_PASSES=3, MEASURE_VERSION_REPORT=<file> (frontend/.e2e/measures/<version>.json); MEASURE_VENTILATION=<file> writes instead the requests of the API of the compared grids and of the indicators, without load then under it (US-5430); the cost of the entry of the cache of the indicators is read in MEASURE_CACHE (frontend/.e2e/measure-core-indicators.json), which make measure-core ONLY=indicators JSON=<that file> writes first; MEASURE_POSTGRES=image the PostgreSQL of its image, without the settings of the service platform (#7685); needs the secrets of service-up and a browser
 	@$(MAKE) --no-print-directory $(MEASURE_PLATFORM)
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@$(COMPOSE_SERVICE) --profile load pull --quiet load
 	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
 		$(MEASURE_WITNESS) \
+		E2E_SERVICE_API=$$($(COMPOSE_SERVICE) ps --quiet api) && \
 		WATERFALL_API_ADDRESS=http://127.0.0.1:$${WATERFALL_API_PORT:-8000} && \
 		WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
 		WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
 		NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
-		export E2E_INSTALLATION_LINK WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS && \
+		export E2E_SERVICE_API E2E_INSTALLATION_LINK WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS && \
 		{ ( cd $(FRONT) && $(exclusive) $(PNPM_ENV) pnpm exec playwright test ); status=$$?; \
 		docker stop --time 60 $(LOAD_CONTAINER) > /dev/null 2>&1; exit $$status; }
 
@@ -1462,11 +1558,14 @@ test-services-down: ## Remove the services of the tests of the slot of this work
 
 # The reference of the measures of the grids, before any correction (US-2210/L4): the reports of
 # make measure-core (CORE) and make measure (JOURNEY), as written, and the target of the API for
-# opening a grid, in docs/measures/reference.json. Not the report of a version.
-measure-reference: ## Assemble docs/measures/reference.json from the JSON of measure-core (CORE=<file>) and of measure (JOURNEY=<file>)
+# opening a grid, in docs/measures/reference.json. Not the report of a version. The commit the two
+# measures were taken on is given (MEASURED_COMMIT): no branch says it, so none is guessed
+# (US-5470).
+measure-reference: ## Assemble docs/measures/reference.json from the JSON of measure-core (CORE=<file>) and of measure (JOURNEY=<file>), taken on MEASURED_COMMIT=<commit>
 	$(if $(and $(CORE),$(JOURNEY)),,$(error measure-reference needs CORE=<JSON of make measure-core> and JOURNEY=<JSON of make measure>))
+	$(if $(MEASURED_COMMIT),,$(error measure-reference needs MEASURED_COMMIT=<the commit the two measures were taken on>))
 	@$(WFTOOLS).measurereference "$(CORE)" "$(JOURNEY)" docs/measures/reference.json \
-		--commit "$(or $(MEASURED_COMMIT),$$(git merge-base origin/epic/EP-26 HEAD))"
+		--commit "$(MEASURED_COMMIT)"
 
 lot-size: ## The real size of a lot, against its epic (BASE=origin/epic/EP-nn); never fails
 	@$(WFTOOLS).lotsize "$(BASE)" $(HEAD)

@@ -12,7 +12,10 @@
  * spreadsheet (`previewPaste`, `applyPaste`), the totals of a filtered reading read anew
  * (`listNodes`, `readNodeCounters`), the skeleton of the planning generated on an empty main
  * structure (`generatePlanningSkeleton`), the planning start date of a structure written
- * (`updateStructure`) —: the grid asks the server of Next, which calls the API (§4.3.1), and gets
+ * (`updateStructure`), the nodes of the grid of the planning or of the estimate read anew, alone,
+ * once a gesture of structure is written (`readPlanningNodes`, `readEstimateNodes`, US-5740), or a
+ * cell of a grid compared to a base, by its comparison (US-5430) —: the
+ * grid asks the server of Next, which calls the API (§4.3.1), and gets
  * back the outcome the one decoder makes of its answer (`src/api/problem.ts`).
  */
 "use server";
@@ -22,6 +25,17 @@ import { refresh } from "next/cache";
 import type { components, operations } from "@/api/generated/schema";
 import { decode, type Outcome } from "@/api/problem";
 import { serverClient } from "@/api/server";
+import { ESTIMATE_FIELDS, type EstimateNode } from "@/components/grid/estimate";
+import {
+  type AnyNodeFields,
+  type NodesRead,
+  type NodeSortColumn,
+  type NodeRow,
+  projectNodes,
+} from "@/components/grid/nodes";
+import { PLANNING_FIELDS, type PlanningNode } from "@/components/grid/planning";
+import type { GridSort } from "@/components/grid/query";
+import { askComparedNodes, askStructureNodes } from "@/components/grid/structure-nodes";
 
 /** The structure a node lives in: its project, its revision, the structure itself. */
 type StructurePath = Omit<
@@ -329,6 +343,62 @@ export async function readNodeTotals(
     ),
   );
   return outcome.kind === "done" ? { kind: "done", data: outcome.data.totals } : outcome;
+}
+
+/** What a grid asked of the nodes of its structure besides its fields: its sort, its filters. */
+export interface NodesAsked {
+  readonly sort: GridSort<NodeSortColumn> | undefined;
+  /** The kinds it renders, its search and its filters, as the page sent them. */
+  readonly filters: NodeFilters;
+  /** The marked revision the grid compares its main structure to; none when it compares nothing. */
+  readonly base?: string | undefined;
+}
+
+/**
+ * Read the nodes of a structure anew as the page of a grid read them — the same request
+ * (`askStructureNodes`, or `askComparedNodes` for a grid compared to a base, whose marks and
+ * differences come with its nodes), the same projection —, and nothing else: neither the
+ * revisions, nor the risks, nor the project.
+ */
+async function readNodesAnew<
+  N extends AnyNodeFields["node"][number],
+  T extends AnyNodeFields["task"][number],
+  L extends AnyNodeFields["line"][number],
+>(
+  structure: StructurePath,
+  fields: { readonly node: readonly N[]; readonly task: readonly T[]; readonly line: readonly L[] },
+  { sort, filters, base }: NodesAsked,
+): Promise<Outcome<NodesRead<NodeRow<N, T, L>>>> {
+  const outcome = await decode(() =>
+    base === undefined
+      ? askStructureNodes(serverClient(), structure, fields, sort, filters)
+      : askComparedNodes(serverClient(), structure, base, fields, sort, filters),
+  );
+  return outcome.kind === "done"
+    ? {
+        kind: "done",
+        data: {
+          nodes: projectNodes(outcome.data, fields, filters.kinds),
+          scheduledAt: outcome.data.meta.scheduled_at,
+        },
+      }
+    : outcome;
+}
+
+/** Read the nodes of the grid of the planning anew, alone (US-5740). */
+export async function readPlanningNodes(
+  structure: StructurePath,
+  asked: NodesAsked,
+): Promise<Outcome<NodesRead<PlanningNode>>> {
+  return readNodesAnew(structure, PLANNING_FIELDS, asked);
+}
+
+/** Read the nodes of the grid of the estimate anew, alone (US-5740). */
+export async function readEstimateNodes(
+  structure: StructurePath,
+  asked: NodesAsked,
+): Promise<Outcome<NodesRead<EstimateNode>>> {
+  return readNodesAnew(structure, ESTIMATE_FIELDS, asked);
 }
 
 /** What a node says of itself to whoever writes it: its counter, and the fields it accepts. */

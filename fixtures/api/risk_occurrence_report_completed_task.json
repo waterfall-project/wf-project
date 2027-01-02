@@ -4,7 +4,6 @@
   "value": {
     "main_structure_lock_version": 10,
     "risk_lock_version": 15,
-    "creates_current_revision": false,
     "differences": [
       {"change":"added","target":"task","lineage_id":null,"label":"Reprise du câblage des armoires","predecessor_label":null,"fields":[]},
       {"change":"added","target":"link","lineage_id":null,"label":"Reprise du câblage des armoires","predecessor_label":"Câblage des armoires","fields":[]},

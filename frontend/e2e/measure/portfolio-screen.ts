@@ -8,6 +8,11 @@
  * the cache lacks, and the openings after it. Not a grid of the journey, so that `usable.ts` does
  * not define it: the sections the screen names are those a path of the portfolio waits for
  * (`portfolio.spec.ts`).
+ *
+ * The list is asked for the states the three hundred projects of table 15 are in (#5223): the
+ * offers in pricing, marked or not, and the projects in progress (`reference_projects.py`), not the
+ * projects in progress alone, which the server retains by default. On the reference set a list of
+ * fewer projects is refused; on the witness, a trial, its number is only said.
  */
 import { expect, type Page } from "@playwright/test";
 
@@ -17,8 +22,51 @@ import type { Interval } from "./report";
 /** The step of the portfolio view in the log and in the report (`version.ts`). */
 export const PORTFOLIO_STEP = "portfolio.view";
 
-/** The address of the list of the projects of the portfolio. */
-export const PORTFOLIO_ADDRESS = "/portfolio/projects";
+/** The address of the list of the projects of the portfolio, with the states it is asked for. */
+export const PORTFOLIO_ADDRESS = "/portfolio/projects?states=in_progress,pricing";
+
+/** The projects the view of table 15 lists at least (« three hundred projects »). */
+const PROJECTS_AT_LEAST = 300;
+
+/**
+ * Why a measure whose list holds `projects` is refused, none when it is not: fewer than three
+ * hundred on the reference set. `from` is `MEASURE_FROM` of the Makefile, `witness` for a trial.
+ */
+export function portfolioShortfall(projects: number, from: string | undefined): string | undefined {
+  if (from === "witness" || projects >= PROJECTS_AT_LEAST) {
+    return undefined;
+  }
+  return (
+    `the portfolio lists ${String(projects)} projects, fewer than ` +
+    `${String(PROJECTS_AT_LEAST)}: the reference set is not the one restored`
+  );
+}
+
+/**
+ * The projects the portfolio open on `page` says it lists, logged with the durations of its
+ * openings, then refused if too few (`portfolioShortfall`, of `E2E_MEASURE_FROM`).
+ */
+export async function listedProjects(
+  page: Page,
+  cold: number,
+  hot: readonly number[],
+): Promise<number> {
+  const total = await page
+    .getByRole("main")
+    .getByText(/\d+ projets/)
+    .first()
+    .innerText();
+  const projects = Number(/(\d+) projets/.exec(total)?.[1] ?? "0");
+  console.log(
+    `Portfolio, ${String(projects)} projects: cold ${cold.toFixed(2)} s, ` +
+      `hot ${hot.map((value) => value.toFixed(2)).join(" ")} s`,
+  );
+  const shortfall = portfolioShortfall(projects, process.env.E2E_MEASURE_FROM);
+  if (shortfall !== undefined) {
+    throw new Error(shortfall);
+  }
+  return projects;
+}
 
 /** Open the portfolio by its address: from the request to its value and its first project shown. */
 export async function openPortfolio(page: Page): Promise<Interval> {

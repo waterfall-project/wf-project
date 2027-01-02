@@ -250,6 +250,39 @@ la version de sa branche et les volumes qu'il demande. Une archive d'une version
 et une archive prise sur un schéma plus récent que celui de la branche ne se migre pas : le jeu se
 réengendre alors (`backend/tests/test_witness_reference_archive.py` en joue la forme sur un mois).
 
+**Le jeu du profil standard (US-5720).** Vingt-cinq utilisateurs, chacun sur son projet, une
+cinquantaine de projets en base : c'est le jeu d'une mesure, d'elle seule — ni le jeu de référence,
+ni le test d'un résultat métier ne s'en servent. Il se construit une fois par version, sur la
+plateforme de service d'un créneau, installée et sans témoin : `make service-demo` charge les
+projets de la démonstration par le noyau, `make service-standard` les multiplie en base — vingt-cinq
+clones de DA.2511, puis des clones des autres jusqu'à cinquante projets en tout —, et `make
+service-standard-backup` le garde. L'outil, `backend/measure/standard.py`, est hors de l'image. Il
+lit au catalogue de PostgreSQL les tables qui portent un projet, leurs clés et leurs partitions
+(`backend/measure/catalog.py`) : une migration qui ajoute une table ne le change pas, et ce qu'il ne
+saurait pas copier — une colonne d'un type hors de la liste de ceux qu'il copie et vérifie, une
+table qui cite un projet sans le nommer — est refusé.
+Chaque clone prend le code de sa source, suffixé (`DA.2511-c01`), et des identifiants neufs,
+remplacés partout où ils sont cités, listes, textes et documents JSON compris ; ce qui cite le
+référentiel est gardé. Les lectures gardées (`structure_reading`) ne sont pas copiées : c'est un
+cache, que le service refait à la première lecture. Seules les gardes des révisions marquées qui
+jugent une insertion sont levées, une à une, et sur les seules partitions du clone en cours ; celle
+de `cost_structure`, un unique déclencheur qui juge aussi la modification et la suppression, y est
+désactivée en entier. Copies, gardes rétablies et vérification tiennent en une transaction, et un
+échec laisse la base comme elle était.
+Il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau — le projet
+Compose et le port que le Makefile donne ensemble, du même créneau —, et une base qui porte déjà des
+clones. Sa vérification — autant de lignes par table que la source, aucun identifiant de la source,
+chaque clé étrangère tenue, aucune garde levée — se rejoue seule (`--check`), ce que fait `make
+service-standard-backup` avant de garder l'archive : `backup-reference --set standard` ne peut pas
+la faire, l'image n'ayant pas l'outil. L'archive, `standard-<version>.tar`, est à côté de celles du
+jeu de référence, dans `REFERENCE_ARCHIVES`, et `make service-standard-restore` la rend à une
+plateforme neuve comme `make service-reference-restore` le fait des autres. Relevé le 2026-12-29,
+version 0.4.0, sur le poste : une heure huit de chargement (DA.2417 dix-sept minutes, DA.2511
+cinquante-deux), cinq minutes de multiplication, une minute pour garder l'archive, 141 Mo, un peu
+plus de deux pour la restaurer et démarrer la plateforme ; la vérification seule, trente-six
+secondes. `backend/tests/test_measure_standard.py` éprouve l'outil sur les deux petits projets de
+`backend/tests/demo_projects/`.
+
 **La tranche des projets (EP-04, US-0990).** Chargée après celle du référentiel, par les interfaces
 des modules, elle écrit PRJ-001 et PRJ-002 avec leurs attributs et leur client (chacun créé par les
 règles de la création, référentiel minimal compris), les comptes locaux de leurs contributeurs —
@@ -407,7 +440,21 @@ arrête le service avec 2. La purge épargne la dernière tâche de chaque genre
 comptes rendus d'import, dépôts, exports, historique annulable, et leurs objets sur le stockage
 (EP-06, « La purge ») —, puis les tâches terminées depuis plus que `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS`,
 trente jours par défaut, la tâche d'une sauvegarde encore listée épargnée. Un genre de plus se
-planifie par une ligne de `planned` (`worker/schedule.py`).
+planifie par une ligne de `planned` (`worker/schedule.py`). Le préchauffage des vues du portefeuille
+(`portfolio_warm`, `worker/portfolio_warm.py`, US-5390) en est un : `warm_day` de `core/portfolio`
+calcule et écrit toutes les entrées du cache des indicateurs que lisent les vues du jour, puis le
+worker écrit la clé `waterfall:portfolio-warm`, qui porte le jour préchauffé. Le worker, à son
+démarrage, à chaque balayage, une minute après le précédent (`Worker.at_sweep`), et dès qu'il
+constate levée la maintenance d'une restauration, cinq secondes au plus après, et la commande
+planifiée le déposent tant que cette clé manque ou nomme un autre jour : Redis vide au démarrage,
+restauration — qui la supprime —, jour suivant, clé échue. Elle expire deux minutes avant les
+entrées, qui vivent `WATERFALL_INDICATORS_CACHE_TTL` secondes, dix minutes par défaut : elles sont
+réécrites avant d'expirer, toutes les huit à neuf minutes. Sous 420 secondes, le préchauffage ne se
+refait que toutes les cinq minutes, et les vues sont froides entre-temps. Un préchauffage échoué
+n'est redéposé que cinq minutes après sa fin, sauf réussite ou restauration depuis. Une tâche, ou
+une file, qui occupe le seul worker quand la clé échoit peut laisser les vues froides à partir
+d'environ une minute. Une vue ouverte avant la fin du préchauffage calcule pour elle, sans
+attendre.
 Qui ouvre la file dit combien il attend Redis : une requête ou le planificateur
 `TaskQueue.connect(adresse, timeout=DEPOSIT_TIMEOUT)`, une seconde, pour qu'un Redis muet ne
 retienne pas la réponse ; le worker `WORKER_TIMEOUT`, plus long que chacune de ses lectures. Une
@@ -1278,8 +1325,9 @@ fois toutes les écritures de la grille répondues, et l'une au moins faite — 
 restent. Ces cartes tiennent tant que la page montre la lecture sur laquelle elles ont été demandées
 (`anew` de `Streamed`) ; une action rejetée laisse les cartes telles qu'elles étaient, sans trace :
 ce silence est voulu — la saisie suivante les redemande, et les écritures disent elles-mêmes leur
-issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
-(`router.refresh`), cartes comprises, et ne demande rien de plus. _Contrôle_ :
+issue, que les cartes n'ont pas à répéter. Une grille comparée relit sa
+comparaison, et les cartes une fois celle-ci montrée (US-5430) ; celle du reste à engager relit son
+écran entier (`router.refresh`), cartes comprises. _Contrôle_ :
 `src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
 `e2e/remaining.spec.ts` contre le service.
 
@@ -1779,9 +1827,10 @@ la survenance, avec la catégorie et le sous-projet que le risque désigne pour 
 que le serveur résout — la catégorie dite désactivée quand elle ou sa nature l'est
 (`provision_cost_category_is_active`), la provision hors sous-projet quand il n'en désigne aucun
 (EP-14/L42p) —, historique des réexamens. « Identifier un risque » (`risk-commands.tsx`), dans
-l'en-tête de l'écran, suit `declare_risk` comme la révision de la route le liste : absente, rien ;
-indisponible, décrite par la condition qui manque (`at_least_one_task`, `active_provision_category`)
-; disponible, elle ouvre le formulaire `risk-form.tsx` (`ReferenceForm`) — libellé, description,
+l'en-tête de l'écran, suit `declare_risk` comme le projet le liste tant qu'il n'a pas de révision en
+cours (`current_revision_exists` ; une révision marquée ne porte aucune saisie des risques), et comme
+la révision de la route le liste sinon : absente, rien ; indisponible, décrite par la condition qui
+manque (`current_revision_exists`, `at_least_one_task`, `active_provision_category`) ; disponible, elle ouvre le formulaire `risk-form.tsx` (`ReferenceForm`) — libellé, description,
 actions de mitigation, probabilité en pourcentage envoyée en rapport, catégorie de la provision
 demandée seulement quand plusieurs catégories actives de type provision se proposent, sous-projet et
 tâche porteuse facultatifs, lus par la page quand une commande les demande (`provision-options.ts`)
@@ -2739,7 +2788,8 @@ n'écrit aucune ligne n'offre que l'abandon. La confirmation attend toute autre 
 en cours — une cellule saisie, un geste — et la relecture qui suit un geste : elle porterait la
 version de la structure que leur réponse va avancer, et serait refusée (412) ; « Appliquer le
 collage » reste offert, inactif, occupé et décrit par l'attente, jusqu'à leur réponse (`busy` de
-`useGridPaste`, #1224). Ce que la confirmation rend prend la place de ce qui était lu
+`useGridPaste`, #1224). Un collage demandé pendant une écriture ne demande son aperçu qu'à son tour :
+le plan est jugé sur la version de la structure (US-5740). Ce que la confirmation rend prend la place de ce qui était lu
 (`CellWrites.applied`), comme les lignes qu'écrit un choix du menu d'une cellule ; une écriture de
 cellule partie avant elles et répondue après se prend comme toute réponse, le compteur de la
 structure décidant laquelle des deux une ligne montre (`answers.ts`, #202, #421), et seul son refus
@@ -2769,8 +2819,8 @@ du nœud visé, dans l'ordre du bloc, son libellé requis (la ligne sans libell�
 `VALIDATION_FAILED` sur la colonne `label`). Le front ne compare donc plus le bloc à la hauteur de la grille : le service juge, d'après ce que la grille lui dit montrer. L'aperçu dit combien de tâches seront créées (`PastePlan.created`, comptées aussi parmi les
 lignes écrites, en une phrase de plus de la même région annoncée, `grid.paste.created`) ; la
 confirmation rend les tâches créées dans `nodes` (`PasteApplied`, `NodesWritten`), et la grille du
-planning, qui ne sait pas où ces lignes se rangent, lit sa page à nouveau quand le plan en créait
-(`router.refresh`, comme après la création d'une tâche) ; les lignes écrites prennent la place des
+planning, qui ne sait pas où ces lignes se rangent, relit ses nœuds quand le plan en créait
+(US-5740, comme après la création d'une tâche) ; les lignes écrites prennent la place des
 lignes lues, comme à l'ordinaire. Un bloc dont la cible est une ligne de devis voit ses lignes
 au-delà du dernier nœud créées comme des lignes de devis, sœurs de ce nœud, sous la tâche qui le
 porte (le libellé requis, les autres cellules jugées comme celles d'une ligne écrite) ; sans tâche
@@ -2802,14 +2852,20 @@ révision, par compte et par session de connexion, jamais une pile dans le navig
 le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison à lire. Une annulation
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
-la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
-lit la page à nouveau une fois le serveur répondu (`router.refresh()` dans une transition) — les
-lignes rendues, créées ou supprimées, sont celles du serveur —, et l'annulation reste comptée
-jusqu'à ce que l'arbre relu soit montré, non jusqu'à la réponse de l'action : un geste lancé entre
-les deux partirait des voisines d'avant (US-3910). Un état posé dans la transition de la relecture,
-que React engage avec l'arbre relu, lève le compte, que la relecture change quelque chose ou non ;
-et la version que la structure a atteinte (`written.structure_lock_version`) est dite au compte
-pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
+la grille se dit occupée, et une commande donnée pendant une écriture attend son tour derrière les
+gestes demandés avant elle (`gesture-queue.tsx`, ci-dessous). La grille
+relit ses nœuds une fois le serveur répondu (US-5740) — les lignes rendues, créées ou supprimées,
+sont celles du serveur —, et l'annulation reste comptée jusqu'à ce que les nœuds relus soient
+montrés, non jusqu'à la réponse de l'action : un geste lancé entre les deux partirait des voisines
+d'avant (US-3910). La version que la structure a atteinte (`written.structure_lock_version`) est
+dite au compte pour l'écriture suivante. La page se relit entière dans trois cas, que les nœuds ne
+diraient pas (`rereadsOf`) : la date de début ou le libellé d'une structure ; une saisie de risque,
+dont la réponse ne donne pas de version de structure ; un changement de nœuds que la grille n'a
+pas montrés — une ligne masquée par un filtre, par exemple ; l'historique est celui de la révision,
+et la réponse ne nomme pas la structure écrite, qui peut aussi être une autre. Une ligne qu'un
+différentiel retire ne compte pas parmi les nœuds montrés : elle porte l'identifiant du nœud de la
+structure principale. Là, la page dit la version, non la réponse. `remaining_depth` est
+dit avec le succès, dans une région annoncée
 (`grid.undo.done.undo` et `grid.undo.done.redo` : « Modification annulée. 3 modifications restent à
 annuler. »). Un refus se dit comme tout refus, par `OutcomeNotice` au-dessus de la grille,
 sa phrase tirée du catalogue d'après son code et ses paramètres : `UNDO_CONFLICT` nomme l'objet repris
@@ -2924,6 +2980,38 @@ commandes de son écran (`RowCommands.writing`), qui les comptent avec les leurs
 (`useStructureVersion`), chacune pour la structure où elle est partie : une réponse arrivée quand la
 grille en montre une autre n'en avance pas la version et ne la relit pas.
 
+Au planning et au devis, un geste demandé pendant ce temps attend son tour au lieu d'être refusé
+(`gesture-queue.tsx`, US-5740) : gestes de structure, dépôt à la poignée, duplication, collage,
+annuler et rétablir partagent une seule file par grille, portée par le compte de la structure
+(`StructureAccount.queue`), dans l'ordre où ils sont demandés. Un geste part quand l'écriture
+d'avant a répondu et que la grille est relue (`TakeTurns`), sur les lignes alors montrées,
+retrouvées par l'identifiant du nœud, avec la version alors atteinte ; sa ligne disparue, il est
+abandonné, l'avis de la grille le dit et la file continue ; un geste qui n'est plus offert là ne
+fait rien et le dit. Un geste à dialogue ouvre le sien à son tour, et ceux qui le suivent attendent
+qu'il soit fermé, l'aperçu d'un collage aussi (`useHold`). La file attend aussi tant qu'une saisie
+est ouverte, dans une cellule ou dans la ligne vide (`useHoldEntering`, posé par l'éditeur lui-même
+: il disparaît, la file repart) : un dialogue ouvert par-dessus lui prendrait le focus et ferait
+écrire une valeur à moitié tapée. Un refus n'arrête pas la file ; celui d'une version périmée fait
+relire la page entière avant le geste suivant. Un annuler ou un rétablir qui attend est abandonné,
+et un avis le dit, quand l'écriture qu'il visait, la dernière demandée avant lui, n'écrit rien —
+refusée, abandonnée, plus offerte, son dialogue fermé sans valider, une cellule dont la valeur est
+déjà écrite à son tour — ou que son sort est inconnu : il déferait une modification que personne ne
+visait. Le refus d'une écriture antérieure à celle qu'il visait ne l'abandonne pas : la file garde
+les écritures envoyées dans l'ordre demandé (`sent`, `undo-aims.ts`). Les autres gestes continuent.
+Une touche maintenue ne s'empile pas. Ce qui attend est oublié quand la grille montre une autre
+structure ou disparaît, sauf une cellule validée, qui part alors aussitôt.
+
+Un libellé tapé dans la ligne vide prend sa place dans la même file ; refusé, il est gardé dans la
+ligne, les libellés suivants attendent qu'il soit ressaisi, et les autres gestes continuent. Une
+cellule validée part aussitôt, dans l'ordre de sa ligne, même si une écriture est en cours ; dès que
+quelque chose attend dans la file, geste, libellé, annuler ou autre cellule, elle attend derrière,
+montrée en cours d'ici là (`pending`) : partie avant, elle ne serait plus la dernière écriture, et
+l'annuler suivant déferait autre chose. Elle part à son tour de la ligne telle que la grille l'a
+alors ; un refus devant elle ne l'arrête pas, et une ligne supprimée entre-temps lui vaut le refus
+du service, que la grille dit. Les sous-menus « Chronologies » et « Sous-projet » n'entrent pas dans
+la file : ils sont inactifs pendant ce temps. Le reste à engager, la décomposition et l'organigramme
+n'ont pas de file : leurs gestes y sont refusés pendant une écriture.
+
 La poignée glisse la sélection — ou sa seule ligne, qui n'en est pas — à côté d'une autre ligne :
 avant elle ou après elle, à son niveau, par le quart haut ou bas de la ligne, ou sous elle, en
 dernière place de son genre, par son milieu ; entre deux lignes, c'est avant celle du bas, et au
@@ -2938,8 +3026,8 @@ rang 1 : le planning, qui ne lit aucune ligne, n'offre donc pas de dépôt avant
 sous-tâche d'une tâche qui porte des lignes, sa sœur de rang moins un étant une ligne qu'il ne rend
 pas ; la glisser sous la tâche la met en dernière place. L'indicateur — un trait entre les lignes,
 ou la ligne grisée — ne paraît qu'où le dépôt est accepté (`dropOf`) : jamais parmi les lignes
-glissées ni sous elles, ni à côté d'une ligne d'un autre genre, ni tant que la grille est occupée
-(`RowCommands.busy`, qu'exige `drag`). Le glisser ne porte que son type
+glissées ni sous elles, ni à côté d'une ligne d'un autre genre, ni, là où la grille n'a pas de file,
+tant qu'elle est occupée (`RowCommands.busy`, qu'exige `drag`). Le glisser ne porte que son type
 (`application/x-waterfall-rows`) : un dépôt venu d'ailleurs, un texte par exemple, ne déplace rien.
 Le glisser a son équivalent au clavier, Alt+Maj et les flèches sur la sélection ; mais une place
 éloignée, ou une sélection qui n'est pas faite de frères, y demandent plusieurs gestes, là où un
@@ -2972,6 +3060,53 @@ crée pas. Un refus — tâche terminée, par exemple — est dit au-dessus de l
 ligne en cause, dont l'étiquette est marquée et décrite par lui ; celui d'une création sans ligne
 (la première tâche d'une grille vide) nomme la tâche tentée. Le succès se dit par `useSaid` et le
 refus par `OutcomeNotice`, tous deux notés dans l'historique des messages.
+
+Ce qui se relit après l'écriture est une stratégie que l'écriture ou son adaptateur déclare
+(`rereads`, US-5740). La décomposition du projet, l'arbre de l'organisation et le reste à engager
+déclarent la page entière (`otherScreen`). Au planning et au devis, une insertion, un déplacement —
+par les touches, le menu ou la poignée —, une suppression, un collage qui crée, une annulation et un
+rétablissement ne relisent que les nœuds : le geste le dit (`GestureWrite.rereads`), la grille prête
+sa lecture à l'adaptateur (`GestureAdapter.nodes`), et une action serveur (`readPlanningNodes`,
+`readEstimateNodes`) refait la requête de la page, champs, genres, tri, recherche et filtres, écrite
+une seule fois (`askStructureNodes`, `structure-nodes.ts`). Le porteur de lecture
+(`grid-reading.tsx`) entoure l'en-tête et la grille : la grille montre la dernière lecture, et le
+sous-titre en compte les tâches et les lignes (`StructureSummary`). Chaque lecture de la page a une
+identité (`GridScreen.id`), à laquelle une lecture des nœuds se rattache : une page relue remplace
+les nœuds lus avant elle, et des nœuds arrivés après la page qui a remplacé la leur ne se montrent
+nulle part (défaut n° 1). Une page lue avant l'écriture et montrée après elle se reconnaît à la
+version de sa structure : ses nœuds sont relus aussitôt, une fois.
+
+Comparée à une base, la grille du planning ou du devis relit de même sa comparaison
+(`compareRevisions`, `askComparedNodes`) à la place des nœuds (US-5430) : les marques, les lignes
+disparues, les valeurs et les totaux de la base viennent avec elle. Comme aucune réponse ne porte de
+marque, elle la relit aussi après une cellule ou un collage, une fois toutes les écritures répondues
+(`readWritten`), sauf si une lecture demandée à la version atteinte court déjà, celle du geste
+lui-même. Le reste à engager, qui ne porte pas sa lecture, relit sa page.
+
+La page se relit encore entière pour les raisons d'une liste fermée, déclarée dans
+`whole-readings.ts` (`ListedReading`) : un refus qui
+dit la lecture périmée (`stale`), comme un geste perdu une fois parti (`useReadAnew`) ; la lecture
+des nœuds refusée ou perdue (`lost`) ; le retour par l'historique (`returned`) ; la grille qui se
+vide ou reçoit sa première ligne (`emptied`) ; la structure mise à jour avant de s'écrire
+(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la
+lecture de ses nœuds (`otherScreen`) ; les sous-menus « Chronologies » et « Sous-projet »
+(`submenu`) ; l'annulation de la date de début ou du libellé d'une structure (`undoneStructure`),
+d'une saisie de risque (`undoneRisk`), ou d'un changement sur des nœuds que la grille n'a pas
+montrés (`undoneUnshown`) ; l'avenant en retard, mis à jour avant de s'écrire
+(`amendmentInArrears`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
+`noteUnlistedReading` (`src/api/actions/readings.ts`) l'écrit au journal du serveur du front par
+`console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. C'est le
+cas d'un geste qui ne déclare rien (`undeclared`). Une raison ne s'ajoute à la liste que par une
+décision de conception.
+
+Au devis, les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la
+grille servie, comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning
+comme au devis, son montant est relu à chaque écriture acceptée (`readAmendmentAmount`). Une
+commande de l'écran qui envoie la version de la structure la prend par `useReadVersion`
+(`reached-version.tsx`) : la page ne suit pas les écritures de la grille, et le compte de la
+structure (`useStructureVersion`) dit à l'écran la version que chacune atteint — cellule, collage,
+description, geste, annulation. « Abandonner l'avenant » l'envoie ; celle de la page était refusée
+en 412 (#7719).
 
 Le menu contextuel des cellules offre deux sous-menus de plus (`choice-menu.tsx`, règles pures dans
 `row-choices.ts`, US-0480). « Chronologies » : une case par chronologie du projet (`listTimelines`),
@@ -3066,7 +3201,9 @@ l'appelant a la permission d'exercer, et le front ne sait pas quelle permission 
 commande ; seule exception, décidée par l'utilisateur le 2026-10-05, un import sans révision en
 cours que l'appelant ne pourrait pas créer, listé indisponible, `may_create_revision` manquante —,
 présente et disponible, ou présente et indisponible, marquée `aria-disabled` et décrite par le texte
-visible des conditions qui lui manquent (`enums.CommandCondition.*`). `LifecycleCommands` rend, dans
+visible des conditions qui lui manquent (`enums.CommandCondition.*`), suivies, pour celles que
+`remediesOf` (`offer.ts`) retient, de ce qu'il faut faire pour les satisfaire (`commands.remedy.*`).
+`LifecycleCommands` rend, dans
 l'ordre du serveur, les sorties du cycle de vie d'un projet — les autres commandes du projet
 appartiennent aux formulaires de leur domaine, sa modification à celui de ses paramètres
 (`ProjectIdentity`) —, et `RevisionCommands` celles d'une révision, chacune selon son `is_available`
@@ -3164,14 +3301,17 @@ et la garde ne tolère plus aucun `title=` sur un bouton : `Command` et `Confirm
 `UnavailableCellCommand` prennent le nom (`label`), `help` et la condition qui manque
 (`unavailable`), que `CommandTooltip` pose en `aria-disabled` et en description, sans texte caché
 écrit à la main. L'en-tête d'une colonne porte sa définition de la même façon (`GridColumn.help`,
-clé `<grille>.<colonne>` du catalogue `columns`, et `helpValues` pour une phrase à paramètres). La
-garde suit les noms liés dans le bloc le plus proche du bouton qui les lie, non plus dans le fichier
-entier. Les boutons de validation et d’annulation d’un formulaire ou d’un dialogue, dont le libellé
-est l’action, ne portent pas de phrase d’aide. Les tests du composant sont dans
-`command-tooltip.dom.test.tsx` (survol, focus, Échap dans un menu, touches, condition, fournisseur
-partagé, axe) ; `help-keys.test.ts` échoue pour toute clé `commands.*.help` du catalogue qu’aucun
-composant ne lit, et `column-help.test.ts` pour toute colonne de devis, de planning, de reste à
-engager ou du registre des risques sans définition.
+clé `<grille>.<colonne>` du catalogue `columns`, et `helpValues` pour une phrase à paramètres). Son
+infobulle s'ouvre au-dessus de l'en-tête (`side="top"`, ou au-dessous si la place manque au-dessus)
+: au-dessous, elle couvrait la première ligne, et le pointeur qui descendait vers une cellule
+entrait en elle, qui reste alors ouverte, sans atteindre la cellule (#7893). La garde suit les noms
+liés dans le bloc le plus proche du bouton qui les lie, non plus dans le fichier entier. Les boutons
+de validation et d’annulation d’un formulaire ou d’un dialogue, dont le libellé est l’action, ne
+portent pas de phrase d’aide. Les tests du composant sont dans `command-tooltip.dom.test.tsx`
+(survol, focus, Échap dans un menu, touches, condition, fournisseur partagé, axe) ;
+`help-keys.test.ts` échoue pour toute clé `commands.*.help` du catalogue qu’aucun composant ne lit,
+et `column-help.test.ts` pour toute colonne de devis, de planning, de reste à engager ou du registre
+des risques sans définition.
 
 ### L'aide en ligne
 
@@ -3679,14 +3819,17 @@ commande.
 | `make service-reference-check`                                          | vérifie le jeu de référence que la plateforme de service porte (`waterfall-api check-reference`) : volumes, identifiants, sommes du portefeuille égales à celles de ses projets (budgets lus par l'estimation) ; échoue (1) sur un défaut ; mêmes `REFERENCE_*` |
 | `make service-reference-backup`                                         | garde en sauvegarde le jeu de référence que la plateforme de service porte (`waterfall-api backup-reference`, US-2950/L2b) : vérifié entier, sauvegardé par la plateforme comme sa planification le fait, son archive et son manifeste lus dans `REFERENCE_ARCHIVES` (`~/.local/share/waterfall/reference`), nommés par la version, la graine et les volumes ; mêmes `REFERENCE_*` |
 | `make service-reference-restore`                                        | retire les données de la plateforme de service du créneau, y restaure avant son démarrage le jeu gardé dans `REFERENCE_ARCHIVES` (`waterfall-api restore-reference`), puis la démarre ; `make service-reference-check` le vérifie ensuite ; mêmes `REFERENCE_*` |
+| `make service-standard` | multiplie le jeu de démonstration que la plateforme de service porte (`make service-demo`) en jeu du profil standard : vingt-cinq clones de DA.2511, cinquante projets en tout, vérifiés, ou rien (`backend/measure/standard.py`, US-5720) ; refuse une autre base que celle d'un créneau, et une base qui porte déjà des clones |
+| `make service-standard-backup` | rejoue la vérification du jeu du profil standard, puis le garde dans `REFERENCE_ARCHIVES`, `standard-<version>.tar` et son manifeste |
+| `make service-standard-restore` | retire les données de la plateforme de service du créneau, y restaure avant son démarrage le jeu du profil standard gardé dans `REFERENCE_ARCHIVES`, puis la démarre |
 | `make service-purge`                                                    | dépose à la main la purge de ce qui a expiré sur la plateforme de service démarrée (`waterfall-worker schedule`, dans le conteneur du service `scheduler`, avec un intervalle de purge d'une seconde, qui ne règle que la purge : une lecture des comptes dont la dernière a plus d'un jour est déposée aussi) : le worker l'exécute — comptes rendus d'import échus, dépôts échus, exports de plus de vingt-quatre heures, historique des sessions de plus de `WATERFALL_UNDO_RETENTION_HOURS` heures (12 par défaut), tâches terminées depuis plus de `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS` jours (30 par défaut), et les objets que plus aucune ligne ne désigne sous `uploads/` et `exports/` ; aucune purge n'est déposée tant qu'une autre est en file ou en cours |
-| `make measure-core`                                                     | lance la mesure du cœur dans le processus (`backend/measure/`, US-2210, EP-26), sans HTTP ni Keycloak, sur la base de la plateforme de service du créneau, qu'elle remet d'abord à zéro — arrêtée, ses données supprimées (`service-down WATERFALL_RESET_DATA=yes`), puis démarrée, amorcée et le témoin chargé (`service-up`, `service-install`, `service-witness`), les secrets de `service-up` attendus dans l'environnement — : une lecture entière de PRJ-001 seule, puis avec `kinds=task` ; la même sous profil, par étape (lecture, corps, sérialisation), avec la part de PostgreSQL ; par plusieurs fils et par plusieurs processus ; le rapport d'une saisie — un libellé, une durée qui redate — à une lecture ; l'ouverture d'une révision ; la dernière révision marquée lue entière depuis ses lignes, puis gardée et lue depuis ce qui est gardé, entière et projetée, la taille gardée et le volume qu'en garderait une plateforme aux volumes du §4.6.2, et le marquage de la révision en cours suivi de la garde de sa structure principale (US-2270) ; la comparaison de la révision en cours à la révision marquée qu'elle copie — ce qu'elle vérifie —, entière depuis les lignes des deux structures (avant l'option 1 de #3168, la quantité sur laquelle se lit son seuil), entière depuis la lecture gardée de la base (après l'option 1, comme la grille du devis la demande) et sur ses tâches depuis les lignes (`kinds=task`, comme la grille du planning la demande), découpée en la part de ses deux lectures, de l'union — par soustraction, les deux chronométrées dans un ordre qui alterne, leurs dispersions données et une union sous zéro signalée — et du corps, et le compte des nœuds qui diffèrent, par nature et par marque, sur ceux de l'union (US-2390, l'option 3 de #3168) ; ce que coûtent les entrées du cache des indicateurs du jour, une par maille, dans le Redis du créneau (`WATERFALL_REDIS_PASSWORD`, `WATERFALL_REDIS_PORT`) — leur taille, la lecture de la maille du projet contre celle de toutes les mailles, à froid et à chaud, celle de toutes extrapolée linéairement à 10, 50 et 100 sous-projets (US-2420, #3628) ; la fusion d'un différentiel que la mesure ouvre elle-même, une durée saisie dedans, dans la révision en cours, puis la survenance d'un risque identifié du projet, relevées sans objectif (US-2650/L2, EP-08) ; les unités de durée écrites, les heures d'un jour avancées d'une demi-heure, et un taux de l'année de la révision en cours relevé d'un centime, pour une catégorie de main-d'œuvre que ses lignes emploient (ce qui ne rechiffre que les révisions en cours de l'année qui n'en gardent pas le taux), puis le calendrier par défaut désigné de nouveau après un autre, comme le parcours des ressources le remet, et les heures de son lundi déplacées d'une demi-heure, relevés sans objectif (US-3090/L4) ; les branches (US-4870, EP-45), sur PRJ-001 et sur le projet de vingt risques que `waterfall-api load-branches` écrit à côté du témoin, par les interfaces, chargé après lui seulement quand `ONLY` nomme `branches` (sans `ONLY`, la part se joue en dernier et dit ce projet absent : la mesure d'une version reste celle du témoin seul) — le marquage, l'ouverture d'une révision après lui, la recomposition d'un devis propre élagué, l'ouverture d'une révision après la fusion d'un avenant, la mise à jour d'un devis propre entier et l'ouverture de sa grille, chacun avec ses lignes écrites par table et par structure, et combien de temps le marquage tient ses verrous de ligne sur une tâche ou un nœud, de son premier verrou à la fin de la transaction, rapporté au délai de 10 s de l'API (#6753) —, l'ouverture décomposée : le rejeu de chaque structure par nature, puis, dans des passages à part ouverts comme propriétaire des tables (`WATERFALL_POSTGRES_PASSWORD`) qui reprennent le rôle du service, la part de chaque déclencheur, de chaque clé étrangère et des instructions par table, lue dans les plans d'`auto_explain` ; `make measure-core ONLY=branches JSON=docs/measures/branches/<nom>.json` rejoue le rapport d'EP-45, sans objectif. Les identifiants des structures se lisent dans la base ; chaque écriture est annulée, la mesure suivante part du même témoin. Le rapport s'écrit lisible, et en JSON avec `JSON=<fichier>` ; `RUNS=<n>` règle les passages identiques de la lecture entière, de la saisie et de l'ouverture de révision (cinq : leur dispersion dit ce qu'un écart doit dépasser pour être un gain), chacun après un passage d'échauffement qu'on ne compte pas ; le profil et les vagues de lectures par fils et par processus n'ont qu'un passage, ce que le rapport dit, et les vagues échauffent chaque fil et chaque processus et assurent une lecture à chacun ; `ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches"` n'en joue qu'une part. Les saisies annulées laissent des tuples morts dans les tables du témoin, ce qu'une longue série peut montrer : la mesure suivante repart d'un témoin rechargé. Elle prend le poste pour elle seule (`$(exclusive)`, « Le poste pour une mesure seule ») : toutes les exécutions lourdes des autres livreurs attendent sa fin. Elle n'échoue jamais sur une durée et la chaîne ne la joue pas. Le paquet est typé et analysé comme `src/waterfall` (Ruff, Pyright), absent de l'image du back et de la couverture |
-| `make measure-reference`                                                | assemble `docs/measures/reference.json` depuis le JSON de `make measure-core` (`CORE=<fichier>`) et celui de `make measure` (`JOURNEY=<fichier>`), sans toucher une durée, avec la cible de l'API pour ouvrir une grille, le commit mesuré et la date de prise (« La référence, et le gain d'un lot ») ; refuse l'absence de `CORE` ou de `JOURNEY` |
+| `make measure-core`                                                     | lance la mesure du cœur dans le processus (`backend/measure/`, US-2210, EP-26), sans Keycloak ni réseau (la partie `page` passe par l'application de l'API, dans le processus), sur la base de la plateforme de service du créneau, qu'elle remet d'abord à zéro — arrêtée, ses données supprimées (`service-down WATERFALL_RESET_DATA=yes`), puis démarrée, amorcée et le témoin chargé (`service-up`, `service-install`, `service-witness`), les secrets de `service-up` attendus dans l'environnement — : une lecture entière de PRJ-001 seule, puis avec `kinds=task` ; la même sous profil, par étape (lecture, corps, sérialisation), avec la part de PostgreSQL ; par plusieurs fils et par plusieurs processus ; le rapport d'une saisie — un libellé, une durée qui redate — à une lecture ; l'ouverture d'une révision ; la dernière révision marquée lue entière depuis ses lignes, puis gardée et lue depuis ce qui est gardé, entière et projetée, la taille gardée et le volume qu'en garderait une plateforme aux volumes du §4.6.2, et le marquage de la révision en cours suivi de la garde de sa structure principale (US-2270) ; la comparaison de la révision en cours à la révision marquée qu'elle copie — ce qu'elle vérifie —, entière depuis les lignes des deux structures (avant l'option 1 de #3168, la quantité sur laquelle se lit son seuil), entière depuis la lecture gardée de la base (après l'option 1) et sur ses tâches depuis les lignes (`kinds=task`, comme la grille du planning la lisait avant US-5430), découpée en la part de ses deux lectures, de l'union — par soustraction, les deux chronométrées dans un ordre qui alterne, l'ordre joué une fois de plus dans un sens quand les passages sont impairs, ce que dit `runs_readings_first`, leurs dispersions données, et une union sous zéro signalée, `union_and_body_under_threshold` n'étant alors pas publié — et du corps, et le compte des nœuds qui diffèrent, par nature et par marque, sur ceux de l'union (US-2390, l'option 3 de #3168) ; la même comparaison telle que chaque grille la demande — les tâches du planning, le devis trié puis sans tri, le reste à engager par son avancement et avec les nœuds en différence —, par les fonctions de la route et sur les champs lus des sources du front, répartie entre l'exécution par PostgreSQL, Python et le rendu, et jouée en alternance depuis les lignes (`rows_ms`, `over_rows` ; US-5430) ; ce que coûtent les entrées du cache des indicateurs du jour, une par maille, dans le Redis du créneau (`WATERFALL_REDIS_PASSWORD`, `WATERFALL_REDIS_PORT`) — leur taille, la lecture de la maille du projet contre celle de toutes les mailles, à froid et à chaud, celle de toutes extrapolée linéairement à 10, 50 et 100 sous-projets (US-2420, #3628) — et la lecture à froid des indicateurs puis de l'évolution de leurs indices, l'une après l'autre et ensemble, par un processus et par deux (US-5430) ; la fusion d'un différentiel que la mesure ouvre elle-même, une durée saisie dedans, dans la révision en cours, puis la survenance d'un risque identifié du projet, relevées sans objectif (US-2650/L2, EP-08) ; la fusion, la survenance, l'ouverture d'une révision et le marquage tel que sa tâche le joue — la mise à jour des devis propres qui le précède comprise — sont ventilés (US-5780) : les instructions, l'attente de PostgreSQL et le reste en Python, relevés dans les passages chronométrés, chaque copie, suppression et rejeu d'une structure sous l'étape qui le demande, puis, dans trois passages à part au plus (`, decomposed`), plus lents, les instructions par ce qu'elles écrivent, chaque déclencheur et chaque clé étrangère, celles vers une table partitionnée à part ; les unités de durée écrites, les heures d'un jour avancées d'une demi-heure, et un taux de l'année de la révision en cours relevé d'un centime, pour une catégorie de main-d'œuvre que ses lignes emploient (ce qui ne rechiffre que les révisions en cours de l'année qui n'en gardent pas le taux), puis le calendrier par défaut désigné de nouveau après un autre, comme le parcours des ressources le remet, et les heures de son lundi déplacées d'une demi-heure, relevés sans objectif (US-3090/L4) ; les branches (US-4870, EP-45), sur PRJ-001 et sur le projet de vingt risques que `waterfall-api load-branches` écrit à côté du témoin, par les interfaces, chargé après lui seulement quand `ONLY` nomme `branches` (sans `ONLY`, la part se joue en dernier et dit ce projet absent : la mesure d'une version reste celle du témoin seul) — le marquage, l'ouverture d'une révision après lui, la recomposition d'un devis propre élagué, l'ouverture d'une révision après la fusion d'un avenant, la mise à jour d'un devis propre entier et l'ouverture de sa grille, chacun avec ses lignes écrites par table et par structure, et combien de temps le marquage tient ses verrous de ligne sur une tâche ou un nœud, de son premier verrou à la fin de la transaction, rapporté au délai de 10 s de l'API (#6753) —, l'ouverture décomposée : le rejeu de chaque structure par nature, puis, dans des passages à part ouverts comme propriétaire des tables (`WATERFALL_POSTGRES_PASSWORD`) qui reprennent le rôle du service, la part de chaque déclencheur, de chaque clé étrangère et des instructions par table, lue dans les plans d'`auto_explain` ; `make measure-core ONLY=branches JSON=docs/measures/branches/<nom>.json` rejoue le rapport d'EP-45, sans objectif. Les identifiants des structures se lisent dans la base ; avant les parts, le passage saisit les taux horaires de la veille, du jour et du lendemain que le jeu n'a pas, repris de la dernière année tarifée (US-5410) ; cette saisie est gardée, les écritures des parts sont annulées, et la mesure suivante part d'un témoin rechargé ou d'un jeu restauré. Le rapport s'écrit lisible, et en JSON avec `JSON=<fichier>` ; `RUNS=<n>` règle les passages identiques de la lecture entière, de la saisie et de l'ouverture de révision (cinq : leur dispersion dit ce qu'un écart doit dépasser pour être un gain), chacun après un passage d'échauffement qu'on ne compte pas ; le profil et les vagues de lectures par fils et par processus n'ont qu'un passage, ce que le rapport dit, et les vagues échauffent chaque fil et chaque processus et assurent une lecture à chacun ; `ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio role-move remaining-apply"` n'en joue qu'une part. La part `page` (US-5720) ne se joue que demandée : chaque lecture que le serveur du front fait pour le document de la page du planning et de celle du devis d'un projet, comme il la demande — les opérations, leurs paramètres, les champs lus des sources du front, les pages d'une liste après la première —, sur la révision en cours sans filtre, sous le compte du chef de projet ; par lecture, la durée et le nombre d'instructions SQL, la première lecture du processus (`first_ms`, `first_statements`) à part des suivantes (`ms`, `statements`), que `RUNS` compte. La part `portfolio` (US-5390) ne se joue elle aussi que demandée : les huit vues du portefeuille au jour courant, lues par le noyau comme leurs routes les lisent, sur les états `in_progress` et `pricing` — ceux qui retiennent trois cents projets du jeu de référence, et que la vue qui n'en compte qu'un ignore —, par vue le nombre de projets comptés, puis la durée et le nombre d'instructions SQL à froid (les entrées du cache des indicateurs, et elles seules, retirées du Redis du créneau avant chaque lecture) puis à chaud, `RUNS` fois chacune après une lecture non comptée ; puis, à chaud et à part, les trois lectures faites projet par projet que la règle du seuil juge (empreinte, #4165 ; indicateurs de la performance, #4177 ; couverture des risques, #4313), avec leurs instructions par projet ; les entrées du cache sont retirées à la fin. Les parts `role-move` et `remaining-apply` (US-5420), elles aussi jouées à la demande seule, mesurent deux écritures longues, chaque passage annulé : le déplacement, précédé d'un passage non compté, par la fonction de la route `updateResourceRole`, du rôle que les lignes du projet mesuré nomment le plus vers une autre catégorie de main-d'œuvre tarifée de l'année, qui rechiffre toutes les structures courantes ; et, sans passage d'échauffement — le premier passage porte donc celui des instructions et des connexions —, la tâche d'`applyImport` d'un reste à engager exporté du projet puis vidé — chaque « Jours restants » et « Débours restant » à zéro —, déposé, analysé et confirmé par les interfaces des échanges, qui termine les tâches en une seule écriture de l'arbre (le fichier lu en mémoire, sans le stockage ; le projet contrôlé (`require_project`) sur les permissions de l'import données au chef de projet, auquel le témoin ne donne aucun rôle d'accès, sans le contrôle du compte (`require_active_account`) ni la relecture de ses permissions (`actor_of`) que fait le worker ; la confirmation jouée dans la même transaction que la tâche, qui détient donc déjà les verrous de la confirmation — le dépôt, l'import, le projet — et prend elle-même ceux de la révision courante, de la structure et des lignes ; sans le point de sauvegarde dont le worker entoure une tâche — l'effet de ces écarts n'est pas mesuré). Par passage : la durée, la plus longue instruction, la tenue des verrous depuis le premier pris (`locked_ms`) et depuis la première écriture ou le premier verrou d'une ligne de tâche ou de nœud (`rows_ms`), les instructions ; pour `remaining-apply`, le temps passé à lire la structure sous verrou (`in_reading_ms`), à analyser de nouveau le fichier (`in_analysis_ms`) et à écrire (`in_write_ms`, dont `in_write_entry_ms` pour les lignes changées et créées, et `in_write_replay_ms` pour le rejeu) ; les rejeux du moteur sont comptés, et la validation (`COMMIT`) n'est pas mesurée. `PARTITIONS=<n>` porte d'abord la base à `n` jeux de partitions, ceux qu'il ajoute vides, pour dire ce que leur nombre coûte (`partition_sets` au rapport) ; ils restent dans la base jusqu'à la mesure suivante, qui la recharge. `PROJECT=<code>` mesure un autre projet que PRJ-001, dans toutes les parts qui portent sur un projet ; un code qu'aucun projet ne porte est refusé avant toute mesure. `MEASURE_SET=standard` restaure, à la place du témoin, le jeu du profil standard (`make service-standard-restore`), dont le projet mesuré est alors DA.2511-c01, le premier clone, sauf `PROJECT` ; `MEASURE_SET=reference` restaure le jeu de référence (`make service-reference-restore`, mêmes `REFERENCE_*`), dont le projet mesuré reste PRJ-001 : son archive est cherchée dans `REFERENCE_ARCHIVES` sous la version de la branche, `reference-<version>-<graine>-<projets>-<révisions>-<lignes de coût>.tar` et son manifeste, et celle d'une autre version se donne sous ce nom par un lien physique (`ln`, non `ln -s`) dans un dossier à part, que la restauration migre ; un lien symbolique est refusé, le conteneur de la restauration ne montant que ce dossier. `make measure`, le parcours du front, ne connaît pas ce jeu. Une autre valeur, ou une archive absente, est refusée avant que rien ne soit supprimé. La part `branches` lit PRJ-001 du témoin seul : demandée avec l'un de ces jeux, elle est refusée, et le passage sans `ONLY` la dit non mesurée. Le rapport dit le jeu (`set`) et le projet (`project`) mesurés ; sans `MEASURE_SET` ni `PROJECT`, tout mesure le témoin. Les saisies annulées laissent des tuples morts dans les tables du témoin, ce qu'une longue série peut montrer : la mesure suivante repart d'un témoin rechargé. Pendant tout le passage, quelles que soient les parts, le préchauffage du portefeuille est écarté (US-5480, #7923) : la clé `waterfall:portfolio-warm` du jour est posée avant la première part, un préchauffage déjà parti attendu (cinq minutes au plus, sous le verrou de la planification, ce qui attend aussi un balayage qui avait jugé le jour non préchauffé), réécrite entre deux parties, hors de ce qui est chronométré ou compté — au jour atteint si le passage a franchi minuit —, et retirée à la fin, échec compris ; elle vit quatre heures, sans fil qui la renouvelle (il entrerait dans le profil et dans les comptes) : un passage tué laisse le jour dit préchauffé jusqu'à cette échéance ou à la remise à zéro du jeu, et une partie qui franchit minuit peut être croisée par le préchauffage du nouveau jour. Toutes les parts demandent donc `WATERFALL_REDIS_PASSWORD`. Elle prend le poste pour elle seule (`$(exclusive)`, « Le poste pour une mesure seule ») : toutes les exécutions lourdes des autres livreurs attendent sa fin. Elle n'échoue jamais sur une durée et la chaîne ne la joue pas. Le paquet est typé et analysé comme `src/waterfall` (Ruff, Pyright), absent de l'image du back et de la couverture |
+| `make measure-reference`                                                | assemble `docs/measures/reference.json` depuis le JSON de `make measure-core` (`CORE=<fichier>`) et celui de `make measure` (`JOURNEY=<fichier>`), sans toucher une durée, avec la cible de l'API pour ouvrir une grille, le commit mesuré (`MEASURED_COMMIT=<commit>`) et la date de prise (« La référence, et le gain d'un lot ») ; refuse l'absence de `CORE`, de `JOURNEY` ou de `MEASURED_COMMIT`, et un rapport de `make measure` sans `taken_at`, partiel, dit en échec (`failure`), ou d'un autre jeu ou projet que le témoin (`set`, `projects`), ainsi qu'un rapport de `make measure-core` d'un autre jeu que le témoin ou d'un autre projet que PRJ-001 (`subject.set`, `subject.project` ; un rapport ancien, sans ces clés, passe), en disant la cause |
 | `make measure-workbooks`                                                | mesure ce qu'un classeur engendré coûte à son lecteur (`backend/measure/workbooks.py`, US-3190/L2b, EP-33, « Les bornes des classeurs »), sur les seuls classeurs qu'elle engendre — ceux de `backend/tests/workbook_bombs.py`, des writers d'export, des supports de tests et les prototypes de la spécification —, jamais un fichier déposé : sans `VECTOR`, les vecteurs de ces classeurs (chaînes partagées, éléments d'une chaîne, texte, listes de `styles.xml`, noms définis, lignes et cellules) et le temps qu'ajoute le jugement de l'archive sur l'export de 10 000 lignes et l'extraction de 18 000 lignes, les membres lus en arbre, le pic de chacun, les éléments comptés et le pic des classeurs vérifiés aux bornes (`counts`, US-3190/L3), et les pics du processus à part qui lit chaque classeur sous sa limite, son espace d'adressage (`VmPeak`, que borne `RLIMIT_AS`) et sa taille résidente, et le poids des lignes qu'il rend au processus qui sert, à ce qu'elles y occupent et non à ce qu'elles demandent (`rows`, #6832), que la même limite y borne, avec, pour comparaison, l'espace d'adressage d'un interpréteur nu (`apart`, US-5100) : la plus haute crête `VmPeak` du processus à part sur les classeurs aux bornes, et les lignes les plus lourdes, arrondies au palier de 64 Mio au-dessus, est la valeur par défaut de `WATERFALL_WORKBOOK_MEMORY`, que la commande permet de refaire ; `VECTOR=<vecteur> COUNTS="<nombre>…"`, le pic de la lecture d'un devis enflé le long d'un vecteur, chaque point dans un processus neuf (taille résidente de crête, et `tracemalloc` à part). Une ligne JSON par point ; elle prend le poste pour elle seule (`$(exclusive)`), n'échoue jamais sur un chiffre et la chaîne ne la joue pas |
 | `make service-up`, `make service-down`                                  | démarre, arrête la plateforme de service (`deploy/compose/compose.service.yaml` : PostgreSQL, Redis, le stockage objet Garage et ses compartiments, les migrations, l'API, le worker et le planificateur de ses tâches, le service de la restauration, Keycloak derrière son frontal HTTPS et son royaume, appliqué de nouveau à chaque démarrage par `keycloak-realm`, qui reste démarré pour le réappliquer après une restauration, OpenLDAP, Mailpit) ; elle exige ses secrets dans l'environnement (ci-dessous), et `service-down WATERFALL_RESET_DATA=yes` supprime aussi ses bases, son stockage, son annuaire et l'autorité de son frontal ; `service-up` refuse un volume PostgreSQL d'une autre majeure que 18, en affichant le refus de `postgres-volume`, qui dit ce remède (US-1130)                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make keycloak-authority`                                               | copie hors de la plateforme la racine de l'autorité du frontal de Keycloak, dans `deploy/compose/.authority/root.crt`, que git ignore ; `service-up` et `test-keycloak` le font à chaque démarrage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `make e2e-service`                                                      | les parcours du projet Playwright `service` (`frontend/e2e/service/`), et ceux de `shared` (l'étiquette `@shared`), contre le vrai service, par Prism en mandataire (« Un parcours de bout en bout ») ; mêmes secrets que `service-up`, et le navigateur de `make e2e-chromium` ; il charge le témoin après l'amorçage, comme `make service-witness` ; `TESTS=<arguments de playwright test>` : un fichier seul joue aussi `installation`, et, s'il porte un parcours `@realm-wide` ou `@platform-wide`, les projets dont dépend le sien (`service`, `shared`, `shared-serial`) ; `TESTS="--no-deps --project=shared --project=realm e2e/reference-resources.spec.ts e2e/service/reference-manager.spec.ts"` ne joue que ces fichiers, sans `installation` (sur une installation déjà jouée) ; `SHARD=i/N` (N d'au moins 2, pas avec `TESTS`) ne joue que le i-ième de N morceaux, sur sa plateforme : les N-1 premiers se partagent `service` et `shared` par durée mesurée (`tools/e2e-service-durations.json`), le dernier joue `shared-serial`, `realm` et `restoration`, seuls                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `make e2e-reference`                                                    | les parcours du projet Playwright `reference` (`frontend/e2e/reference/`), contre la plateforme de service du créneau qui porte le jeu de référence — `make service-reference-restore` d'abord —, sans l'installer ni le charger de nouveau : mêmes secrets que `service-up`, même mandataire Prism, même front et même navigateur que `make e2e-service`, dont il partage la fin (recherche des secrets dans les journaux) ; le projet `reference-administrator` donne d'abord à l'administrateur de l'installation le mot de passe des parcours, par l'administration de Keycloak, puis chaque parcours se connecte comme le manager de son processus (`e2e/mode.ts`) ; `TESTS=<arguments de playwright test>` : un fichier de `frontend/e2e/reference/` ; les parcours qui n'affirment du jeu que ce qui ne tient à aucune valeur — le décompte, les pages, les filtres, le tri — vivent là, que `make e2e` et `make e2e-service` ne jouent pas (US-2950/L3 ; US-2990 y ajoute les siens) ; la plateforme reste démarrée : `make service-down` l'arrête |
+| `make e2e-reference`                                                    | les parcours du projet Playwright `reference` (`frontend/e2e/reference/`), contre la plateforme de service du créneau qui porte le jeu de référence — `make service-reference-restore` d'abord —, sans l'installer ni le charger de nouveau : mêmes secrets que `service-up`, même mandataire Prism, même front et même navigateur que `make e2e-service`, dont il partage la fin (recherche des secrets dans les journaux) ; le projet `reference-administrator` donne d'abord à l'administrateur de l'installation le mot de passe des parcours, par l'administration de Keycloak, puis chaque parcours se connecte comme le manager de son processus (`e2e/mode.ts`) ; `TESTS=<arguments de playwright test>` : un fichier de `frontend/e2e/reference/` ; là vivent les parcours que `make e2e` et `make e2e-service` ne jouent pas : ceux qui n'affirment du jeu que ce qui ne tient à aucune valeur — le décompte, les pages, les filtres, le tri — (US-2950/L3 ; US-2990 y ajoute les siens), et le marquage de PRJ-001 (`marking.spec.ts`, US-5460), qui écrit sur le jeu et y laisse une révision marquée et un chef de projet de plus ; après la cible, le jeu se restaure (`make service-reference-restore`) avant toute autre cible du jeu de référence, `make service-reference-check` et `make service-reference-backup` le refusant d'ici là ; la plateforme reste démarrée : `make service-down` l'arrête |
 | `make e2e-release`                                                      | les parcours d'une version (US-2990) : le Compose de production des images désignées par leur empreinte — les trois `WATERFALL_DIGEST_…` donnés, ou celles des images de `WATERFALL_IMAGE_TAG` construites ici (`make images` d'abord), poussées dans un registre de l'exécution comme `make production-trial` —, sur les réseaux sans sortie de `compose.isolated.yaml`, avec les accès de `compose.paths.yaml`, sous le projet et sur les ports du créneau ; le jeu de référence de `REFERENCE_ARCHIVES` y est restauré avant Keycloak et l'API, puis Playwright joue `E2E_PART=release` par la porte, Caddy, avec l'environnement que décrit `deploy/compose/README.md`, « Les parcours d'une version » ; échoue sur un parcours qui échoue ou sur un nom demandé hors de la plateforme, puis la retire, volumes compris (`wftools.releasepaths`) ; mêmes secrets que `service-up`, ceux de la plateforme qui a fait l'archive ; `TESTS=<arguments de playwright test>` |
 | `make release-reference-key` | écrit `key=` et la clé du cache d'Actions qui garde l'archive du jeu de référence de la publication d'une version (US-2990/L4) : son nom, `reference-<version>-<graine>-<projets>-<révisions>-<lignes de coût>`, celui que lui donne `waterfall-api backup-reference` ; mêmes `REFERENCE_*` (`wftools.release`) |
 | `make release-reference-held` | échoue, en nommant ce qui manque, si `REFERENCE_ARCHIVES` ne porte pas l'archive et son manifeste sous la clé de `make release-reference-key` |
@@ -3824,9 +3967,25 @@ service-reference-restore` : l'archive de `make service-reference-backup`, jamai
 sans elle, la mesure s'arrête en le disant ; `MEASURE_FROM=witness` charge le témoin à neuf, comme
 `make measure`, pour un essai), redemande le lien du premier administrateur — l'archive porte un
 administrateur qui n'a posé aucun mot de passe —, puis mesure sur PRJ-001, sous la charge de
-cinquante utilisateurs, chaque opération d'écran du tableau 15 que le service sert. Le jeu restauré
-a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est plus celle du
-témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
+cinquante utilisateurs, chaque opération d'écran du tableau 15 que le service sert. La vue de
+portefeuille s'ouvre en demandant les états des trois cents projets, les offres en chiffrage,
+remises ou non, et les projets en cours (`?states=in_progress,pricing`, `portfolio-screen.ts`), et
+non les seuls projets en cours que le serveur retient par défaut, à froid, à chaud et sous la charge
+(US-5380, #5223) ; le rapport porte le nombre de projets listés (`portfolio.projects`), et sur le
+jeu de référence la mesure s'arrête, avant la charge, sous trois cents ; sur le témoin, un essai, le
+nombre est seulement dit. Le PostgreSQL de la plateforme de service, sur laquelle se prennent les
+mesures de durée (`make measure`, `measure-core`, `measure-version`, `measure-scale`), est réglé par
+son fichier de Compose : `shared_buffers` à 512 Mo, `work_mem` à 16 Mo, `effective_cache_size` à 4
+Go, la valeur de l'image, écrite pour que le réglage soit dit en entier. Des valeurs modestes : la
+même plateforme sert les parcours contre le service sur les machines de la chaîne et à plusieurs
+créneaux d'un poste. Ce n'est pas le réglage de la production, que son fichier de Compose ne reprend
+pas ; une durée mesurée avant ce réglage l'a été avec `shared_buffers` à 128 Mo et `work_mem` à 4
+Mo. `MEASURE_POSTGRES=image` rend à PostgreSQL ces trois valeurs de l'image, et ne change rien
+d'autre, pour chiffrer l'effet du réglage seul (#7685) : la variable vaut pour toute cible qui
+démarre la plateforme, restauration de l'archive comprise, et est vide par défaut ; le rapport ne
+la dit pas, son fichier se nomme en conséquence (`MEASURE_REPORT`, `MEASURE_VERSION_REPORT`). Le
+jeu restauré a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est plus
+celle du témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
 charge et l'export s'ouvrent sur elle. La préparation, hors de la mesure, crée par les
 opérations du contrat cinquante et un comptes (`accounts.ts`) — cinquante pour la charge, un pour le
 navigateur —, les inscrit sur PRJ-001, prend au fournisseur d'identité les jetons des utilisateurs
@@ -3870,40 +4029,44 @@ versionne le lot de la version, avec les `note` de ses dépassements. La mesure 
 durée : seulement sur un compte qu'elle ne peut créer, des volumes inférieurs à ceux du §4.6.2 (mille
 tâches, cinq lignes de devis par tâche en moyenne, à l'arrondi près du témoin : 4,9 au moins), une tâche
 de fond qui échoue, ou une charge qui n'a pas tourné comme demandé (`load-check.ts`) : sans résumé,
-un utilisateur refusé faute de jeton, plus d'un dixième de lectures ou de saisies refusées — de un à dix pour cent, au-delà de ce que tolère la mesure, c'est la saturation de l'API (#5158) : la mesure ne s'en arrête pas et le rapport la dit, `conditions.load.saturation` — (un refus isolé par catégorie est toléré s'il est nommé au rapport, lu dans le journal de k6 avant l'arrêt ; un refus que le résumé compte et que le journal ne nomme pas, survenu pendant l'arrêt, n'est pas toléré), hors
-les gestes que le marquage refuse — le `409` `STATE_FORBIDS_OPERATION`, seul attendu, et non tout
-`409` : une saisie sur la révision marquée, la lecture du plan de charge sur la révision en cours
-d'un projet qui n'en a plus —, comptés à part (`reads_frozen`, `writes_frozen`) : ceux-là ne
+un utilisateur refusé faute de jeton, plus d'un dixième de lectures ou de saisies refusées — de un à
+dix pour cent, au-delà de ce que tolère la mesure, c'est la saturation de l'API (#5158) : la mesure
+ne s'en arrête pas et le rapport la dit, `conditions.load.saturation` — (un refus isolé par
+catégorie est toléré s'il est nommé au rapport, lu dans le journal de k6 avant l'arrêt ; un refus
+que le résumé compte et que le journal ne nomme pas, survenu pendant l'arrêt, n'est pas toléré),
+hors les gestes que le marquage refuse — le `409` `STATE_FORBIDS_OPERATION`, seul attendu, et non
+tout `409` : une saisie sur la révision marquée, la lecture du plan de charge sur la révision en
+cours d'un projet qui n'en a plus —, comptés à part (`reads_frozen`, `writes_frozen`) : ceux-là ne
 comptent qu'après le premier marquage demandé, et que dans la part de la charge où la révision est
-restée gelée, à une marge de dix pour cent près (une charge gelée pendant toute sa durée les
-accepte toutes) ; ou moins de la moitié des
-gestes que promettent les pauses (utilisateurs × durée ÷ 10 s). Les passages d'import ne sont pas à
-volume constant : le deuxième importe ses dix-huit mille lignes à côté des dix-huit mille du
-premier, le troisième à côté de trente-six mille, comme le ferait un projet qui reçoit des coûts, et
-le rapport le dit. Le conteneur de la charge s'arrête à la fin de la mesure, réussie ou non ; après
-une interruption, `make e2e-down` ou `make service-down` l'arrête. `E2E_LOAD_USERS` (cinquante) est
-réservé aux essais — `make measure-version exclusive= E2E_LOAD_USERS=3 MEASURE_PASSES=2
-MEASURE_TASK_PASSES=2` —, et un rapport de version se prend à cinquante : le rapport consigne
-`users`. Mêmes secrets que `make
-service-up`, et le navigateur de `make e2e-chromium` ; le projet Playwright `measure-version`, que
-pose `E2E_PART=measure-version`, n'est joué par aucune cible de la chaîne. L'entrée du cache des indicateurs ne se mesure pas ici :
-`make measure-core ONLY=indicators JSON=frontend/.e2e/measure-core-indicators.json` la mesure à part,
-sur son propre témoin, et `make measure-version` en lit le JSON (`MEASURE_CACHE`, sa valeur par défaut
-est ce fichier, que la cible exporte en `E2E_MEASURE_CACHE`) pour porter l'objet `cache` sur
-l'opération `indicators` ; les deux repartent d'un témoin neuf et prennent le poste seules, elles se
-suivent et ne s'imbriquent pas, et la seconde refuse de partir sans le fichier de la première, avant
-toute installation ou construction. Ce fichier est un résultat de l'autre mesure, jamais une valeur
-reconstituée : un cache repris d'un rapport plus ancien se dit tel dans la `note` du rapport (date,
-plateforme), et non « mesuré » à la date de la version (0.4.0 : repris du témoin, 2026-11-17/18). Un objectif dépassé s'écrit dans une note, sans que la mesure
-échoue : la médiane d'une opération dans la `note` de l'opération ; la maille lue seule à froid,
-dans la `note` de l'objet `cache` de `indicators` (elle cite #3802, où se décide son calcul) ; une issue
-à trancher s'ensuit (US-2420). De même une étape que le navigateur ne mène pas à sa fin sous la
-charge (US-2970, #4117) : elle est comptée à sa borne (`STEP_BOUND` de `steps.ts`, 180 s), un
-échantillon censuré, marquée `unreached` — l'étape et le nombre de passages manqués — sur l'opération
-du rapport, dont la `note` la dit ; l'opération dépasse alors son objectif, et la mesure n'échoue
-pas, même quand une étape n'est atteinte à aucun passage. Les appels de la préparation et du
-suivi des tâches (pas les lectures mesurées) attendent `PREPARATION_CALL` (deux minutes), l'API mettant
-en file ses réponses à cette charge (#5158).
+restée gelée, à une marge de dix pour cent près (une charge gelée pendant toute sa durée les accepte
+toutes) ; ou moins de la moitié des gestes que promettent les pauses (utilisateurs × durée ÷ 10 s).
+Les passages d'import ne sont pas à volume constant : le deuxième importe ses dix-huit mille lignes
+à côté des dix-huit mille du premier, le troisième à côté de trente-six mille, comme le ferait un
+projet qui reçoit des coûts, et le rapport le dit. Le conteneur de la charge s'arrête à la fin de la
+mesure, réussie ou non ; après une interruption, `make e2e-down` ou `make service-down` l'arrête.
+`E2E_LOAD_USERS` (cinquante) est réservé aux essais — `make measure-version exclusive=
+E2E_LOAD_USERS=3 MEASURE_PASSES=2 MEASURE_TASK_PASSES=2` —, et un rapport de version se prend à
+cinquante : le rapport consigne `users`. Mêmes secrets que `make service-up`, et le navigateur de
+`make e2e-chromium` ; le projet Playwright `measure-version`, que pose `E2E_PART=measure-version`,
+n'est joué par aucune cible de la chaîne. L'entrée du cache des indicateurs ne se mesure pas ici :
+`make measure-core ONLY=indicators JSON=frontend/.e2e/measure-core-indicators.json` la mesure à
+part, sur son propre témoin, et `make measure-version` en lit le JSON (`MEASURE_CACHE`, sa valeur
+par défaut est ce fichier, que la cible exporte en `E2E_MEASURE_CACHE`) pour porter l'objet `cache`
+sur l'opération `indicators` ; les deux repartent d'un témoin neuf et prennent le poste seules,
+elles se suivent et ne s'imbriquent pas, et la seconde refuse de partir sans le fichier de la
+première, avant toute installation ou construction. Ce fichier est un résultat de l'autre mesure,
+jamais une valeur reconstituée : un cache repris d'un rapport plus ancien se dit tel dans la `note`
+du rapport (date, plateforme), et non « mesuré » à la date de la version (0.4.0 : repris du témoin,
+2026-11-17/18). Un objectif dépassé s'écrit dans une note, sans que la mesure échoue : la médiane
+d'une opération dans la `note` de l'opération ; la maille lue seule à froid, dans la `note` de
+l'objet `cache` de `indicators` (elle cite #3802, où se décide son calcul) ; une issue à trancher
+s'ensuit (US-2420). De même une étape que le navigateur ne mène pas à sa fin sous la charge
+(US-2970, #4117) : elle est comptée à sa borne (`STEP_BOUND` de `steps.ts`, 180 s), un échantillon
+censuré, marquée `unreached` — l'étape et le nombre de passages manqués — sur l'opération du
+rapport, dont la `note` la dit ; l'opération dépasse alors son objectif, et la mesure n'échoue pas,
+même quand une étape n'est atteinte à aucun passage. Les appels de la préparation et du suivi des
+tâches (pas les lectures mesurées) attendent `PREPARATION_CALL` (deux minutes), l'API mettant en
+file ses réponses à cette charge (#5158).
 
 **La mesure aux volumes (US-2970/L2).** Avant la charge, la préparation ouvre la vue de portefeuille
 (`/portfolio/projects`, `portfolio-screen.ts` : de la requête à la valeur du portefeuille et à un
@@ -3918,6 +4081,18 @@ il ne l'est pas) et `kept` —, que `make check-measures` ne lit pas ; la vue de
 l'opération `portfolio-view` du tableau, ouverte à chaque passe sous la charge. La décision se consigne
 dans les notes de réalisation d'US-2970 du fichier de l'EPIC ; un préchauffage retenu devient une issue,
 il ne s'implémente pas ici.
+
+`make measure-version MEASURE_FROM=witness MEASURE_VENTILATION=<fichier>` (US-5430,
+`frontend/e2e/measure/ventilation.ts`) ne prend pas de rapport de version : sur la même préparation,
+elle joue le parcours des grilles et les indicateurs sans charge, puis sous la charge, et écrit pour
+chaque étape d'une grille comparée et des indicateurs ses appels de l'API un à un — début et fin dans
+l'étape, durée vue par le front et vue par l'API (leur écart est l'attente devant l'API), appel qui
+le précède, et sa place sur le chemin critique, lu à rebours de la fin de l'étape —, avec le reste
+de l'étape hors API et chaque passage brut. Le serveur de Next y charge `front-calls.ts`
+(`--import`), qui écrit ses appels à côté du fichier (`<fichier>.calls`, vidé au début de la mesure,
+que git ignore), ceux en échec compris, marqués « (failed) » au relevé ; le journal de l'API en donne
+les durées, joints par leur identifiant de corrélation. Elle n'exige pas `MEASURE_CACHE`. La mesure
+et le rapport de version sont deux tests du même fichier, dont un seul s'exécute.
 
 `make measure-scale` (US-2970/L2, WF-DAT-0050-A, seconde phrase :
 `frontend/e2e/measure/scale.measure.ts`, projet Playwright `measure-scale`) lit les mêmes révisions
@@ -4273,7 +4448,9 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   en tête de tranche : sous pytest-xdist, chaque processus reçoit une tranche contiguë du septième,
   et le k-ième lourd hors du témoin en prend la tête, quand celui qui attend le gabarit du témoin
   prend le milieu d'une tranche de la seconde moitié, gabarit chargé (`backend/tests/sharding.py`,
-  #5172, #5232). Un test de plus d'une minute sans la marque `heavy` est signalé en fin de séance par
+  #5172, #5232). Dans la chaîne, seul le lourd en tête de la tranche du premier processus (`gw0`)
+  démarre pendant le chargement du gabarit : les autres processus commencent quand il a fini
+  (US-5370). Un test de plus d'une minute sans la marque `heavy` est signalé en fin de séance par
   une annotation `::warning` de GitHub, qui n'échoue pas le travail (#5166).
   Le témoin n'est chargé par la commande qu'une fois par part, dans une base modèle que copie
   chaque test qui le demande (`backend/tests/witness_template.py`, #4653, « Un test contre
@@ -4287,6 +4464,9 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   Central (#7262, #7273) ; ce job retente une fois l'envoi de son artefact quand il échoue, sous le
   nom `keycloak-image-retry`, que chargent alors les jobs suivants (#7514) ; si ce job échoue,
   `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate` rouge.
+  Chaque téléchargement d'artefact d'un job de la file est borné à 3 minutes au plus et rejoué
+  une fois quand il échoue ou atteint ce délai ; un second échec fait échouer le job en nommant
+  l'artefact (#7546).
   Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
   les chargent — `service / paths`, `keycloak / check`, `chart / check`, `production / trial` pour
   l'image, `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` pour le build du
@@ -5199,19 +5379,21 @@ Un test qui se fige échoue au bout de quinze minutes, nommé, sa trace là où 
 (`pytest-timeout`, `timeout` de `backend/pyproject.toml`, par `SIGALRM`) : son processus passe au
 suivant, au lieu de figer sa part de la chaîne jusqu'à l'annulation du travail (#4653). Le plus
 long test qui ne se fige pas recharge le témoin, une seule fois, sur la base du processus et en
-parallèle du gabarit (`test_witness_two_platforms.py`) : 142 secondes sur un poste, et son délai
-propre est de 1000 secondes, au lieu des quinze minutes (EP-30). Le chargement du modèle a son échéance, treize minutes (`LOADING_TIMEOUT`) : depuis que
-les devis propres des risques naissent entiers, il prend 130 à 140 secondes sur un poste et 280 à
-570 sur un runner (passage 45209389445), ce qu'il dit à la fin de la sortie de sa part (« the
-loading took N s »). Cette échéance laisse au test qui attend deux minutes pour son propre
-travail, sous la sienne : passé ce délai, le test échoue avec ce que le chargement a dit et la
-façon dont il s'est terminé (code de sortie que son surveillant écrit : échec, `SIGALRM` à
-l'échéance, `SIGKILL`), le chargement s'arrête et la fin de pytest ne l'attend plus. Le délai d'un
-test couvre l'item entier, démontage compris : un démontage qui suit un gel peut se figer à son
-tour, et le délai du travail (30 minutes, pour des parts de 8 à 21 minutes : environ 9 minutes de
-marge avec un chargement de 570 secondes, 5 et demie si le chargement prend toute son échéance
-de 780 ; une part de la file a pris 24 min 21 s de pytest, #6788, ce qui en laisse moins de 6)
-reste le filet.
+parallèle du gabarit (`test_witness_two_platforms.py`) : 115 secondes sur un poste, 332 sur le
+runner le plus lent relevé, et son délai propre est de 850 secondes, au lieu des quinze minutes. Le
+chargement du modèle a son échéance, onze minutes (`LOADING_TIMEOUT`) : il prend 98 secondes seul
+sur un poste, 123 à 140 sous un `make check-back` entier, et 135 à 255 sur un runner (passages
+52346789349 et 52351562813), ce qu'il dit à la fin de la sortie de sa part (« the loading took N s
+»). Dans la chaîne (`--shard`), un seul des processus de tests tourne à côté de ce chargement, les
+autres commencent quand il a fini (US-5370) : à quatre, ils remplissent déjà les quatre processeurs
+d'un runner, et le chargement y prenait deux fois son temps ; hors de la chaîne, tous tournent à
+côté de lui. Cette échéance laisse au test qui attend quatre minutes pour son propre travail, sous
+la sienne : passé ce délai, le test échoue avec ce que le chargement a dit et la façon dont il
+s'est terminé (code de sortie que son surveillant écrit : échec, `SIGALRM` à l'échéance,
+`SIGKILL`), le chargement s'arrête et la fin de pytest ne l'attend plus. Le délai d'un test couvre
+l'item entier, démontage compris : un démontage qui suit un gel peut se figer à son tour, et le
+délai du travail (35 minutes, pour des parts de 14 à 25 minutes sur ces deux passages) reste le
+filet.
 
 Un pytest tué (`SIGTERM`, `SIGKILL`) avant sa fin laisse la base `waterfall_witness_*` (et ses
 copies), les rôles `waterfall_witness_*_signing` et `waterfall_witness_*_service` et le répertoire
@@ -6020,10 +6202,10 @@ rend avec les contrôles de React en développement — il dirait la vitesse du 
 Avant chaque série de cinq ouvertures — cinq par l'adresse, cinq depuis la barre latérale, pour
 chaque grille —, une ouverture n'est pas mesurée : le premier chargement des modules du serveur ne
 compte pas, et le cache du navigateur est chaud, comme pour un utilisateur qui a déjà ouvert
-l'application. Chaque ouverture ne commence qu'une fois la précédente entièrement servie,
-préchargements compris — la grille hydratée, ses liens de la barre latérale demandent encore au
-serveur les écrans où ils mènent, et une navigation lancée avant leur réponse les couperait pendant
-que le serveur les rend, dans le temps de l'ouverture suivante — : le parcours suit les requêtes de
+l'application. Chaque ouverture ne commence qu'une fois la précédente entièrement servie — la
+grille hydratée, ses actions serveur peuvent encore lire, et une navigation lancée avant leur
+réponse les couperait pendant que le serveur les sert, dans le temps de l'ouverture suivante — : le
+parcours suit les requêtes de
 la page, qu'elles partent d'un document nouveau ou d'une navigation dans la même page, et attend,
 hors de la mesure, qu'aucune ne soit en cours depuis une demi-seconde, en quinze secondes au plus ;
 le journal écrit combien étaient en cours au départ de chaque ouverture mesurée, et il n'en faut
@@ -6070,7 +6252,8 @@ mille tâches et leurs lignes), demandé directement, hors de toute ouverture : 
 une ouverture, que le service ne paiera pas. Mesurée, jamais confrontée à rien (US-2210).
 
 **La mesure du parcours des grilles contre le service** (US-2210, `make measure`,
-`frontend/e2e/measure/`) joue sur PRJ-001 le parcours des grilles : ouvrir le planning par son
+`frontend/e2e/measure/`) joue sur le projet de chaque utilisateur — PRJ-001 du témoin, sauf
+`MEASURE_SET` ou `PROJECT`, ci-dessous — le parcours des grilles : ouvrir le planning par son
 adresse, passer au devis par la navigation, le filtrer par un lot, le trier, le chercher, passer au
 reste à engager puis au planning, saisir un libellé, puis une durée qui redate sa tâche. Chaque
 étape va du geste — le début de la navigation, le clic, la touche Entrée qui envoie — à la grille
@@ -6105,11 +6288,22 @@ rend `bytes` à `null` quand aucun échantillon n'a de poids : ni un 0 qui se li
 téléchargement qui n'a pas eu lieu, ni un silence. Une étape servie par le cache du routeur, sans requête,
 n'a pas non plus de temps d'API. Le
 parcours se
-joue à un, quatre et huit utilisateurs à la fois (`MEASURE_USERS`, qui nomme toujours `1` : seul un utilisateur seul fait échouer la mesure), un compte chacun, chacun dans
-son contexte de navigateur, et la durée de `getMe` est relevée pendant ce temps, dans le journal de
-l'API et par un client qui la demande chaque seconde, avec un compte à lui, sans rôle, qui ne joue
+joue à un, quatre et huit utilisateurs à la fois (`MEASURE_USERS`, la variable du Makefile, qu'il
+passe au code sous `E2E_MEASURE_USERS`, celle que celui-ci lit ; elle nomme toujours `1` : seul un
+utilisateur seul fait échouer la mesure), un compte chacun, chacun dans son contexte de navigateur,
+et la durée de `getMe` est relevée pendant ce temps, dans le journal de l'API et par un client qui
+la demande chaque seconde, avec un compte à lui, sans rôle, qui ne joue
 pas le parcours et dont les requêtes n'entrent dans aucune étape ; ses demandes sans réponse de
-succès sont comptées (`lost`). Les comptes sont créés par la préparation de
+succès sont comptées (`lost`), la cause de celles restées sans réponse écrite au journal de la
+commande, sauf une réponse 401, ou un jeton que le client ne peut renouveler, qui font échouer le
+passage et la mesure : les demandes suivantes seraient perdues en silence. Le jeton du client, pris
+par un navigateur avant son premier passage pour les cinq minutes que le royaume lui donne, est
+renouvelé à l'approche de son terme, pendant un passage aussi, par son jeton de renouvellement
+(`refresh_token`), sans navigateur. Une mesure qui échoue en cours de route écrit d'abord le rapport
+des niveaux déjà mesurés, dit partiel (`partial` : les niveaux demandés et l'erreur), que
+`make measure-reference` refuse, puis échoue avec son erreur. Ce rapport partiel s'écrit à côté du
+rapport complet (`measure.partial.json` pour `measure.json`), qu'il laisse tel quel ; celui d'une
+exécution antérieure est retiré au départ de la mesure. Les comptes sont créés par la préparation de
 la mesure, par les opérations du contrat, jamais par un `INSERT` : l'administrateur de
 l'installation crée chaque compte, donne son lien et ses rôles « Manager » et « Chef de projet » ;
 puisque les chefs de projet du témoin n'ont pas de mot de passe, il les désactive le temps que le
@@ -6129,9 +6323,12 @@ trois parts ne somment pas à celle de la durée. Sa forme est déclarée par
 `MeasureReport` (`frontend/e2e/measure/report.ts`), dont les calculs ont leurs tests unitaires ; il
 ne dit jamais un écart un gain. La mesure n'échoue sur aucune durée : seul un parcours qui ne
 fonctionne plus la fait échouer — un compte qu'elle ne peut créer, un utilisateur qu'elle ne peut
-connecter, ou une étape qu'un utilisateur seul ne mène pas à sa fin : un lien renommé, une grille
-qui ne s'affiche plus ; la mesure échoue alors à la fin, une fois le rapport écrit, en nommant ces
-étapes. À quatre et huit utilisateurs, une étape qui n'atteint pas sa fin est le fait de la
+connecter, une étape qu'un utilisateur seul ne mène pas à sa fin (un lien renommé, une grille qui
+ne s'affiche plus), une tâche que le parcours a créée et laissée, ou une durée qu'il n'a pas
+rendue ; pour les trois derniers, la mesure échoue à la fin, une fois le rapport écrit, en les
+nommant. Le rapport complet ainsi écrit est dit en échec (`failure.error`, les causes
+jointes par « ; ») : `make measure-reference` le refuse, en disant la cause, et n'écrit aucune
+référence. À quatre et huit utilisateurs, une étape qui n'atteint pas sa fin est le fait de la
 charge : elle est comptée inachevée, et ne fait rien échouer. Le front est construit
 pour la production et parle à l'API directement, sans le proxy du contrat, en gardant ses connexions
 comme le front des utilisateurs ; la plateforme est démarrée, amorcée et le témoin chargé comme pour
@@ -6140,25 +6337,81 @@ comme le front des utilisateurs ; la plateforme est démarrée, amorcée et le t
 cours, retient les suivantes, et part d'un témoin fraîchement chargé — la plateforme est arrêtée et
 ses données supprimées (`service-down WATERFALL_RESET_DATA=yes`), puis redémarrée, amorcée et le
 témoin chargé —, parce qu'un témoin qu'on ne recharge pas cumulerait d'une mesure à l'autre les
-comptes inscrits sur PRJ-001 et les durées saisies, qui redatent le planning mesuré ensuite. Une
+comptes inscrits sur PRJ-001 et les durées saisies, qui redatent le planning mesuré ensuite.
+`make measure`, `measure-version` et `measure-scale` saisissent, avant leurs comptes, les taux
+horaires de la veille, du jour et du lendemain que la plateforme n'a pas, repris de la dernière année
+tarifée, par les opérations du contrat, sous un compte « Manager » retiré ensuite
+(`e2e/service/current-rates.ts`, US-5410) : une révision ouverte l'année suivant celles du jeu ne se
+chiffre pas sans eux. Une
 mesure retient donc les exécutions lourdes des autres livreurs dix à quinze minutes : elle se joue
-une fois réussie, non en boucle. Le projet Playwright `measure-service` n'existe que sous `E2E_PART=measure-service`, que
+une fois réussie, non en boucle. À blanc (`make -n measure`), la cible ne prend pas le poste et
+montre la recette de la mesure. Le projet Playwright `measure-service` n'existe que sous
+`E2E_PART=measure-service`, que
 pose `make measure` seule : aucune cible de la chaîne ne le joue, et les autres projets laissent
 `frontend/e2e/measure/` de côté.
+
+**Les gestes de structure** (US-5720, `structure.ts`). Une fois le parcours mené par tous les
+utilisateurs, chacun insère une tâche sous la sienne, l'indente, la désindente puis la supprime,
+chaque étape allant de la touche qui envoie à la grille relue. Il ne supprime que la tâche qu'il a
+créée, la nomme avant de le faire et échoue en le disant s'il ne la retrouve pas : le jeu reste
+rejouable. Une tâche créée et non supprimée (« tâche laissée ») ou une durée de la tâche écrite qui
+n'a pu lui être rendue (« durée non rendue ») fait échouer la mesure, qui les nomme, avec leur
+projet hors de PRJ-001. Le rapport de chaque étape dit en outre `write_ms`, le temps des écritures
+à l'API, et `read_ms`, celui des relectures qui suivent la dernière écriture (toutes les lectures
+d'une étape qui n'écrit pas), `null` sans l'une ou l'autre ; `conflicts`, les refus pour version
+périmée, le geste rejoué ; et `api_requests_until_settled`, toutes les requêtes du compte lancées
+du début de l'étape à la page posée, préchargements compris, à distinguer d'`api_requests`, celles
+que l'étape attend. `openings` donne ce dernier compte pour l'ouverture de chacune des trois
+grilles.
+
+**La durée qui redate le plan** (US-5380, `redating.ts`). `planning.duration` ne redate que 23
+tâches de DA.2511. `planning.redating-duration` est la même étape, au même endroit du parcours et
+sous la même charge, sur la tâche que saisit `make measure-core` (« Analyse du besoin
+opérationnel ») : le parcours est rejoué sur elle, et cette seule durée gardée. La saisie du
+parcours, de 15 à 7 jours, écrit 350 tâches en une transaction — la tâche, 288 redatées et 61
+récapitulatives —, relevées en base à un essai de cette étape ; `make measure-core`, qui ajoute
+trois jours, ne donne pas ce chiffre. Elle se joue une fois tous les passages du niveau finis, en
+autant de passages à elle, la durée rendue hors mesure après chacun : les autres étapes du niveau
+gardent ce qu'elles mesurent. Les lignes écrites restent (historique, lignes mortes) : le niveau à
+vingt-cinq utilisateurs se joue après les saisies qui redatent du niveau à un, sur le premier
+projet. Sur DA.2511 et ses clones seulement : la tâche introuvable y fait échouer la préparation ;
+ailleurs, témoin compris, le rapport n'a pas l'étape.
+
+**Le profil standard** (US-5720). `MEASURE_SET=standard make measure` restaure, à la place du
+témoin, l'archive du jeu du profil standard (`make service-standard-restore`) ; un jeu inconnu, une
+archive absente ou un niveau qui dépasse les projets disponibles sont refusés avant que rien ne soit
+supprimé. Elle joue un utilisateur puis vingt-cinq (`MEASURE_USERS`, `1 25` par défaut), chacun sur
+son clone de DA.2511, `DA.2511-c01` à `-c25`, dont la préparation l'inscrit chef de projet comme
+sur le témoin. Avec
+`MEASURE_SET` ou `PROJECT`, le rapport donne pour chaque durée d'une étape le 95ᵉ centile (`p95`, au
+rang le plus proche) en plus de la médiane.
+`PROJECT=<code>` mesure un autre projet, celui de tous les utilisateurs, sur le témoin comme sur le
+jeu standard ; sur ce dernier, où chacun a son projet, un utilisateur seul alors. Un code qu'aucun
+projet ne porte fait échouer la préparation, après le chargement du jeu. Le lot que filtre le devis
+est le premier du projet dont les nœuds portent le texte cherché (« revue ») ; sur PRJ-001 sans
+`MEASURE_SET` ni `PROJECT`, « Lot 1 » comme auparavant. Les navigateurs y ont une fenêtre de 1366 × 900, que le rapport dit (`window`), et non de
+1366 × 768 : sur DA.2511, les cartes du reste à engager repoussent les totaux de sa grille sous les
+768 points, qui ne serait jamais utilisable — un défaut du produit que cette fenêtre contourne
+(#7692). Le rapport dit le jeu (`set`) et le projet
+de chaque utilisateur (`projects`), qu'un rapport du témoin ne porte pas : `make measure-reference`
+refuse un rapport qui les porte.
 
 **La référence, et le gain d'un lot** (US-2210/L4, EP-26). `docs/measures/reference.json` est la
 mesure d'avant toute correction des grilles, prise sur les écrans que la branche d'EPIC portait
 alors, par `make measure-core` et `make measure` (un, quatre et huit utilisateurs, cinq passages)
-dans la même session, que `make measure-reference CORE=<JSON de measure-core> JOURNEY=<JSON de measure>` assemble. Il garde tel quel ce que les deux outils écrivent — `core`, le JSON de
-`make measure-core`, et `journey`, celui de `make measure` — sans durée retouchée, et ajoute
+dans la même session, que `make measure-reference CORE=<JSON de measure-core>
+JOURNEY=<JSON de measure> MEASURED_COMMIT=<commit>` assemble. Il garde tel quel ce que les deux
+outils écrivent — `core`, le JSON de `make measure-core`, et `journey`, celui de `make measure` —
+sans durée retouchée, et ajoute
 `targets` : la cible de l'API pour ouvrir une grille de devis et une grille de planning, en
 millisecondes (`api_target_ms`), soit la seconde du tableau 15 (§4.6.2) moins les parts de Next et du
 navigateur de l'étape, médianes pour un utilisateur seul ; US-2220/L1 et US-2280/L1 la lisent. Leurs
 clés : `targets.api_target_ms.planning` et `targets.api_target_ms.estimate` (millisecondes), et
 `targets.from`, qui nomme pour chacune l'étape source — celle du planning est `planning.by-address`,
 celle du devis `estimate.from-planning`, la navigation depuis le planning. L'en-tête dit aussi le
-commit d'`epic/EP-26` sur lequel la mesure a été prise (`commit`, `MEASURED_COMMIT=` pour en nommer un
-autre que la base du lot) et sa date (`taken_at`, celle du parcours).
+commit sur lequel la mesure a été prise (`commit`, que `MEASURED_COMMIT=` donne : la cible n'en
+déduit aucun d'une branche et refuse son absence) et sa date (`taken_at`, celle du parcours, sans
+laquelle le rapport est refusé).
 C'est la référence d'avant correction, non un rapport de version : les rapports de
 version, `docs/measures/<version>.json`, sont ceux qu'US-2300 confronte, et ils ne reprennent pas
 ce fichier. Un lot de correction du back mesure son gain par `make measure-core`, avant et après
@@ -6253,12 +6506,26 @@ largeurs :
   lot n'atteignent ni les écouteurs posés par la page après la sonde ni le focus, si bien que le
   focus est revenu au premier élément quand le parcours suivant commence ; ce que la page a mesuré
   au-delà d'un piège n'est pas lu, ni compté dans ce que Tab n'a pas atteint. Le décompte des
-  éléments atteints et des pièges reste du côté du test. Les tests qui parcourent au Tab — l'écran,
-  et ce qu'un geste ouvre —, et eux seuls, gardent leur trace sans instantanés du DOM
-  (`withoutSnapshots`) : un instantané par touche pesait plus que le parcours lui-même sous charge
-  (#1540), et ses fautes se lisent dans ses relevés. `test.use({ trace })` ne vaut pas pour un seul
-  test — un groupe refuse une option qui impose un nouveau worker : le test relance la trace que le
-  harnais a ouverte, avec les mêmes options, sans les instantanés ;
+  éléments atteints et des pièges reste du côté du test. Une faute ne se dit que d'une page rendue
+  depuis l'arrivée du focus : un élément trouvé en faute est jugé de nouveau deux images plus tard,
+  les Tab avalés d'ici là pour qu'il garde le focus, et ce qui ne va pas alors, à la seconde image,
+  est dit. Si la page lui retire le focus avant — déplacé, l'élément retiré ou masqué —, ce qui a
+  été vu d'abord est dit, et ce qui a le focus à sa place est lu alors ; un élément que le parcours
+  avait déjà lu, hors le premier, ne l'est pas de nouveau — la page lui a rendu le focus, aucun Tab
+  ne l'y a mené —, et l'élément quitté reste un piège si Tab le ramène. Cela ne vaut que si la page
+  rend le focus à l'élément qui précède immédiatement l'élément quitté, ou au premier : rendu à un
+  plus ancien, le parcours dit un piège sur un autre élément. Un élément né pendant le
+  parcours, jugé sur son indicateur une fois quitté, attend aussi quand aucune de ses parties n'en
+  montre. Une touche attend huit fois au plus : au-delà, une page qui passe le focus à un nouvel
+  élément en faute à chaque fois est lue telle quelle. Le défilement qu'apporte un focus n'est dit à
+  la page qu'à l'image suivante (`scroll`), et la ligne de total d'une grille de hauteur libre,
+  replacée à ce moment, couvrait jusque-là la première ligne quand le poste chargé retardait
+  l'image, ce que l'utilisateur ne voit jamais (#7676). Les tests
+  qui parcourent au Tab — l'écran, et ce qu'un geste ouvre —, et eux seuls, gardent leur trace sans
+  instantanés du DOM (`withoutSnapshots`) : un instantané par touche pesait plus que le parcours
+  lui-même sous charge (#1540), et ses fautes se lisent dans ses relevés. `test.use({ trace })` ne
+  vaut pas pour un seul test — un groupe refuse une option qui impose un nouveau worker : le test
+  relance la trace que le harnais a ouverte, avec les mêmes options, sans les instantanés ;
 - ce qu'un geste ouvre (US-0710, `frontend/e2e/opened.ts`) : sur chaque écran, les déclencheurs d'un
   dialogue ou d'un menu — `aria-haspopup="dialog"` ou `"menu"`, que pose chaque commande qui ouvre
   un dialogue et chaque déclencheur d'un menu —, affichés et actifs, reçoivent le focus et Entrée ;

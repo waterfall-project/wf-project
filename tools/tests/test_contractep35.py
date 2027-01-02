@@ -82,7 +82,7 @@ def _named(roles: list[Entry]) -> list[Entry]:
 
 @pytest.mark.story("US-4060")
 def test_each_modification_of_the_contract_of_ep_35_has_its_entry() -> None:
-    # The current version is held by the test of the contract of EP-49 (1.11.0, US-5490), not
+    # The current version is held by the test of the contract of EP-40 (1.12.0, US-5440), not
     # here.
     for title, issue in (
         ("La version 1.2.0 : le contrat d'EP-35", "#5730"),
@@ -174,8 +174,10 @@ def test_the_unit_disbursement_is_projected_by_every_way_that_opens_a_revision()
     assert "A provision line is not projected" in said
     opening = _said("createRevision")
     assert "The unit disbursement of each non-labour line" in opening
-    for way in ("`applyImport`", "`mergeCostStructure`", "the occurrence of a risk"):
+    for way in ("`applyImport`", "`mergeCostStructure`"):
         assert way in opening, way
+    # The entry and the occurrence of a risk are ways no more (#7609).
+    assert "No entry of a risk opens one" in opening
     assert "its unit disbursements with them" in _said("mergeCostStructure")
 
 

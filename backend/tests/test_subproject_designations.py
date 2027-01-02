@@ -176,13 +176,13 @@ def test_a_subproject_a_risk_of_a_marked_revision_designates_is_refused_as_cited
     # « Celle d'un sous-projet référencé par une révision marquée est refusée » : the dismissed risk
     # of the marked revision bears no line, its evaluation designates the subproject; the deletion
     # is refused by ``subproject_not_cited``, never a failure of its key (#4208), and the marked
-    # revision keeps the designation. A current revision made by copy of it designates the
+    # revision keeps the designation. A current revision opened by copy of it designates the
     # subproject too: the refusal comes before the designation is set to null, which stays, its
     # counter unmoved.
     sub = risks.subproject("LOT-Z")
     dismissed = dismissed_by(risks, who, sub)
     mark(stage, {"revision_id": str(project.revision_id)})
-    assert risks.declare().status_code == 201
+    risks.revision()
     before = risks.risk(dismissed)["lock_version"]
     assert deletion_lacks(risks, sub) == ["subproject_not_cited"]
     assert refusal(deleted(risks, sub)) == (

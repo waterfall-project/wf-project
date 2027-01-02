@@ -5,11 +5,10 @@
 An entry of the current revision, under ``edit_risks``, entered as every write of a risk is
 (``enter``) and judged in the order the command ``delete`` lists its conditions (409
 ``STATE_FORBIDS_OPERATION``): a terminal project (``project_not_terminal``), a background task that
-writes in the project (``no_background_task_running``), then, the risk read in its revision and the
-counter it was read at (404, 412), a risk occurred (``risk_not_occurred``: no transition leaves it)
-or cited by a marked revision (``risk_not_cited``: it is dismissed, WF-RIS-0020), the first that
-lacks, then the permission to create the revision the project lacks (``may_create_revision``,
-which a risk no marked revision cites never needs: it was declared in the current one).
+writes in the project (``no_background_task_running``), a project without a current revision
+(``current_revision_exists``), then, the risk read in the revision and the counter it was read at
+(404, 412), a risk occurred (``risk_not_occurred``: no transition leaves it) or cited by a marked
+revision (``risk_not_cited``: it is dismissed, WF-RIS-0020), the first that lacks.
 
 A risk no marked revision cites is held by one revision, the current one: its reviews, its
 evaluation, its provision line, its own estimate and the risk itself go, in that order, those that
@@ -51,7 +50,6 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface import Place, Writer
-    from waterfall.core.projects.interface import Viewer
     from waterfall.core.risks.entering import Judge
     from waterfall.core.risks.interface.deletion import RiskDeletion
 
@@ -99,7 +97,7 @@ def _judging(session: Session, project_id: UUID, risk_id: UUID) -> Judge:
 
 
 def delete_current(
-    session: Session, project_id: UUID, deletion: RiskDeletion, writer: Writer, viewer: Viewer
+    session: Session, project_id: UUID, deletion: RiskDeletion, writer: Writer
 ) -> None:
     """Delete a risk no marked revision cites, with its own estimate and its provision line.
 
@@ -111,7 +109,7 @@ def delete_current(
     with recorded(session, project_id, writer, "risk_delete") as entry:
         counter = deletion.lock_version
         held = Held(risk_id, counter, judge, lock_own_estimate=True, opened=entry.open)
-        entered = enter(session, project_id, held, writer, viewer)
+        entered = enter(session, project_id, held, writer)
         entry.before(risk_id, whole=True)
         remove(session, entered.place, (entered.risk, entered.evaluation), writer)
         entry.after(risk_id)

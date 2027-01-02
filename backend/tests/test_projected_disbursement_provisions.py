@@ -8,7 +8,7 @@ material, or of labour, ten hours at the rate of ``YEAR`` —, consumed in ``YEA
 200, a provision of 60. Its own estimate is out of date at the marking — the main structure moved on
 since, put so around the service —, and the marking prunes it against its base, which it keeps
 (US-4890). The next revision opens the year after, by each way that opens one — the demand, the
-import of an estimate, the entry of a risk, an occurrence, the merge without a current revision —:
+import of an estimate, the merge without a current revision —:
 the disbursements of the own estimate and of its base are projected (WF-REV-0060), the rates of
 labour too (US-3070/L6), but the copy changes neither its severity nor its provision, those of its
 last update or entry (WF-RIS-0070, US-4890), which its recomposition and its update alone
@@ -33,7 +33,6 @@ from fastapi.testclient import TestClient
 from imports_trial import apply, run
 from merges_support import AT_ONCE, merged, project_of
 from nodes_support import mark
-from occurrence_support import Occurring, occurring
 from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -55,7 +54,6 @@ from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.worker.exchanges import ImportTasks
 from waterfall.worker.marking import mark as marking
 from waterfall.worker.merge import merge
-from waterfall.worker.occurrence import occur
 from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
@@ -107,7 +105,7 @@ def api(contract: OpenAPI, import_services: Services) -> ContractClient:
 
 @pytest.fixture
 def worker(database: Database, queue: TaskQueue, backups_bucket: Bucket) -> Worker:
-    """Give a worker on the queue of the test: imports, markings, merges and occurrences."""
+    """Give a worker on the queue of the test: imports, markings and merges."""
     queue.prepare()
     tasks = ImportTasks(backups_bucket)
     kinds = {
@@ -115,7 +113,6 @@ def worker(database: Database, queue: TaskQueue, backups_bucket: Bucket) -> Work
         "import_apply": tasks.apply,
         "revision_mark": marking,
         "structure_merge": merge,
-        "risk_occurrence": occur,
     }
     return Worker(database, queue, kinds, "worker", AT_ONCE)
 
@@ -357,48 +354,6 @@ def test_an_estimate_imported_the_next_year_opens_the_revision_with_the_provisio
     assert answer.status_code == 202, answer.text
     run(worker)
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
-
-
-@pytest.mark.requirement("WF-REV-0060-A")
-def test_a_risk_declared_the_next_year_opens_the_revision_with_the_provision_kept(
-    project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stage = project.stage
-    risk = of_material(risks, project.revision_id)
-    mark(stage, {"revision_id": str(project.revision_id)})
-    # The writer of a risk is dated by the clock of the writes of the tree (``writer_of``).
-    monkeypatch.setattr("waterfall.api.nodes.utc_now", lambda: LATER)
-    risks.declared(label="Grève")
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
-
-
-@pytest.mark.requirement("WF-REV-0060-A")
-def test_an_occurrence_the_next_year_opens_the_revision_with_the_provision_kept(
-    api: ContractClient,
-    project: Costed,
-    risks: Risks,
-    worker: Worker,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # The risk declared in the second revision, beside the one that occurs; that revision marked,
-    # the occurrence confirmed the year after opens the third.
-    ready: Occurring = occurring(api, project)
-    stage = project.stage
-    risk = of_material(risks, ready.revision["revision_id"])
-    mark(stage, ready.revision, "v2.0")
-    report = ready.reported()
-    assert report["creates_current_revision"] is True
-    sent = {
-        "confirmed": True,
-        "main_structure_lock_version": report["main_structure_lock_version"],
-        "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": True,
-    }
-    monkeypatch.setattr("waterfall.worker.occurrence.utc_now", lambda: LATER)
-    answer = api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
-    assert answer.status_code == 202, answer.text
-    assert worker.step()
-    opened_as_priced(stage, risk, opened_from(stage, ready.revision["revision_id"]), KEPT, LINE)
 
 
 @pytest.mark.requirement("WF-REV-0060-A")

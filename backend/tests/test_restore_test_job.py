@@ -19,6 +19,7 @@ from uuid import UUID
 
 import pytest
 from backup_rows import Row, recorded
+from redis import Redis
 from sqlalchemy import select, update
 
 from waterfall.platform.authority import made
@@ -132,9 +133,10 @@ def started(database: Database) -> list[tuple[str, Any, Any, Any]]:
 
 
 def test_without_its_job_the_test_is_not_planned_as_under_compose() -> None:
-    kinds = {each.kind for each in planned(ScheduleSettings.model_construct(purge_interval=600))}
+    settings = ScheduleSettings.model_construct(purge_interval=600)
+    kinds = {each.kind for each in planned(settings, Redis())}
     assert "restore_test" not in kinds
-    assert [each.kind for each in planned(GIVEN)][-1] == "restore_test"
+    assert [each.kind for each in planned(GIVEN, Redis())][-1] == "restore_test"
     assert ScheduleSettings.model_construct().restore_test_interval == MONTH
 
 

@@ -44,7 +44,6 @@
 "use client";
 
 import { PencilLine, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   createContext,
@@ -70,6 +69,7 @@ import { useListReading } from "@/components/reference/list-reading";
 import { useListReport } from "@/components/reference/reactivation";
 import { ReferenceForm, required } from "@/components/reference/reference-form";
 import type { PrincipalVariant } from "@/components/shell/section-card";
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -282,9 +282,9 @@ export function SubprojectHead({
           <span key={said.count} className="inline-flex flex-wrap gap-x-1">
             <span>{said.text}</span>
             {said.lead === undefined ? null : (
-              <Link href={said.lead.href} className="font-medium text-foreground underline">
+              <AppLink href={said.lead.href} className="font-medium text-foreground underline">
                 {said.lead.text}
-              </Link>
+              </AppLink>
             )}
           </span>
         )}

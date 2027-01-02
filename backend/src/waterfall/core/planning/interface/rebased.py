@@ -41,6 +41,7 @@ from waterfall.core.planning.writing import (
     facts_of,
     hold_before_lock,
     judge_revision,
+    refuse_before_lock,
 )
 from waterfall.core.projects.interface import lock_project
 from waterfall.core.revisions.interface import (
@@ -80,6 +81,7 @@ def _held(
     them.
     """
     project_id, revision_id = place.project_id, place.revision_id
+    refuse_before_lock(session, project_id, revision_id, writer.running, place)
     hold_before_lock(session)
     facts = facts_of(session, place, lock=False)
     judge_revision(session, project_id, revision_id, writer.running)

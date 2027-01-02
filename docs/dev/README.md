@@ -247,6 +247,37 @@ volumes it asks for. An archive of a later version is refused, and an archive ta
 recent than the branch's does not migrate: the set is then engendered again
 (`backend/tests/test_witness_reference_archive.py` plays its shape on one month).
 
+**The set of the standard profile (US-5720).** Twenty-five users, each on a project of his own, some
+fifty projects in the database: it is the set of a measure, and of that alone — neither the
+reference set nor the test of a figure of the domain uses it. It is built once per version, on the
+service platform of a slot, installed and without the witness: `make service-demo` loads the
+projects of the demonstration through the core, `make service-standard` multiplies them in the
+database — twenty-five clones of DA.2511, then clones of the others up to fifty projects in all —,
+and `make service-standard-backup` keeps it. The tool, `backend/measure/standard.py`, is out of the
+image. It reads in the catalogue of PostgreSQL the tables that hold a project, their keys and their
+partitions (`backend/measure/catalog.py`): a migration that adds a table does not change it, and
+what it could not copy — a column of a type out of the list of those it copies and verifies, a table
+that cites a project without naming it — is refused. Each clone takes the code of its source, suffixed (`DA.2511-c01`), and new identifiers,
+replaced wherever they are cited, lists, texts and JSON documents included; what cites the
+referential is kept. The readings kept (`structure_reading`) are not copied: they are a cache, which
+the service makes again at the first reading. Only the guards of the marked revisions that judge an
+insertion are lifted, one by one, and on the partitions of the clone being written alone; that of
+`cost_structure`, a single trigger that judges updates and deletions too, is off whole there.
+Copies, guards put back and verification are one transaction, and a failure leaves the database as
+it was. It refuses
+any database but that of the service platform of a slot — the Compose project and the port the
+Makefile gives together, of the same slot —, and a database that holds clones already. Its
+verification — as many rows by table as the source, no identifier of the source, each foreign key
+held, no guard lifted — is replayed alone (`--check`), which `make service-standard-backup` does
+before it keeps the archive: `backup-reference --set standard` cannot, the image not holding the
+tool. The archive, `standard-<version>.tar`, is beside those of the reference set, in
+`REFERENCE_ARCHIVES`, and `make service-standard-restore` gives it to a fresh platform as `make
+service-reference-restore` does the others. Read on 2026-12-29, version 0.4.0, on the workstation:
+an hour and eight minutes of loading (DA.2417 seventeen minutes, DA.2511 fifty-two), five minutes of
+multiplication, one minute to keep the archive, 141 MB, a little over two to restore it and start
+the platform; the verification alone, thirty-six seconds. `backend/tests/test_measure_standard.py`
+tries the tool on the two small projects of `backend/tests/demo_projects/`.
+
 **The slice of the projects (EP-04, US-0990).** Loaded after that of the reference, through the
 interfaces of the modules, it writes PRJ-001 and PRJ-002 with their attributes and their client
 (each created by the rules of the creation, the minimal reference included), the local accounts of
@@ -403,7 +434,20 @@ The purge spares the latest task of each planned kind, so that a schedule sparse
 exports, the undo history, and their objects on the storage (EP-06, "La purge") —, then the tasks
 ended for longer than `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS`, thirty by default, the task of a
 backup still listed spared. One more kind is scheduled by one line of `planned`
-(`worker/schedule.py`).
+(`worker/schedule.py`). The warming of the views of the portfolio (`portfolio_warm`,
+`worker/portfolio_warm.py`, US-5390) is one: `warm_day` of `core/portfolio` computes and writes every
+entry of the cache of the indicators that the views of the day read, then the worker writes the key
+`waterfall:portfolio-warm`, which holds the day warmed. The worker, at its start then at each
+sweep, a minute after the one before (`Worker.at_sweep`), and as soon as it sees the maintenance of
+a restore lifted, five seconds later at most, and the planned command deposit it while
+that key lacks or names another day: Redis empty at the start, a restore — which deletes it —, the
+next day, the key expired. It expires two minutes before the entries, which live
+`WATERFALL_INDICATORS_CACHE_TTL` seconds, ten minutes by default: they are written again before they
+expire, every eight to nine minutes. Under 420 seconds, the warming is made again every five minutes
+only, and the views are cold in between. A warming that failed is deposited again five minutes after
+its end only, unless one succeeded or a restore ended since. A task, or a queue, that keeps the only
+worker busy when the key expires can leave the views cold from about a minute. A view opened before
+the end of the warming computes for itself, without waiting.
 Whoever opens the queue says how long it waits for Redis: a request or the scheduler
 `TaskQueue.connect(adresse, timeout=DEPOSIT_TIMEOUT)`, one second, so that a mute Redis does not
 hold back the response; the worker `WORKER_TIMEOUT`, longer than each of its reads. An error the
@@ -1280,7 +1324,8 @@ are replaced by the rendering of a server action, `readIndicatorCards`, which re
 These cards hold as long as the page shows the reading they were asked over (`anew` of `Streamed`);
 a rejected action leaves the cards as they were, without a trace: this silence is meant — the next
 entry asks them again, and the writes tell their own outcome, which the cards need not repeat. A
-compared grid reads its whole screen anew (`router.refresh`), cards included, and asks nothing more.
+compared grid reads its comparison anew, then the cards once it is shown (US-5430); that of the
+remaining to commit reads its whole screen anew (`router.refresh`), cards included.
 _Check_: `src/components/grid/cards-reading.dom.test.tsx`,
 `src/api/actions/indicator-cards.test.tsx`, `e2e/remaining.spec.ts` against the service.
 
@@ -1771,9 +1816,10 @@ at the occurrence, with the category and the subproject the risk designates for 
 the server resolves — the category said deactivated when it or its cost type is
 (`provision_cost_category_is_active`), the provision outside any subproject when it designates
 none (EP-14/L42p) —, history of the reviews. « Identify a risk » (`risk-commands.tsx`), in the
-header of the screen, follows `declare_risk` as the revision of the route lists it: absent,
-nothing; unavailable, described by the condition that is missing (`at_least_one_task`,
-`active_provision_category`); available, it opens the form `risk-form.tsx` (`ReferenceForm`) —
+header of the screen, follows `declare_risk` as the project lists it while it has no revision in
+progress (`current_revision_exists`; a marked revision carries no entry of the risks), and as the
+revision of the route lists it otherwise: absent, nothing; unavailable, described by the condition
+that is missing (`current_revision_exists`, `at_least_one_task`, `active_provision_category`); available, it opens the form `risk-form.tsx` (`ReferenceForm`) —
 label, description, mitigation actions, probability as a percentage sent as a ratio, category of
 the provision asked for only when several active categories of the provision type offer
 themselves, subproject and carrying task optional, read by the page when a command asks for them
@@ -2727,7 +2773,8 @@ plan that writes no row only offers abandoning. The confirmation waits for any o
 grid under way — an entered cell, a gesture — and the reload that follows a gesture: it would carry
 the version of the structure that their answer is going to advance, and would be refused (412);
 « Apply the paste » stays offered, inactive, busy and described by the wait, until their answer
-(`busy` of `useGridPaste`, #1224). What the confirmation returns takes the place of what was loaded
+(`busy` of `useGridPaste`, #1224). A paste asked during a write asks its preview only at its turn:
+the plan is judged on the version of the structure (US-5740). What the confirmation returns takes the place of what was loaded
 (`CellWrites.applied`), like the rows a choice of a cell's menu writes; a cell write that left
 before them and answered after is taken like any answer, the counter of the structure deciding
 which of the two a row shows (`answers.ts`, #202, #421), and only its refusal stays silent when
@@ -2757,8 +2804,8 @@ is refused, `VALIDATION_FAILED` on the `label` column). The front therefore no l
 preview says how many tasks will be created (`PastePlan.created`, also counted among the rows
 written, in one more sentence of the same announced region, `grid.paste.created`); the confirmation
 returns the tasks created in `nodes` (`PasteApplied`, `NodesWritten`), and the planning grid, which
-does not know where those rows are placed, reads its page anew when the plan created some
-(`router.refresh`, as after the creation of a task); the rows written take the place of the rows
+does not know where those rows are placed, reloads its nodes when the plan created some
+(US-5740, as after the creation of a task); the rows written take the place of the rows
 read, as usual. A block whose target is an estimate line has its rows beyond the last node created
 as estimate lines, siblings of that node, under the task that bears it (the label required, the
 other cells judged as those of a line written); with no task to bear them — the last node being a
@@ -2791,13 +2838,18 @@ account and by sign-in session, never a stack in the browser. The buttons, the m
 then available — neither `aria-disabled`, nor a reason to read. An undo is a write of the structure
 like any other: it is counted in the account of the structure (`useStructureVersion`), the gestures
 and the confirmation of a paste wait for it and it waits for them, the grid says it is busy, and a
-command given during a write has no effect. The grid reads the page anew once the server has
-answered (`router.refresh()` in a transition) — the rows returned, created or deleted are the
-server's —, and the undo stays counted until the tree read anew is shown, not until the action
-answered: a gesture started in between would go from the neighbours of before (US-3910). A state
-set in the transition of the reading, which React commits with the tree read anew, lifts the count,
-whether the reading changes anything or not; and the version the structure reached
-(`written.structure_lock_version`) is told to the account for the next write; `remaining_depth` is
+command given during a write waits its turn behind the gestures asked before it
+(`gesture-queue.tsx`, below). The grid reloads its nodes once the server has
+answered (US-5740) — the rows returned, created or deleted are the server's —, and the undo stays
+counted until the nodes reloaded are shown, not until the action answered: a gesture started in
+between would go from the neighbours of before (US-3910). The version the structure reached
+(`written.structure_lock_version`) is told to the account for the next write. The page is reloaded
+whole in three cases, which the nodes would not tell (`rereadsOf`): the start date or the label of a
+structure; an entry of a risk, whose answer gives no version of a structure; a change of nodes the
+grid has not shown — a row hidden by a filter, for instance; the history is that of the revision,
+and the answer does not name the structure written, which may also be another one. A row a
+differential removes does not count among the nodes shown: it bears the identifier of the node of
+the main structure. There, the page tells the version, not the answer. `remaining_depth` is
 said with the success, in an announced region (`grid.undo.done.undo` and `grid.undo.done.redo`: «
 Change undone. 3 changes left to undo. »). A refusal is said like any refusal, by `OutcomeNotice`
 above the grid, its sentence taken from the catalogue by its code and its parameters:
@@ -2907,6 +2959,37 @@ advanced. The grid says its own writes to the commands of its screen (`RowComman
 count them with their own (`useStructureVersion`), each for the structure where it left: an answer
 arrived when the grid shows another does not advance its version and does not reload it.
 
+In the planning and in the estimate, a gesture asked meanwhile waits its turn instead of being
+refused (`gesture-queue.tsx`, US-5740): gestures of structure, drop by the handle, duplication,
+paste, undo and redo share a single queue per grid, carried by the account of the structure
+(`StructureAccount.queue`), in the order they are asked. A gesture leaves when the write before it
+has answered and the grid is reloaded (`TakeTurns`), on the rows then shown, found again by the
+identifier of the node, with the version then reached; its row gone, it is given up, the notice of
+the grid says so and the queue goes on; a gesture no longer offered there does nothing and says so.
+A gesture with a dialog opens its own at its turn, and those that follow wait until it is closed,
+the preview of a paste too (`useHold`). The queue also waits as long as an entry is open, in a cell
+or in the empty row (`useHoldEntering`, set by the editor itself: it goes away, the queue goes on):
+a dialog opened over it would take its focus and have a half-typed value written. A refusal does not
+stop the queue; that of a stale version has the whole page reloaded before the next gesture. An undo
+or a redo that waits is given up, and a notice says so, when the write it was aimed at, the last one
+asked before it, writes nothing — refused, given up, no longer offered, its dialog closed without
+validating, a cell whose value is already written at its turn — or when its fate is unknown: it
+would undo a change nobody aimed at. The refusal of a write earlier than the one it was aimed at
+does not give it up: the queue keeps the writes sent in the order asked (`sent`, `undo-aims.ts`).
+The other gestures go on. A key held down does not pile up. What waits is forgotten when the grid
+shows another structure or goes away, except a validated cell, which then leaves at once.
+
+A label typed in the empty row takes its place in the same queue; refused, it is kept in the row,
+the labels after it wait until it is entered again, and the other gestures go on. A validated cell
+leaves at once, in the order of its row, even if a write is under way; as soon as anything waits in
+the queue, a gesture, a label, an undo or another cell, it waits behind, shown under way until then
+(`pending`): gone before, it would no longer be the last write, and the next undo would undo
+something else. At its turn it leaves from the row as the grid then has it; a refusal ahead of it
+does not stop it, and a row deleted meanwhile earns it the refusal of the service, which the grid
+tells. The submenus « Timelines » and « Subproject » do not enter the queue: they are inactive
+meanwhile. The remaining to commit, the work breakdown and the organisation chart have no queue:
+their gestures are refused there during a write.
+
 The handle drags the selection — or its single row, which does not belong to one — beside another
 row: before it or after it, at its level, by the top or bottom quarter of the row, or under it, in
 last place of its kind, by its middle; between two rows, it is before the lower one, and at the
@@ -2920,8 +3003,8 @@ or the head (`after_node_id` null) at rank 1: the planning, which reads no line,
 no drop before the first sub-task of a task that carries lines, its sibling of rank minus one being
 a line it does not render; dragging it under the task puts it in last place. The indicator — a
 stroke between the rows, or the greyed row — only appears where the drop is accepted (`dropOf`):
-never among the dragged rows nor under them, nor beside a row of another kind, nor as long as the
-grid is busy (`RowCommands.busy`, which `drag` requires). The drag only carries its type
+never among the dragged rows nor under them, nor beside a row of another kind, nor, where the grid
+has no queue, as long as it is busy (`RowCommands.busy`, which `drag` requires). The drag only carries its type
 (`application/x-waterfall-rows`): a drop come from elsewhere, a text for instance, moves nothing.
 The drag has its keyboard equivalent, Alt+Shift and the arrows on the selection; but a distant
 place, or a selection that is not made of siblings, require several gestures there, where a single
@@ -2953,6 +3036,53 @@ create one. A refusal — a finished task, for instance — is said above the gr
 issue, whose label is marked and described by it; that of a creation without a row (the first task
 of an empty grid) names the attempted task. Success is said by `useSaid` and refusal by
 `OutcomeNotice`, both noted in the message history.
+
+What is reloaded after the write is a strategy the write or its adapter declares (`rereads`,
+US-5740). The work breakdown of the project, the tree of the organisation and the remaining to
+commit declare the whole page (`otherScreen`). In the planning and the estimate, an insertion, a
+move — by the keys, the menu or the handle —, a deletion, a paste that creates, an undo and a redo
+reload the nodes alone: the gesture says so (`GestureWrite.rereads`), the grid lends its loading to
+the adapter (`GestureAdapter.nodes`), and a server action (`readPlanningNodes`, `readEstimateNodes`)
+makes the request of the page again, fields, kinds, sort, search and filters, written once
+(`askStructureNodes`, `structure-nodes.ts`). The carrier of the loading (`grid-reading.tsx`)
+surrounds the header and the grid: the grid shows the last loading, and the subtitle counts its
+tasks and its lines (`StructureSummary`). Each loading of the page has an identity
+(`GridScreen.id`), to which a loading of the nodes belongs: a page reloaded replaces the nodes
+loaded before it, and nodes that arrive after the page that replaced theirs are shown nowhere
+(defect no. 1). A page loaded before the write and shown after it is recognised by the version of
+its structure: its nodes are reloaded at once, one time.
+
+Compared to a base, the grid of the planning or of the estimate likewise reloads its comparison
+(`compareRevisions`, `askComparedNodes`) in place of the nodes (US-5430): the marks, the removed
+rows, the values and the totals of the base come with it. As no answer carries a mark, it reloads it
+after a cell or a paste too, once every write has answered (`readWritten`), unless a loading asked
+at the version reached is already under way, that of the gesture itself. The remaining to commit,
+which does not carry its loading, reloads its page.
+
+The page is still reloaded whole for the reasons of a closed list, declared in `whole-readings.ts`
+(`ListedReading`): a refusal that says the loading stale
+(`stale`), like a gesture lost once sent (`useReadAnew`); the loading of the nodes refused or lost
+(`lost`); the return by the history (`returned`); the grid that empties or receives its first row
+(`emptied`); the own estimate in arrears, updated before it is written (`updatedFirst`,
+`updatedFirstReading`); a screen that
+does not carry the loading of its nodes (`otherScreen`); the submenus « Timelines » and
+« Subproject » (`submenu`); the undo of the start date or of the label of a structure
+(`undoneStructure`), of an entry of a risk (`undoneRisk`), or of a change on nodes the grid has not
+shown (`undoneUnshown`); the amendment in arrears, updated before it is written
+(`amendmentInArrears`). Out of that list, the page is reloaded whole too, and the server action
+`noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in the log of the server of the
+front by `console.warn`, with its reason and the path of the screen; the user sees nothing of it.
+Such is a gesture that declares nothing (`undeclared`). A reason joins the list by a decision of the
+design alone.
+
+In the estimate, the cards of the indicators, which the page no longer brings, are asked again once
+the grid is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning
+as in the estimate, its amount is loaded anew at each write accepted (`readAmendmentAmount`). A
+command of the screen that sends the version of the structure takes it by `useReadVersion`
+(`reached-version.tsx`): the page does not follow the writes of the grid, and the account of the
+structure (`useStructureVersion`) tells the screen the version each one reaches — cell, paste,
+description, gesture, undo. « Abandon the amendment » sends it; that of the page was refused with a
+412 (#7719).
 
 The context menu of the cells offers two more submenus (`choice-menu.tsx`, pure rules in
 `row-choices.ts`, US-0480). « Timelines »: a box per timeline of the project (`listTimelines`),
@@ -3042,7 +3172,9 @@ caller has the permission to exercise, and the front does not know which permiss
 command; the only exception, decided by the user on 2026-10-05, an import without a current
 revision that the caller could not create, listed unavailable, `may_create_revision` missing —,
 present and available, or present and unavailable, marked `aria-disabled` and described by the
-visible text of the conditions it lacks (`enums.CommandCondition.*`). `LifecycleCommands` renders,
+visible text of the conditions it lacks (`enums.CommandCondition.*`), followed, for those
+`remediesOf` (`offer.ts`) retains, by what to do to meet them (`commands.remedy.*`).
+`LifecycleCommands` renders,
 in the order of the server, the exits of the life cycle of a project — the other commands of the
 project belong to the forms of their domain, its modification to the one of its settings
 (`ProjectIdentity`) —, and `RevisionCommands` those of a revision, each according to its
@@ -3141,13 +3273,15 @@ of the contract), `CellCommand` and `UnavailableCellCommand` take the name (`lab
 the missing condition (`unavailable`), which `CommandTooltip` sets as `aria-disabled` and as
 description, without a hand-written hidden text. The header of a column carries its definition the
 same way (`GridColumn.help`, key `<grille>.<colonne>` of the `columns` catalogue, and `helpValues`
-for a sentence with parameters). The guard follows the bound names in the closest block of the
-button that binds them, no longer in the whole file. The submit and cancel buttons of a form or a
-dialog, whose label is the action, carry no help sentence. The tests of the component are in
-`command-tooltip.dom.test.tsx` (hover, focus, Escape in a menu, keys, condition, shared provider,
-axe); `help-keys.test.ts` fails for any `commands.*.help` key of the catalogue that no component
-reads, and `column-help.test.ts` for any column of the estimate, the planning, the remaining to
-commit or the risk register without a definition.
+for a sentence with parameters). Its tooltip opens above the header (`side="top"`, or below when
+there is no room above): below, it covered the first row, and the pointer going down to a cell
+entered it, which then keeps it open, without reaching the cell (#7893). The guard follows the bound
+names in the closest block of the button that binds them, no longer in the whole file. The submit
+and cancel buttons of a form or a dialog, whose label is the action, carry no help sentence. The
+tests of the component are in `command-tooltip.dom.test.tsx` (hover, focus, Escape in a menu, keys,
+condition, shared provider, axe); `help-keys.test.ts` fails for any `commands.*.help` key of the
+catalogue that no component reads, and `column-help.test.ts` for any column of the estimate, the
+planning, the remaining to commit or the risk register without a definition.
 
 ### Online help
 
@@ -3651,14 +3785,17 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make service-reference-check`                                          | verifies the reference set the service platform holds (`waterfall-api check-reference`): volumes, identifiers, sums of the portfolio equal to those of its projects (budgets read by the estimate); fails (1) on a fault; same `REFERENCE_*` |
 | `make service-reference-backup`                                         | keeps as a backup the reference set the service platform holds (`waterfall-api backup-reference`, US-2950/L2b): checked whole, backed up by the platform as its schedule does, its archive and its manifest read into `REFERENCE_ARCHIVES` (`~/.local/share/waterfall/reference`), named after the version, the seed and the volumes; same `REFERENCE_*` |
 | `make service-reference-restore`                                        | drops the data of the service platform of the slot, restores on it before it starts the set kept in `REFERENCE_ARCHIVES` (`waterfall-api restore-reference`), then starts it; `make service-reference-check` then verifies it; same `REFERENCE_*` |
+| `make service-standard` | multiplies the demonstration set the service platform holds (`make service-demo`) into the set of the standard profile: twenty-five clones of DA.2511, fifty projects in all, verified, or nothing (`backend/measure/standard.py`, US-5720); refuses a database other than that of a slot, and one that holds clones already |
+| `make service-standard-backup` | replays the verification of the set of the standard profile, then keeps it in `REFERENCE_ARCHIVES`, `standard-<version>.tar` and its manifest |
+| `make service-standard-restore` | drops the data of the service platform of the slot, restores on it before it starts the set of the standard profile kept in `REFERENCE_ARCHIVES`, then starts it |
 | `make service-purge`                                                    | deposits by hand the purge of what expired on the service platform, started (`waterfall-worker schedule`, in the container of the `scheduler` service, with a purge interval of one second, which sets the purge alone: a reading of the accounts whose last is older than a day is deposited too): the worker runs it — reports of imports past their term, deposits past their term, exports of more than twenty-four hours, the history of the sessions older than `WATERFALL_UNDO_RETENTION_HOURS` hours (12 by default), tasks ended for more than `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS` days (30 by default), and the objects that no row designates any more under `uploads/` and `exports/`; no purge is deposited while another is queued or running |
-| `make measure-core`                                                     | measures the core in process (`backend/measure/`, US-2210, EP-26), without HTTP or Keycloak, on the database of the service platform of the slot, which it first resets — stopped, its data dropped (`service-down WATERFALL_RESET_DATA=yes`), then started, bootstrapped and the witness loaded (`service-up`, `service-install`, `service-witness`), the secrets of `service-up` expected in the environment —: a whole read of PRJ-001 alone, then with `kinds=task`; the same under a profile, by stage (read, body, serialisation), with PostgreSQL's share; by several threads and by several processes; the ratio of an entry — a label, a duration that redates — to a read; the opening of a revision; the last marked revision read whole from its rows, then kept and read from what is kept, whole and projected, the size kept and the volume a platform of the volumes of §4.6.2 would keep, and the marking of the current revision followed by the keeping of its main structure (US-2270); the comparison of the current revision with the marked one it copies — which it checks —, whole from the rows of both structures (before option 1 of #3168, the quantity its threshold is read on), whole from the reading kept of the base (after option 1, as the grid of the estimate asks it) and on its tasks from the rows (`kinds=task`, as the grid of the planning asks it), split into the part of its two readings, of the union — by subtraction, the two timed in an alternating order, their spreads given and a union under nought said — and of the body, and the count of the nodes that differ, by kind and by mark, out of those of the union (US-2390, option 3 of #3168); what the entries of the cache of the indicators of the day cost, one by scope, in the Redis of the slot (`WATERFALL_REDIS_PASSWORD`, `WATERFALL_REDIS_PORT`) — their size, the reading of the scope of the project against that of every scope, cold and hot, that of every scope extrapolated linearly to 10, 50 and 100 subprojects (US-2420, #3628); the merge of a differential the measure opens itself, a duration entered in it, into the current revision, then the occurrence of an identified risk of the project, read without an objective (US-2650/L2, EP-08); the units of duration written, the hours of a day moved on by half an hour, and a rate of the year of the current revision raised by a cent, for a category of labour its lines employ (which prices again only the current revisions of that year that keep no rate of it), then the default calendar designated again after another, as the path of the resources puts it back, and the hours of its Monday moved by half an hour, read without an objective (US-3090/L4); the branches (US-4870, EP-45), on PRJ-001 and on the project of twenty risks `waterfall-api load-branches` writes beside the witness, through the interfaces, loaded after it only when `ONLY` names `branches` (without `ONLY`, the part plays last and says that project missing: the measure of a version stays that of the witness alone) — the marking, the opening of a revision after it, the recomposition of a pruned own estimate, the opening of a revision after the merge of an amendment, the update of a whole own estimate and the opening of its grid, each with its rows written by table and by structure, and how long the marking holds its row locks on a task or a node, from its first lock to the end of the transaction, set against the 10 s delay of the API (#6753) —, the opening decomposed: the replay of each structure by kind, then, in passes of their own opened as the owner of the tables (`WATERFALL_POSTGRES_PASSWORD`) that take the role of the service again, the part of each trigger, of each foreign key and of the statements by table, read in the plans of `auto_explain`; `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45, without an objective. The identifiers of the structures are read from the database; every write is rolled back, so the next measure starts from the same witness. The report is written readable, and as JSON with `JSON=<file>`; `RUNS=<n>` sets the identical runs of the whole read, of the cell entered and of the revision opened (five: their spread says what a difference must exceed to be a gain), each after one run that warms and is not counted; the profile and the waves of reads by threads and processes make one pass, which the report says, and the waves warm each worker and give each one read; `ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches"` plays one part only. The entries rolled back leave dead tuples in the witness's tables, which a long series can show: the next measure starts again from a reloaded witness. It takes the workstation for itself alone (`$(exclusive)`, "The workstation for a measure alone"): every heavy run of the other deliverers waits for it to end. It never fails on a duration and the chain does not run it. The package is typed and linted like `src/waterfall` (Ruff, Pyright), and absent from the back's image and from its coverage |
-| `make measure-reference`                                                | assembles `docs/measures/reference.json` from the JSON of `make measure-core` (`CORE=<file>`) and that of `make measure` (`JOURNEY=<file>`), no duration touched, with the target of the API for opening a grid, the commit measured and the date taken ("The reference, and the gain of a lot"); refuses a missing `CORE` or `JOURNEY` |
+| `make measure-core`                                                     | measures the core in process (`backend/measure/`, US-2210, EP-26), without Keycloak or network (the part `page` goes through the application of the API, in process), on the database of the service platform of the slot, which it first resets — stopped, its data dropped (`service-down WATERFALL_RESET_DATA=yes`), then started, bootstrapped and the witness loaded (`service-up`, `service-install`, `service-witness`), the secrets of `service-up` expected in the environment —: a whole read of PRJ-001 alone, then with `kinds=task`; the same under a profile, by stage (read, body, serialisation), with PostgreSQL's share; by several threads and by several processes; the ratio of an entry — a label, a duration that redates — to a read; the opening of a revision; the last marked revision read whole from its rows, then kept and read from what is kept, whole and projected, the size kept and the volume a platform of the volumes of §4.6.2 would keep, and the marking of the current revision followed by the keeping of its main structure (US-2270); the comparison of the current revision with the marked one it copies — which it checks —, whole from the rows of both structures (before option 1 of #3168, the quantity its threshold is read on), whole from the reading kept of the base (after option 1) and on its tasks from the rows (`kinds=task`, as the grid of the planning read it before US-5430), split into the part of its two readings, of the union — by subtraction, the two timed in an alternating order, one order played once more than the other when the runs are odd in number, which `runs_readings_first` says, their spreads given, and a union under nought said, `union_and_body_under_threshold` then not published — and of the body, and the count of the nodes that differ, by kind and by mark, out of those of the union (US-2390, option 3 of #3168); the same comparison as each grid asks it — the tasks of the planning, the estimate sorted then unsorted, the remaining to commit by its progress and with the nodes in difference —, by the functions of the route and on the fields read from the sources of the front, split between the execution by PostgreSQL, Python and the rendering, and played in turn with the same one from the rows (`rows_ms`, `over_rows`; US-5430); what the entries of the cache of the indicators of the day cost, one by scope, in the Redis of the slot (`WATERFALL_REDIS_PASSWORD`, `WATERFALL_REDIS_PORT`) — their size, the reading of the scope of the project against that of every scope, cold and hot, that of every scope extrapolated linearly to 10, 50 and 100 subprojects (US-2420, #3628) — and the cold reading of the indicators then of the evolution of their indices, one after the other and together, by one process and by two (US-5430); the merge of a differential the measure opens itself, a duration entered in it, into the current revision, then the occurrence of an identified risk of the project, read without an objective (US-2650/L2, EP-08); the merge, the occurrence, the opening of a revision and the marking as its task plays it — the update of the own estimates that precedes it included — are broken down (US-5780): the statements, the wait for PostgreSQL and the rest in Python, read in the timed passes, each copy, deletion and replay of a structure under the step that asks for it, then, in three passes of their own at most (`, decomposed`), slower, the statements by what they write, each trigger and each foreign key, those to a partitioned table apart; the units of duration written, the hours of a day moved on by half an hour, and a rate of the year of the current revision raised by a cent, for a category of labour its lines employ (which prices again only the current revisions of that year that keep no rate of it), then the default calendar designated again after another, as the path of the resources puts it back, and the hours of its Monday moved by half an hour, read without an objective (US-3090/L4); the branches (US-4870, EP-45), on PRJ-001 and on the project of twenty risks `waterfall-api load-branches` writes beside the witness, through the interfaces, loaded after it only when `ONLY` names `branches` (without `ONLY`, the part plays last and says that project missing: the measure of a version stays that of the witness alone) — the marking, the opening of a revision after it, the recomposition of a pruned own estimate, the opening of a revision after the merge of an amendment, the update of a whole own estimate and the opening of its grid, each with its rows written by table and by structure, and how long the marking holds its row locks on a task or a node, from its first lock to the end of the transaction, set against the 10 s delay of the API (#6753) —, the opening decomposed: the replay of each structure by kind, then, in passes of their own opened as the owner of the tables (`WATERFALL_POSTGRES_PASSWORD`) that take the role of the service again, the part of each trigger, of each foreign key and of the statements by table, read in the plans of `auto_explain`; `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45, without an objective. The identifiers of the structures are read from the database; before the parts, the passage enters the hourly rates of the day before, the day and the day after that the set lacks, taken from the latest year rated (US-5410); that entry is kept, the writes of the parts are rolled back, and the next measure starts from a witness loaded afresh or a set restored. The report is written readable, and as JSON with `JSON=<file>`; `RUNS=<n>` sets the identical runs of the whole read, of the cell entered and of the revision opened (five: their spread says what a difference must exceed to be a gain), each after one run that warms and is not counted; the profile and the waves of reads by threads and processes make one pass, which the report says, and the waves warm each worker and give each one read; `ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches page portfolio role-move remaining-apply"` plays one part only. The part `page` (US-5720) is played only when asked: each read the server of the front makes for the document of the planning page and of the estimate page of a project, as it asks it — the operations, their parameters, the fields read from the sources of the front, the pages of a list after the first —, on the current revision with no filter, under the account of the project manager; for each read, its duration and its number of SQL statements, the first reading of the process (`first_ms`, `first_statements`) apart from the next ones (`ms`, `statements`), which `RUNS` counts. The part `portfolio` (US-5390) too is played only when asked: the eight views of the portfolio on the current day, read by the core as their routes read them, on the states `in_progress` and `pricing` — those that keep three hundred projects of the reference set, and that a view counting only one of them ignores —, for each view the number of projects counted, then the duration and the number of SQL statements cold (the entries of the cache of the indicators, and they alone, deleted from the Redis of the slot before each read) then hot, `RUNS` times each after one read not counted; then, hot and apart, the three lectures made project by project that the rule of the threshold judges (fingerprint, #4165; indicators of the performance, #4177; coverage of the risks, #4313), with their statements per project; the entries of the cache are deleted at the end. The parts `role-move` and `remaining-apply` (US-5420), also played only when asked, measure two long writes, each pass rolled back: the move, preceded by a pass that is not counted, through the function of the `updateResourceRole` route, of the role the lines of the measured project name most to another labour category rated for the year, which prices every current structure again; and, without a warming pass — the first one therefore bears the warming of the statements and of the connections —, the `applyImport` task of a remaining to commit exported from the project then emptied — every « Jours restants » and « Débours restant » set to nought —, deposited, analysed and confirmed through the interfaces of the exchanges, which completes the tasks in one write of the tree (the file read from memory, without the storage; the project checked (`require_project`) on the permissions of the import given to the project manager, whom the witness grants no access role, without the check of the account (`require_active_account`) nor the reading of its permissions (`actor_of`) that the worker makes; the confirmation played in the same transaction as the task, which therefore holds the locks of the confirmation already — the deposit, the import, the project — and takes those of the current revision, of the structure and of the lines itself; without the savepoint the worker puts around a task — the effect of these differences is not measured). Per pass: the duration, the longest statement, how long the locks are held from the first one taken (`locked_ms`) and from the first write or the first lock of a row of a task or of a node (`rows_ms`), the statements; for `remaining-apply`, the time spent reading the structure under the locks (`in_reading_ms`), analysing the file again (`in_analysis_ms`) and writing (`in_write_ms`, of which `in_write_entry_ms` for the lines changed and created, and `in_write_replay_ms` for the replay); the replays of the engine are counted, and the commit is not measured. `PARTITIONS=<n>` first brings the database to `n` sets of partitions, those it adds empty, to tell what their number costs (`partition_sets` in the report); they stay in the database until the next measure, which loads it again. `PROJECT=<code>` measures another project than PRJ-001, in every part that reads a project; a code no project bears is refused before any measure. `MEASURE_SET=standard` restores, instead of the witness, the set of the standard profile (`make service-standard-restore`), whose project measured is then DA.2511-c01, the first clone, unless `PROJECT` says otherwise; `MEASURE_SET=reference` restores the reference set (`make service-reference-restore`, same `REFERENCE_*`), whose project measured stays PRJ-001: its archive is looked for in `REFERENCE_ARCHIVES` under the version of the branch, `reference-<version>-<seed>-<projects>-<revisions>-<cost lines>.tar` and its manifest, and that of another version is given under this name by a hard link (`ln`, not `ln -s`) in a folder apart, which the restoration migrates; a symbolic link is refused, the container of the restoration mounting that folder alone. `make measure`, the journey of the front, does not know this set. Another value, or an archive not there, is refused before anything is dropped. The part `branches` reads PRJ-001 of the witness alone: asked with one of these sets, it is refused, and the passage without `ONLY` says it not measured. The report says the set (`set`) and the project (`project`) measured; without `MEASURE_SET` or `PROJECT`, everything measures the witness. The entries rolled back leave dead tuples in the witness's tables, which a long series can show: the next measure starts again from a reloaded witness. During the whole passage, whatever its parts, the warming of the portfolio is held off (US-5480, #7923): the key `waterfall:portfolio-warm` of the day is set before the first part, a warming already started waited for (five minutes at most, under the lock of the schedule, which also waits for a sweep that had judged the day cold), written again between two parts, outside what is timed or counted — at the day reached if the passage crossed midnight —, and deleted at the end, a failure included; it lives four hours, with no thread renewing it (it would enter the profile and the counts): a passage killed leaves the day said warmed until that expiry or the set is reset, and a part crossing midnight may be crossed by the warming of the new day. Every part therefore asks for `WATERFALL_REDIS_PASSWORD`. It takes the workstation for itself alone (`$(exclusive)`, "The workstation for a measure alone"): every heavy run of the other deliverers waits for it to end. It never fails on a duration and the chain does not run it. The package is typed and linted like `src/waterfall` (Ruff, Pyright), and absent from the back's image and from its coverage |
+| `make measure-reference`                                                | assembles `docs/measures/reference.json` from the JSON of `make measure-core` (`CORE=<file>`) and that of `make measure` (`JOURNEY=<file>`), no duration touched, with the target of the API for opening a grid, the commit measured (`MEASURED_COMMIT=<commit>`) and the date taken ("The reference, and the gain of a lot"); refuses a missing `CORE`, `JOURNEY` or `MEASURED_COMMIT`, and a report of `make measure` without `taken_at`, a partial one, one said failed (`failure`), or one of another set or project than the witness (`set`, `projects`), as well as a report of `make measure-core` of another set than the witness or another project than PRJ-001 (`subject.set`, `subject.project`; an older report, without these keys, passes), saying the cause |
 | `make measure-workbooks`                                                | measures what a workbook engendered costs its reader (`backend/measure/workbooks.py`, US-3190/L2b, EP-33, "Les bornes des classeurs"), on the workbooks it engenders alone — those of `backend/tests/workbook_bombs.py`, of the writers of the exports, of the support of the tests and the prototypes of the specification —, never a file deposited: without `VECTOR`, the vectors of these workbooks (shared strings, elements of a string, text, lists of `styles.xml`, defined names, rows and cells) and the time the judgment of the archive adds on the export of 10,000 lines and the extraction of 18,000 lines, the members read into a tree, the peak of each, the elements counted and the peak of the workbooks checked at the bounds (`counts`, US-3190/L3), and the peaks of the process apart that reads each workbook under its limit, its address space (`VmPeak`, which `RLIMIT_AS` bounds) and its resident size, and the bytes the rows it gives weigh in the process that serves, at what they occupy there and not what they ask (`rows`, #6832), which the same limit bounds there, with, for comparison, the address space of a bare interpreter (`apart`, US-5100): the highest `VmPeak` peak of the process apart on the workbooks at the bounds, and the heaviest rows, rounded up to the step of 64 MiB above, is the default of `WATERFALL_WORKBOOK_MEMORY`, which the command lets one derive again; `VECTOR=<vector> COUNTS="<count>…"`, the peak of the reading of an estimate swollen along one vector, each point in a fresh process (peak resident size, and `tracemalloc` apart). One JSON line per point; it takes the workstation for itself alone (`$(exclusive)`), never fails on a figure and the chain does not run it |
 | `make service-up`, `make service-down`                                  | starts, stops the service platform (`deploy/compose/compose.service.yaml`: PostgreSQL, Redis, the Garage object storage and its buckets, the migrations, the API, the worker and the scheduler of its tasks, the restoration service, Keycloak behind its HTTPS front end and its realm, applied again at each start by `keycloak-realm`, which stays started to reapply it after a restoration, OpenLDAP, Mailpit); it requires its secrets in the environment (below), and `service-down WATERFALL_RESET_DATA=yes` also deletes its databases, its storage, its directory and the authority of its front end; `service-up` refuses a PostgreSQL volume of another major than 18, printing the refusal of `postgres-volume`, which says this remedy (US-1130)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `make keycloak-authority`                                               | copies out of the platform the root of the authority of Keycloak's front end, into `deploy/compose/.authority/root.crt`, which git ignores; `service-up` and `test-keycloak` do it at each start                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make e2e-service`                                                      | the paths of the Playwright project `service` (`frontend/e2e/service/`), and those of `shared` (the tag `@shared`), against the real service, through Prism as a proxy (« An end-to-end path »); same secrets as `service-up`, and the browser of `make e2e-chromium`; it loads the witness after the bootstrap, as `make service-witness` does; `TESTS=<arguments of playwright test>`: a single file also plays `installation` and, if it carries a `@realm-wide` or `@platform-wide` path, the projects its own depends on (`service`, `shared`, `shared-serial`); `TESTS="--no-deps --project=shared --project=realm e2e/reference-resources.spec.ts e2e/service/reference-manager.spec.ts"` plays only those files, without `installation` (on an installation already played); `SHARD=i/N` (N of 2 at least, not with `TESTS`) plays only the i-th of N parts, on its own platform: the first N-1 share `service` and `shared` by measured duration (`tools/e2e-service-durations.json`), the last plays `shared-serial`, `realm` and `restoration`, alone                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `make e2e-reference`                                                    | the paths of the Playwright project `reference` (`frontend/e2e/reference/`), against the service platform of the slot that holds the reference set — `make service-reference-restore` first —, neither installed nor loaded again: same secrets as `service-up`, same Prism proxy, front and browser as `make e2e-service`, whose end it shares (the search of the logs for secrets); the project `reference-administrator` first gives the administrator of the installation the password of the paths, by the administration of Keycloak, then each path signs in as the manager of its worker (`e2e/mode.ts`); `TESTS=<arguments of playwright test>`: a file of `frontend/e2e/reference/`; the paths that affirm of the set only what holds to no value — the count, the pages, the filters, the sort — live there, which `make e2e` and `make e2e-service` do not play (US-2950/L3; US-2990 adds its own); the platform stays up: `make service-down` stops it |
+| `make e2e-reference`                                                    | the paths of the Playwright project `reference` (`frontend/e2e/reference/`), against the service platform of the slot that holds the reference set — `make service-reference-restore` first —, neither installed nor loaded again: same secrets as `service-up`, same Prism proxy, front and browser as `make e2e-service`, whose end it shares (the search of the logs for secrets); the project `reference-administrator` first gives the administrator of the installation the password of the paths, by the administration of Keycloak, then each path signs in as the manager of its worker (`e2e/mode.ts`); `TESTS=<arguments of playwright test>`: a file of `frontend/e2e/reference/`; there live the paths that `make e2e` and `make e2e-service` do not play: those that affirm of the set only what holds to no value — the count, the pages, the filters, the sort — (US-2950/L3; US-2990 adds its own), and the marking of PRJ-001 (`marking.spec.ts`, US-5460), which writes on the set and leaves on it one more marked revision and one more project manager; after the target, the set is restored (`make service-reference-restore`) before any other target of the reference set, `make service-reference-check` and `make service-reference-backup` refusing it until then; the platform stays up: `make service-down` stops it |
 | `make e2e-release`                                                      | the paths of a version (US-2990): the production Compose of the images designated by their digests — the three `WATERFALL_DIGEST_…` given, or those of the images of `WATERFALL_IMAGE_TAG` built here (`make images` first), pushed to a registry of the run as `make production-trial` does —, on the networks without a way out of `compose.isolated.yaml`, with the accesses of `compose.paths.yaml`, under the project and on the ports of the slot; the reference set of `REFERENCE_ARCHIVES` is restored on it before Keycloak and the API, then Playwright plays `E2E_PART=release` through the door, Caddy, with the environment `deploy/compose/README.md`, « Les parcours d'une version », describes; fails on a path that fails or on a name asked outside the platform, then removes it, volumes included (`wftools.releasepaths`); the same secrets as `service-up`, those of the platform that made the archive; `TESTS=<arguments of playwright test>` |
 | `make release-reference-key` | prints `key=` and the key of the Actions cache that keeps the archive of the reference set of the publication of a version (US-2990/L4): its name, `reference-<version>-<seed>-<projects>-<revisions>-<cost lines>`, the one `waterfall-api backup-reference` gives it; same `REFERENCE_*` (`wftools.release`) |
 | `make release-reference-held` | fails, naming what is missing, if `REFERENCE_ARCHIVES` does not hold the archive and its manifest under the key of `make release-reference-key` |
@@ -3793,8 +3930,25 @@ service-reference-restore`: the archive of `make service-reference-backup`, neve
 here — without it, the measure stops and says so; `MEASURE_FROM=witness` loads the witness afresh, as
 `make measure` does, for a trial), asks again for the link of the first administrator — the archive
 holds an administrator who set no password —, then measures on PRJ-001, under the load of fifty
-users, each screen operation of table 15 the service serves. The restored set holds a hundred and
-eighty marked revisions of PRJ-001: the current revision is no longer the witness's, the preparation
+users, each screen operation of table 15 the service serves. The portfolio view is opened asking for
+the states of the three hundred projects, the offers in pricing, marked or not, and the projects in
+progress (`?states=in_progress,pricing`, `portfolio-screen.ts`), not only the projects in progress
+the server retains by default, cold, hot and under the load (US-5380, #5223); the report carries the
+number of projects listed (`portfolio.projects`), and on the reference set the measure stops, before
+the load, under three hundred; on the witness, a trial, the number is only said. The PostgreSQL of
+the service platform, on which the measures of durations are taken (`make measure`, `measure-core`,
+`measure-version`, `measure-scale`), is set by its Compose file: `shared_buffers` at 512 MB,
+`work_mem` at 16 MB, `effective_cache_size` at 4 GB, the value of the image, written so that the
+setting is said whole. Modest values: the same platform serves the paths against the service on the
+machines of the chain and several slots of a workstation at once. This is not the sizing of the
+production, whose Compose file does not take it; a duration measured before this setting was taken
+with `shared_buffers` at 128 MB and `work_mem` at 4 MB. `MEASURE_POSTGRES=image` gives
+PostgreSQL back these three values of the image, and changes nothing else, to measure what the
+setting does alone (#7685): the variable holds for every target that starts the platform, the
+restoration of the archive included, and is empty by default; the report does not say it, its file
+is named accordingly (`MEASURE_REPORT`, `MEASURE_VERSION_REPORT`). The
+restored set holds a hundred and eighty
+marked revisions of PRJ-001: the current revision is no longer the witness's, the preparation
 reads it (`listRevisions`, `measuredRevision` of `steps.ts`) and the grids, the load and the export
 open on it. The preparation, outside the measure, makes fifty-one
 accounts through the operations of the contract (`accounts.ts`) — fifty for the load, one for the
@@ -3840,7 +3994,9 @@ it, with the `note` of its overruns. The measure fails on no duration: only on a
 make, volumes below those of §4.6.2 (a thousand tasks, five estimate lines a task on average, less the
 witness's rounding: 4.9 at least), a background task that fails, or a load that did not run as asked
 (`load-check.ts`): without a summary, a user refused for want of a token, more than a tenth of
-readings or entries refused — from one to ten percent, beyond what the measure tolerates, is the saturation of the API (#5158): the measure does not stop for it and the report says it, `conditions.load.saturation` — (one refusal isolated per category is tolerated if it is named in the
+readings or entries refused — from one to ten percent, beyond what the measure tolerates, is the
+saturation of the API (#5158): the measure does not stop for it and the report says it,
+`conditions.load.saturation` — (one refusal isolated per category is tolerated if it is named in the
 report, read in the k6 log before the stop; a refusal the summary counts and the log does not name,
 occurring during the stop, is not tolerated) — the gestures the marking refuses, apart: the `409`
 `STATE_FORBIDS_OPERATION`, the only one expected, not any `409` — an entry on the marked
@@ -3863,16 +4019,18 @@ own witness, and `make measure-version` reads its JSON (`MEASURE_CACHE`, that fi
 exports as `E2E_MEASURE_CACHE`) to put the `cache` object on the `indicators` operation; both start from a
 fresh witness and take the workstation alone, so they follow each other and never nest, and the second
 refuses to start without the file of the first. That file is a result of the other measure, never a
-value put back together: a cache taken over from an older report says so in the `note` of the report (date,
-platform), not "measured" at the date of the version (0.4.0: taken over from the witness, 2026-11-17/18). An objective exceeded is written in a note, and the measure does not fail: the median of an
-operation in the `note` of the operation; the scope read cold alone, in the `note` of the object
-`cache` of `indicators` (it cites #3802, where its calculation is decided); an issue to decide
-follows (US-2420). So is a step the browser does not reach the end of under the load (US-2970,
-#4117): it is counted at its bound (`STEP_BOUND` of `steps.ts`, 180 s), a censored sample, and marked
-`unreached` — the step and the number of passes missed — on the operation of the report, whose `note` says
-it; the operation then exceeds its objective, and the measure does not fail, even when a step is reached in
-no pass. The calls of the preparation and of the follow-up of the tasks (not the reads that are timed) wait
-`PREPARATION_CALL` (two minutes), the API queueing its answers under that load (#5158).
+value put back together: a cache taken over from an older report says so in the `note` of the report
+(date, platform), not "measured" at the date of the version (0.4.0: taken over from the witness,
+2026-11-17/18). An objective exceeded is written in a note, and the measure does not fail: the
+median of an operation in the `note` of the operation; the scope read cold alone, in the `note` of
+the object `cache` of `indicators` (it cites #3802, where its calculation is decided); an issue to
+decide follows (US-2420). So is a step the browser does not reach the end of under the load
+(US-2970, #4117): it is counted at its bound (`STEP_BOUND` of `steps.ts`, 180 s), a censored sample,
+and marked `unreached` — the step and the number of passes missed — on the operation of the report,
+whose `note` says it; the operation then exceeds its objective, and the measure does not fail, even
+when a step is reached in no pass. The calls of the preparation and of the follow-up of the tasks
+(not the reads that are timed) wait `PREPARATION_CALL` (two minutes), the API queueing its answers
+under that load (#5158).
 
 **The measure at volumes (US-2970/L2).** Before the load, the preparation opens the portfolio view
 (`/portfolio/projects`, `portfolio-screen.ts`: from the request to the value of the portfolio and a
@@ -3886,6 +4044,19 @@ warming is retained; cold within the objective, it is not) and `kept` —, which
 does not read; the portfolio view is also the `portfolio-view` operation of the table, opened in each
 pass under the load. The decision is written in the implementation notes of US-2970 in the file of
 the epic; a warming that is retained becomes an issue, it is not implemented here.
+
+`make measure-version MEASURE_FROM=witness MEASURE_VENTILATION=<file>` (US-5430,
+`frontend/e2e/measure/ventilation.ts`) takes no report of a version: on the same preparation, it
+plays the journey of the grids and the indicators without load, then under the load, and writes, for
+each step of a compared grid and of the indicators, its requests of the API one by one — start and
+end within the step, duration seen by the front and by the API (their gap is the wait before the
+API), the call that precedes it, and its place on the critical path, read backwards from the end of
+the step —, with the rest of the step outside the API and each pass raw. The server of Next loads
+`front-calls.ts` there (`--import`), which writes its calls beside the file (`<file>.calls`, emptied
+as the measure starts, ignored by git), the failed ones included, marked "(failed)" in the report;
+the log of the API gives their durations, joined by their correlation identifier. It does not require
+`MEASURE_CACHE`. The ventilation and the report of a version are two tests of one file, of which one
+alone runs.
 
 `make measure-scale` (US-2970/L2, WF-DAT-0050-A, second sentence:
 `frontend/e2e/measure/scale.measure.ts`, Playwright project `measure-scale`) reads the same marked
@@ -4236,7 +4407,9 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   it, so that each seventh has as many to within one, and are placed at the head of a slice: under
   pytest-xdist each process gets a contiguous slice of the seventh, and the k-th heavy test off the
   witness takes its head, while one that waits for the template of the witness takes the middle of
-  a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). A
+  a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). In
+  the chain, only the heavy test at the head of the slice of the first process (`gw0`) starts while
+  the template loads: the other processes start once it has ended (US-5370). A
   test of over a minute without the `heavy` mark is told at the end of the session by a GitHub
   `::warning` annotation, which does not fail the job (#5166). The witness
   is loaded by the command once per part, into a template database that each test asking for it
@@ -4251,6 +4424,9 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   #7273); that job sends its artifact again, once, when the upload fails, under the name
   `keycloak-image-retry`, which the following jobs then load (#7514); if that job fails,
   `keycloak / check`, `service / paths`, `chart` and `production` are skipped and `gate` is red.
+  Each artifact download of a job of the queue is bounded to 3 minutes at most and tried again
+  once when it fails or reaches that bound; a second failure fails the job, naming the artifact
+  (#7546).
   The `keycloak-image` and `front-build` artifacts are kept for one day only (`retention-days: 1`):
   past 24 hours they no longer exist, re-running only the failed jobs that load them —
   `service / paths`, `keycloak / check`, `chart / check`, `production / trial` for the image,
@@ -5149,19 +5325,20 @@ A test that hangs fails after fifteen minutes, named, its traceback where it sto
 (`pytest-timeout`, `timeout` of `backend/pyproject.toml`, by `SIGALRM`): its process goes on with
 the next, instead of freezing its part of the chain until the job is cancelled (#4653). The longest
 test that does not hang reloads the witness once, on the database of the process and in parallel
-with the template (`test_witness_two_platforms.py`): 142 seconds on a workstation, with its own
-deadline of 1000 seconds instead of the fifteen minutes (EP-30). The
-loading of the template has its deadline, thirteen minutes (`LOADING_TIMEOUT`): since the own
-estimates of the risks are born whole, it takes 130 to 140 seconds on a workstation and 280 to 570
-on a runner (run 45209389445), which it says at the end of the output of its part ("the loading
-took N s"). That deadline leaves the test that waits two minutes for its own work, under its own:
-past it, the test fails with what the loading said and how it ended (the exit status its watcher
-writes: a failure, `SIGALRM` at the deadline, `SIGKILL`), the loading stops, and the end of pytest
-no longer waits for it. The delay of a test covers the whole item, its teardown included: a
-teardown that follows a freeze may freeze in turn, and the delay of the job (30 minutes, for parts
-of 8 to 21 minutes: some 9 minutes of margin with a loading of 570 seconds, 5 and a half if the
-loading takes its whole deadline of 780; a part of the queue took 24 min 21 s of pytest, #6788,
-which leaves under 6) remains the net.
+with the template (`test_witness_two_platforms.py`): 115 seconds on a workstation, 332 on the
+slowest runner read, with its own deadline of 850 seconds instead of the fifteen minutes. The
+loading of the template has its deadline, eleven minutes (`LOADING_TIMEOUT`): it takes 98 seconds
+alone on a workstation, 123 to 140 under a whole `make check-back`, and 135 to 255 on a runner
+(runs 52346789349 and 52351562813), which it says at the end of the output of its part ("the
+loading took N s"). In the chain (`--shard`), one process of the tests alone runs beside that
+loading, the others start once it has ended (US-5370): the four already fill the four processors of
+a runner, and the loading took twice its time there; outside the chain, they all run beside it.
+That deadline leaves the test that waits four minutes for its own work, under its own: past it, the
+test fails with what the loading said and how it ended (the exit status its watcher writes: a
+failure, `SIGALRM` at the deadline, `SIGKILL`), the loading stops, and the end of pytest no longer
+waits for it. The delay of a test covers the whole item, its teardown included: a teardown that
+follows a freeze may freeze in turn, and the delay of the job (35 minutes, for parts of 14 to 25
+minutes in those two runs) remains the net.
 
 A pytest killed (`SIGTERM`, `SIGKILL`) without reaching its end leaves the database
 `waterfall_witness_*` (and its copies), the roles `waterfall_witness_*_signing` and
@@ -5951,9 +6128,9 @@ development checks — it would tell the speed of the developer's workstation. B
 five openings — five by the address, five from the sidebar, for each grid —, one opening is not
 measured: the first loading of the server's modules does not count, and the browser's cache is warm,
 as for a user who has already opened the application. Each opening starts only once the previous one
-is entirely served, prefetches included — the grid hydrated, its sidebar links still request from
-the server the screens they lead to, and a navigation started before their response would cut them
-off while the server renders them, within the time of the next opening —: the path follows the
+is entirely served — the grid hydrated, its server actions may still be reading, and a navigation
+started before their response would cut them off while the server serves them, within the time of
+the next opening —: the path follows the
 requests of the page, whether they leave from a new document or from a navigation within the same
 page, and waits, outside the measurement, until none has been in flight for half a second, within
 fifteen seconds at most; the log writes how many were in flight at the start of each measured
@@ -6000,7 +6177,8 @@ lines), asked directly, outside any opening: Prism's share of an opening, which 
 not pay. Measured, never set against anything (US-2210).
 
 **The measure of the journey of the grids against the service** (US-2210, `make measure`,
-`frontend/e2e/measure/`) plays the journey of the grids on PRJ-001: open the planning by its
+`frontend/e2e/measure/`) plays the journey of the grids on the project of each user — PRJ-001 of the witness,
+unless `MEASURE_SET` or `PROJECT`, below —: open the planning by its
 address, go to the estimate by the navigation, filter it by a lot, sort it, search it, go to the
 remaining to commit then to the planning, enter a label, then a duration that redates its task.
 Each step lasts from the gesture — the start of the navigation, the click, the key Enter that sends
@@ -6032,10 +6210,22 @@ and gives `bytes` as `null` when no sample has a weight: neither a 0 read as a d
 was, nor silence. A step
 served from the router's cache, without a request, has no API time either. The
 journey is played by one,
-four and eight users at once (`MEASURE_USERS`, which always names `1`: only a user alone fails the measure), an account each, each in its own browser context,
+four and eight users at once (`MEASURE_USERS`, the variable of the Makefile, which it hands to the
+code as `E2E_MEASURE_USERS`, the one the code reads; it always names `1`: only a user alone fails
+the measure), an account each, each in its own browser context,
 and the duration of `getMe` is recorded meanwhile, in the log of the API and by a client that asks
 for it every second, with an account of its own, without any role, which plays no journey and whose
-requests enter no step; its askings without an answer of success are counted (`lost`). The accounts are created by the preparation of the measure, through the
+requests enter no step; its askings without an answer of success are counted (`lost`), the cause of
+those left without any answer written in the log of the command, except an answer 401, which fails
+the pass and the measure, as does a token the client cannot renew: the askings after it would be
+lost in silence. The token of the client, taken by a browser before its first pass for the five
+minutes the realm gives it, is renewed as it nears its end, during a pass too, by its refresh token
+(`refresh_token`), with no browser. A measure that fails on the way first writes the report of the
+levels already measured, said partial (`partial`: the levels asked and the error), which
+`make measure-reference` refuses, then fails with its error. That partial report is written beside
+the whole one (`measure.partial.json` for `measure.json`), which it leaves as it was; the one of an
+earlier run is removed as the measure starts. The
+accounts are created by the preparation of the measure, through the
 operations of the contract, never by an `INSERT`: the administrator of the installation creates
 each account, gives its link and its roles « Manager » and « Chef de projet »; since the project
 managers of the witness have no password, it deactivates them while the first user, who holds the
@@ -6053,9 +6243,12 @@ duration, of its three parts, of the bytes of Next and of the requests of the AP
 median step, and the medians of the three parts do not sum to that of the duration. Its form is declared by `MeasureReport` (`frontend/e2e/measure/report.ts`), whose
 computations have their unit tests; it never calls a difference a gain. The measure fails on no
 duration: only a journey that no longer works fails it — an account it cannot create, a user it
-cannot sign in, or a step that a user alone does not bring to its end: a link renamed, a grid that
-no longer shows; the measure then fails at the end, once the report is written, and names those
-steps. At four and eight users, a step that does not reach its end is the load's doing: it is
+cannot sign in, a step that a user alone does not bring to its end (a link renamed, a grid that no
+longer shows), a task the journey created and left, or a duration it did not give back; for the
+last three, the measure fails at the end, once the report is written, and names them. The whole
+report so written is said failed (`failure.error`, the causes joined by "; "):
+`make measure-reference` refuses it, saying the cause, and writes no reference. At four and eight
+users, a step that does not reach its end is the load's doing: it is
 counted unfinished, and fails nothing. The front is built for
 production and talks to the API directly, without the proxy of the contract, keeping its
 connections as the users' front does; the platform is started, bootstrapped and the witness loaded
@@ -6065,25 +6258,79 @@ progress to end, holds back the following ones, and starts from a freshly loaded
 platform is stopped and its data dropped (`service-down WATERFALL_RESET_DATA=yes`), then restarted,
 bootstrapped and the witness loaded —, because a witness left unreloaded would accumulate, from one
 measure to the next, the accounts registered on PRJ-001 and the durations entered, which redate the
-planning measured next. A measure therefore holds back the heavy runs of the other deliverers for ten
-to fifteen minutes: it is played once, when it has succeeded, not in a loop. The Playwright project `measure-service` exists only under `E2E_PART=measure-service`, which
+planning measured next.
+`make measure`, `measure-version` and `measure-scale` enter, before their accounts, the hourly rates
+of the day before, the day and the day after that the platform lacks, taken from the latest year
+rated, by the operations of the contract, under a "Manager" account retired afterwards
+(`e2e/service/current-rates.ts`, US-5410): a revision opened the year after those of the set cannot
+be priced without them. A measure therefore holds back the heavy runs of the other deliverers for ten
+to fifteen minutes: it is played once, when it has succeeded, not in a loop. Run dry (`make -n measure`), the goal
+does not take the workstation, and shows the recipe of the measure. The Playwright project
+`measure-service` exists only under `E2E_PART=measure-service`, which
 `make measure` alone sets: no goal of the chain plays it, and the other projects leave
 `frontend/e2e/measure/` aside.
+
+**The gestures of structure** (US-5720, `structure.ts`). Once every user has ended the journey,
+each inserts a task below its own, indents it, outdents it then deletes it, each step lasting from
+the key that sends to the grid read anew. It deletes only the task it created, names it before doing
+so and fails saying so when it does not find it: the set stays replayable. A task created and not
+deleted (« task left ») or a duration of the task written that could not be given back (« duration
+not given back ») fails the measure, which names them, with their project outside PRJ-001. The report
+of each step also gives `write_ms`, the time of the writes at the API, and `read_ms`, that of the
+reads that follow the last write (every read of a step that writes nothing), `null` without one or
+the other; `conflicts`, the refusals for a stale version, the gesture played again; and
+`api_requests_until_settled`, every request of the account started from the start of the step to the
+page settled, prefetches included, to be told apart from `api_requests`, those the step waits for.
+`openings` gives this last count for the opening of each of the three grids.
+
+**The duration that redates the plan** (US-5380, `redating.ts`). `planning.duration` redates only 23
+tasks of DA.2511. `planning.redating-duration` is the same step, at the same place of the journey
+and under the same load, on the task `make measure-core` enters (« Analyse du besoin opérationnel »):
+the journey is played again on it, and this duration alone kept. The entry of the journey, from 15
+days to 7, writes 350 tasks in one transaction — the task, 288 redated and 61 summaries —, as read
+in the database on a trial of this step; `make measure-core`, which adds three days, does not give
+this figure. It is played once every pass of the level has ended, in as many passes of its own, the
+duration given back outside the measure after each: the other steps of the level keep what they
+measure. The rows written stay (history, dead rows): the level of twenty-five users is played after
+the redating entries of the level of one, on the first project. On DA.2511 and its clones only: the
+task not found fails the preparation there; elsewhere, the witness included, the report has no such
+step.
+
+**The standard profile** (US-5720). `MEASURE_SET=standard make measure` restores, in place of the
+witness, the archive of the set of the standard profile (`make service-standard-restore`); an unknown
+set, a missing archive or a level that exceeds the projects available are refused before anything is
+dropped. It plays one user then twenty-five (`MEASURE_USERS`, `1 25` by default), each on its clone
+of DA.2511, `DA.2511-c01` to `-c25`, of which the preparation registers it a project manager as on
+the witness. With
+`MEASURE_SET` or `PROJECT`, the report gives for each duration of a step the 95th percentile (`p95`,
+by the nearest rank) besides the median.
+`PROJECT=<code>` measures another project, that of every user, on the witness as on the standard
+set; on the latter, where each has a project of its own, one user alone then. A code no project
+bears fails the preparation, once the set is loaded. The lot the estimate is filtered by is the
+first of the project whose nodes hold the text searched (« revue »); on PRJ-001 without
+`MEASURE_SET` nor `PROJECT`, « Lot 1 » as before. Its browsers have a window of 1366 × 900, which the report says (`window`), rather than
+1366 × 768: on DA.2511, the cards of the remaining to commit push the totals of its grid below the
+768 points, and it would never be usable — a fault of the product this window works around
+(#7692). The report says the set (`set`) and the project of
+each user (`projects`), which a report of the witness does not carry: `make measure-reference`
+refuses a report that carries them.
 
 **The reference, and the gain of a lot** (US-2210/L4, EP-26). `docs/measures/reference.json` is the
 measure from before any correction of the grids, taken on the screens the branch of the EPIC then
 carried, by `make measure-core` and `make measure` (one, four and eight users, five passes) in the
-same session, which `make measure-reference CORE=<JSON of measure-core> JOURNEY=<JSON of measure>`
-assembles. It keeps as they were written what the two tools write — `core`, the JSON of
-`make measure-core`, and `journey`, that of `make measure` — with no duration touched up, and adds
+same session, which `make measure-reference CORE=<JSON of measure-core> JOURNEY=<JSON of measure>
+MEASURED_COMMIT=<commit>` assembles. It keeps as they were written what the two tools write —
+`core`, the JSON of `make measure-core`, and `journey`, that of `make measure` — with no duration
+touched up, and adds
 `targets`: the target of the API for opening a quote grid and a planning grid, in milliseconds
 (`api_target_ms`), that is the second of the table 15 (§4.6.2) less the parts of Next and of the
 browser of the step, medians for a user alone; US-2220/L1 and US-2280/L1 read it. Their keys:
 `targets.api_target_ms.planning` and `targets.api_target_ms.estimate` (milliseconds), and
 `targets.from`, which names the source step of each — the planning's is `planning.by-address`, the
-quote's `estimate.from-planning`, the navigation from the planning. The header also says the commit of
-`epic/EP-26` the measure was taken on (`commit`, `MEASURED_COMMIT=` to name another than the base of
-the lot) and its date (`taken_at`, the journey's). It is the reference
+quote's `estimate.from-planning`, the navigation from the planning. The header also says the commit
+the measure was taken on (`commit`, which `MEASURED_COMMIT=` gives: the target deduces none from a
+branch and refuses its absence) and its date (`taken_at`, the journey's, without which the report is
+refused). It is the reference
 from before the corrections, not a report of a version: the reports of a version,
 `docs/measures/<version>.json`, are those US-2300 sets against each other, and they do not take this
 file up. A lot that corrects the back measures its gain by `make measure-core`, before and after it,
@@ -6172,11 +6419,25 @@ the two widths:
   reach neither the listeners the page set after the probe nor the focus, so that the focus is back
   on the first element when the next walk starts; what the page measured beyond a trap is not read,
   nor counted in what Tab did not reach. The count of reached elements and of traps stays on the
-  test's side. The tests that walk by Tab — the screen, and what a gesture opens —, and they alone,
-  keep their trace without DOM snapshots (`withoutSnapshots`): a snapshot per key weighed more than
-  the walk itself under load (#1540), and its faults are read in its findings. `test.use({ trace })`
-  does not apply to a single test — a group refuses an option that forces a new worker: the test
-  restarts the trace the harness opened, with the same options, without the snapshots;
+  test's side. A fault is said only of a page rendered since the focus came: an element found at
+  fault is judged again two frames later, the Tabs swallowed meanwhile so that it keeps the focus,
+  and what is wrong then, at the second frame, is said. Should the page take the focus from it first
+  — moved, the element removed or hidden —, what was first seen is said, and what has the focus
+  instead is read then; an element the walk had read already, the first aside, is not read again —
+  the page gave the focus back to it, no Tab led there —, and the element left remains a trap should
+  Tab bring it again. That holds only if the page gives the focus back to the element just before
+  the one left, or to the first: given back to an earlier one, the walk says a trap on another
+  element. An element born during the walk, whose indicator is judged once it is left,
+  waits too when no part of it shows any. A press waits eight times at most: past that, a page that
+  hands the focus to a new element at fault each time is read as it is. The scroll a focus brings is
+  told to the page only at the next frame (`scroll`), and the total row of a grid of free height,
+  placed again at that moment, covered the first row until then when the loaded workstation delayed
+  the frame, which the user never sees (#7676). The tests
+  that walk by Tab — the screen, and what a gesture opens —, and they alone, keep their trace
+  without DOM snapshots (`withoutSnapshots`): a snapshot per key weighed more than the walk itself
+  under load (#1540), and its faults are read in its findings. `test.use({ trace })` does not apply
+  to a single test — a group refuses an option that forces a new worker: the test restarts the trace
+  the harness opened, with the same options, without the snapshots;
 - what a gesture opens (US-0710, `frontend/e2e/opened.ts`): on each screen, the triggers of a dialog
   or of a menu — `aria-haspopup="dialog"` or `"menu"`, which each command that opens a dialog and
   each trigger of a menu sets —, displayed and enabled, receive the focus and Enter; those of the

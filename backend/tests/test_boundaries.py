@@ -94,6 +94,7 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "subprojects",
         "work_breakdown",
         "lifecycle",
+        "changes",
         "attachments",
         "skeleton",
         "days",
@@ -255,6 +256,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "risks",
         "scope",
         "value",
+        # The entries of the cache the views of the day read, written ahead (US-5390/L2).
+        "warming",
         "workload",
         # The export of the detail of the aggregated workload (US-4270/L2, EP-42).
         "workload_detail",
@@ -321,7 +324,7 @@ DESIGNED: dict[str, set[str]] = {
         "set_node_tracking",
         "generate_skeleton",
         "reschedule",
-        "revision_has_tasks",
+        "revisions_with_tasks",
         "copy_nodes",
         "delete_nodes",
         "work_breakdown_item_cited",

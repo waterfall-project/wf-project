@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "@/api/generated/schema";
 import { example } from "@/test/fixtures";
 
-import { findOffer, platformOffer } from "./offer";
+import { findOffer, platformOffer, remediesOf } from "./offer";
 
 type Account = components["schemas"]["UserSelf"];
 type Revision = components["schemas"]["Revision"];
@@ -25,6 +25,16 @@ describe("the offer of a command", () => {
       missing_conditions: [],
     });
     expect(findOffer(reader.available_commands, "mark")).toBeUndefined();
+  });
+
+  it("says what to do to meet the lack of a revision in progress, and nothing of the other conditions [WF-IHM-0090-A] [US-5440]", () => {
+    const lacking = ["current_revision_exists", "risk_not_cited"] as const;
+    expect(remediesOf({ is_available: false, missing_conditions: lacking })).toEqual([
+      "current_revision_exists",
+    ]);
+    expect(remediesOf({ is_available: false, missing_conditions: ["at_least_one_task"] })).toEqual(
+      [],
+    );
   });
 
   it("follows, outside any project, the permission of modification of the function", () => {

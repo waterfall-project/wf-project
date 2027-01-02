@@ -24,12 +24,14 @@ import {
 } from "./columns";
 import { type RunEnd } from "./folded-runs";
 import { configColumn, type GridTable } from "./grid-table";
+import { refreshPage } from "./page-reading";
 import { pinningOf } from "./pinning";
 import type { ComparedTotals } from "./totals-row";
 import type { ComputedColumn } from "./computed-cell";
 import type { CellDraft, CellPosition, CellRefusal } from "./grid-keyboard";
 import type { useGridPaste } from "./paste";
 import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
+import type { CellWrites } from "./cell-writes";
 import type { MenuRows, UndoControl } from "./undo-commands";
 
 /** A spacer for the rows not rendered, before or after those in view. */
@@ -144,6 +146,25 @@ export interface CellStates<Row extends RowData, Sort extends string, Totals> {
   };
 }
 
+/** The writes of a grid, keeping shown the rows they write (`keepShown`, by their keys). */
+export function keepingWrites<Row, Totals>(
+  writes: CellWrites<Row, Totals>,
+  rowKey: (row: Row) => string,
+  keepShown: (keys: readonly string[]) => void,
+): CellWrites<Row, Totals> {
+  return {
+    ...writes,
+    write: (write) => {
+      keepShown([rowKey(write.row)]);
+      writes.write(write);
+    },
+    applied: (written) => {
+      keepShown(written.rows.map(rowKey));
+      writes.applied(written);
+    },
+  };
+}
+
 /** The control of undo and redo, keeping shown the rows `keys` says before it asks the server. */
 export function keepingUndo(
   control: UndoControl | undefined,
@@ -162,16 +183,21 @@ export function keepingUndo(
 }
 
 /**
- * How a grid reads its screen anew once its writes answered (`CellRules.reread`): compared to a
- * base, whose marks no write answers (US-2340), by `router.refresh`; out of a comparison, never —
- * the answers alone, as EP-02 has it.
+ * How a grid reads anew once its writes answered (`CellRules.reread`): compared to a base, whose
+ * marks no write answers (US-2340), its comparison alone where its screen carries that reading
+ * (`readWritten`, US-5430), its page whole by `router.refresh` elsewhere — the remaining to
+ * commit —; out of a comparison, never — the answers alone, as EP-02 has it.
  */
-export function useComparedReread(comparing: boolean | undefined): (() => void) | undefined {
+export function useComparedReread(
+  comparing: boolean | undefined,
+  readWritten: (() => void) | undefined,
+): (() => void) | undefined {
   const router = useRouter();
   return comparing === true
-    ? () => {
-        router.refresh();
-      }
+    ? (readWritten ??
+        (() => {
+          refreshPage(router, "otherScreen");
+        }))
     : undefined;
 }
 

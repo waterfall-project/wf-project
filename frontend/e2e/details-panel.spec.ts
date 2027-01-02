@@ -65,6 +65,32 @@ test("opens and closes the pane by the bar, takes the focus by Shift+F2 and give
   await expect(pane).toHaveCount(0);
 });
 
+test("keeps the text selectable and the focus in the editor on a press on what takes no typing [US-5740]", async ({
+  page,
+}) => {
+  test.skip(inService, FAKE_ONLY);
+  await openHydrated(page, PLANNING);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  await grid.getByRole("row").nth(1).getByRole("gridcell").nth(at.label).click();
+  await page.getByRole("button", { name: "Détails", exact: true }).click();
+  const pane = page.getByRole("region", { name: "Détails" });
+  const text = pane.getByRole("textbox", { name: "Description de la tâche" });
+  await text.click({ timeout: WORKING });
+  await page.keyboard.type("Dossier");
+  await text.getByText("Dossier").dblclick();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("Dossier");
+
+  // The label of the address gives its field the focus; a button of the form takes none.
+  await pane.getByRole("button", { name: "Lien" }).click();
+  const form = pane.getByRole("group", { name: "Adresse du lien" });
+  const address = form.getByRole("textbox");
+  await form.getByText("Adresse du lien").click();
+  await expect(address).toBeFocused();
+  await form.getByRole("button", { name: "Annuler" }).click();
+  await expect(text).toBeFocused();
+});
+
 test("writes a description formatted in the pane, saved as the row changes, and marks the task with a note @shared [US-3740] [WF-PLA-0130-A]", async ({
   page,
   browser,

@@ -3,20 +3,18 @@
 """A risk declared, and its identity changed, private to the module (US-2570/L1).
 
 The declaration (``createRisk``) is an entry of the current revision, under ``edit_risks``, judged
-in the order the command ``declare_risk`` lists its conditions (409 ``STATE_FORBIDS_OPERATION``):
-a terminal project (``project_not_terminal``), a background task that writes in the project
-(``no_background_task_running``), a main structure without a task (``at_least_one_task``), no
-active category of the provision kind (``active_provision_category``), then, the project without a
-current revision, the permission to create it (``may_create_revision``) — the conditions of the
-structure judged on the revision the declaration writes in, or would create: a copy of the last
-marked one. Then the designations of its provision, each refused on its field (422) with a
-probability out of 0 to 1: a category omitted among several (``VALUE_REQUIRED``), unknown, of
-another kind than the provision (``PROVISION_CATEGORY_REQUIRED``) or deactivated; a subproject the
-project does not have; a node that is no task of the main structure (``UNKNOWN_TASK``). Nothing is
-written then.
+in the order the command ``declare_risk`` lists its conditions (409 ``STATE_FORBIDS_OPERATION``): a
+terminal project (``project_not_terminal``), a background task that writes in the project
+(``no_background_task_running``), a project without a current revision (``current_revision_exists``:
+the declaration opens none, WF-RIS-0010, #7054), refused before any lock and whatever the
+permissions of the caller, a main structure without a task (``at_least_one_task``), no active
+category of the provision kind (``active_provision_category``). Then the designations of its
+provision, each refused on its field (422) with a probability out of 0 to 1: a category omitted
+among several (``VALUE_REQUIRED``), unknown, of another kind than the provision
+(``PROVISION_CATEGORY_REQUIRED``) or deactivated; a subproject the project does not have; a node
+that is no task of the main structure (``UNKNOWN_TASK``). Nothing is written then.
 
-It creates, in that order, the current revision if the project has none (WF-REV-0010, its rates
-kept and projected, WF-REV-0060), the risk, its own estimate (E-09) — whole, the main structure
+It creates, in that order, the risk, its own estimate (E-09) — whole, the main structure
 copied twice under its lock, into the own estimate and into its base, as a differential opens: it
 designates nothing (EP-30, "La recomposition, la mise à jour et l'élagage") —, its provision line
 under the task designated or the first of the first level, of nought while its own estimate
@@ -32,9 +30,11 @@ revision is known, which locks the stack, and its main structure is locked by th
 own estimate, before the write of the line.
 
 The identity (``updateRisk``) is a datum of the project (H-02, #1783): the label, the description
-and the notes of mitigation, written at the counter of the risk read (412), refused on a terminal
-project then on a risk occurred in the revision read (409), without creating a revision nor
-entering the history, which no abandonment undoes. The project is locked, then the risk.
+and the notes of mitigation, refused on a terminal project, then on a project without a current
+revision (409, #7609), before any lock, then written at the counter of the risk read (412), refused
+on a risk occurred in the current revision (409), without entering the history: no abandonment
+undoes it. The current revision is held ``FOR SHARE``, then the project locked, as the marking and
+the abandonment take them (#7657), then the own estimate, then the risk.
 """
 
 from decimal import Decimal
@@ -60,19 +60,20 @@ from waterfall.core.planning.interface import (
 from waterfall.core.projects.interface import (
     ACTIVE_PROVISION_CATEGORY,
     AT_LEAST_ONE_TASK,
+    CURRENT_REVISION_EXISTS,
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_NOT_TERMINAL,
     current_day,
     lock_project,
     no_background_task_running,
     project_facts,
+    refuse_while_task_runs,
     subproject_labels,
 )
 from waterfall.core.revisions.interface import (
     OwnEstimateKept,
     aimed_structure,
-    create_revision,
-    last_marked_revision,
+    hold_current_revision,
     main_structure_has_task,
     rename_own_estimate,
     revision_draft,
@@ -80,9 +81,7 @@ from waterfall.core.revisions.interface import (
 )
 from waterfall.core.risks.commands import (
     IDENTIFIED,
-    MAY_CREATE_REVISION,
     OCCURRED,
-    REVISIONS_WRITE,
     RISK_NOT_OCCURRED,
     is_terminal,
 )
@@ -92,17 +91,18 @@ from waterfall.core.risks.reading import (
     PROVISION_KIND,
     evaluation_of,
     found_risk,
-    read_found,
 )
 from waterfall.core.risks.recording import recorded
 from waterfall.core.risks.tables import PROBABILITY_SCALE, Risk, RiskEvaluation, RiskReview
 from waterfall.core.risks.views import Omitted, RiskEntry, RiskLoad
 from waterfall.platform.errors import (
+    NOT_FOUND,
     STALE_LOCK_VERSION,
     STATE_FORBIDS_OPERATION,
     VALIDATION_FAILED,
     ConflictError,
     FieldError,
+    NotFoundError,
     PreconditionFailedError,
     UnprocessableError,
 )
@@ -114,7 +114,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface import TaskNamed, Writer
-    from waterfall.core.projects.interface import Viewer
+    from waterfall.core.projects.interface import ProjectFacts
     from waterfall.core.risks.views import RiskIdentityChange
     from waterfall.platform.audit import Act
 
@@ -139,21 +139,49 @@ def refuse(condition: str) -> ConflictError:
     return ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": condition})
 
 
-def _judge_state(
-    session: Session, project_id: UUID, revision_id: UUID | None, running: UUID | None
-) -> None:
-    """Refuse a declaration by the conditions of ``declare_risk`` after the terminal project.
+def _judge_current(session: Session, project_id: UUID, running: UUID | None) -> UUID:
+    """Give the current revision of a project an entry of a risk writes in, without any lock.
 
-    ``revision_id`` the revision written in, or the one a creation would copy, none for a project
-    that has neither, whose revision would be born without a task; ``running`` the background task
-    that declares, which suspends no write of its own.
+    Or refuse (409): a terminal project (``project_not_terminal``), then, without a current
+    revision, a background task that writes in the project (``no_background_task_running``), then
+    the revision it lacks (``current_revision_exists``). With one, the background task is judged
+    once the revision is held (``entered_revision``).
     """
+    facts = project_facts(session, project_id)
+    if is_terminal(facts.state):
+        raise refuse(PROJECT_NOT_TERMINAL)
+    if facts.current_revision_id is None:
+        if not no_background_task_running(session, project_id, running):
+            raise refuse(NO_BACKGROUND_TASK_RUNNING)
+        raise refuse(CURRENT_REVISION_EXISTS)
+    return facts.current_revision_id
+
+
+def entered_revision(session: Session, project_id: UUID, running: UUID | None) -> UUID:
+    """Give the current revision an entry of a risk writes in, shared until the commit; or refuse.
+
+    The state of the project first (409), read of its facts before any lock is asked: an entry on a
+    project without a current revision waits for nobody, and opens none (WF-RIS-0010; #7054,
+    #7611); nor does one while a background task writes (US-5410), a marking holding the locks that
+    follow. Then the natures of cost are shared, first of the locks as every write of the tree
+    takes them (#2615), then the revision, and the background task is judged again under it.
+    ``running`` the background task that enters, which suspends no write of its own.
+
+    A revision marked or abandoned while the entry waited has the project judged again: the
+    refusal names the condition it lacks now, as if the entry had come after.
+    """
+    revision_id = _judge_current(session, project_id, running)
+    refuse_while_task_runs(session, project_id, running)
+    share_natures(session)
+    try:
+        revision_draft(session, project_id, revision_id)
+    except ConflictError, NotFoundError:
+        session.expire_all()
+        _judge_current(session, project_id, running)
+        raise
     if not no_background_task_running(session, project_id, running):
         raise refuse(NO_BACKGROUND_TASK_RUNNING)
-    if revision_id is None or not main_structure_has_task(session, project_id, revision_id):
-        raise refuse(AT_LEAST_ONE_TASK)
-    if not provision_category_active(session):
-        raise refuse(ACTIVE_PROVISION_CATEGORY)
+    return revision_id
 
 
 def probability_faults(probability: Decimal) -> list[FieldError]:
@@ -236,32 +264,21 @@ def _designated(
 
 
 def declare(
-    session: Session,
-    project_id: UUID,
-    entry: RiskEntry | RiskLoad,
-    writer: Writer,
-    viewer: Viewer,
+    session: Session, project_id: UUID, entry: RiskEntry | RiskLoad, writer: Writer
 ) -> tuple[UUID, UUID]:
-    """Declare a risk in the current revision, created if needed; give the risk and the revision.
+    """Declare a risk in the current revision; give the risk and the revision.
 
-    An entry of the history of its writer (``risk_create``, US-2590/L2), opened once the revision
-    is known and before the main structure is locked, whose undoing takes the risk away. A risk of
-    the witness (``RiskLoad``) is declared under the identifiers it imposes (US-2650/L1).
+    Refused by the conditions of ``declare_risk`` (409), the project without a current revision
+    before any lock. An entry of the history of its writer (``risk_create``, US-2590/L2), opened
+    once the revision is known and before the main structure is locked, whose undoing takes the
+    risk away. A risk of the witness (``RiskLoad``) is declared under the identifiers it imposes
+    (US-2650/L1).
     """
-    # The natures first, as every write of the tree takes them (#2615), before the stack.
-    share_natures(session)
-    facts = project_facts(session, project_id)
-    if is_terminal(facts.state):
-        raise refuse(PROJECT_NOT_TERMINAL)
-    revision_id = facts.current_revision_id
-    if revision_id is not None:
-        revision_draft(session, project_id, revision_id)
-    judged = revision_id or last_marked_revision(session, project_id)
-    _judge_state(session, project_id, judged, writer.running)
-    if revision_id is None:
-        if REVISIONS_WRITE not in viewer.permissions:
-            raise refuse(MAY_CREATE_REVISION)
-        revision_id = create_revision(session, project_id, writer.act, viewer).revision_id
+    revision_id = entered_revision(session, project_id, writer.running)
+    if not main_structure_has_task(session, project_id, revision_id):
+        raise refuse(AT_LEAST_ONE_TASK)
+    if not provision_category_active(session):
+        raise refuse(ACTIVE_PROVISION_CATEGORY)
     with recorded(session, project_id, writer, "risk_create") as recording:
         recording.open(revision_id)
         recording.before(None)
@@ -350,48 +367,55 @@ def _declared(
     return risk_id
 
 
+def _identity_revision(facts: ProjectFacts) -> UUID:
+    """Give the current revision a change of identity is judged in; or refuse (409).
+
+    A terminal project, then one without a current revision. The background task is not judged: the
+    identity, a datum of the project, does not wait for its end (``updateRisk``, #7609).
+    """
+    if is_terminal(facts.state):
+        raise refuse(PROJECT_NOT_TERMINAL)
+    if facts.current_revision_id is None:
+        raise refuse(CURRENT_REVISION_EXISTS)
+    return facts.current_revision_id
+
+
 def change_identity(
     session: Session, project_id: UUID, change: RiskIdentityChange, act: Act
 ) -> None:
     """Write the identity of a risk at the counter read, a datum of the project (H-02, #1783).
 
-    Refused if the risk is unknown or has no evaluation to read (404), at another version (412),
-    on a terminal project, then on a risk occurred in the revision read (409). A change that
-    changes nothing writes nothing; a description or notes not sent stay the risk's.
+    Refused on a terminal project, then on a project without a current revision (409), read of its
+    facts before any lock and judged again under the lock of the project; then if the risk is
+    unknown or not evaluated in the current revision (404), at another version (412), then occurred
+    there (409). A change that changes nothing writes nothing; a description or notes not sent stay
+    the risk's.
 
     A new label renames the own estimate and the provision line of the risk in the current
-    revision, if the risk is evaluated there, as the declaration named them: outside the history,
-    like the identity (H-02), the revisions marked keeping the names they were marked with (#3980).
-    Without a current revision it writes the identity alone: the revision opened next names them
-    by the label of the risk (``copy_evaluations``).
-    The own estimate is locked before the risk, as every write of its tree locks them.
+    revision, as the declaration named them: outside the history, like the identity (H-02), the
+    revisions marked keeping the names they were marked with (#3980). The own estimate is locked
+    before the risk, as every write of its tree locks them. The current revision is held before the
+    project: the guard of its tables shares its lock when the label is written, and an abandonment
+    or a marking holds the revision while it waits for the project (#7657). Nothing is decided on
+    the revision held: the project, read under its lock, names the current one, or none.
     """
-    facts = lock_project(session, project_id)
-    current = (
-        None
-        if facts.current_revision_id is None
-        else evaluation_of(session, project_id, change.risk_id, facts.current_revision_id)
-    )
-    if current is not None:
-        structure_facts(session, project_id, current.structure_id, lock=True)
+    _identity_revision(project_facts(session, project_id))
+    hold_current_revision(session, project_id)
+    revision_id = _identity_revision(lock_project(session, project_id))
+    pending = evaluation_of(session, project_id, change.risk_id, revision_id)
+    if pending is not None:
+        structure_facts(session, project_id, pending.structure_id, lock=True)
     risk = found_risk(session, project_id, change.risk_id, lock=True)
-    # The evaluation to read is the current revision's; else the last marked (404). The entries of
-    # the risk judge it under its lock, not under that of the project (``enter`` locks the project
-    # only to open a revision), so the evaluation read before the locks may be stale: it is read
-    # again, under the lock of the risk, which every write of its state holds.
-    if current is not None:
-        session.refresh(current)
-    evaluation = (
-        current
-        if current is not None
-        else read_found(session, project_id, risk.id, None).evaluation
-    )
+    # The entries of the risk judge its evaluation under its lock, not under that of the project,
+    # so the one read before the locks may be stale: it is read again, under the lock of the risk,
+    # which every write of its state holds.
+    evaluation = evaluation_of(session, project_id, change.risk_id, revision_id)
+    if evaluation is None:
+        raise NotFoundError(NOT_FOUND)
     if risk.lock_version != change.lock_version:
         raise PreconditionFailedError(
             STALE_LOCK_VERSION, {"expected_lock_version": risk.lock_version}
         )
-    if is_terminal(facts.state):
-        raise refuse(PROJECT_NOT_TERMINAL)
     if evaluation.state == OCCURRED:
         raise refuse(RISK_NOT_OCCURRED)
     written = (
@@ -414,8 +438,8 @@ def change_identity(
     # The identity is no entry of the history and no entry restores it: its counter, which the
     # entries of the risk are judged on, is carried to them, so that it is no conflict (US-2590/L2).
     carry_everywhere(session, project_id, {risk.id: (before, risk.lock_version)})
-    if renamed and current is not None:
-        _rename_in_revision(session, (project_id, current), written[0], act)
+    if renamed:
+        _rename_in_revision(session, (project_id, evaluation), written[0], act)
 
 
 def _rename_in_revision(

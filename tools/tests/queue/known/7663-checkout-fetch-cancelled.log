@@ -1,0 +1,3 @@
+2026-12-28T22:48:48.6848904Z ##[group]Fetching the repository
+2026-12-28T22:48:48.6854505Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-28T22:53:47.0347419Z ##[error]The operation was canceled.

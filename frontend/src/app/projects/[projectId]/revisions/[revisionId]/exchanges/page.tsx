@@ -25,7 +25,6 @@
 import { FileDown } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { readOrRefused } from "@/api/problem";
@@ -70,6 +69,7 @@ import { refusedPeriod } from "@/components/grid/period";
 import type { GridPreferences } from "@/components/grid/settings";
 import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 import { contextQuery, type PageSearchParams } from "@/navigation/context";
@@ -184,7 +184,7 @@ function KindChoice({
       <ul className="flex flex-wrap gap-2">
         {choices.map((choice) => (
           <li key={choice ?? "all"}>
-            <Link
+            <AppLink
               href={startOf(at, 0, choice)}
               aria-current={choice === kind ? "page" : undefined}
               className={cn(
@@ -193,7 +193,7 @@ function KindChoice({
               )}
             >
               {choice === undefined ? t("exchanges.kinds.all") : t(`enums.ExchangeKind.${choice}`)}
-            </Link>
+            </AppLink>
           </li>
         ))}
       </ul>

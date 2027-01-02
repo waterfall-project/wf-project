@@ -4,7 +4,8 @@
 
 The curves of the projects In progress or Completed — the documents ``cost_curve`` and
 ``cost_curve_payment_delays`` of the indicators (EP-10), those ``getCostCurve`` gives on the
-current day, those their last marking kept at a past date — and, for an offer,
+current day, read of the revision the scope retained (``day_reading_of``, #4339), those their
+last marking kept at a past date — and, for an offer,
 ``portfolio_offer_curves``
 weighted by its probability of winning, summed month by month over the twelve months before that of
 the date of calculation and the ``horizon_months`` months from it, whatever the period, which only
@@ -29,9 +30,8 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from waterfall.core.costs.interface import PROJECT
 from waterfall.core.estimate.interface import end_of
-from waterfall.core.indicators.interface import IndicatorKind, IndicatorsReading, cost_curve
+from waterfall.core.indicators.interface import IndicatorKind, day_cost_curve, day_reading_of
 from waterfall.core.portfolio.aggregation import (
     ZERO_AMOUNT,
     month_label,
@@ -93,14 +93,22 @@ def _curves(
     }
     retained = {key: each for key, each in resolved.projects.items() if key in weights}
     offers = {key: each for key, each in retained.items() if each.state == PRICING}
-    own = [key for key in retained if key not in offers]
+    own = {
+        key: each.revision_id
+        for key, each in retained.items()
+        if key not in offers and each.revision_id is not None
+    }
     if resolved.on_current_day:
         held = documents_of(session, replace(resolved, projects=offers), reading, (OFFER_CURVES,))
-        asked = IndicatorsReading(PROJECT, reading.at)
         delayed = kind == "cost_curve_payment_delays"
         found = {
-            key: cost_curve(session, key, asked, payment_delays=delayed, cache=reading.cache)
-            for key in own
+            key: day_cost_curve(
+                session,
+                day_reading_of(session, key, revision_id, reading.at),
+                payment_delays=delayed,
+                cache=reading.cache,
+            )
+            for key, revision_id in own.items()
         }
     else:
         held = documents_of(

@@ -68,12 +68,6 @@ step = "Run make coverage-back"
 run = 46364377188
 
 [[extract]]
-log = "known/5629-witness-deadline.log"
-job = "back / tests (6/7)"
-step = "Run make coverage-back"
-run = 50450463311
-
-[[extract]]
 log = "known/2932-nodes-move.log"
 job = "back / tests (1/2)"
 step = "Run make coverage-back"
@@ -206,12 +200,6 @@ step = "Run make e2e"
 run = 41981582686
 
 [[extract]]
-log = "known/5629-witness-twice.log"
-job = "back / tests (6/7)"
-step = "Run make coverage-back"
-run = 47284741926
-
-[[extract]]
 log = "known/2937-lock.log"
 job = "back / tests (1/2)"
 step = "Run make coverage-back"
@@ -320,7 +308,19 @@ step = "Run make check-chart"
 run = 52021907136
 
 [[extract]]
+log = "known/7546-download-then-cancelled-paths.log"
+job = "service / paths (3/5)"
+step = "Run make check-service"
+run = 52977228898
+
+[[extract]]
 log = "known/7539-entry-viewport.log"
 job = "e2e / paths (2/5)"
 step = "Run make e2e"
 run = 52011633457
+
+[[extract]]
+log = "known/7663-checkout-fetch-cancelled.log"
+job = "changes"
+step = "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+run = 52402387279

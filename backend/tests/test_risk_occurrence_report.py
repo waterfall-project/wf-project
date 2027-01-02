@@ -5,9 +5,9 @@
 US-2620/L1. A read that writes nothing: the tasks and the lines of the own estimate added in the
 order of its plan, the task bearing the provision changed by its dates and its duration, the
 provision line removed and its amount, the reasons that refuse it (``TASK_WITHOUT_WORKING_HOURS``),
-the counters read of the main structure and of the risk, and ``creates_current_revision``; a risk
-that is not identified refused by 409, ``risk_identified`` missing (WF-RIS-0060). Every answer is
-checked against the contract (``ContractClient``).
+the counters read of the main structure and of the risk; a risk that is not identified refused by
+409, ``risk_identified`` missing (WF-RIS-0060). Every answer is checked against the contract
+(``ContractClient``).
 """
 
 from datetime import date
@@ -17,7 +17,7 @@ from uuid import UUID
 
 import pytest
 from estimate_support import Costing, costing
-from nodes_support import mark, refusal
+from nodes_support import refusal
 from occurrence_support import (
     DIAGNOSTIC,
     OWN_PLAN,
@@ -30,7 +30,7 @@ from occurrence_support import (
     idle_diagnostic,
     occurring,
 )
-from projects_support import PROJECTS, Scene, contribute, person, put_in_state
+from projects_support import Scene, put_in_state
 from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, Risks, costed
 from sqlalchemy import update
@@ -117,25 +117,9 @@ def test_the_report_returns_the_counters_read_and_writes_nothing(ready: Occurrin
     report = ready.reported()
     assert report["main_structure_lock_version"] == before[3]["lock_version"]
     assert report["risk_lock_version"] == before[2]["lock_version"]
-    assert report["creates_current_revision"] is False
     assert ready.reported() == report
     after = (ready.main(), ready.own(), ready.read(), ready.main_structure())
     assert after == before
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_without_a_current_revision_the_report_is_judged_on_the_last_marked_one(
-    ready: Occurring,
-) -> None:
-    # The second revision marked, the report is that of the occurrence which would open the next,
-    # its counter that of the main structure the marking froze.
-    mark(ready.project.stage, ready.revision, "v2.0")
-    report = ready.reported()
-    assert report["creates_current_revision"] is True
-    held = ready.main_structure(ready.revision["revision_id"])
-    assert report["main_structure_lock_version"] == held["lock_version"]
-    assert [each["label"] for each in report["differences"][:1]] == [DIAGNOSTIC]
-    assert report["provision_amount"] == PROVISION
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
@@ -255,23 +239,6 @@ def test_a_background_task_writing_in_the_project_refuses_the_report(
         submit(session, queue, "revision_mark", stage.manager.user_id, payload)
     answer = ready.report()
     assert refusal(answer) == (409, CONDITION, {"missing_condition": "no_background_task_running"})
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_without_a_current_revision_a_reader_who_may_not_create_one_is_refused(
-    ready: Occurring, realm: TestRealm
-) -> None:
-    # The occurrence would create the revision (WF-RIS-0060): who lacks ``revisions.write`` has
-    # ``may_create_revision`` missing, after the conditions of the project and of the risk.
-    stage = ready.project.stage
-    mark(stage, ready.revision, "v2.0")
-    reader = person(stage.database, realm, "risks.read", "planning.read", "estimate.read")
-    contribute(stage.database, stage.project["project_id"], reader, "contributor")
-    answer = ready.api.get(
-        f"{PROJECTS}/{ready.project.project_id}/risks/{ready.risk['risk_id']}/occurrence",
-        headers=reader.headers,
-    )
-    assert refusal(answer) == (409, CONDITION, {"missing_condition": "may_create_revision"})
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")

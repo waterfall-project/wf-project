@@ -656,22 +656,20 @@ def test_the_marking_after_the_occurrence_keeps_the_step_and_a_reading_before_it
     risk: RiskDifferential,
     worker: Worker,
     clock: Callable[[date], datetime],
-    database: Database,
 ) -> None:
     # Propre à l'US : the revision marked before the occurrence kept its curves without the step;
-    # the occurrence, in the revision it opens, then its marking, keep the earned value with what
-    # it brought and the step; a reading `as_of` earlier than the occurrence reads the first.
+    # the occurrence, in the revision opened after, then its marking, keep the earned value with
+    # what it brought and the step; a reading `as_of` earlier than the occurrence reads the first.
     stage = risk.project.stage
     today = datetime.now(UTC).date()
     first = {"revision_id": str(risk.project.revision_id)}
     clock(today - 5 * ONE_DAY)
     marked(stage, first, "v1.0")
+    opened = Risks(api, risk.project).revision(whole=True)
+    current = opened["revision_id"]
     assert occurred(api, risk, worker)["status"] == "succeeded"
-    with database.transaction() as session:
-        current = session.scalars(select(Project.current_revision_id)).one()
-    assert current is not None
     clock(today)
-    marked(stage, {"revision_id": str(current)}, "v2.0")
+    marked(stage, {"revision_id": current}, "v2.0")
     kept = curve(api, stage, EARNED_VALUE_CURVES, f"?revision_id={current}")
     assert kept["context"]["is_stored"] is True
     assert [(each["amount"], each["risk_label"]) for each in kept["steps"]] == [

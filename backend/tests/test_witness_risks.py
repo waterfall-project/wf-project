@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The tranche of the risks and the amendments of the witness, loaded and read (US-2650/L1).
 
-``load-witness`` opens the revision 101 by the declaration of the three risks of PRJ-001, each at
-its instant, enters their own estimates, enters in the amendment 1 what separates the offer from the
-reference, merges it on 1 February, which marks the 101 and makes it the reference, opens the 102
-by a review, dismisses 753, makes 752 occur on 20 February, and updates the amendment 2 in the 102
-after the last write of its main structure (EP-08, "Le chargeur du témoin").
+``load-witness`` declares in the revision 101, opened, the three risks of PRJ-001, each at its
+instant, enters their own estimates, enters in the amendment 1 what separates the offer from the
+reference, merges it on 1 February, which marks the 101 and makes it the reference, then in the
+102, opened, reviews them, dismisses 753, makes 752 occur on 20 February, and updates the amendment
+2 there after the last write of its main structure (EP-08, "Le chargeur du témoin").
 
 The rows are those of the witness, identifiers and instants included, and two loadings write the
 same; what the service reads of them is compared with the examples of the contract, counters

@@ -371,6 +371,7 @@
         "undo": "Change undone. {count, plural, =0 {No more changes to undo.} one {# change left to undo.} other {# changes left to undo.}}",
         "redo": "Change redone. {count, plural, =0 {No more changes to redo.} one {# change left to redo.} other {# changes left to redo.}}"
       },
+      "givenUp": "Nothing was undone or redone: the gesture asked before changed nothing, or its result is not known.",
       "told": {
         "undo": "Undo is unavailable: the server does not keep the history of the entries yet.",
         "redo": "Redo is unavailable: the server does not keep the history of the entries yet."
@@ -448,7 +449,11 @@
       "taskHint": "Name the task. It is created as a leaf, automatic, of one day, without predecessor.",
       "lineHint": "Choose the cost type, then the role or the category by typing a few letters, and the quantity of the line. The other fields are entered in the grid.",
       "composedLabel": "Optional: by default, the label of the task that bears the line, followed by that of its role.",
-      "busy": "Waits for the write under way to end."
+      "busy": "Waits for the write under way to end.",
+      "drop": "Move",
+      "paste": "Paste",
+      "givenUp": "“{gesture}” was not done: the row “{label}” is no longer in the grid.",
+      "noLongerOffered": "“{gesture}” is no longer possible on “{label}”: nothing was done."
     },
     "columnsMenu": {
       "open": "Columns",
@@ -1356,6 +1361,9 @@
   "commands": {
     "label": "Commands",
     "unmet": "{count, plural, one {Unmet condition} other {Unmet conditions}}: {conditions}.",
+    "remedy": {
+      "current_revision_exists": "Open the revision first, from revision management."
+    },
     "or": " or ",
     "sidebar": {
       "help": "Folds the side bar to its icons, or unfolds it."
@@ -2790,7 +2798,6 @@
   "riskOccurrenceReport": {
     "title": "Report of the occurrence",
     "reading": "Reading the report…",
-    "createsRevision": "The project has no revision in progress: the occurrence first creates it by copying the last marked revision, and merges the risk estimate into it, in the same background task. If it fails, no revision is created.",
     "completedTitle": "Tasks completed by the occurrence",
     "completed": "{count, plural, =0 {No task completed by the occurrence} one {# task completed by the occurrence} other {# tasks completed by the occurrence}}",
     "completedTask": "“{label}”: the risk estimate abandons it; it is kept and completed on the day of the occurrence, its remaining to commit brought to zero.",
@@ -2801,7 +2808,6 @@
     "earnedRemoved": "Earned value withdrawn: {amount}",
     "provision": "The line of provision of the risk is withdrawn from the remaining to commit: {amount} of provision less.",
     "refusals": "{count, plural, one {# reason refuses the occurrence} other {# reasons refuse the occurrence}}",
-    "unavailable": "If the project has no revision in progress, the report is read on a copy that the server does not complete in time: open a revision, prepare the risk estimate in it, then ask for the report again.",
     "reread": "Read the report again"
   },
   "projectForm": {

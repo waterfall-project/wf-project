@@ -81,7 +81,13 @@ def _copy_tasks(copy: RevisionCopy, node: TableValuedAlias, *, attached: bool) -
         else {"work_package_id": null(), "order_item_id": null()}
     )
     names, columns = copied_columns(
-        TASK, {"node_id": node.c.copy, "structure_id": node.c.structure, **kept}
+        TASK,
+        {
+            "node_id": node.c.copy,
+            "revision_id": literal(copy.target, Uuid()),
+            "structure_id": node.c.structure,
+            **kept,
+        },
     )
     rows = (
         select(*columns)

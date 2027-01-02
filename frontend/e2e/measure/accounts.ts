@@ -190,7 +190,7 @@ async function reactivated(
   const [first] = failed;
   if (first !== undefined) {
     const left = failed.map(({ manager }) => manager).join(", ");
-    throw new Error(`project managers of the witness left deactivated: ${left}`, {
+    throw new Error(`project managers of the project left deactivated: ${left}`, {
       cause: first.reason,
     });
   }

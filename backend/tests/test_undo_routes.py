@@ -12,7 +12,7 @@ the places, the parents and the elements of the work breakdown that others hold 
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 from support import wait_for_a_lock
 
 from waterfall.core.history.interface import RecordedChange, UndoStack, recording
+from waterfall.core.history.tables import UndoEntry
 from waterfall.core.planning import writing
 from waterfall.core.planning.interface import snapshot, undo_last_change
 from waterfall.core.planning.tables import (
@@ -88,6 +89,8 @@ def rows(stage: Scene, table: Any) -> int:
 # --- The deletion of a task, undone --------------------------------------------------------------
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.requirement("WF-IHM-0110-A")
 def test_the_deletion_of_a_task_then_its_undoing_give_back_the_task_its_links_and_inscriptions(
     tree: Tree, stage: Scene, who: Person
@@ -160,6 +163,53 @@ def test_the_undoing_of_a_deletion_gives_back_the_subtree_in_its_place_and_the_s
         task["node_id"],
     ]
     assert body["written"]["ancestors"] == []
+
+
+def as_kept_before_the_revision(value: object, forgotten: list[object]) -> object:
+    """Give the objects of an entry without the revision of their tasks, noting those it was in.
+
+    As the 0.4.0 keeps them, whose tasks have no such column.
+    """
+    if isinstance(value, list):
+        return [
+            as_kept_before_the_revision(each, forgotten) for each in cast("list[object]", value)
+        ]
+    if not isinstance(value, dict):
+        return value
+    kept = {
+        key: as_kept_before_the_revision(each, forgotten)
+        for key, each in cast("dict[str, object]", value).items()
+    }
+    task = kept.get("task")
+    if isinstance(task, dict) and "revision_id" in task:
+        forgotten.append(cast("dict[str, object]", task).pop("revision_id"))
+    return kept
+
+
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
+def test_a_task_brought_back_by_an_entry_that_kept_no_revision_is_inserted_with_that_of_its_node(
+    tree: Tree, who: Person, owner: Engine
+) -> None:
+    # [US-5760] « le code fournit toujours la colonne » : une entrée écrite avant elle — par la
+    # 0.4.0, avant la mise à jour ou après un retour arrière — ne la garde pas.
+    works = tree.made("Travaux", who=who)
+    assert delete(tree, tree.node(works["node_id"]), who).status_code == 200
+    forgotten: list[object] = []
+    with owner.begin() as connection:
+        found = connection.execute(select(UndoEntry.id, UndoEntry.before)).all()
+        for entry_id, before in found:
+            connection.execute(
+                update(UndoEntry)
+                .where(UndoEntry.id == entry_id)
+                .values(before=as_kept_before_the_revision(before, forgotten))
+            )
+    assert forgotten
+
+    answer = undo(tree, who)
+
+    assert answer.status_code == 200, answer.text
+    assert tree.labels() == ["Travaux"]
 
 
 # --- The changes undone and redone --------------------------------------------------------------

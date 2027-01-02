@@ -8,17 +8,21 @@ out of reach, and stays what it was.
 """
 
 import dataclasses
+import re
 import time
+from datetime import timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg import errors
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
+import waterfall
 from waterfall.api.app import create_app
 from waterfall.platform import database as database_module
 from waterfall.platform.database import (
@@ -27,10 +31,14 @@ from waterfall.platform.database import (
     POOL_OVERFLOW,
     POOL_SIZE,
     POOL_TIMEOUT,
+    SessionBounds,
     create_database_engine,
+    create_observation_engine,
+    engine_url,
     is_unreachable,
 )
 from waterfall.platform.maintenance import Maintenance
+from waterfall.worker.backup import DATABASES, connect, connection
 
 if TYPE_CHECKING:
     from typing import Any
@@ -155,6 +163,69 @@ def test_a_second_burst_of_requests_opens_no_connection_the_first_one_opened(
     event.listen(database.engine, "connect", record)
     burst()
     assert opened == []
+
+
+BOUNDS = SessionBounds(*(timedelta(seconds=30) for _ in range(3)))
+
+
+@pytest.mark.story("US-5860")
+def test_a_session_of_the_service_compiles_no_statement_and_keeps_universal_time(
+    service_database_url: str,
+) -> None:
+    # « toute session que le service ouvre sur sa base a `jit` à `off` […], à côté du fuseau
+    # horaire »: that of the worker, of the migrations and of the commands, that of the requests,
+    # bounded, and that of the observation.
+    engines = (
+        create_database_engine(service_database_url),
+        create_database_engine(service_database_url, BOUNDS),
+        create_observation_engine(engine_url(service_database_url)),
+    )
+    held: list[tuple[object, ...]] = []
+    for engine in engines:
+        with engine.connect() as connection:
+            held.append(
+                tuple(connection.scalar(text(f"SHOW {name}")) for name in ("jit", "timezone"))
+            )
+        engine.dispose()
+    assert held == [("off", "UTC")] * 3
+
+
+@pytest.mark.story("US-5860")
+def test_every_engine_of_the_service_is_opened_in_one_place() -> None:
+    # « API, worker, migrations, commandes » : every session is opened by the engines, with these
+    # settings, or by the backup and the restoration, which connect by the driver and turn the
+    # compilation off themselves (the test below).
+    source = Path(waterfall.__file__).parent
+    opening = re.compile(
+        r"\b(?:create_engine|create_async_engine|engine_from_config|async_engine_from_config"
+        r"|(?:psycopg\.(?:Async)?(?:Connection\.)?|(?:Async)?Connection\.)connect)\("
+    )
+    found = {
+        each.relative_to(source).as_posix()
+        for each in source.rglob("*.py")
+        if opening.search(each.read_text(encoding="utf-8"))
+    }
+    assert found == {"platform/database.py", "worker/backup.py"}
+
+
+@pytest.mark.story("US-5860")
+def test_a_session_of_the_backup_and_the_restoration_on_the_service_compiles_no_statement(
+    service_database_url: str, tmp_path: Path
+) -> None:
+    # « toute session que le service ouvre sur sa base a `jit` à `off` » : those opened without an
+    # engine, by the driver and by pg_dump and pg_restore, which the environment tells. Keycloak's
+    # database, which the same functions reach, keeps its own setting.
+    with connect(service_database_url) as session:
+        assert session.execute("SHOW jit").fetchone() == ("off",)
+    with connect(service_database_url, database=DATABASES[1]) as session:
+        assert session.execute("SHOW jit").fetchone() == ("on",)
+
+    service = tmp_path / "waterfall.service"
+    address = f"{service_database_url}?options=-cjit%3Don"
+    assert connection(address, service)["PGOPTIONS"] == "-c jit=off"
+    assert "options=" not in service.read_text(encoding="utf-8")
+    assert "PGOPTIONS" not in connection(address, service, DATABASES[1])
+    assert "options=-cjit=on" in service.read_text(encoding="utf-8")
 
 
 def driver_failure(driver: psycopg.Error) -> OperationalError:

@@ -803,8 +803,8 @@ def test_a_revision_bears_tasks_and_lines_when_every_question_registered_says_so
 ) -> None:
     # How EP-06 and EP-07 answer ``revision_has_tasks_and_lines`` (``register_tasks_and_lines``),
     # a detail of the realization which reprises no Vérif: the planning answers whether the revision
-    # bears a task (``revision_has_tasks``, US-1380/L1), the estimate whether it bears a line
-    # (``revision_has_lines``, US-1490/L3); every question registered must say yes.
+    # bears a task (``revisions_with_tasks``, US-1380/L1), the estimate whether it bears a line
+    # (``revisions_with_lines``, US-1490/L3); every question registered must say yes.
     offers: list[dict[str, Any]] = []
 
     def designation() -> list[str]:
@@ -823,7 +823,7 @@ def test_a_revision_bears_tasks_and_lines_when_every_question_registered_says_so
         assert designation() == ([] if "lines" in holds else ["revision_has_tasks_and_lines"])
     with ExitStack() as registered:
         registered.callback(
-            register_tasks_and_lines("lines", lambda _session, _project, _revision: False)
+            register_tasks_and_lines("lines", lambda _session, _project, _revisions: frozenset())
         )
         assert designation() == ["revision_has_tasks_and_lines"]
 

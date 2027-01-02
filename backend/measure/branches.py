@@ -57,6 +57,7 @@ from sqlalchemy.orm import Session
 from measure.explained import (
     Explained,
     as_service,
+    decomposition,
     explaining,
     owner_address_from_environment,
 )
@@ -443,16 +444,6 @@ def _replay_facts(replays: Sequence[Mapping[str, float]]) -> dict[str, Scalar]:
     }
 
 
-# How a foreign key is named among the triggers of a plan (``Explained``).
-_FOREIGN_KEY = "fk "
-_EXPLAINED_NOTES = (
-    (
-        "passes as the owner of the tables, each statement of the opening explained and timed "
-        "node by node: its parts are read against the total of these passes, slower than the timed "
-        "runs"
-    ),
-    "a trigger deferred to the commit is never fired in a transaction rolled back",
-)
 _LOCKS_NOTES = (
     (
         "the summary is the seconds from the first statement that writes or locks a row of a task "
@@ -591,63 +582,6 @@ def _explained(
     return explained, seconds
 
 
-def _decomposition(name: str, explained: Sequence[Explained], seconds: Sequence[float]) -> Measure:
-    """Give the parts of an opening read in its plans: the median of each over the passes."""
-    triggers: dict[tuple[str, str], list[float]] = {}
-    calls: dict[tuple[str, str], int] = {}
-    statements: dict[str, list[float]] = {}
-    sent: dict[str, int] = {}
-    for each in explained:
-        for key, part in each.triggers.items():
-            triggers.setdefault(key, []).append(part.milliseconds)
-            calls[key] = part.calls
-        for kind, part in each.statements.items():
-            statements.setdefault(kind, []).append(part.milliseconds)
-            sent[kind] = part.calls
-    passes = len(explained)
-    trigger_parts = sorted(
-        (
-            (key, median([*values, *([0.0] * (passes - len(values)))]))
-            for key, values in triggers.items()
-        ),
-        key=lambda item: -item[1],
-    )
-    by_table: dict[str, float] = {}
-    for (key, table), value in trigger_parts:
-        if key.startswith(_FOREIGN_KEY):
-            by_table[table] = by_table.get(table, 0.0) + value
-    user = sum(value for (key, _), value in trigger_parts if not key.startswith(_FOREIGN_KEY))
-    return Measure(
-        name=name,
-        summary=summarise(list(seconds)),
-        facts={
-            "triggers_median_ms": round(user, 1),
-            "foreign_keys_median_ms": round(sum(by_table.values()), 1),
-            "statements_median_ms": round(sum(median(values) for values in statements.values()), 1),
-            **{
-                f"foreign_keys_on_{table}_median_ms": round(value, 1)
-                for table, value in sorted(by_table.items(), key=lambda item: -item[1])
-            },
-        },
-        rows=(
-            *(
-                {
-                    "trigger": key,
-                    "table": table,
-                    "median_ms": round(value, 1),
-                    "calls": calls[(key, table)],
-                }
-                for (key, table), value in trigger_parts
-            ),
-            *(
-                {"statement": kind, "median_ms": round(median(values), 1), "count": sent[kind]}
-                for kind, values in sorted(statements.items(), key=lambda item: -median(item[1]))
-            ),
-        ),
-        notes=_EXPLAINED_NOTES,
-    )
-
-
 def measure_branches(database: Database, runs: int) -> tuple[Measure, ...]:
     """Measure the branches on PRJ-001 and on the project of twenty risks; see the module."""
     owner = database_of(owner_address_from_environment())
@@ -708,7 +642,7 @@ def measure_project(
     ):
         state |= _vacuumed(owner, key)
         explained, seconds = _explained(owner, role, chain, runs)
-        found.append(_decomposition(f"{opening}, decomposed [{code}]", explained, seconds))
+        found.append(decomposition(f"{opening}, decomposed [{code}]", explained, seconds))
     state |= _vacuumed(owner, "grid")
     found.append(_grid(database, target, code, runs))
     found.insert(

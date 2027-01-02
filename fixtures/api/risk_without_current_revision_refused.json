@@ -1,0 +1,10 @@
+{
+  "summary": "Une saisie d'un risque sur le projet sans révision en cours (project_without_current_revision), la révision 102 abandonnée : sa déclaration, sa modification, le changement de sa provision, son réexamen, sa suppression, le compte rendu de sa survenance ou sa survenance. Refusée par la condition qui manque, current_revision_exists, que la commande disait d'avance, à qui porte la permission de créer une révision comme à qui ne la porte pas ; rien n'est écrit, aucune révision n'est créée : elle s'ouvre d'abord (createRevision), et la saisie se refait (WF-RIS-0010, WF-ARC-0090, WF-IHM-0090, #7609).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {"missing_condition":"current_revision_exists"},
+    "correlation_id": "01926f3a-7c00-7000-8000-7a8f756cea82"
+  }
+}

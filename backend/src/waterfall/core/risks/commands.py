@@ -7,9 +7,10 @@ sent in spite of it, so that a command said unavailable and the call refused nam
 condition. A command is listed to the caller who holds its permission, in the order of
 ``RiskCommand``: the entries under ``risks.write``, the occurrence under ``risk_occurrence`` alone,
 which includes the merge it triggers (WF-ADM-0100). The risk names only what depends on it — its
-state, its citation by a marked revision — and, for the occurrence, the revision the occurrence
-would create; the conditions of the project and of the revision are on their commands. A terminal
-project lists none (WF-CYC-0100).
+state, its citation by a marked revision — and, for every command, the current revision its project
+does not have, named first (``current_revision_exists``): no entry of a risk opens the revision,
+which is opened by its own command (WF-RIS-0010; #7054, #7611). The conditions of the project and of
+the revision are on their commands. A terminal project lists none (WF-CYC-0100).
 
 An occurred risk has the change of its identity, the review and the deletion unavailable,
 ``risk_not_occurred`` missing, no transition leaving it (WF-RIS-0020); a risk that is not identified
@@ -27,6 +28,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from waterfall.core.projects.interface import (
+    CURRENT_REVISION_EXISTS,
     PROJECT_MANAGER,
     TERMINAL,
     CommandAvailability,
@@ -40,11 +42,9 @@ if TYPE_CHECKING:
 
 WRITE = "risks.write"
 OCCURRENCE = "risk_occurrence"
-REVISIONS_WRITE = "revisions.write"
 RISK_NOT_OCCURRED = "risk_not_occurred"
 RISK_IDENTIFIED = "risk_identified"
 RISK_NOT_CITED = "risk_not_cited"
-MAY_CREATE_REVISION = "may_create_revision"
 IDENTIFIED, OCCURRED, DISMISSED = "identified", "occurred", "dismissed"
 
 
@@ -74,13 +74,13 @@ class RiskStanding:
 
     ``state`` the state of the risk in the revision read; ``cited`` whether a marked revision holds
     an evaluation of it; ``terminal`` whether its project is; ``current`` whether its project has a
-    current revision, which the occurrence creates otherwise; ``kind`` the quality of the reader on
+    current revision, which every command of a risk asks; ``kind`` the quality of the reader on
     the project (none: no contributor), which the occurrence, a structuring action reserved to the
     project managers, reads (WF-ADM-0100, WF-PRJ-0060). ``own_estimate_missing`` what the own
     estimate of the risk lacks to be reviewed and to occur — ``own_estimate_whole``, then
     ``own_estimate_up_to_date`` (``own_estimate_missing``, EP-30) —, which only a risk identified
     names: the review that dismisses requires neither. Without a current revision, neither is
-    named: the write recomposes and updates it in the revision it opens (``prepare_own_estimate``).
+    named: the own estimate is judged once the revision is opened.
     """
 
     state: RiskState
@@ -91,30 +91,26 @@ class RiskStanding:
     own_estimate_missing: tuple[str, ...] = ()
 
 
-def risk_conditions(
-    command: RiskCommand, standing: RiskStanding, permissions: Collection[str]
-) -> tuple[str, ...]:
+def risk_conditions(command: RiskCommand, standing: RiskStanding) -> tuple[str, ...]:
     """Name the conditions of a risk a command lacks, in the order the contract lists them."""
     occurred = standing.state == OCCURRED
     missing: list[str] = []
     if command == "declare_occurrence" and standing.kind != PROJECT_MANAGER:
         missing += quality_conditions(standing.kind, manager=True)
+    if not standing.current:
+        missing.append(CURRENT_REVISION_EXISTS)
     if command in {"update", "review", "delete"} and occurred:
         missing.append(RISK_NOT_OCCURRED)
     if command in {"update_provision", "declare_occurrence"} and standing.state != IDENTIFIED:
         missing.append(RISK_IDENTIFIED)
     if command == "delete" and standing.cited:
         missing.append(RISK_NOT_CITED)
-    occurring = command == "declare_occurrence" and not standing.current
-    if occurring and REVISIONS_WRITE not in permissions:
-        missing.append(MAY_CREATE_REVISION)
     if (
         command in {"review", "declare_occurrence"}
         and standing.state == IDENTIFIED
         and standing.current
     ):
-        # Last: the screen recomposes and updates the own estimate first (WF-RIS-0070); without a
-        # current revision, the write recomposes and updates it in the one it opens (EP-30).
+        # Last: the screen recomposes and updates the own estimate first (WF-RIS-0070).
         missing.extend(standing.own_estimate_missing)
     return tuple(missing)
 
@@ -126,7 +122,7 @@ def risk_commands(
     if standing.terminal:
         return ()
     return tuple(
-        CommandAvailability(command, risk_conditions(command, standing, permissions))
+        CommandAvailability(command, risk_conditions(command, standing))
         for command, permission in RULES
         if permission in permissions
     )

@@ -313,7 +313,8 @@ class FacetHooks:
     of the nodes of the kind under each task named, and ``roles`` the roles themselves, which the
     refusal of a task without an hour names (US-3330); ``create`` writes the facet of a node
     created;
-    ``snapshot`` gives the facets as the history keeps them, ``restore`` writes them back;
+    ``snapshot`` gives the facets as the history keeps them, ``restore`` writes them back into the
+    revision given with its project;
     ``reinflate`` prices again the nodes on the dates of their tasks and gives those whose amounts
     or year moved, refusing one carried past a column (``RepricedBeyondColumnError``); ``totals``
     gives the figures of each node named; ``filters`` keeps, of the nodes named, those a filter
@@ -359,7 +360,7 @@ class FacetHooks:
     roles: Callable[[Session, UUID, Collection[UUID]], Mapping[UUID, Collection[UUID]]]
     create: Callable[[FacetCreation], None]
     snapshot: Callable[[Session, UUID, Collection[UUID]], Mapping[UUID, FacetState]]
-    restore: Callable[[Session, UUID, Mapping[UUID, JsonValue], Act], None]
+    restore: Callable[[Session, tuple[UUID, UUID], Mapping[UUID, JsonValue], Act], None]
     reinflate: Callable[[Session, UUID, Mapping[UUID, BearingTask]], frozenset[UUID]]
     totals: Callable[[Session, UUID, Collection[UUID]], Mapping[UUID, Amounts]]
     filters: Callable[[Session, UUID, Collection[UUID], object], frozenset[UUID]]
@@ -437,11 +438,16 @@ def calendar_of(
 
 
 def calendars_of(
-    session: Session, project_id: UUID, task_ids: Collection[UUID]
+    session: Session,
+    project_id: UUID,
+    task_ids: Collection[UUID],
+    *,
+    default: Applicable | None = None,
 ) -> dict[UUID, Applicable]:
     """Give the calendar applicable to each task named, the default and the facets read once.
 
-    Computed once for each set of calendars named: the tasks of a structure name few of them, and
-    an intersection costs the building of a calendar (#3048).
+    The default is read here unless ``default`` gives it. Computed once for each set of calendars
+    named: the tasks of a structure name few of them, and an intersection costs the building of a
+    calendar (#3048).
     """
-    return applicable_calendars(session, named_calendars(session, project_id, task_ids))
+    return applicable_calendars(session, named_calendars(session, project_id, task_ids), default)

@@ -86,5 +86,6 @@ def post_update(
     accepted = tuple(each.root for each in body.cost_category_ids)
     update = RateUpdate(revision_id, body.lock_version.root, accepted)
     apply_rate_update(session, project_id, update, act)
-    view = read_revision(session, project_id, revision_id, viewer_of(actor))
-    return described(session, [view])[0]
+    reader = viewer_of(actor)
+    view = read_revision(session, project_id, revision_id, reader)
+    return described(session, [view], reader)[0]

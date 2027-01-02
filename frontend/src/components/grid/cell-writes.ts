@@ -13,21 +13,22 @@
  * all answered (`GridConfig.retotal`). A grid compared to a base is the one exception to the rule
  * of EP-02 (US-2340, decision of 2026-11-15): no write answers the marks of a comparison — which
  * rows differ from the base, the values of the base, the differences —, so once its writes all
- * answered, and one at least was done, it reads its screen anew, once (`CellRules.reread`,
- * `router.refresh`), as `retotal` reads the totals; the answers taken before it asked give way to
- * that reading, those given since stay laid over it, and the cursor and the cells under way are
- * kept, the state of the grid with them. Out of a comparison, the page is not read anew: only the
- * cards of the indicators of its screen are, at the same condition — every write answered, one at
- * least done —, by a server action that renders them alone (`useAskCards`, US-3920, decision of
- * 2026-12-01), the cursor and the cells under way kept; a grid compared reads them with its screen,
- * and asks nothing more. Until the server answers, the cell shows what was validated, as pending; a
- * refusal leaves the row as it was, and is told as every screen tells one (`OutcomeNotice`) — a
- * session lost among them, which leads to the sign-in page and back to the screen (WF-SEC-0020) —,
- * the cell it refused named with it, which the grid marks and has it describe (EP-14/L44d). A
- * refusal by field is told by the reason of its field (`byField`, #817.1), and only a refusal of
- * the value marks the cell: the API out of reach, a version gone stale or a session lost say
- * nothing of what was entered (#819.2). A value the row answered already holds writes nothing
- * (#819.8). Each write is told the screen (`writing`), whose gestures wait for it (#1224).
+ * answered, and one at least was done, it reads its comparison anew, once (`CellRules.reread`),
+ * alone or with its page (US-5430), as `retotal` reads the totals; the answers taken before it
+ * asked give way to that reading, those given since stay laid over it, and the cursor and the cells
+ * under way are kept, the state of the grid with them. Out of a comparison, the page is not read
+ * anew: only the cards of the indicators of its screen are, at the same condition — every write
+ * answered, one at least done —, by a server action that renders them alone (`useAskCards`,
+ * US-3920, decision of 2026-12-01), the cursor and the cells under way kept; a grid compared has
+ * them read with its comparison, and asks nothing more. Until the server answers, the cell shows
+ * what was validated, as pending; a refusal leaves the row as it was, and is told as every screen
+ * tells one (`OutcomeNotice`) — a session lost among them, which leads to the sign-in page and back
+ * to the screen (WF-SEC-0020) —, the cell it refused named with it, which the grid marks and has it
+ * describe (EP-14/L44d). A refusal by field is told by the reason of its field (`byField`, #817.1),
+ * and only a refusal of the value marks the cell: the API out of reach, a version gone stale or a
+ * session lost say nothing of what was entered (#819.2). A value the row answered already holds
+ * writes nothing (#819.8). Each write is told the screen (`writing`), whose gestures wait for it
+ * (#1224).
  *
  * A cell keeps the raw value of its last write under way (`latest`), which an entry of it starts
  * from and is judged against, and counts its writes under way: written twice before the first
@@ -91,6 +92,8 @@ import {
 } from "./answers";
 import { useAskCards } from "./cards-reading";
 import type { CellEntry, GridConfig, RowsWritten } from "./columns";
+import { type GestureQueue, WROTE_NOTHING } from "./gesture-queue";
+import { useNodesUnderWay } from "./grid-reading";
 
 /**
  * The server answered another row than the one written: an unexpected error of the service, told
@@ -112,12 +115,13 @@ export interface CellReading<Row, Totals> {
 
 /**
  * How a grid tells its rows apart, reads its totals anew and judges an answer against a row read;
- * and, for a grid compared to a base, how it reads its screen anew once its writes answered
- * (`reread`), in place of its totals alone. None, and nothing is read anew but the totals.
+ * and, for a grid compared to a base, how it reads its comparison anew once its writes answered —
+ * alone, or with its page — (`reread`), in place of its totals alone. None, and nothing is read
+ * anew but the totals.
  */
 export type CellRules<Row, Totals> = Pick<
   GridConfig<Row, string, Totals>,
-  "rowKey" | "retotal" | "fresher"
+  "rowKey" | "retotal" | "totalsAnew" | "fresher"
 > & { readonly reread?: (() => void) | undefined };
 
 /**
@@ -156,6 +160,11 @@ interface Pending {
   readonly shown: string;
   readonly last: UnderWay;
   readonly count: number;
+}
+
+/** A cell validated that waits its turn behind a gesture, whatever address the grid is read at. */
+interface WaitingCell extends Omit<Pending, "count"> {
+  readonly cell: string;
 }
 
 /** What the writes answered at an address, which the callbacks change: one per address. */
@@ -302,11 +311,11 @@ function changed<V>(map: ReadonlyMap<string, V>, key: string, value: V | undefin
 function sent(
   pending: ReadonlyMap<string, Pending>,
   cell: string,
-  value: string | null,
+  last: UnderWay,
   shown: string,
 ): ReadonlyMap<string, Pending> {
   const count = (pending.get(cell)?.count ?? 0) + 1;
-  return changed(pending, cell, { shown, last: { value }, count });
+  return changed(pending, cell, { shown, last, count });
 }
 
 /**
@@ -371,12 +380,18 @@ export interface CellWrites<Row, Totals> {
  * apart by `rowKey`, the totals of a reading the writes do not answer read anew by `retotal`, an
  * answer judged against a row read anew by `fresher`. It needs the `NextIntlClientProvider` above
  * it: a refusal kept quiet is noted in the history of the messages, in the sentence a notice would
- * tell it in (`useNoteRefusal`).
+ * tell it in (`useNoteRefusal`). A cell validated while anything waits in the `queue` of the
+ * gestures waits its turn behind it, shown as pending meanwhile (US-5740): it leaves then from the
+ * row as the grid has it, whatever the address it is read at, and never goes without being sent.
+ * The totals are those of the view shown: read by the rules of the render that shows it, and, for
+ * a cell that left at another address than the one it was validated at, never those its write
+ * answered, but read anew by `totalsAnew`.
  */
 export function useCellWrites<Row, Totals>(
   reading: CellReading<Row, Totals>,
-  { rowKey, retotal, fresher, reread: readAnew }: CellRules<Row, Totals>,
+  { rowKey, retotal, totalsAnew, fresher, reread: readAnew }: CellRules<Row, Totals>,
   writing?: (write: Promise<unknown>) => void,
+  queue?: GestureQueue,
 ): CellWrites<Row, Totals> {
   const [state, setState] = useState(() => fresh<Row, Totals>(reading));
   // A reading at another address starts afresh, in the very render that brings it; a reading anew
@@ -414,6 +429,21 @@ export function useCellWrites<Row, Totals>(
   useLayoutEffect(() => {
     latest.current = written;
   });
+  // How the totals and the screen are read anew, as the grid shown reads them: a write answered,
+  // or one that waited its turn, may come from a render of another view.
+  const shownReads = useRef({ retotal, totalsAnew, readAnew });
+  useLayoutEffect(() => {
+    shownReads.current = { retotal, totalsAnew, readAnew };
+  });
+  // Whether a cell that waited left at another view since the totals were last read anew.
+  const viewLeft = useRef(false);
+  // The cells that wait their turn, in the order validated.
+  const [waiting, setWaiting] = useState<readonly WaitingCell[]>([]);
+  /** The last write of a cell not answered yet: one that waits is later than any sent. */
+  const lastOf = (row: string, column: string): Omit<Pending, "count"> | undefined => {
+    const cell = cellKey(row, column);
+    return waiting.findLast((each) => each.cell === cell) ?? pending.get(cell);
+  };
   // The write of each row under way, which the next waits for.
   const queues = useRef(new Map<string, Promise<unknown>>());
   // How many pastes wrote each row: a refusal of a write the paste of its row overtook says
@@ -427,6 +457,7 @@ export function useCellWrites<Row, Totals>(
   // How the cards of the screen are read anew, if it has some, and whether a write was done since
   // they were last asked — whatever the reading the answer was taken over: the service changed.
   const askCards = useAskCards();
+  const nodesUnderWay = useNodesUnderWay();
   const cardsDone = useRef(false);
   const rows = useMemo(
     () =>
@@ -496,7 +527,8 @@ export function useCellWrites<Row, Totals>(
       return;
     }
     done.current = false;
-    // The screen read anew brings the cards with it: none is left to ask once the comparison lifts.
+    // The reading anew brings the cards with it, the page or the one that asks them once its nodes
+    // are shown (`useGridReading`): none is left to ask once the comparison lifts.
     cardsDone.current = false;
     if (latest.current.epoch !== at.epoch) {
       return;
@@ -508,34 +540,50 @@ export function useCellWrites<Row, Totals>(
   /**
    * Once every write answered, and one at least was done since they were last asked, ask the cards
    * of the screen to be read anew — whatever address the grid is at: the cards do not take the
-   * filters of the grid.
+   * filters of the grid —, unless the nodes are being read alone, for a paste that created rows:
+   * that reading asks them itself (US-5740).
    */
   const rereadCards = () => {
     if (askCards === undefined || underWay.current > 0 || !cardsDone.current) {
       return;
     }
     cardsDone.current = false;
-    askCards();
+    if (!nodesUnderWay()) {
+      askCards();
+    }
   };
   /**
    * Once every write answered, and one at least was done, read the totals anew — for a reading
    * whose totals the writes do not answer: an answer is taken only if no write left meanwhile,
    * whose own answer reads them again; a refusal is told unless another is. A grid that reads its
-   * screen anew reads its totals with it.
+   * screen anew reads its totals with it. While the nodes are read alone, that reading brings them,
+   * and takes the place of the answers so far (US-5740, #7728): the page whole, if it fails.
+   * The reading is that of the view shown, whichever view the write was validated in.
    */
   const settle = (at: Book<Row, Totals>, screen: MessageScreen) => {
-    if (readAnew !== undefined) {
-      rereadScreen(at, readAnew);
+    const now = shownReads.current;
+    if (now.readAnew !== undefined) {
+      rereadScreen(at, now.readAnew);
       return;
     }
     rereadCards();
-    if (retotal === undefined || underWay.current > 0 || !done.current) {
+    if (underWay.current > 0) {
+      return;
+    }
+    const read = now.retotal ?? (viewLeft.current ? now.totalsAnew : undefined);
+    viewLeft.current = false;
+    if (read === undefined || !done.current) {
       return;
     }
     done.current = false;
     retotals.current += 1;
+    if (nodesUnderWay()) {
+      askedAnew(at.answers);
+      current(at.epoch, showing(at));
+      return;
+    }
     const asked = retotals.current;
-    void retotal()
+    void read()
       .catch(rejectedRead)
       .then((answer) => {
         if (asked !== retotals.current) {
@@ -572,24 +620,56 @@ export function useCellWrites<Row, Totals>(
   const write = ({ row, column, entry, value, shown: meanwhile }: CellWrite<Row, Totals>) => {
     const key = rowKey(row);
     const cell = cellKey(key, column);
-    const born = pasted.current.get(key) ?? 0;
-    const at = kept();
+    const last: UnderWay = { value };
+    const asked = kept();
+    // The reading it leaves from, and how many pastes had written its row: those of its turn.
+    let at = asked;
+    let born = 0;
+    // Whether the totals it answers are those of another view than the one it left at.
+    let elsewhere = false;
     const screen = shownScreen(project());
     underWay.current += 1;
     retotals.current += 1;
-    current(at.epoch, (before) => ({
-      ...before,
-      pending: sent(before.pending, cell, value, meanwhile),
-    }));
-    const queued = (queues.current.get(key) ?? Promise.resolve()).then(async () => {
+    const depart = () => {
+      at = kept();
+      born = pasted.current.get(key) ?? 0;
+      // The totals a write answers are those of the view its closure was rendered in.
+      elsewhere =
+        shownReads.current.totalsAnew !== undefined &&
+        (at.epoch !== asked.epoch || latest.current.address !== reading.address);
+      viewLeft.current ||= elsewhere;
+      current(at.epoch, (before) => ({
+        ...before,
+        pending: sent(before.pending, cell, last, meanwhile),
+      }));
+    };
+    let leaves: Promise<unknown> = queues.current.get(key) ?? Promise.resolve();
+    // Behind anything that waits, it leaves at its turn, and is counted from then on alone: counted
+    // at once, it would have those before it wait for it, and never leave.
+    const behind = queue?.pending() === true ? queue : undefined;
+    let open: (() => void) | undefined;
+    if (behind === undefined) {
+      depart();
+    } else {
+      const turn = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      leaves = leaves.then(() => turn);
+    }
+    // Whether an undo asked after it has something to undo.
+    let wrote = true;
+    const queued = leaves.then(async () => {
       const memory = at.answers;
-      const from = shownRow(memory, rowKey, key) ?? row;
+      // A row the grid no longer shows — filtered away, or deleted — is written as last known: the
+      // server alone tells the two apart, and its refusal is told.
+      const from = shownRow(memory, rowKey, key) ?? shownRow(asked.answers, rowKey, key) ?? row;
       const first = readRow(memory, rowKey, key);
       // A value the row the server last answered already holds — the same entry validated twice
       // before the first answered, or a cell refused typed anew as the row holds it — writes
       // nothing: its write would carry the version alone (#819.8). The refusal of this cell, and
       // the notice that tells it, are lifted: the cell holds a value the server accepted.
       if ((entry.value(from) ?? null) === value) {
+        wrote = behind === undefined;
         underWay.current -= 1;
         current(at.epoch, (before) => ({
           ...before,
@@ -600,7 +680,8 @@ export function useCellWrites<Row, Totals>(
         return true;
       }
       const answer = answering(key, byField(await entry.write(from, value).catch(rejectedWrite())));
-      if (answer.kind === "done") {
+      wrote = answer.kind === "done";
+      if (wrote) {
         cardsDone.current = true;
       }
       const stale = answer.kind !== "done" && born !== (pasted.current.get(key) ?? 0);
@@ -609,7 +690,7 @@ export function useCellWrites<Row, Totals>(
           ? answer.data
           : undefined;
       if (data !== undefined) {
-        take(memory, data, rowKey);
+        take(memory, elsewhere ? { ...data, totals: undefined } : data, rowKey);
         done.current = true;
       }
       underWay.current -= 1;
@@ -636,7 +717,22 @@ export function useCellWrites<Row, Totals>(
     });
     queues.current.set(key, queued);
     hold(queued);
-    writing?.(queued);
+    const counted = queued.then((answer) => (wrote ? answer : WROTE_NOTHING));
+    if (behind === undefined) {
+      writing?.(counted);
+      return;
+    }
+    const waits: WaitingCell = { cell, shown: meanwhile, last };
+    setWaiting((before) => [...before, waits]);
+    behind.ask(
+      () => {
+        setWaiting((before) => before.filter((each) => each !== waits));
+        depart();
+        open?.();
+        writing?.(counted);
+      },
+      { kind: "cell" },
+    );
   };
   const applied = (together: RowsWritten<Row, Totals>) => {
     for (const row of together.rows) {
@@ -653,9 +749,9 @@ export function useCellWrites<Row, Totals>(
   return {
     rows,
     totals,
-    pending: (row, column) => pending.get(cellKey(row, column))?.shown,
+    pending: (row, column) => lastOf(row, column)?.shown,
     // The same object as long as the last write of the cell stays under way (#5535).
-    latest: (row, column) => pending.get(cellKey(row, column))?.last,
+    latest: (row, column) => lastOf(row, column)?.last,
     outcome,
     refused: (row, column) => refused === cellKey(row, column),
     clear: () => {

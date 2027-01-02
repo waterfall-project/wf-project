@@ -50,6 +50,7 @@ from waterfall.core.planning.reading import (
     retained_reading,
     tallies_of,
 )
+from waterfall.core.planning.records import record_of
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tree import read_links, read_rows, read_tree
 from waterfall.core.planning.views import (
@@ -59,7 +60,6 @@ from waterfall.core.planning.views import (
     Reading,
     TaskRecord,
     TasksReading,
-    record_of,
 )
 from waterfall.core.planning.writing import Place, facts_of
 
@@ -414,9 +414,10 @@ def test_every_path_asks_the_physical_progress_once_and_gives_the_same(
     witness: Database, revision: UUID
 ) -> None:
     # The physical progress of the summaries (US-1680) is asked once a reading — the objects of a
-    # write, the rows, the tasks alone —, never once a task, for every summary it gives; the tasks
-    # read alone hand on the tallies they read. Each path gives the summaries the same shares, the
-    # indicators' answer to what the first reading asked, and computed: none is left null.
+    # write, the rows, the tasks alone —, never once a task, for every summary it gives; a
+    # reading of the rows hands on the tallies it read for the calendars (US-5430). Each path gives
+    # the summaries the same shares, the indicators' answer to what the first reading asked, and
+    # computed: none is left null.
     asked: list[SummariesAsked] = []
 
     def watch(_session: Session, summaries: SummariesAsked) -> dict[UUID, PhysicalShare]:
@@ -436,7 +437,7 @@ def test_every_path_asks_the_physical_progress_once_and_gives_the_same(
     finally:
         withdraw()
     assert len(asked) == 4
-    assert [each.tallies is None for each in asked] == [True, True, True, False]
+    assert [each.tallies is None for each in asked] == [True, False, False, False]
     shares = shares_of(objects)
     assert set(shares) == asked[0].summaries == asked[3].summaries
     assert len(shares) > 10

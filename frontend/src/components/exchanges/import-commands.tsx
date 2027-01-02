@@ -15,7 +15,6 @@
 "use client";
 
 import { FileSearch, X } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 
@@ -25,6 +24,7 @@ import { Command } from "@/components/commands/command";
 import { commandIcon, PROJECT_COMMAND_ICONS } from "@/components/commands/icons";
 import { OutcomeNotice, useReadAnew } from "@/components/commands/outcome-notice";
 import { WaitingIcon, waitingAttributes } from "@/components/commands/waiting";
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -245,9 +245,9 @@ function MappingNote({ gap }: { readonly gap: MappingGap }) {
             count: gap.columns.length,
             columns: gap.columns.map((each) => column(each)).join(", "),
           })} `}
-      <Link href={gap.href} className="underline underline-offset-2">
+      <AppLink href={gap.href} className="underline underline-offset-2">
         {t("mappingLink")}
-      </Link>
+      </AppLink>
     </p>
   );
 }

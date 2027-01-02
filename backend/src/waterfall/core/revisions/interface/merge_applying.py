@@ -47,6 +47,7 @@ from sqlalchemy import update
 from waterfall.core.projects.interface import (
     lock_project,
     project_facts,
+    refuse_while_task_runs,
     require_project_manager,
 )
 from waterfall.core.revisions.commands import CREATE_REVISION, STRUCTURE_UP_TO_DATE
@@ -183,12 +184,23 @@ def submit_merge(
 
     The current revision shared, then the project locked, under which the requester is judged
     again as a project manager (#2207); then as ``_judged`` says. Nothing is written but the task.
+    While a background task writes, the same is judged up to it without those locks, which are not
+    asked (``refuse_while_task_runs``, US-5410).
     """
     project_id = request.project_id
+    creates = CREATE_REVISION in viewer.permissions
+
+    def earlier() -> None:
+        require_project_manager(session, project_id, viewer)
+        # Names the task itself, after the conditions the command names before it.
+        merging_of(session, request.path, act, creates=creates)
+
+    # A marking holds the revision and the project: refused before they are asked (US-5410).
+    refuse_while_task_runs(session, project_id, earlier=earlier)
     hold_current_revision(session, project_id)
     lock_project(session, project_id)
     require_project_manager(session, project_id, viewer)
-    _judged(session, request, act, creates=CREATE_REVISION in viewer.permissions, besides=None)
+    _judged(session, request, act, creates=creates, besides=None)
     return submit(session, queue, "structure_merge", act.author, request.payload())
 
 

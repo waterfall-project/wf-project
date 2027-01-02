@@ -180,6 +180,7 @@ def copy_lines(copy: RevisionCopy) -> None:
     at, author = literal(copy.at, UtcDateTime()), literal(copy.author, Uuid())
     replaced: dict[str, ColumnElement[Any]] = {
         "node_id": node.c.copy,
+        "revision_id": literal(copy.target, Uuid()),
         "lock_version": literal(1, Integer()),
         "created_at": at,
         "created_by": author,

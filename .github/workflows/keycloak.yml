@@ -65,11 +65,26 @@ jobs:
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: backend/uv.lock
-      - if: inputs.tier == 'full'
+      # Bounded, and tried again once when it fails or hangs (#7546).
+      - id: keycloak-archive
+        if: inputs.tier == 'full'
+        continue-on-error: true
+        timeout-minutes: 3
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.keycloak-artifact }}
           path: ${{ runner.temp }}
+      - id: keycloak-archive-again
+        if: inputs.tier == 'full' && steps.keycloak-archive.outcome == 'failure'
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.keycloak-artifact }}
+          path: ${{ runner.temp }}
+      - if: failure() && steps.keycloak-archive-again.outcome == 'failure'
+        run: echo "::error::artifact $ARTIFACT not downloaded, tried twice (#7546)"
+        env:
+          ARTIFACT: ${{ inputs.keycloak-artifact }}
       - if: inputs.tier == 'full'
         run: make load-keycloak
         env:

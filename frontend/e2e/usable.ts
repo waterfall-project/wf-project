@@ -172,10 +172,10 @@ export function followRequests(page: Page): Requests {
 
 /**
  * Wait until the page has had no request under way for half a second: once the grid is hydrated,
- * its links in the navigation still ask the server for the screens they lead to (prefetching),
- * and a navigation started before they are answered would cut them, while the server still
- * renders them — the first time, loading the modules of each route —, in the time of the gesture
- * measured next. Waited for between the gestures, never within one, within a bound of working
+ * its server actions may still be reading, and a gesture started before they are answered would
+ * wait for them, or cut them, in the time of the gesture measured next. No link asks for the
+ * screen it leads to (US-5730). Waited for between the gestures, never within one, within a
+ * bound of working
  * (`MEASURE_WAIT`, unless a measure under load gives a wider one).
  */
 export async function settle(requests: Requests, bound = MEASURE_WAIT): Promise<void> {

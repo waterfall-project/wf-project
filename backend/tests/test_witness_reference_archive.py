@@ -56,9 +56,11 @@ from waterfall.witness.main import main
 from waterfall.witness.reference_archive import (
     ARCHIVE,
     MANIFEST,
+    STANDARD_NAME,
     Waiting,
     archive_name,
     backup_reference,
+    backup_set,
     ended,
     kept,
     restore_reference,
@@ -130,9 +132,14 @@ class Source:
 @pytest.fixture
 def source(witness: Database, request: pytest.FixtureRequest) -> Source:
     """Give the witness of the test as the platform the set is kept from."""
+    return source_on(witness, request)
+
+
+def source_on(held: Database, request: pytest.FixtureRequest) -> Source:
+    """Give the platform of a database of the test, what it holds kept from there."""
     value = request.getfixturevalue
     return Source(
-        witness,
+        held,
         value("database_url"),
         value("service_database_url"),
         value("process_database_url"),
@@ -591,3 +598,75 @@ def test_the_commands_end_two_on_a_folder_or_a_setting_that_lacks(
     assert (
         archive_name(300, History()) == f"reference-{__version__}-{SEED}-300-{MARKED}-{COST_LINES}"
     )
+
+
+@pytest.mark.story("US-5720")
+def test_the_standard_set_is_kept_beside_the_reference_one_without_its_check(
+    database: Database, request: pytest.FixtureRequest, tmp_path: Path, logs: Logs
+) -> None:
+    # The platform holds no reference set whole: that of the standard profile, which its own tool
+    # has verified, is kept all the same, under its name, the archive of the reference untouched.
+    # A platform that copies its backups out is refused, as for the reference set.
+    source = source_on(database, request)
+    reference = tmp_path / f"{archive_name(300, History())}{ARCHIVE}"
+    reference.write_bytes(b"kept before")
+    copy = ExternalCopy(is_enabled=True, location=LYON, path="standard", retained_count=30)
+    set_schedule(source.witness, 7, copy, None)
+    assert backup_set(source.settings(), STANDARD_NAME, tmp_path) == 1
+    assert len(logs.named("reference.external_copy_set")) == 1
+    assert list(tmp_path.iterdir()) == [reference]
+    suspended = ExternalCopy(is_enabled=False, location=LYON, path="standard", retained_count=30)
+    set_schedule(source.witness, 7, suspended, None)
+    with provider_of(source.server) as provider:
+        waiting = stepping(source.worker(provider))
+        assert backup_set(source.settings(), STANDARD_NAME, tmp_path, waiting=waiting) == 0
+    assert f"standard-{__version__}" == STANDARD_NAME
+    archive, manifest = (tmp_path / f"{STANDARD_NAME}{end}" for end in (ARCHIVE, MANIFEST))
+    assert set(tmp_path.iterdir()) == {reference, archive, manifest}
+    assert json.loads(manifest.read_text(encoding="utf-8")) == manifest_of(archive)
+    assert reference.read_bytes() == b"kept before"
+
+
+@pytest.mark.story("US-5720")
+def test_the_commands_take_the_name_of_the_set_the_reference_one_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[str] = []
+
+    def restoring(_settings: object, archive: Path) -> int:
+        asked.append(archive.name)
+        return 0
+
+    def keeping(_settings: object, name: str, *_: object) -> int:
+        asked.append(name)
+        return 0
+
+    monkeypatch.setattr(reference_archive, "restore_reference", restoring)
+    monkeypatch.setattr(reference_archive, "backup_set", keeping)
+    for name, value in {
+        "DATABASE_URL": "postgresql://waterfall@127.0.0.1:9/waterfall",
+        "KEYCLOAK_DATABASE_URL": "postgresql://keycloak@127.0.0.1:9/keycloak",
+        "WITNESS_PATH": str(WITNESS),
+        "REDIS_URL": "redis://127.0.0.1:9/0",
+        "STORAGE_ADDRESS": "http://127.0.0.1:9",
+        "STORAGE_ACCESS_KEY": "key",
+        "STORAGE_SECRET": "secret",
+        "BACKUPS_BUCKET": "backups",
+    }.items():
+        monkeypatch.setenv(f"WATERFALL_{name}", value)
+    folder = str(tmp_path)
+    assert main(["restore-reference", "--from", folder]) == 0
+    assert main(["restore-reference", "--set", "standard", "--from", folder]) == 0
+    assert main(["backup-reference", "--projects", "8", "--into", folder]) == 0
+    assert main(["backup-reference", "--set", "standard", "--into", folder]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == f"{STANDARD_NAME}{ARCHIVE}"
+    assert asked == [
+        f"{archive_name(300, History())}{ARCHIVE}",
+        f"{STANDARD_NAME}{ARCHIVE}",
+        archive_name(8, History()),
+        STANDARD_NAME,
+    ]
+    # The volumes are those of the reference set: asked of the other, they are refused, not ignored.
+    for volume in ("--projects", "--revisions", "--cost-lines"):
+        assert main(["restore-reference", "--set", "standard", volume, "5", "--from", folder]) == 2
+        assert "takes no volumes" in capsys.readouterr().err

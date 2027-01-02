@@ -12,7 +12,7 @@ The estimate of a risk is prepared on the project, in the grids of the planning 
 
 At the top of the screen:
 
-- **Identify a risk** opens the form of declaration: label, description, mitigation actions, probability in percent, and, when there is a choice, the category of the provision, the subproject and the task that bears the provision — failing that, the first task of the first level; that task now only names where the provision weighs: its work package and its dates, the occurrence places nothing on it. The risk created, its risk estimate opens in the estimate grid. Unavailable without “at least one task” in the project, without “an active category of provision for risks”, on a closed project or during a background process.
+- **Identify a risk** opens the form of declaration: label, description, mitigation actions, probability in percent, and, when there is a choice, the category of the provision, the subproject and the task that bears the provision — failing that, the first task of the first level; that task now only names where the provision weighs: its work package and its dates, the occurrence places nothing on it. The risk created, its risk estimate opens in the estimate grid. Unavailable without “a draft revision” — open the revision first, from [revision management](FBS-4.1.md) —, without “at least one task” in the project, without “an active category of provision for risks”, on a closed project or during a background process.
 
 Above the register:
 
@@ -29,7 +29,7 @@ In the detail of a risk:
 - **Declare occurred**, once confirmed: its risk estimate is merged into the project of the current revision, with a zero budgeted amount, and its provision line is removed; the risk keeps its cost at occurrence, its severity at that instant. The merge is handed to the background processing. The declaration is final: an occurred risk lists all its commands unavailable.
 - **Close the detail of the risk**.
 
-These entries are made only on the current revision, where it lists “Edit the risks” for you.
+These entries are made only on the current revision, where it lists “Edit the risks” for you. None of them opens one: on a project without a current revision, the commands of a risk are unavailable, lacking “a draft revision”, and become available again once the revision is opened from [revision management](FBS-4.1.md).
 
 ## Its columns and computed values
 

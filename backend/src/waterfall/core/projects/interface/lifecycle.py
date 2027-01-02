@@ -24,7 +24,11 @@ from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import select
 
-from waterfall.core.projects.commands import EXITS, state_conditions
+from waterfall.core.projects.commands import (
+    EXITS,
+    NO_BACKGROUND_TASK_RUNNING,
+    state_conditions,
+)
 from waterfall.core.projects.interface.contributors import require_project_manager
 from waterfall.core.projects.interface.estimate_facts import marked_revision_has_lines
 from waterfall.core.projects.tables import STATES, Project, ProjectStateTransition
@@ -45,6 +49,7 @@ from waterfall.platform.identifiers import new_id
 from waterfall.platform.tasks import project_task_pending
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from datetime import datetime
     from uuid import UUID
 
@@ -88,10 +93,10 @@ class ExitRequest:
 
     ``fate`` is what the caller says of the current revision. ``moved`` is the number of times the
     transaction has advanced the counter of the project already (the abandonment of the current
-    revision does, once). ``no_task_running`` is what the module of the projects reads of the
-    background tasks; ``tasks_under_lock`` has the exit read them again once it holds the lock of
-    the project, so that a task deposited since the caller read them is not missed (#2220). The
-    exit that follows a marking leaves it off: the task that marks is itself one.
+    revision does, once). ``tasks_under_lock`` has the exit read the background tasks once it holds
+    the lock of the project, into ``no_task_running``, so that a task deposited since the exit was
+    judged without a lock (``judge_exit_unlocked``) is not missed (#2220). The exit that follows a
+    marking leaves it off: the task that marks is itself one.
     """
 
     to_state: ExitState
@@ -276,13 +281,16 @@ def judge_exit_unlocked(session: Session, project_id: UUID, request: ExitRequest
 
     A route that abandons the current revision before the exit calls this first, so that the first
     refusal of the contract (the counter, then the conditions of the state) is the one that is
-    told, and the revision is not abandoned for an exit that was refused anyway. It takes no lock,
-    and decides nothing: ``exit_project`` judges again under the lock of the project.
+    told, and the revision is not abandoned for an exit that was refused anyway. The background task
+    that writes in the project comes last among them, and is named without awaiting the locks it
+    holds (``refuse_while_task_runs``, US-5410). It takes no lock, and decides nothing:
+    ``exit_project`` judges again under the lock of the project.
     """
     project = session.get(Project, project_id)
     if project is None:
         raise NotFoundError(NOT_FOUND)
     _judge_state(project, request)
+    refuse_while_task_runs(session, project_id)
 
 
 def stored_lock_version(session: Session, project_id: UUID) -> int:
@@ -369,3 +377,31 @@ def no_background_task_running(
     asks, running itself, which does not count: the application of an import (EP-06).
     """
     return not project_task_pending(session, project_id, besides)
+
+
+def refuse_while_task_runs(
+    session: Session,
+    project_id: UUID,
+    running: UUID | None = None,
+    earlier: Callable[[], object] | None = None,
+) -> None:
+    """Refuse an entry at once while a background task writes in its project (409, US-5410).
+
+    Asked before the first lock a marking may hold or keep waiting — the natures of cost, the
+    revision, the project, a structure —, and read without any: the marking holds them until it
+    ends, and an entry that awaited one of them would be refused by the delay of its session (503)
+    and not by what goes on (WF-IHM-0090). ``earlier`` judges, without a lock either, what the
+    entry is refused for before the background task — unknown, a terminal project, a marked
+    revision —, and raises it: it is asked only when a task runs, so that any other entry pays one
+    light reading.
+
+    It decides nothing for the entry it lets through: a task submitted between this reading and the
+    lock is judged under the lock, as before (``no_background_task_running``), after the wait.
+    ``running`` is the task that writes itself, in the worker: it is no entry, and is not judged
+    here.
+    """
+    if running is not None or no_background_task_running(session, project_id):
+        return
+    if earlier is not None:
+        earlier()
+    raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING})

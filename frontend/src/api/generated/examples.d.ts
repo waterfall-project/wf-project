@@ -141,7 +141,7 @@ export interface Examples {
     200: "comparison" | "comparison_current" | "comparison_differences" | "comparison_identical" | "comparison_moved" | "comparison_planning" | "volume/comparison_volume";
   };
   "GET /projects/{project_id}/revisions/{revision_id}": {
-    200: "revision" | "revision_completed_project" | "revision_created" | "revision_estimator" | "revision_importing" | "revision_marked" | "revision_marked_merge_offered" | "revision_marking" | "revision_offer" | "revision_rate_update_offered" | "revision_reader" | "revision_without_tasks";
+    200: "revision" | "revision_completed_project" | "revision_created" | "revision_estimator" | "revision_importing" | "revision_marked" | "revision_marked_merge_offered" | "revision_marking" | "revision_offer" | "revision_rate_update_offered" | "revision_reader" | "revision_without_project_settings" | "revision_without_tasks";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/rate-update": {
     200: "activities/rate_update_activity_changed" | "activities/rate_update_activity_taken" | "activities/rate_update_activity_withdrawn" | "rate_update" | "rate_update_none";
@@ -174,7 +174,7 @@ export interface Examples {
     200: "risk_matrix" | "risk_matrix_no_basis" | "risk_matrix_opportunity";
   };
   "GET /projects/{project_id}/risks/{risk_id}": {
-    200: "risk" | "risk_dismissed_category_deactivated" | "risk_occurred_detail" | "risk_uncited";
+    200: "risk" | "risk_dismissed_category_deactivated" | "risk_occurred_detail" | "risk_uncited" | "risk_without_current_revision";
   };
   "GET /projects/{project_id}/risks/{risk_id}/occurrence": {
     200: "risk_occurrence_report" | "risk_occurrence_report_abandoned_task" | "risk_occurrence_report_completed_task";
@@ -276,7 +276,7 @@ export interface Examples {
     200: "task_attached" | "task_dates_conflicting" | "task_dates_entered" | "task_description_entered" | "task_duration_entered" | "task_duration_entered_amendment" | "task_milestone_dated" | "task_mode_changed" | "task_renamed" | "volume/task_lengthened";
   };
   "PATCH /projects/{project_id}/risks/{risk_id}": {
-    200: "risk_updated" | "risk_updated_without_current_revision";
+    200: "risk_updated";
   };
   "PATCH /projects/{project_id}/subprojects/{subproject_id}": {
     200: "subproject_updated";
