@@ -163,6 +163,18 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7924, la grille de devis qui descend de 32 px à la première ligne d'un devis vide, quand les
   cartes arrivent — la cause des deux parcours de #7893, qu'US-5410/L7 corrige — : reporté à un
   EPIC que l'auteur désignera, l'écran ne change pas (décision de l'auteur du 2027-01-02) ;
+- #7946, l'application d'un reste à engager qui tient encore ses verrous 27,6 s, au-delà des dix
+  secondes de l'API : tenue acceptée pour un import, passé de 400 à 28 s ; l'écriture en lot des
+  lignes changées et l'analyse avant le verrou sont reportées à EP-50 ;
+- #7948, la fusion d'un différentiel et le marquage au-delà de cinq secondes sur le projet des
+  cibles (5,75 et 5,82 s à 53 jeux, 7,22 et 7,39 s à 300), leurs devis propres recomposés avec
+  une base chacun : reporté à EP-50, aucune voie n'étant essayée ; le critère d'US-5780 se ferme
+  sur les chiffres relevés et le rapport d'US-5480 nomme l'issue ;
+- #7936, une saisie restée sans réponse sous cinquante utilisateurs, cause non établie : reporté
+  à EP-50 ; US-5480 en relève le compte ;
+- #7937, l'infobulle d'un en-tête de colonne, ouverte au-dessus depuis US-5410/L7, qui couvre la
+  barre de la grille : accepté pour la 0.4.1, reporté avec #7924 à un EPIC que l'auteur désignera
+  (décisions de l'auteur du 2027-01-02) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
