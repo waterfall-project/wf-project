@@ -100,6 +100,7 @@ describe("the withdrawal of the agreement given to a client [US-5280]", () => {
       { code: "NOT_FOUND", status: 404 },
       1,
     ],
+    ["renders nothing again for a 404 of another code", { code: "INTERNAL_ERROR", status: 404 }, 0],
   ] as const)("%s [US-5280]", async (_, problem, renders) => {
     serve({ [REVOKE]: { problem } });
     expect(await revokeClientGrant("tableur-devis")).toMatchObject({ problem });

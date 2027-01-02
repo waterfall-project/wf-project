@@ -69,8 +69,8 @@ export async function removeAvatar(): Promise<Settled> {
  * Withdraw the agreement the account gave a client of the contract (WF-SEC-0020), named by its
  * identifier, free text the client of the API encodes in the address. The API withdraws it at the
  * identity provider first, and says nothing done when the provider does not record it (503). The
- * page is rendered again once it is done, and for an agreement already withdrawn elsewhere (404):
- * the list reads it no more.
+ * page is rendered again once it is done, and for an agreement already withdrawn elsewhere
+ * (`NOT_FOUND`): the list reads it no more.
  */
 export async function revokeClientGrant(clientId: string): Promise<Settled> {
   const by = await writer();
@@ -82,7 +82,10 @@ export async function revokeClientGrant(clientId: string): Promise<Settled> {
       params: { path: { client_id: clientId } },
     }),
   );
-  if (outcome.kind === "done" || (outcome.kind === "refused" && outcome.problem.status === 404)) {
+  if (
+    outcome.kind === "done" ||
+    (outcome.kind === "refused" && outcome.problem.code === "NOT_FOUND")
+  ) {
     refresh();
   }
   return settled(outcome);

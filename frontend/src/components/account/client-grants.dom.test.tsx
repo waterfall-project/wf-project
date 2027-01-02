@@ -16,6 +16,8 @@ import type { ClientGrant } from "./grants";
 
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
+// The page read anew by the browser, once a write was lost after it left.
+const readAnew = vi.hoisted(() => vi.fn());
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh }));
@@ -26,7 +28,7 @@ vi.mock("@/api/actions/account", async (original) => {
 });
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => ({ refresh: () => undefined }),
+  useRouter: () => ({ refresh: readAnew }),
   usePathname: () => "/account",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -72,6 +74,7 @@ function announced(sentence: string): boolean {
 
 beforeEach(() => {
   refresh.mockReset();
+  readAnew.mockReset();
 });
 
 describe("the withdrawal of the agreement given to a client [US-5280]", () => {
@@ -176,8 +179,29 @@ describe("the withdrawal of the agreement given to a client [US-5280]", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("a pu aboutir");
     expect(screen.getByRole("button", { name: ASSISTANT })).toHaveFocus();
+    await waitFor(() => {
+      expect(readAnew).toHaveBeenCalledOnce();
+    });
     // The list read anew no longer holds the row: the write had been done.
     view.rerender(card(GRANTS.slice(1)));
+    expect(screen.getByRole("group", { name: "Clients autorisés" })).toHaveFocus();
+  });
+
+  it("dismisses the notice of a client gone from the list, the focus given to the list [US-5280]", async () => {
+    const user = userEvent.setup();
+    serve({});
+    vi.mocked(revokeClientGrant).mockResolvedValueOnce({ kind: "unreachable", sent: true });
+    const view = render(card(GRANTS));
+
+    await withdraw(user, ASSISTANT);
+    await screen.findByRole("alert");
+    // No row left to try again from: the notice stays until dismissed.
+    view.rerender(card(GRANTS.slice(1)));
+    await user.click(
+      within(screen.getByRole("alert")).getByRole("button", { name: "Fermer l’avis" }),
+    );
+
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("group", { name: "Clients autorisés" })).toHaveFocus();
   });
 

@@ -9,10 +9,11 @@
  *
  * Nothing is said withdrawn that the API has not said so: a refusal — the identity provider not
  * answering (503) among them — is told under the list, which keeps the client. Each client refused
- * has its own notice, under its name: two withdrawals under way lose neither. An agreement already
- * withdrawn elsewhere (`NOT_FOUND`) is said as such. The list is the one the page reads anew once
- * answered, or once a withdrawal was lost after it left: when the row of the focus has left it, the
- * focus goes to the list, never to the page.
+ * has its own notice, under its name: two withdrawals under way lose neither. It is dismissed, the
+ * focus going to the list: a client that has left the list has no row to try again from. An
+ * agreement already withdrawn elsewhere (`NOT_FOUND`) is said as such. The list is the one the page
+ * reads anew once answered, or once a withdrawal was lost after it left: when the row of the focus
+ * has left it, the focus goes to the list, never to the page.
  *
  * Locked (`lockedBy`), for the public account of a demonstration, no agreement is withdrawn.
  */
@@ -185,6 +186,10 @@ export function ClientGrants({
           onClear={() => {
             forget(clientId);
           }}
+          onDismissed={() => {
+            list.current?.focus();
+          }}
+          dismissible
         />
       ))}
       <DoneNotice title={said?.title} subject={said?.subject} of={said} />
