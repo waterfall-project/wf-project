@@ -2535,7 +2535,9 @@ reprise (#7958), poste de 32 cœurs. Le rapport,
   son délai, aucun 503, 0 écriture refusée sur 178 ; le portefeuille liste 300 projets ;
 - quatre objectifs du tableau 15 encore dépassés : recalcul après une saisie 1,56 s pour 1 (#7962),
   indicateurs 3,69 s pour 1 (#3902), portefeuille 4,86 s pour 2 (#7963), saisie dans une grille
-  comparée 3,31 s pour 2 (#3914) ; à froid, le portefeuille prend 26,25 s, cause non isolée ;
+  comparée 3,31 s pour 2 (#3914) ; à froid, le portefeuille prend 26,25 s : la préparation de la
+  mesure a saisi les taux de 2027 après le préchauffage, ce qui en périme les entrées d'après le code
+  et les journaux, sans qu'un passage l'isole ; la cause de la hausse n'est pas établie (#7963) ;
 - profil standard : toutes les cibles tenues à un utilisateur ; au 95ᵉ centile à vingt-cinq, la
   désindentation (1 487 ms pour 1 400) et l'ouverture du planning, du devis et du reste à engager
   (3 009, 2 327 et 2 042 ms pour 2 000) passent le double (#7964) ; 45 réponses 503 faute de connexion
@@ -2551,9 +2553,12 @@ L'effet des montées de version n'est pas mesuré. La référence et le témoin 
 
 Ce qui n'est pas tenu à la lettre, ou ne l'est qu'en partie :
 
-- « à froid et à chaud, le préchauffage en place » : par le navigateur, la lecture à froid vide le
-  cache et n'est donc pas couverte par le préchauffage ; la première lecture préchauffée (1,05 à 1,55 s)
-  n'est mesurée que dans le noyau, non à travers l'API ;
+- « à froid et à chaud, le préchauffage en place » : tenu ; mais la lecture à froid par le
+  navigateur n'a pas profité du préchauffage, la saisie des taux de 2027 l'ayant suivi (#7963), et la
+  première lecture préchauffée (1,05 à 1,55 s) n'est mesurée que dans le noyau, non à travers l'API ;
+- « sa valeur de départ (US-5720) » : compté avec cette réserve, `start-journey.json` n'a pas l'étape
+  `planning.redating-duration` ; en tient lieu la mesure d'US-5760/L3 à un utilisateur, 381 ms avant
+  et 256 ms après (décision de l'auteur du 2026-12-31), sans rien à vingt-cinq utilisateurs ;
 - au profil standard, dans les passages de la saisie qui redate le plan à vingt-cinq utilisateurs,
   l'ouverture du devis n'est pas atteinte 25 fois et 25 mesures sur 125 manquent (#7965) ; le critère
   « aucune étape non atteinte » porte sur `make measure-version`, où il est tenu.

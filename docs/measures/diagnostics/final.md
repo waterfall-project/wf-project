@@ -47,7 +47,7 @@ rien par rapport à celui-ci.
 
 Poste de 32 cœurs. Un seul conteneur étranger tournait, un Grafana au repos (7 % d'un cœur au plus) ;
 la charge du poste, à une minute, allait de 0,2 à 3,8 au lancement des commandes. Les cinq commandes
-se sont suivies, de 11 h 31 à 13 h 15, toutes sorties avec le code 0.
+se sont suivies, de 11 h 31 à 13 h 15 (heure locale, UTC+1), toutes sorties avec le code 0.
 
 | Rapport (ce dossier) | Commande | Durée |
 |---|---|---|
@@ -60,7 +60,8 @@ se sont suivies, de 11 h 31 à 13 h 15, toutes sorties avec le code 0.
 - **L'étiquette de version.** La référence et le témoin ont été lancés avec `MEASURE_VERSION=0.4.1`,
   avant la décision de l'auteur. Le champ `version` n'est qu'une étiquette : les copies versionnées
   portent 0.4.0, celle du paquet. Aucun chiffre n'a été retouché. Dans `final-version.json`, les
-  notes des quatre dépassements nomment en plus leur issue, et une note de tête redit ceci.
+  notes des quatre dépassements nomment en plus leur issue, et une note de tête redit ceci et dit que la lecture à froid n'a pas profité du
+  préchauffage (le champ `portfolio.decision`, écrit par l'outil, est laissé tel quel).
 - **Les outils ajoutés à la mesure.** Le processeur et la mémoire des conteneurs ont été relevés
   toutes les cinq secondes environ. Pour la seule mesure de référence, l'activité de PostgreSQL
   (`pg_stat_activity`) a été lue toutes les deux secondes et l'extension qui compte les instructions
@@ -71,6 +72,11 @@ se sont suivies, de 11 h 31 à 13 h 15, toutes sorties avec le code 0.
 - **Le préchauffage tournait** pendant les mesures de version et du profil standard, comme en
   exploitation. Les mesures du noyau le retiennent désormais pendant toute leur durée (#7923) ; le
   seul lancé pendant la mesure du portefeuille l'a été au démarrage de la plateforme, avant elle.
+- **Des taux horaires de 2027 ont été saisis avant la référence et le témoin.** Le jeu s'arrête aux
+  taux de l'année où il a été écrit : la préparation de la mesure saisit ceux de l'année en cours
+  (`frontend/e2e/service/current-rates.ts`), soit 150 écritures au journal de l'API de chacune des
+  deux (`PUT …/hourly-rates/2027`). C'est nouveau par rapport à la 0.4.0 et aux mesures du 31/12, qui
+  n'en saisissaient aucun. Le profil standard n'en avait aucun à saisir.
 - **Nombre de passages** : cinq par étape d'écran, trois par tâche de fond.
 - Les journaux et relevés sont gardés hors du dépôt, sur le poste, sous
   `~/.local/share/waterfall/measures/us-5480/`.
@@ -87,7 +93,7 @@ rejoue les versions d'avant. Grafana 13.4.1 n'est dans aucun conteneur mesuré.
 Secondes, médiane / pire. La colonne « 0.4.0 » est `docs/measures/0.4.0.json`. Aucune mesure de
 départ du jeu de référence n'a été prise avant les corrections : `start.md` ne porte que le profil
 standard. **En tiennent lieu** `after-version.json` (première mesure de l'EPIC sur la référence, le
-2026-12-31, déjà après US-5730 à US-5770) et `jit-after-version.json` (après US-5860, le même jour).
+2026-12-31, déjà après US-5400 et US-5730 à US-5770) et `jit-after-version.json` (après US-5860, le même jour).
 
 | Opération | Objectif | 0.4.0 | 31/12 | après US-5860 | **Référence** | Témoin | Tenu (référence) |
 |---|---|---|---|---|---|---|---|
@@ -129,8 +135,8 @@ Chacun est reporté à EP-50.
 - **Indicateurs, 3,69 s pour 1 s** (#3902). L'issue partait de 4,91 s au témoin ; après US-5430 elle
   relevait 3,63 s au témoin. Ici : 3,05 s au témoin, 3,69 s sur la référence (7,45 s en 0.4.0, 3,18 s
   après US-5860).
-- **Vue de portefeuille, 4,86 s pour 2 s** (#7963). Témoin : 3,33 s. La première lecture du jour sans
-  préchauffage prend **26,25 s** par le navigateur (voir « Le portefeuille »).
+- **Vue de portefeuille, 4,86 s pour 2 s** (#7963). Témoin : 3,33 s. La lecture à froid prend
+  **26,25 s** par le navigateur (voir « Le portefeuille »).
 - **Saisie dans une grille comparée, 3,31 s pour 2 s** (#3914). L'issue partait de 4,50 s au témoin ;
   US-5430 relevait 5,43 s avant et 2,61 s après, au témoin. Ici : 2,59 s au témoin, 3,31 s sur la
   référence (5,16 s après US-5860). L'opération enchaîne l'écriture, elle-même au-delà de sa seconde,
@@ -139,8 +145,8 @@ Chacun est reporté à EP-50.
 ## Le portefeuille, à froid et à chaud
 
 Par le navigateur, sans la charge, la liste des projets du portefeuille (300 projets listés ;
-`portfolio` des rapports). « À froid » : la première lecture, cache des indicateurs vide ;
-« à chaud » : la médiane de cinq lectures suivantes.
+`portfolio` des rapports). « À froid » : la première lecture que la mesure fait de la vue ;
+« à chaud » : la médiane de cinq lectures suivantes. La mesure ne vide pas le cache des indicateurs.
 
 | Mesure | Projets | À froid | À chaud (pire) |
 |---|---|---|---|
@@ -150,8 +156,24 @@ Par le navigateur, sans la charge, la liste des projets du portefeuille (300 pro
 | **cette mesure** | 300 | **26,25 s** | 1,75 s (2,42) |
 | témoin, cette mesure | 8 | 3,55 s | 0,44 s (0,45) |
 
-La lecture à froid n'est prise **qu'une fois par mesure** et sa hausse n'est pas expliquée ; aucun
-préchauffage ne la recouvrait (#7963). C'est ce que le préchauffage épargne à l'utilisateur.
+**La lecture à froid de la référence n'a pas profité du préchauffage** (#7963). Les journaux en
+disent la suite, en heure UTC :
+
+- 10 h 48 min 13 : le préchauffage des 305 projets se termine (journal du worker) ;
+- 10 h 48 min 39 à 41 : la préparation de la mesure saisit les taux horaires de 2027 (journal de
+  l'API) ;
+- 10 h 49 min 48 : la lecture à froid aboutit, en 26 167 ms côté API.
+
+Or l'empreinte de tous les taux entre dans la clé de chaque contribution au portefeuille
+(`core/indicators/contributions.py`, `stamps_of` et `contribution_key`) : après la saisie, les entrées que le
+préchauffage venait d'écrire ne servaient plus. Ce lien est lu dans le code et les journaux ; aucun
+passage ne l'isole. Au témoin, le seul préchauffage antérieur à la lecture à froid portait sur aucun
+projet (12 h 06 min 47) : ses 3,55 s ne sont pas préchauffées non plus.
+
+Les 18,5 à 19,4 s des mesures antérieures, prises en 2026 sans saisie de taux, ne sont pas dans les
+mêmes conditions : la cause de la hausse n'est pas établie. La lecture à froid n'est prise **qu'une
+fois par mesure**, et la **première lecture préchauffée n'est pas mesurée par l'API**, seulement dans
+le noyau (ci-dessous).
 
 Dans le noyau, vue par vue, à un utilisateur, sur le jeu de référence (secondes, médiane et pire de
 cinq passages ; « préchauffée » est la première lecture après que le préchauffage a écrit le cache) :
@@ -194,6 +216,11 @@ p95 à vingt-cinq. Requêtes à l'API à un utilisateur : attendues par le geste
 | trier le devis (`estimate.sort`) | 232 → 182 | aucune | — | 3 493 → 2 141 | — | — | 14 / 19 → 14 / 15 |
 | chercher dans le devis (`estimate.search`) | 228 → 154 | aucune | — | 3 432 → 1 937 | — | — | 14 / 18 → 14 / 14 |
 
+- **La saisie qui redate le plan n'a pas de départ dans la mesure de départ** : `start-journey.json`
+  n'a pas l'étape `planning.redating-duration`, d'où les « — » de sa ligne. Son point de départ est,
+  par décision de l'auteur du 2026-12-31, la mesure d'US-5760/L3 à un utilisateur : 381 ms avant et
+  256 ms après (notes d'US-5720 dans l'[EP-40](../../roadmap/EP-40-lectures-et-performance.md)). Rien
+  n'en tient lieu à vingt-cinq utilisateurs.
 - **Les quatre dépassements** au 95ᵉ centile sont suivis par #7964, reporté à EP-50.
 - **45 réponses 503** sur 54 427 requêtes, en deux salves (11 h 34 min 59 et 11 h 37 min, heure UTC :
   26 puis 19), toutes faute de connexion libre (#7965). Elles tombent dans les passages de la saisie
@@ -208,9 +235,10 @@ p95 à vingt-cinq. Requêtes à l'API à un utilisateur : attendues par le geste
 
 - **La fusion d'un différentiel et le marquage passent cinq secondes** sur le projet des cibles
   (DA.2511-c01), seuil d'US-5780 (#7948, reporté à EP-50). La fusion **n'a pas été rejouée ici** : les
-  chiffres sont ceux d'US-5780 ([`heavy-operations.md`](heavy-operations.md)), 5,74 s pour la fusion
-  et 5,73 s pour le marquage tel que sa tâche le joue, dans le noyau, à 53 jeux de partitions (les
-  tranches de tables, une par projet), et 7,22 et 7,39 s à 300 jeux. Le marquage du tableau 15, lui,
+  chiffres sont ceux d'US-5780 ([`heavy-operations.md`](heavy-operations.md)), pris au commit
+  `ede0d94fe`, dans le noyau : 5,75 s pour la fusion et 5,82 s pour le marquage tel que sa tâche le
+  joue, à 53 jeux de partitions (les tranches de tables, une par projet), et 7,22 et 7,39 s à
+  300 jeux. Le marquage du tableau 15, lui,
   tient son objectif de 60 s.
 - **Le ramasse-miettes de Python** (la récupération de mémoire du langage), dans l'API (#7966,
   reporté à EP-50). Chiffres d'US-5380, **non rejoués**, pris avant US-5860 : 1 414 collectes de plus
@@ -249,7 +277,8 @@ verdicts. Ils sont repris de l'historique de `docs/measures/0.4.0.json` (état d
 - Quelle correction, quel réglage ou quelle montée de version explique un écart : aucun passage de
   cette mesure ne change une seule chose à la fois, et aucun ne rejoue l'ancien code.
 - Le bruit de chaque chiffre : une seule mesure par configuration.
-- La cause des 26,25 s du portefeuille à froid, des salves de la réserve de connexions et des
+- La cause de la hausse de la lecture à froid du portefeuille (26,25 s), la part qu'y a la saisie
+  des taux, la cause des salves de la réserve de connexions et des
   écritures sans réponse.
 - La durée, dans cette version, de la fusion d'un différentiel, de l'ouverture d'une révision, et la
   part actuelle du ramasse-miettes.

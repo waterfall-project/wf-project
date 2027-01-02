@@ -202,5 +202,5 @@
       "passes": 5
     }
   ],
-  "note": "Intermediate report of EP-40 (US-5480), not the report of a version: final.md. Taken on 2027-01-02 on commit 256dfc3e9; the command was run with MEASURE_VERSION=0.4.1 before the decision of the author of that day, and the version written here is that of the package, 0.4.0. No figure is changed."
+  "note": "Intermediate report of EP-40 (US-5480), not the report of a version: final.md. Taken on 2027-01-02 on commit 256dfc3e9; the command was run with MEASURE_VERSION=0.4.1 before the decision of the author of that day, and the version written here is that of the package, 0.4.0. No figure is changed. The cold reading of the portfolio did not benefit from the warming: the preparation entered the hourly rates of 2027 after it had ended (final.md)."
 }
