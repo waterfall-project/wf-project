@@ -1754,7 +1754,7 @@ L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si un
 
 ## US-5420 — Deux écritures longues dans la requête sont mesurées, et bornées si elles dépassent
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6478, #4886
 - **opérations** : `updateResourceRole`, `applyImport`
 - **issue** : #7600
@@ -1852,6 +1852,44 @@ Pour L2 encore : hors des appels de `set_line_remaining`, il reste 49 s au premi
 au second (424 − 375, 395 − 363), presque entièrement sous verrou, la tenue suivant la durée totale
 à une seconde près. Un seul rejeu du moteur peut donc ne pas ramener la tenue sous dix secondes. La
 mesure ne dit pas à quoi ce reste est passé.
+
+US-5420/L2 (2027-01-02). `set_lines_remaining` (`core/estimate`) et `write_remainings`
+(`core/planning`) écrivent plusieurs restes en une écriture : un verrou de la structure, une lecture
+de l'arbre, un rejeu du moteur, une entrée de l'historique pour un écrivain qui a une session. La
+forme d'une ligne, celle de `setLineRemaining`, en est le cas d'une seule. L'import les appelle une
+fois, avec les lignes qu'il change et qu'il crée : un rejeu pour toute l'application. Il n'écrit
+toujours rien dans l'historique annulable (WF-IHM-0110). Un test compare l'écriture groupée à la
+suite des écritures d'une ligne, sur le même état de départ, colonne par colonne : tout est égal,
+sauf le compteur de la structure, qui avance d'un par écriture, donc d'un au lieu de 905.
+
+La même mesure, après (rapport brut
+[`remaining-apply-batch-core.json`](../measures/diagnostics/remaining-apply-batch-core.json)) :
+commit `975529974`, témoin fraîchement chargé, mode exclusif, 32 processeurs, mêmes 4 883 lignes et
+904 tâches, deux passages sans échauffement ; charge à une minute de 5,6 au lancement de la commande,
+qui a attendu la mesure d'un autre lot, et de 1,8 à la fin. Les écarts avec le worker dits plus haut
+valent encore.
+
+| | Avant (L1, deux passages) | Après (L2, deux passages) | Borne |
+|---|---|---|---|
+| durée de la tâche | 424 s et 395 s | 28,3 s et 28,4 s | 300 s (import) |
+| rejeux du moteur | 905 | 1 | aucune |
+| plus longue instruction | 0,03 s et 0,14 s | 0,16 s et 0,04 s | 30 s |
+| tenue des verrous, depuis le premier pris | 423 s et 394 s | 27,6 s et 27,6 s | 10 s |
+| depuis la première écriture ou le premier verrou d'une ligne de tâche ou de nœud | 413 s et 385 s | 19,1 s et 19,1 s | 10 s |
+| instructions | 182 485 | 87 667 | aucune |
+
+L'objectif de cinq minutes est tenu. **La tenue des verrous dépasse encore dix secondes** : une
+écriture de l'API qui les attendrait au-delà de ce délai serait refusée. Le critère ne demande que le
+rejeu unique ; ce reste n'est pas corrigé ici, et il est à trancher par l'auteur. Il se ventile
+ainsi, aux deux passages :
+
+| Part, sous verrou | Durée |
+|---|---|
+| lire la structure (`aimed`) | 0,2 s |
+| analyser de nouveau le fichier contre la structure verrouillée (`analyse`) | 7,5 s et 7,4 s |
+| écrire les lignes que le fichier change sans terminer leur tâche (`enter_lines`) | 14,4 s et 13,9 s |
+| rejouer le moteur, lignes rechiffrées (`replayed`) | 0,9 s et 1,0 s |
+| le reste de l'écriture : les 904 restes et leurs tâches, les lectures, la réponse | 4,5 s et 5,0 s |
 
 **Hors périmètre.** Le changement de calendrier d'un rôle, qui passe par le même recalcul et que
 la garde d'US-5400 précède.
