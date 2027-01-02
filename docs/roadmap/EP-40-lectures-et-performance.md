@@ -1668,34 +1668,40 @@ PRJ-001) et `make measure-core ONLY="branches kept indicators"` (cinq prises), c
 exclusif, le témoin rechargé, 32 processeurs ; avant, à `99f51d358`, qui porte déjà la garde de L1 ;
 après, à `cfaadf5f5`. Relevés : `docs/measures/diagnostics/marking-summary.json`, tiré des rapports
 et des journaux de l'API et du worker, et les deux rapports, `marking-before-version.json` et
-`marking-after-version.json`.
+`marking-after-version.json`. La première passe au repos d'avant (2027-01-01) est écartée, des essais
+d'un autre lot ayant tourné à côté d'elle hors du tour exclusif (#7595) : celle du tableau l'a
+remplacée, au même commit, le 2027-01-02.
 
 | | Avant | Après |
 |---|---|---|
 | sous charge : durée des trois marquages | 12,1, 5,35 et 5,16 s | 13,0, 5,72 et 5,65 s |
 | sous charge : saisies pendant un marquage, réponse, pire durée | 13, toutes 409, 110 ms | 14, toutes 409, 233 ms |
 | sous charge : réponses 5xx, sur les requêtes de l'API | 0 sur 6 889 | 0 sur 6 642 |
-| au repos, PRJ-001 : lignes des tâches et des nœuds tenues, médiane (pire) | 1,52 s (1,59) | 1,51 s (1,52) |
-| au repos, PRJ-001 : révision et projet tenus, le marquage entier | 5,65 s (6,02) | 5,02 s (5,10) |
-| au repos, BRANCHES-20 : lignes tenues | 33,3 s (33,5) | 33,3 s (33,4) |
-| au repos, BRANCHES-20 : le marquage entier | 36,3 s (36,6) | 36,3 s (36,4) |
+| au repos, PRJ-001 : lignes des tâches et des nœuds tenues, médiane (pire) | 1,49 s (1,50) | 1,51 s (1,52) |
+| au repos, PRJ-001 : révision et projet tenus, le marquage entier | 4,91 s (4,97) | 5,02 s (5,10) |
+| au repos, BRANCHES-20 : lignes tenues | 32,6 s (32,7) | 33,3 s (33,4) |
+| au repos, BRANCHES-20 : le marquage entier | 35,5 s (35,6) | 36,3 s (36,4) |
 
 - **La décision.** Aucune des 27 saisies qui ont croisé un marquage ne l'a attendu : la condition qui
   demandait de raccourcir la tenue n'est pas remplie, et ce que le marquage exécute ne change pas. Il
-  reste une seule transaction, sous la minute du tableau 15 : 13,0 s au pire sous la charge, 39,4 s au
-  pire sur BRANCHES-20 au repos. Les écarts d'avant à après sont ceux de deux exécutions.
+  reste une seule transaction, sous la minute du tableau 15 : après le lot, 13,0 s au pire sous la
+  charge et 36,4 s au pire sur BRANCHES-20 au repos (`after.under_load.markings` et
+  `after.locks_at_rest` de `marking-summary.json`). Les écarts d'avant à après sont ceux de deux
+  exécutions.
 - **Les 29,3 s d'EP-45 sont celles de BRANCHES-20**, le projet à vingt risques, et non de PRJ-001,
-  que le critère nomme et qui tenait alors ses lignes 1,3 s. Sur BRANCHES-20, la tenue dépasse
-  toujours le délai de dix secondes : elle couvre l'élagage, 272 689 lignes supprimées, des
-  écritures que lire avant le verrou ne raccourcirait pas. La garde n'y dépend pas de la tenue.
+  que le critère nomme et qui tenait alors ses lignes 1,3 s (`docs/measures/branches/after.json`).
+  Sur BRANCHES-20, la tenue dépasse toujours le délai de dix secondes : elle couvre l'élagage,
+  272 689 lignes supprimées, des écritures que lire avant le verrou ne raccourcirait pas. La garde
+  n'y dépend pas de la tenue.
 - **Une saisie de la charge est restée sans réponse** dans la mesure d'après (statut 0) : ce n'est
-  pas une attente du marquage — aucune écriture d'un nœud ne dépasse 3,8 s au journal de l'API, et
-  aucune n'y est en 5xx. US-5380 avait relevé les mêmes connexions coupées.
+  pas une attente du marquage — au journal de l'API, aucune écriture d'un nœud ne dépasse 3,71 s après
+  le lot, 3,60 s avant (`under_load.all_node_writes` de `marking-summary.json`), et aucune n'y est en
+  5xx. US-5380 avait relevé les mêmes connexions coupées.
 - **Ce qui attend encore** : les écritures sans garde nommées plus haut, dont `updateRisk` (#7832),
-  qui demande la révision et le projet, tenus pendant tout le marquage. Au repos, PRJ-001 les tient 5
-  à 6 s, moins que le délai de dix secondes : elle attend la fin du marquage, qui laisse le projet
-  sans révision en cours, puis est refusée par `current_revision_exists`. Sous la charge, le premier marquage dure 12 à 13 s : demandée dans ses deux ou trois premières
-  secondes, elle attendrait dix secondes et serait refusée par un 503. Sur BRANCHES-20, 36 s, elle
+  qui demande la révision et le projet, tenus pendant tout le marquage. Au repos, PRJ-001 les tient 5,10 s
+  au pire après le lot, moins que le délai de dix secondes : elle attend la fin du marquage, qui
+  laisse le projet sans révision en cours, puis est refusée par `current_revision_exists`. Sous la
+  charge, le premier marquage dure 12 à 13 s : demandée dans ses deux ou trois premières secondes, elle attendrait dix secondes et serait refusée par un 503. Sur BRANCHES-20, 36 s, elle
   le serait dans les vingt-six premières. C'est déduit des tenues : la charge n'en demande aucune.
 - **La garde des cinq opérations** (#7833) passe avant leur premier verrou, et rejoue sans lui ce que
   le contrat nomme avant la tâche. Pendant un marquage, `createRevision` nomme donc
