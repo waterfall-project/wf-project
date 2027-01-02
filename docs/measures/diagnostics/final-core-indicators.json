@@ -1,0 +1,152 @@
+{
+  "subject": {
+    "set": "witness",
+    "project": "PRJ-001",
+    "runs": 5,
+    "taken_at": "2027-01-02T10:35:35+00:00",
+    "cores": 32,
+    "commit": "256dfc3e9d3cee90c95f91f849b0d520d4098a64"
+  },
+  "measures": [
+    {
+      "name": "indicators cache, one scope, cold",
+      "summary": {
+        "runs": 5,
+        "median_ms": 620.2,
+        "worst_ms": 643.7,
+        "spread_ms": 92.9
+      },
+      "facts": {
+        "entry_bytes": 15791
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache, one scope, hot",
+      "summary": {
+        "runs": 5,
+        "median_ms": 61.5,
+        "worst_ms": 67.9,
+        "spread_ms": 6.8
+      },
+      "facts": {
+        "entry_bytes": 15791
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache, every scope, cold",
+      "summary": {
+        "runs": 5,
+        "median_ms": 616.3,
+        "worst_ms": 700.2,
+        "spread_ms": 244.3
+      },
+      "facts": {
+        "entry_bytes": 61460
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache, every scope, hot",
+      "summary": {
+        "runs": 5,
+        "median_ms": 32.2,
+        "worst_ms": 33.3,
+        "spread_ms": 1.9
+      },
+      "facts": {
+        "entry_bytes": 61460
+      },
+      "rows": [],
+      "notes": []
+    },
+    {
+      "name": "indicators cache",
+      "facts": {
+        "subprojects": 2,
+        "scopes": 4,
+        "cell_bytes": 15791,
+        "all_bytes": 61460,
+        "cold_cell_s": 0.62,
+        "hot_cell_s": 0.061,
+        "cold_all_s": 0.616,
+        "hot_all_s": 0.032
+      },
+      "rows": [
+        {
+          "subprojects": 10,
+          "cell_bytes": 15791,
+          "cold_cell_s": 0.62,
+          "hot_cell_s": 0.061,
+          "all_bytes": 183244,
+          "cold_all_s": 0.62,
+          "hot_all_s": 0.061
+        },
+        {
+          "subprojects": 50,
+          "cell_bytes": 15791,
+          "cold_cell_s": 0.62,
+          "hot_cell_s": 0.061,
+          "all_bytes": 792164,
+          "cold_all_s": 0.62,
+          "hot_all_s": 0.061
+        },
+        {
+          "subprojects": 100,
+          "cell_bytes": 15791,
+          "cold_cell_s": 0.62,
+          "hot_cell_s": 0.061,
+          "all_bytes": 1553314,
+          "cold_all_s": 0.62,
+          "hot_all_s": 0.061
+        }
+      ],
+      "notes": [
+        "one entry by scope (#3628): one scope is read and computed alone, whatever the number of subprojects, its figures repeated in the rows",
+        "every scope linear through one scope and the 4 of the project, no larger set; flat when every scope was measured no dearer than one",
+        "one scope read cold is within the 1 s objective"
+      ]
+    },
+    {
+      "name": "indicators and evolution of the indices, cold",
+      "facts": {},
+      "rows": [
+        {
+          "way": "in turn, one process",
+          "indicators_ms": 489.7,
+          "index_history_ms": 508.8,
+          "done_ms": 979.7,
+          "worst_done_ms": 1044.7
+        },
+        {
+          "way": "together, one process",
+          "indicators_ms": 840.9,
+          "index_history_ms": 898.0,
+          "done_ms": 919.4,
+          "worst_done_ms": 942.8
+        },
+        {
+          "way": "in turn, two processes",
+          "indicators_ms": 504.1,
+          "index_history_ms": 508.6,
+          "done_ms": 1016.1,
+          "worst_done_ms": 1031.1
+        },
+        {
+          "way": "together, two processes",
+          "indicators_ms": 533.7,
+          "index_history_ms": 600.6,
+          "done_ms": 600.6,
+          "worst_done_ms": 651.2
+        }
+      ],
+      "notes": [
+        "in turn: the evolution of the indices finds the entry of the project kept by the indicators; together: it computes that entry too. done_ms is from the first departure to the last end"
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ and that of Python, their steps, each trigger and each foreign key. The tool is 
 its tests cite the story whose criteria it carries, on the database of the tests.
 """
 
+from contextlib import nullcontext
 from itertools import pairwise
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -56,7 +57,7 @@ from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError, No
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from realm import TestRealm
@@ -69,6 +70,15 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.story("US-5780")
 
 _COUNTED = (Node, Task, EstimateLine, CostStructure, Revision)
+
+
+def _not_held(_: object) -> nullcontext[Callable[[], None]]:
+    """Stand for the warming held off, no Redis asked: nothing written again between two parts."""
+
+    def written() -> None:
+        return None
+
+    return nullcontext(written)
 
 
 @pytest.fixture
@@ -380,6 +390,7 @@ def test_the_sets_asked_are_made_before_the_parts_are_played(
     monkeypatch.setattr(measure.__main__, "enter_rates_of_the_run", nothing)
     monkeypatch.setattr(measure.__main__, "widen", widened)
     monkeypatch.setattr(measure.__main__, "measure_merge", merged)
+    monkeypatch.setattr(measure.__main__, "_warming_held", _not_held)
     out = ["--only", "merge", "--json", str(tmp_path / "report.json")]
 
     assert main([*out, "--partitions", "300"]) == 0

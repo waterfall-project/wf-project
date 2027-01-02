@@ -5,6 +5,7 @@
 The tool is no requirement's: its tests cite the story whose criteria it carries.
 """
 
+from contextlib import nullcontext
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -46,7 +47,7 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from estimate_support import Costing
@@ -63,6 +64,15 @@ if TYPE_CHECKING:
     from waterfall.platform.queue import TaskQueue
 
 pytestmark = pytest.mark.story("US-5420")
+
+
+def _not_held(_: object) -> nullcontext[Callable[[], None]]:
+    """Stand for the warming held off, no Redis asked: nothing written again between two parts."""
+
+    def written() -> None:
+        return None
+
+    return nullcontext(written)
 
 
 @pytest.fixture
@@ -322,6 +332,7 @@ def test_the_two_parts_are_played_when_asked_alone(
     monkeypatch.setattr(measure.__main__, "TIME_ZONE", SimpleNamespace(read_from=nothing))
     monkeypatch.setattr(measure.__main__, "enter_rates_of_the_run", nothing)
     monkeypatch.setattr(measure.__main__, "cache_from_environment", cached)
+    monkeypatch.setattr(measure.__main__, "_warming_held", _not_held)
     monkeypatch.setattr(measure.__main__, "measure_role_move", part("role-move"))
     monkeypatch.setattr(measure.__main__, "measure_remaining_apply", part("remaining-apply"))
     out = str(tmp_path / "report.json")

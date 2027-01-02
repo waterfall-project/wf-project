@@ -6,6 +6,7 @@ The tool is no requirement's: its tests cite the story of the lot that carries i
 given, so that they hold whatever the year they run in.
 """
 
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Self
 
@@ -23,6 +24,7 @@ from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from datetime import tzinfo
     from decimal import Decimal
     from pathlib import Path
@@ -35,6 +37,15 @@ pytestmark = pytest.mark.story("US-5410")
 
 # Beyond every year the witness rates.
 _NEW_YEAR_EVE = datetime(2040, 12, 31, 23, 0, tzinfo=UTC)
+
+
+def _not_held(_: object) -> nullcontext[Callable[[], None]]:
+    """Stand for the warming held off, no Redis asked: nothing written again between two parts."""
+
+    def written() -> None:
+        return None
+
+    return nullcontext(written)
 
 
 def _rates(database: Database, year: int) -> dict[UUID, Decimal]:
@@ -156,6 +167,7 @@ def test_the_passage_enters_the_rates_of_the_year_before_its_parts(
     monkeypatch.setattr(measure.__main__, "datetime", _MidYear)
     monkeypatch.setattr(measure.__main__, "owner_address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "measure_opening", opening)
+    monkeypatch.setattr(measure.__main__, "_warming_held", _not_held)
 
     assert main(["--only", "revision", "--json", str(tmp_path / "report.json")]) == 0
 

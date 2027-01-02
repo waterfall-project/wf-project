@@ -10,12 +10,14 @@ but ``branches``, which the witness alone bears, and ``portfolio``, which reads 
 ``page``, ``portfolio``, ``role-move`` and ``remaining-apply`` are played when asked alone
 (``--only page``). ``--partitions`` first brings the database to a number of sets of partitions, the
 sets added empty (US-5780). Before the parts, the
-hourly rates of the year the passage runs in are entered, if the set lacks them (``rates``).
+hourly rates of the year the passage runs in are entered, if the set lacks them (``rates``). The
+warming of the portfolio is held off for the whole passage, whatever its parts (``warming``).
 """
 
 import argparse
 import os
 import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -59,13 +61,14 @@ from measure.target import (
     locate,
 )
 from measure.together import measure_together
+from measure.warming import holding_the_warming
 from measure.writing import measure_opening, measure_writes
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Generator, Sequence
 
     from measure.target import Target
     from waterfall.core.planning.interface import Place
@@ -165,6 +168,16 @@ def _indicators(address: str, place: Place, runs: int) -> tuple[Measure, ...]:
         cache.close()
 
 
+@contextmanager
+def _warming_held(database: Database) -> Generator[Callable[[], None]]:
+    cache = cache_from_environment()
+    try:
+        with holding_the_warming(database, cache) as hold:
+            yield hold
+    finally:
+        cache.close()
+
+
 def _page(database: Database, target: Target, runs: int) -> tuple[Measure, ...]:
     cache = cache_from_environment()
     try:
@@ -206,8 +219,6 @@ def _passage(
     # The day of an indicator, of a key, of a marking is that of the time zone of the installation,
     # which the service reads from this database at its start.
     TIME_ZONE.read_from(stored_in(database))
-    # A revision a part opens is priced at the rates of the year of its opening.
-    enter_rates_of_the_run(database, target.manager_id, datetime.now(UTC))
     plan: dict[str, Callable[[], tuple[Measure, ...]]] = {
         "read": lambda: (
             measure_whole(database, place, runs, None),
@@ -245,7 +256,14 @@ def _passage(
         "role-move": lambda: measure_role_move(database, target, runs),
         "remaining-apply": lambda: _remaining_apply(database, target, runs),
     }
-    return tuple(measure for part in PARTS if part in parts for measure in plan[part]())
+    with _warming_held(database) as hold:
+        # A revision a part opens is priced at the rates of the year of its opening.
+        enter_rates_of_the_run(database, target.manager_id, datetime.now(UTC))
+        measures: list[Measure] = []
+        for part in (each for each in PARTS if each in parts):
+            hold()
+            measures.extend(plan[part]())
+        return tuple(measures)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

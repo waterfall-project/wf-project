@@ -392,6 +392,11 @@ est dans US-5390), #3617, #3533, #3896 et #3657 (sans suite), #3903 (le marquage
 60 s). Fermées avant lui : #3340, #3609, et #4486, avancé dans EP-13 (US-2990/L5). Passé à EP-45
 le 2026-12-13 et fermé par lui : #5714, que suivaient #5666, #5747 et #4859, et #5851.
 
+Aux mesures finales (US-5480, 2027-01-02) : #5158, #7161, #5228 et #7923 sont corrigés par ce lot ;
+les dépassements qui restent sont reportés à EP-50 — le recalcul après une saisie (#7962), la vue de
+portefeuille (#7963), les quatre gestes du profil standard (#7964), la réserve de connexions (#7965)
+et le ramasse-miettes de Python (#7966).
+
 ### Investigation du 2026-12-26 et du 2026-12-27
 
 Menée hors EPIC, sur la plateforme de service et sur un banc à part. Sauf mention, les mesures
@@ -2479,7 +2484,7 @@ et le guide le dit (#3402, point 2, seconde option ; #7666). EP-36 touche `grids
 
 ## US-5480 — Le rapport de mesures de la version est rejoué : plus de saturation sur le jeu de référence
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161,
   #5228
 - **opérations** : celles du parcours de `make measure-version`
@@ -2519,6 +2524,46 @@ corrigé, **afin de** savoir, avant la version, qu'aucune opération n'est hors 
 du cadrage aura ajoutées après US-5380 — US-5860, seule ajoutée le 2026-12-31. Les causes que la
 reprise porte à EP-50 — le ramasse-miettes de Python, la réserve de connexions — sont de celles
 dont la note nomme l'issue : le lot l'ouvre, sous EP-50, si elle n'existe pas. La mesure prend le poste pour elle seule.
+
+US-5480 (2027-01-02). La clé du jour du préchauffage est posée avant la première partie de `make
+measure-core` et entre deux parties (#7923). Les cinq mesures sont prises au commit `256dfc3e9`, `main`
+reprise (#7958), poste de 32 cœurs. Le rapport,
+[`final.md`](../measures/diagnostics/final.md), est **intermédiaire** (décision de l'auteur du
+2027-01-02) : la version reste 0.4.0, et le rapport de la 0.4.1 revient à US-5850. Essentiel :
+
+- jeu de référence, cinquante utilisateurs : aucune étape non atteinte, aucune instruction annulée à
+  son délai, aucun 503, 0 écriture refusée sur 178 ; le portefeuille liste 300 projets ;
+- quatre objectifs du tableau 15 encore dépassés : recalcul après une saisie 1,56 s pour 1 (#7962),
+  indicateurs 3,69 s pour 1 (#3902), portefeuille 4,86 s pour 2 (#7963), saisie dans une grille
+  comparée 3,31 s pour 2 (#3914) ; à froid, le portefeuille prend 26,25 s : la préparation de la
+  mesure a saisi les taux de 2027 après le préchauffage, ce qui en périme les entrées d'après le code
+  et les journaux, sans qu'un passage l'isole ; ce qui la fait varier de 18 à 27 s d'une mesure à
+  l'autre n'est pas établi (#7963) ;
+- profil standard : toutes les cibles tenues à un utilisateur ; au 95ᵉ centile à vingt-cinq, la
+  désindentation (1 487 ms pour 1 400) et l'ouverture du planning, du devis et du reste à engager
+  (3 009, 2 327 et 2 042 ms pour 2 000) passent le double (#7964) ; 45 réponses 503 faute de connexion
+  libre (#7965) ;
+- fusion et marquage au-delà de cinq secondes (#7948) et ramasse-miettes (#7966) : chiffres d'US-5780
+  et d'US-5380, non rejoués.
+
+Limites. Un seul passage par configuration, et aucun n'isole une cause : aucun effet n'est attribué.
+L'effet des montées de version n'est pas mesuré. La référence et le témoin ont été lancés avec
+`MEASURE_VERSION=0.4.1` avant la décision du rapport intermédiaire : leurs copies portent 0.4.0.
+`make check-measures` ne confronte que les rapports de `docs/measures/` : il passe sans lire
+`final-version.json`.
+
+Ce qui n'est pas tenu à la lettre, ou ne l'est qu'en partie :
+
+- « à froid et à chaud, le préchauffage en place » : tenu en partie : le préchauffage était en
+  place, mais la lecture à froid par le navigateur n'en a pas profité, la saisie des taux de 2027
+  l'ayant suivi (#7963), et la première lecture préchauffée (1,05 à 1,55 s) n'est mesurée que dans
+  le noyau, non à travers l'API ;
+- « sa valeur de départ (US-5720) » : compté avec cette réserve, `start-journey.json` n'a pas l'étape
+  `planning.redating-duration` ; en tient lieu la mesure d'US-5760/L3 à un utilisateur, 381 ms avant
+  et 256 ms après (décision de l'auteur du 2026-12-31), sans rien à vingt-cinq utilisateurs ;
+- au profil standard, dans les passages de la saisie qui redate le plan à vingt-cinq utilisateurs,
+  l'ouverture du devis n'est pas atteinte 25 fois et 25 mesures sur 125 manquent (#7965) ; le critère
+  « aucune étape non atteinte » porte sur `make measure-version`, où il est tenu.
 
 **Hors périmètre.** Tenir chaque objectif du tableau 15 sur le jeu de référence (« Ce qui n'en
 fait pas partie »).
