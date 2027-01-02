@@ -197,6 +197,27 @@ cinq majeurs, à corriger après les trois précédents :
 - #7996 — une valeur hors borne dans une révision marquée arrête cette même montée, et la correction
   documentée est refusée.
 
+Reçus le même jour (décision de l'auteur), de la fin de la même revue, back, front et
+déploiement ; onze majeurs :
+
+- #8006 — un import de coûts réels analysé avant un plus récent remet les anciens montants ;
+- #8008 — annuler l'écriture d'une ligne remet son ancien budget après la désignation d'une
+  référence ;
+- #8010 — quatre écrans (marquage, risque, panneau de détails, Kanban) envoient une saisie ancienne
+  avec un compteur à jour, et écrasent une écriture plus récente ;
+- #8012 — des jours restants copiés de l'export et collés sans changement modifient la charge ;
+- #8014 — après un conflit, la mise à jour des taux confirme une proposition qui n'est plus celle
+  affichée ;
+- #8016 — le devis propre d'un risque survenu ne montre plus ce que le risque désignait ;
+- #8018 — le test de restauration sous Compose vise la production si `COMPOSE_PROJECT_NAME` est
+  posé. Correction demandée dès la 0.4.1 (US-5850) ;
+- #8020 — une restauration qui échoue avant de commencer peut être annoncée terminée ;
+- #8022 — changer un mot de passe par `helm upgrade` finit par empêcher les services de démarrer.
+  Procédure demandée dès la 0.4.1 (US-5850) ; la correction du chart reste ici ;
+- #8024 — reprendre par `helm upgrade` une première installation échouée n'amorce pas la
+  plateforme. Documentation demandée dès la 0.4.1 (US-5850) ; la correction du chart reste ici ;
+- #8026 — avec une base ou un stockage fourni, le chart annonce une capacité fausse.
+
 Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` ;
 lus dans le code, aucun reproduit, tous mineurs et déjà dans la 0.4.0 :
 
@@ -220,6 +241,28 @@ témoin ; lus dans le code, aucun reproduit, tous mineurs :
 - #8001 — une archive périmée du jeu de référence se restaure sans avertissement ;
 - #8002 — recharger le témoin remet la taille maximale des avatars à sa valeur d'origine ;
 - #8003 — rien n'empêche de charger le témoin sur une installation réelle.
+
+Reçus le même jour (décision de l'auteur), de la fin de la même revue ; lus dans le code, aucun
+reproduit, tous mineurs :
+
+- #8007 — deux écritures prennent les structures et le risque dans un ordre inverse des autres ;
+- #8009 — rétablir la déclaration d'un risque efface les changements faits sur son identité ;
+- #8011 — les courbes de coût du jour restent périmées après un changement de calendrier ;
+- #8013 — le diagramme temps/temps date un marquage en UTC ;
+- #8015 — l'API ne borne pas le nombre de classeurs qu'elle ouvre en même temps ;
+- #8017 — un débours copié de l'export avec le symbole de la devise est refusé au collage ;
+- #8019 — l'export filtré d'un avenant d'une révision marquée peut échouer sur un rôle retiré ;
+- #8021 — copier ou insérer beaucoup de lignes refait l'arbre à chaque rangée ; à mesurer d'abord ;
+- #8023 — un import MS Project ne rouvre pas la récapitulative terminée ; à confirmer ;
+- #8025 — la taille d'un disque du chart ne se change pas par une mise à jour ;
+- #8027 — un import proche de dix mébioctets est tronqué par le proxy de Next ;
+- #8028 — « Annuler » reste actif pendant l'envoi de l'application d'un import ;
+- #8029 — la mise à jour d'une branche reste occupée sans fin si l'envoi se perd ;
+- #8030 — dans le lotissement et les contributeurs, « Recharger » après un conflit ne suffit pas ;
+- #8031 — l'image du Gantt d'un avenant dessine une tâche abandonnée comme prévue ; à trancher par
+  l'auteur, #6443 ayant écarté l'image ;
+- #8032 — « Nouvelle chronologie » validée pendant une écriture ne fait rien et ne dit rien ;
+- #8033 — la description d'une révision en cours de saisie est perdue quand la page est relue.
 
 ## Conception
 
