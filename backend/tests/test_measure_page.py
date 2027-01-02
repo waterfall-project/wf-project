@@ -34,7 +34,7 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from measure.report import Measure
@@ -52,6 +52,15 @@ _COMMON = [
     "getWorkBreakdown",
     "listRisks",
 ]
+
+
+def _not_held(_: object) -> nullcontext[Callable[[], None]]:
+    """Stand for the warming held off, no Redis asked: nothing written again between two parts."""
+
+    def written() -> None:
+        return None
+
+    return nullcontext(written)
 
 
 @pytest.fixture
@@ -375,7 +384,7 @@ def test_the_passage_by_default_off_the_witness_says_the_branches_are_not_measur
     monkeypatch.setattr(measure.__main__, "address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "database_of", opened)
     monkeypatch.setattr(measure.__main__, "DEFAULT_PARTS", ("branches",))
-    monkeypatch.setattr(measure.__main__, "_warming_held", nullcontext)
+    monkeypatch.setattr(measure.__main__, "_warming_held", _not_held)
     report = tmp_path / "report.json"
 
     assert main(["--set", "standard", "--project", "PRJ-001", "--json", str(report)]) == 0

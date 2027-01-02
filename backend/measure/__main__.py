@@ -169,11 +169,11 @@ def _indicators(address: str, place: Place, runs: int) -> tuple[Measure, ...]:
 
 
 @contextmanager
-def _warming_held(database: Database) -> Generator[None]:
+def _warming_held(database: Database) -> Generator[Callable[[], None]]:
     cache = cache_from_environment()
     try:
-        with holding_the_warming(database, cache):
-            yield
+        with holding_the_warming(database, cache) as hold:
+            yield hold
     finally:
         cache.close()
 
@@ -256,10 +256,14 @@ def _passage(
         "role-move": lambda: measure_role_move(database, target, runs),
         "remaining-apply": lambda: _remaining_apply(database, target, runs),
     }
-    with _warming_held(database):
+    with _warming_held(database) as hold:
         # A revision a part opens is priced at the rates of the year of its opening.
         enter_rates_of_the_run(database, target.manager_id, datetime.now(UTC))
-        return tuple(measure for part in PARTS if part in parts for measure in plan[part]())
+        measures: list[Measure] = []
+        for part in (each for each in PARTS if each in parts):
+            hold()
+            measures.extend(plan[part]())
+        return tuple(measures)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

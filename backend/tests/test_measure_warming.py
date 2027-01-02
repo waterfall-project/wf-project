@@ -5,7 +5,10 @@
 The tool is no requirement's: its tests cite the story whose lot carries it.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Event, Thread
+from threading import enumerate as enumerate_threads
 from time import monotonic, sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -13,6 +16,7 @@ from uuid import uuid4
 
 import pytest
 from redis.exceptions import ConnectionError as RedisConnectionError
+from sqlalchemy import text
 
 import measure.__main__
 import measure.warming
@@ -21,10 +25,16 @@ from measure.target import MeasureError
 from measure.warming import holding_the_warming
 from waterfall.core.projects.interface import current_day
 from waterfall.platform.cache import WARMED, IndicatorsCache, is_warmed, keep_warmed
+from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import utc_now
+from waterfall.platform.locks import SCHEDULE_LOCK
+from waterfall.platform.logs import PLATFORM, logging_context
+from waterfall.worker.schedule import Planned, deposit_due
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
     from waterfall.platform.queue import TaskQueue
@@ -34,7 +44,7 @@ pytestmark = pytest.mark.story("US-5480")
 _PART_FUNCTIONS = tuple(name for name in dir(measure.__main__) if name.startswith("measure_"))
 # A day, in seconds: no entry expires during a test, however slow the runner.
 _OUTLASTS = 86_400
-# How long a test waits for the renewal of the key, in seconds.
+# How long a test waits for another thread, in seconds.
 _PATIENCE = 30.0
 
 
@@ -201,32 +211,116 @@ def test_a_warming_that_never_ends_is_said_and_the_measure_goes_on(
     assert "still pending" in capsys.readouterr().err
 
 
-def _held_day_becomes(cache: IndicatorsCache, day: str) -> bool:
-    deadline = monotonic() + _PATIENCE
-    while monotonic() < deadline:
-        if cache.client.get(WARMED) in {day, day.encode()}:
-            return True
-        sleep(0.01)
-    return False
+def test_no_thread_of_the_command_lives_during_a_part(
+    database: Database, cache: IndicatorsCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A thread waking during the profiled reading enters its table (cProfile records every thread).
+    _command(monkeypatch, database, cache)
+    before = set(enumerate_threads())
+    started: list[set[Thread]] = []
+
+    def part(*_: object) -> tuple[()]:
+        started.append(set(enumerate_threads()) - before)
+        return ()
+
+    for name in _PART_FUNCTIONS:
+        monkeypatch.setattr(measure.__main__, name, part)
+
+    assert main([argument for each in PARTS for argument in ("--only", each)]) == 0
+
+    assert len(started) > len(PARTS)
+    assert not any(started), started
 
 
-def test_the_key_holds_the_day_reached_when_the_date_changes_during_the_command(
+def test_the_key_is_written_again_between_two_parts_at_the_day_reached(
     database: Database, cache: IndicatorsCache, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = [datetime(2040, 6, 1, 12, tzinfo=UTC)]
+    held: list[tuple[bool, int]] = []
 
     def clock() -> datetime:
         return now[0]
 
-    monkeypatch.setattr(measure.warming, "utc_now", clock)
-    monkeypatch.setattr(measure.warming, "_RENEWED", 0.01)
-
-    with holding_the_warming(database, cache):
-        assert is_warmed(cache.client, current_day(now[0]))
+    def crossing(*_: object) -> tuple[()]:
         now[0] += timedelta(days=1)
-        assert _held_day_becomes(cache, current_day(now[0]).isoformat())
+        # As a warming ending during the part does, with its shorter life.
+        keep_warmed(cache.client, current_day(now[0]) - timedelta(days=1), 1)
+        return ()
 
+    def following(*_: object) -> tuple[()]:
+        warmed = is_warmed(cache.client, current_day(now[0]))
+        held.append((warmed, cache.client.ttl(WARMED)))
+        return ()
+
+    _command(monkeypatch, database, cache)
+    monkeypatch.setattr(measure.warming, "utc_now", clock)
+    monkeypatch.setattr(measure.__main__, "measure_writes", crossing)
+    monkeypatch.setattr(measure.__main__, "measure_opening", following)
+
+    assert main(["--only", "write", "--only", "revision"]) == 0
+
+    [(warmed, lasting)] = held
+    assert warmed
+    # Longer than the longest command: hours, not minutes.
+    assert lasting > 3 * 3600
     assert cache.client.get(WARMED) is None
+
+
+def test_a_redis_that_fails_between_two_parts_is_said_and_the_measure_goes_on(
+    database: Database,
+    cache: IndicatorsCache,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def unreachable(*_: object) -> None:
+        raise RedisConnectionError
+
+    with holding_the_warming(database, cache) as hold:
+        monkeypatch.setattr(measure.warming, "keep_warmed", unreachable)
+        hold()
+
+    assert "its key not written" in capsys.readouterr().err
+
+
+_WAITING_FOR_THE_SCHEDULE = text(
+    "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND objid = :key "
+    "AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+)
+
+
+def test_a_sweep_that_judged_the_day_cold_before_the_key_is_waited_for(
+    database: Database,
+    queue: TaskQueue,
+    cache: IndicatorsCache,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    judging = Event()
+
+    def due(session: Session, _now: datetime) -> bool:
+        # The day judged cold, the task is committed only once the command waits for the sweep.
+        judging.set()
+        deadline = monotonic() + _PATIENCE
+        while monotonic() < deadline:
+            if session.scalar(_WAITING_FOR_THE_SCHEDULE, {"key": SCHEDULE_LOCK}):
+                break
+            sleep(0.01)
+        return True
+
+    def swept() -> list[str]:
+        with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+            return deposit_due(database, queue, (Planned("portfolio_warm", due),))
+
+    monkeypatch.setattr(measure.warming, "_WAITED", 0)
+    with ThreadPoolExecutor(1) as pool:
+        sweep = pool.submit(swept)
+        assert judging.wait(_PATIENCE)
+        with holding_the_warming(database, cache):
+            pass
+
+    assert sweep.result() == ["portfolio_warm"]
+    # Seen pending, no worker of the test running it.
+    assert "still pending" in capsys.readouterr().err
 
 
 def test_a_redis_that_does_not_answer_refuses_the_measure(
