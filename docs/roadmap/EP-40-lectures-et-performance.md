@@ -2614,7 +2614,7 @@ vingt-cinq utilisateurs.
 
 ## US-5740 — Un geste dans une grille ne relit que la grille
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `createNode`, `deleteNode`, `moveNodes`, `listNodes`
 - **issue** : #7576
