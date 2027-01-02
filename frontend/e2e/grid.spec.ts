@@ -90,6 +90,30 @@ function edges(page: Page) {
   };
 }
 
+// #7893: opened below its header, the tooltip of a column covered the first row, and stayed open as
+// the pointer went down into it (WCAG 1.4.13): the right click never reached the cell.
+test("opens the menu of a cell of the first row to a pointer that rested on the header of its column and went down to it, the tooltip of the column being above the header [US-5410]", async ({
+  page,
+}) => {
+  await openHydrated(page, GRID);
+  const at = await columnsOf(grid(page), { label: "Libellé" });
+  const first = edges(page).first.getByRole("gridcell").nth(at.label);
+  await expect(first).toBeInViewport({ ratio: 1 });
+  const header = await edges(page).header.boundingBox();
+  const cell = await first.boundingBox();
+  expect(header, "the header of the labels").not.toBeNull();
+  expect(cell, "the cell of the first row").not.toBeNull();
+  const x = (cell?.x ?? 0) + (cell?.width ?? 0) / 2;
+
+  await page.mouse.move(x, (header?.y ?? 0) + (header?.height ?? 0) / 2);
+  await expect(page.getByRole("tooltip").filter({ hasText: "Libellé" })).toBeVisible();
+  // The pointer itself, not `locator.click`: what a person clicks is what lies under it.
+  await page.mouse.move(x, (cell?.y ?? 0) + (cell?.height ?? 0) / 2, { steps: 8 });
+  await page.mouse.down({ button: "right" });
+  await page.mouse.up({ button: "right" });
+  await expect(page.getByRole("menu", { name: "Menu de la cellule" })).toBeVisible();
+});
+
 test("the indicators of the estimate break the total down by lot, « Lot 1 » named as the work breakdown names it @shared [WF-DEV-0060-A]", async ({
   page,
 }) => {

@@ -3296,14 +3296,17 @@ et la garde ne tolère plus aucun `title=` sur un bouton : `Command` et `Confirm
 `UnavailableCellCommand` prennent le nom (`label`), `help` et la condition qui manque
 (`unavailable`), que `CommandTooltip` pose en `aria-disabled` et en description, sans texte caché
 écrit à la main. L'en-tête d'une colonne porte sa définition de la même façon (`GridColumn.help`,
-clé `<grille>.<colonne>` du catalogue `columns`, et `helpValues` pour une phrase à paramètres). La
-garde suit les noms liés dans le bloc le plus proche du bouton qui les lie, non plus dans le fichier
-entier. Les boutons de validation et d’annulation d’un formulaire ou d’un dialogue, dont le libellé
-est l’action, ne portent pas de phrase d’aide. Les tests du composant sont dans
-`command-tooltip.dom.test.tsx` (survol, focus, Échap dans un menu, touches, condition, fournisseur
-partagé, axe) ; `help-keys.test.ts` échoue pour toute clé `commands.*.help` du catalogue qu’aucun
-composant ne lit, et `column-help.test.ts` pour toute colonne de devis, de planning, de reste à
-engager ou du registre des risques sans définition.
+clé `<grille>.<colonne>` du catalogue `columns`, et `helpValues` pour une phrase à paramètres). Son
+infobulle s'ouvre au-dessus de l'en-tête (`side="top"`, ou au-dessous si la place manque au-dessus)
+: au-dessous, elle couvrait la première ligne, et le pointeur qui descendait vers une cellule
+entrait en elle, qui reste alors ouverte, sans atteindre la cellule (#7893). La garde suit les noms
+liés dans le bloc le plus proche du bouton qui les lie, non plus dans le fichier entier. Les boutons
+de validation et d’annulation d’un formulaire ou d’un dialogue, dont le libellé est l’action, ne
+portent pas de phrase d’aide. Les tests du composant sont dans `command-tooltip.dom.test.tsx`
+(survol, focus, Échap dans un menu, touches, condition, fournisseur partagé, axe) ;
+`help-keys.test.ts` échoue pour toute clé `commands.*.help` du catalogue qu’aucun composant ne lit,
+et `column-help.test.ts` pour toute colonne de devis, de planning, de reste à engager ou du registre
+des risques sans définition.
 
 ### L'aide en ligne
 

@@ -151,7 +151,10 @@ export interface CommandTooltipProps {
    * tooltip describes the control by the condition itself.
    */
   readonly describedBy?: string | undefined;
-  /** The side of the control the tooltip opens on: below it, or beside an item of a menu. */
+  /**
+   * The side of the control the tooltip opens on: below it, or beside an item of a menu, unless
+   * said — above for the header of a column, whose rows are below.
+   */
   readonly side?: "top" | "right" | "bottom" | "left";
   /**
    * Whether the control is an item of a menu, whose tooltip opens beside it once the pointer or the
