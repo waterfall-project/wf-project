@@ -30,6 +30,7 @@ pytestmark = pytest.mark.story("US-5390")
 _OTHER_KEY = "waterfall:test:not-an-entry"
 # A day, in seconds: no entry and no key expires during a test, however slow the runner.
 _OUTLASTS = 86_400
+_HELD_DAY = "the day the command holds"
 
 
 class _Keyed(Protocol):
@@ -61,6 +62,8 @@ def other_key(cache: IndicatorsCache) -> Iterator[str]:
 def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     witness: Database, cache: IndicatorsCache, other_key: str
 ) -> None:
+    cache.client.set(WARMED, _HELD_DAY, ex=_OUTLASTS)
+
     views, lectures, warmed = _measured(witness, cache)
 
     assert [row["view"] for row in views.rows] == [operation for operation, _ in VIEWS]
@@ -93,8 +96,9 @@ def test_each_view_says_its_projects_and_its_statements_cold_then_hot(
     # The entries of the indicators are deleted at the end, and no other key of the Redis.
     assert not list(cast("_Keyed", cache.client).scan_iter(match=f"{PREFIX}*"))
     assert cache.client.get(other_key) is not None
-    # Nor is the day left said warmed, which kept the worker of the platform out of the measure.
-    assert cache.client.get(WARMED) is None
+    # Nor is the key of the warming the part's: the command holds it (US-5480).
+    assert cache.client.get(WARMED) == _HELD_DAY
+    cache.client.delete(WARMED)
 
 
 def _keep_nothing(_documents: Mapping[str, str]) -> None:

@@ -80,7 +80,7 @@ def test_a_merge_measured_leaves_nothing_written(project: Costed) -> None:
     before = _state(database)
 
     with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
-        measure = measure_merge(database, _target(project), 2)
+        (measure,) = measure_merge(database, _target(project), 2)
 
     assert _state(database) == before
     assert measure.name == "merge a differential"
@@ -96,7 +96,7 @@ def test_an_occurrence_measured_leaves_the_risk_identified_and_nothing_written(
     before = _state(database)
 
     with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
-        measure = measure_occurrence(database, _target(project), 2)
+        (measure,) = measure_occurrence(database, _target(project), 2)
 
     assert _state(database) == before
     assert measure.summary is not None

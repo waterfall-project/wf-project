@@ -203,7 +203,7 @@ describe("the matrix of the permissions", () => {
     // The rules of axe hold for each row alike, and the sixty rows took longer to check than the
     // test may last under load (EP-02/L46): a control of its own for each side (#847).
     return permissions.filter((permission) =>
-      [null, "FBS-1.2", "FBS-1.5"].includes(permission.fbs_code ?? null),
+      [null, "FBS-1.2", "FBS-1.5"].includes(permission.fbs_code),
     );
   }
 

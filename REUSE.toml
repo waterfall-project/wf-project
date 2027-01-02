@@ -49,6 +49,13 @@ path = [
     # The file of the external locations that declares none, JSON, which carries no comment (#4655).
     "deploy/compose/external-locations.none.json",
     "deploy/compose/service-external-locations.json",
+    # What dresses the presentation videos and what their scenarios import (tools/videos): the
+    # photograph of the title card; the schedule a script writes, the lines of a workbook, and the
+    # English of the narration, one line each, which carries no comment.
+    "tools/videos/assets/*.jpg",
+    "tools/videos/assets/*.xml",
+    "tools/videos/assets/*.json",
+    "tools/videos/translations/*.txt",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 waterfall-project"

@@ -58,7 +58,8 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - deux dettes de l'API des révisions, décidées le 2026-11-17 et jamais faites (#3768, #3776) ;
 - le parcours au volume du marquage d'une révision de dix mille objets (#4446) ;
 - les finitions des outils de mesure (#3402, #3413, #3640, #3906, #5626) ;
-- le rapport de mesures de la version, rejoué sur le jeu de référence et au profil standard ;
+- la mesure de la version, rejouée sur le jeu de référence et au profil standard : un rapport
+  intermédiaire, qui vérifie l'efficacité de l'EPIC ; celui de la 0.4.1 est pris par EP-47 ;
 - deux causes que la remesure d'US-5380 isole, chacune d'un gain mesuré et d'un seul lot à elles
   deux : la compilation JIT, coupée dans les sessions du service, et le plan des totaux d'un
   avenant, que chaque page relit (US-5860, reprise du 2026-12-31).
@@ -163,6 +164,18 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7924, la grille de devis qui descend de 32 px à la première ligne d'un devis vide, quand les
   cartes arrivent — la cause des deux parcours de #7893, qu'US-5410/L7 corrige — : reporté à un
   EPIC que l'auteur désignera, l'écran ne change pas (décision de l'auteur du 2027-01-02) ;
+- #7946, l'application d'un reste à engager qui tient encore ses verrous 27,6 s, au-delà des dix
+  secondes de l'API : tenue acceptée pour un import, passé de 400 à 28 s ; l'écriture en lot des
+  lignes changées et l'analyse avant le verrou sont reportées à EP-50 ;
+- #7948, la fusion d'un différentiel et le marquage au-delà de cinq secondes sur le projet des
+  cibles (5,75 et 5,82 s à 53 jeux, 7,22 et 7,39 s à 300), leurs devis propres recomposés avec
+  une base chacun : reporté à EP-50, aucune voie n'étant essayée ; le critère d'US-5780 se ferme
+  sur les chiffres relevés et le rapport d'US-5480 nomme l'issue ;
+- #7936, une saisie restée sans réponse sous cinquante utilisateurs, cause non établie : reporté
+  à EP-50 ; US-5480 en relève le compte ;
+- #7937, l'infobulle d'un en-tête de colonne, ouverte au-dessus depuis US-5410/L7, qui couvre la
+  barre de la grille : accepté pour la 0.4.1, reporté avec #7924 à un EPIC que l'auteur désignera
+  (décisions de l'auteur du 2027-01-02) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -325,7 +338,7 @@ chaque geste reste sous le double de sa cible.
 - `make measure-version`, sur le jeu de référence restauré et sous cinquante utilisateurs, poste
   seul : aucune étape non atteinte, aucune requête annulée à son délai d'instruction, aucun 503
   hors d'un marquage en cours, et la charge dans sa tolérance.
-- Le rapport de la version cite chaque opération du tableau 15 ; chaque objectif encore dépassé y
+- Le rapport de mesures de l'EPIC, intermédiaire (`docs/measures/diagnostics/`), cite chaque opération du tableau 15 ; chaque objectif encore dépassé y
   est chiffré, documenté par sa note, et porte une issue.
 - La vue de portefeuille y est mesurée sur trois cents projets au moins, à froid et à chaud.
 - `make check-measures`, `make roadmap` et `make check` passent sur `epic/EP-40`.
@@ -378,6 +391,11 @@ Fermées au cadrage (décision de l'auteur du 2026-12-23), la raison en commenta
 est dans US-5390), #3617, #3533, #3896 et #3657 (sans suite), #3903 (le marquage à 8,8 s pour
 60 s). Fermées avant lui : #3340, #3609, et #4486, avancé dans EP-13 (US-2990/L5). Passé à EP-45
 le 2026-12-13 et fermé par lui : #5714, que suivaient #5666, #5747 et #4859, et #5851.
+
+Aux mesures finales (US-5480, 2027-01-02) : #5158, #7161, #5228 et #7923 sont corrigés par ce lot ;
+les dépassements qui restent sont reportés à EP-50 — le recalcul après une saisie (#7962), la vue de
+portefeuille (#7963), les quatre gestes du profil standard (#7964), la réserve de connexions (#7965)
+et le ramasse-miettes de Python (#7966).
 
 ### Investigation du 2026-12-26 et du 2026-12-27
 
@@ -911,7 +929,7 @@ modifie le contrat.
 | Le réglage de PostgreSQL de la plateforme de mesure écrit dans son Compose | mesurer aux 128 Mo par défaut : on mesurerait le réglage, pas le service |
 | Une seule montée de version du contrat pour US-5440 et US-5450 | une par US : deux reprises du client engendré et du faux back |
 | Cibles de fluidité propres à l'EPIC : libellé 250 ms, durée 600 ms, geste de structure 700 ms, ouverture d'une grille 1 s, à la médiane, front construit, un utilisateur, sur un projet de la taille de DA.2511 ; au profil standard, le 95ᵉ centile sous le double (recommandation retenue par délégation de l'auteur, 2026-12-27) | en faire des exigences, ou changer le tableau 15 et WF-QUA-0060 : la spécification mène, et son objectif d'une seconde vaut pour mille tâches sous cinquante utilisateurs ; aucune cible : la fluidité n'aurait pas de critère de fin |
-| Tout reste dans EP-40, en quatre temps (auteur, 2026-12-27) | un EPIC à part pour le troisième temps — portefeuille, marquage, écritures longues, grille comparée, opérations lourdes — : écarté par l'auteur ; EP-40 est le dernier EPIC avant la v0.4.1, dont le rapport de mesures est celui d'US-5480 |
+| Tout reste dans EP-40, en quatre temps (auteur, 2026-12-27) | un EPIC à part pour le troisième temps — portefeuille, marquage, écritures longues, grille comparée, opérations lourdes — : écarté par l'auteur ; EP-40 est le dernier EPIC avant la v0.4.1, dont US-5480 prend la mesure ; depuis le 2027-01-02, son rapport est intermédiaire et celui de la 0.4.1 est pris par US-5850 d'EP-47 |
 | Un geste de structure relit les seuls nœuds, sans modification du contrat (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la réponse de l'écriture qui porte ce que le geste a changé : une modification du contrat figé, cadrée seulement si la mesure montre la cible non tenue, à la reprise qui suit US-5380 |
 | Une colonne `revision_id` sur `task` et `estimate_line`, donc une migration de schéma et un remplissage (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | garder la jointure à `node` et ne grouper que l'écriture : à 301 jeux de partitions, c'est la garde, non l'écriture, qui fait passer un `UPDATE` de 0,2 à 2,7 ms |
 | Une opération lourde est corrigée au-delà de cinq secondes sur le projet des cibles, ou, sur le témoin, de l'objectif du marquage au tableau 15, une minute ; sinon fermée avec le chiffre ; la correction de la fusion cadrée après sa ventilation (US-5780 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | corriger d'office la fusion, l'ouverture, le marquage et la survenance : trois d'entre eux font 1,8 à 2,8 s, et aucun n'a d'objectif au tableau 15 ; cadrer la correction de la fusion avant de savoir d'où viennent ses dix copies |
@@ -1804,7 +1822,7 @@ remplacée, au même commit, le 2027-01-02.
 
 ## US-5420 — Deux écritures longues dans la requête sont mesurées, et bornées si elles dépassent
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6478, #4886
 - **opérations** : `updateResourceRole`, `applyImport`
 - **issue** : #7600
@@ -1902,6 +1920,46 @@ Pour L2 encore : hors des appels de `set_line_remaining`, il reste 49 s au premi
 au second (424 − 375, 395 − 363), presque entièrement sous verrou, la tenue suivant la durée totale
 à une seconde près. Un seul rejeu du moteur peut donc ne pas ramener la tenue sous dix secondes. La
 mesure ne dit pas à quoi ce reste est passé.
+
+US-5420/L2 (2027-01-02). `set_lines_remaining` (`core/estimate`) et `write_remainings`
+(`core/planning`) écrivent plusieurs restes en une écriture : un verrou de la structure, une lecture
+de l'arbre, un rejeu du moteur, une entrée de l'historique pour un écrivain qui a une session. La
+forme d'une ligne, celle de `setLineRemaining`, en est le cas d'une seule. L'import les appelle une
+fois, avec les lignes qu'il change et qu'il crée : un rejeu pour toute l'application. Il n'écrit
+toujours rien dans l'historique annulable (WF-IHM-0110). Un test compare l'écriture groupée à la
+suite des écritures d'une ligne, sur le même état de départ, colonne par colonne : tout est égal,
+sauf le compteur de la structure, qui avance d'un par écriture, donc d'un au lieu de 905.
+
+La même mesure, après (rapport brut
+[`remaining-apply-batch-core.json`](../measures/diagnostics/remaining-apply-batch-core.json)) :
+commit `975529974`, témoin fraîchement chargé, mode exclusif, 32 processeurs, mêmes 4 883 lignes et
+904 tâches, deux passages sans échauffement ; charge à une minute de 5,6 au lancement de la commande,
+qui a attendu la mesure d'un autre lot, et de 1,8 à la fin. Les écarts avec le worker dits plus haut
+valent encore.
+
+| | Avant (L1, deux passages) | Après (L2, deux passages) | Borne |
+|---|---|---|---|
+| durée de la tâche | 424 s et 395 s | 28,3 s et 28,4 s | 300 s (import) |
+| rejeux du moteur | 905 | 1 | aucune |
+| plus longue instruction | 0,03 s et 0,14 s | 0,16 s et 0,04 s | 30 s |
+| tenue des verrous, depuis le premier pris | 423 s et 394 s | 27,6 s et 27,6 s | 10 s |
+| depuis la première écriture ou le premier verrou d'une ligne de tâche ou de nœud | 413 s et 385 s | 19,1 s et 19,1 s | 10 s |
+| instructions | 182 485 | 87 667 | aucune |
+
+L'objectif de cinq minutes est tenu. **La tenue des verrous dépasse encore dix secondes** : une
+écriture de l'API qui les attendrait au-delà de ce délai serait refusée. Le critère demande un seul
+rejeu du moteur et une seule écriture de l'historique, et il est tenu : l'import n'écrit rien dans
+l'historique annulable (WF-IHM-0110), et la forme par lot écrit une seule entrée pour un écrivain qui
+a une session. La tenue des verrous, dont il ne dit rien, n'est pas corrigée ici : #7946 la suit, à
+trancher par l'auteur. Elle se ventile ainsi, aux deux passages :
+
+| Part, sous verrou | Durée |
+|---|---|
+| lire la structure (`aimed`) | 0,2 s |
+| analyser de nouveau le fichier contre la structure verrouillée (`analyse`) | 7,5 s et 7,4 s |
+| écrire les lignes que le fichier change sans terminer leur tâche (`enter_lines`) | 14,4 s et 13,9 s |
+| rejouer le moteur, lignes rechiffrées (`replayed`) | 0,9 s et 1,0 s |
+| le reste de l'écriture : les 904 restes et leurs tâches, les lectures, la réponse | 4,5 s et 5,0 s |
 
 **Hors périmètre.** Le changement de calendrier d'un rôle, qui passe par le même recalcul et que
 la garde d'US-5400 précède.
@@ -2426,14 +2484,14 @@ et le guide le dit (#3402, point 2, seconde option ; #7666). EP-36 touche `grids
 
 ## US-5480 — Le rapport de mesures de la version est rejoué : plus de saturation sur le jeu de référence
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161,
   #5228
 - **opérations** : celles du parcours de `make measure-version`
 - **issue** : #7608
 
 **En tant qu'**exploitant, **je veux** le rapport de mesures de la version pris sur le service
-corrigé, **afin de** publier une version dont aucune opération n'est hors d'atteinte.
+corrigé, **afin de** savoir, avant la version, qu'aucune opération n'est hors d'atteinte.
 
 **Critères d'acceptation.**
 
@@ -2455,11 +2513,57 @@ corrigé, **afin de** publier une version dont aucune opération n'est hors d'at
   centile et sa valeur de départ (US-5720) ; une cible dépassée y est chiffrée, documentée par sa
   note, et la note nomme son issue.
 - propre à l'US : `make check-measures` passe.
+- propre à l'US (décision de l'auteur du 2027-01-02) : le rapport est intermédiaire — il vérifie
+  l'efficacité d'EP-40 et n'est pas celui de la 0.4.1. Il s'écrit sous
+  `docs/measures/diagnostics/` (`final-version.json`, sa note `final.md`), la version ne change
+  pas, et « la version précédente » y est la 0.4.0. Le rapport de la 0.4.1,
+  `docs/measures/0.4.1.json`, est pris par US-5850 (EP-47) sur la version publiée ; il vérifie
+  qu'EP-47 n'introduit pas de régression par rapport à celui-ci.
 
 **Notes de réalisation.** Dernière US : elle attend toutes les autres, et celles que la reprise
 du cadrage aura ajoutées après US-5380 — US-5860, seule ajoutée le 2026-12-31. Les causes que la
 reprise porte à EP-50 — le ramasse-miettes de Python, la réserve de connexions — sont de celles
 dont la note nomme l'issue : le lot l'ouvre, sous EP-50, si elle n'existe pas. La mesure prend le poste pour elle seule.
+
+US-5480 (2027-01-02). La clé du jour du préchauffage est posée avant la première partie de `make
+measure-core` et entre deux parties (#7923). Les cinq mesures sont prises au commit `256dfc3e9`, `main`
+reprise (#7958), poste de 32 cœurs. Le rapport,
+[`final.md`](../measures/diagnostics/final.md), est **intermédiaire** (décision de l'auteur du
+2027-01-02) : la version reste 0.4.0, et le rapport de la 0.4.1 revient à US-5850. Essentiel :
+
+- jeu de référence, cinquante utilisateurs : aucune étape non atteinte, aucune instruction annulée à
+  son délai, aucun 503, 0 écriture refusée sur 178 ; le portefeuille liste 300 projets ;
+- quatre objectifs du tableau 15 encore dépassés : recalcul après une saisie 1,56 s pour 1 (#7962),
+  indicateurs 3,69 s pour 1 (#3902), portefeuille 4,86 s pour 2 (#7963), saisie dans une grille
+  comparée 3,31 s pour 2 (#3914) ; à froid, le portefeuille prend 26,25 s : la préparation de la
+  mesure a saisi les taux de 2027 après le préchauffage, ce qui en périme les entrées d'après le code
+  et les journaux, sans qu'un passage l'isole ; ce qui la fait varier de 18 à 27 s d'une mesure à
+  l'autre n'est pas établi (#7963) ;
+- profil standard : toutes les cibles tenues à un utilisateur ; au 95ᵉ centile à vingt-cinq, la
+  désindentation (1 487 ms pour 1 400) et l'ouverture du planning, du devis et du reste à engager
+  (3 009, 2 327 et 2 042 ms pour 2 000) passent le double (#7964) ; 45 réponses 503 faute de connexion
+  libre (#7965) ;
+- fusion et marquage au-delà de cinq secondes (#7948) et ramasse-miettes (#7966) : chiffres d'US-5780
+  et d'US-5380, non rejoués.
+
+Limites. Un seul passage par configuration, et aucun n'isole une cause : aucun effet n'est attribué.
+L'effet des montées de version n'est pas mesuré. La référence et le témoin ont été lancés avec
+`MEASURE_VERSION=0.4.1` avant la décision du rapport intermédiaire : leurs copies portent 0.4.0.
+`make check-measures` ne confronte que les rapports de `docs/measures/` : il passe sans lire
+`final-version.json`.
+
+Ce qui n'est pas tenu à la lettre, ou ne l'est qu'en partie :
+
+- « à froid et à chaud, le préchauffage en place » : tenu en partie : le préchauffage était en
+  place, mais la lecture à froid par le navigateur n'en a pas profité, la saisie des taux de 2027
+  l'ayant suivi (#7963), et la première lecture préchauffée (1,05 à 1,55 s) n'est mesurée que dans
+  le noyau, non à travers l'API ;
+- « sa valeur de départ (US-5720) » : compté avec cette réserve, `start-journey.json` n'a pas l'étape
+  `planning.redating-duration` ; en tient lieu la mesure d'US-5760/L3 à un utilisateur, 381 ms avant
+  et 256 ms après (décision de l'auteur du 2026-12-31), sans rien à vingt-cinq utilisateurs ;
+- au profil standard, dans les passages de la saisie qui redate le plan à vingt-cinq utilisateurs,
+  l'ouverture du devis n'est pas atteinte 25 fois et 25 mesures sur 125 manquent (#7965) ; le critère
+  « aucune étape non atteinte » porte sur `make measure-version`, où il est tenu.
 
 **Hors périmètre.** Tenir chaque objectif du tableau 15 sur le jeu de référence (« Ce qui n'en
 fait pas partie »).
@@ -2574,7 +2678,7 @@ vingt-cinq utilisateurs.
 
 ## US-5740 — Un geste dans une grille ne relit que la grille
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `createNode`, `deleteNode`, `moveNodes`, `listNodes`
 - **issue** : #7576
@@ -3450,7 +3554,7 @@ l'investigation, elle est relevée par US-5720 et cadrée à la reprise.
 
 ## US-5780 — La fusion d'un différentiel, l'ouverture d'une révision et la survenance d'un risque sont ventilées, leur correction décidée sur la mesure
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `mergeCostStructure`, `createRevision`, `markRevision`,
   `declareRiskOccurrence`, `getBackgroundTask`
@@ -3492,6 +3596,126 @@ US-5660 fait vérifier ses clés étrangères à la copie d'une structure par la
 (`KEYS_WITHOUT_VALUES`, `docs/dev/sql.md`, « Une copie vérifie ses clés étrangères sans leurs
 valeurs » ; ouverture d'une révision de PRJ-001 de 4,8–11,7 s à 3,6–3,7 s). Les dix copies de la
 fusion passent par cette copie : le lot remesure sur le code d'EP-49 avant de ventiler.
+
+US-5780 (2027-01-02). `make measure-core` ventile la fusion, la survenance, l'ouverture et le
+marquage : les instructions, l'attente de PostgreSQL et le reste en Python, relevés dans les passages
+chronométrés eux-mêmes ; chaque copie, suppression et rejeu d'une structure, sous l'étape qui le
+demande ; puis, dans des passages à part que les plans ralentissent, chaque déclencheur et chaque clé
+étrangère. `PARTITIONS=<n>` porte la base à `n` jeux de partitions. Le marquage est mesuré deux
+fois : `mark_revision` seul, comme avant, et **tel que sa tâche le joue** (`run_marking`), avec la mise
+à jour des devis propres qui le précède, que la mesure d'avant laissait de côté. Protocole, commandes et
+limites : [`heavy-operations.md`](../measures/diagnostics/heavy-operations.md).
+
+**Les chiffres et la règle du seuil.** Commit `ede0d94fe`, dont le code de production est celui de
+`65802f7e7` ; poste seul, cinq passages annulés après un passage non compté, un utilisateur, dans le
+processus ; le `COMMIT` n'est pas mesuré. En millisecondes, médiane (pire) :
+
+| Opération | DA.2511-c01, 53 jeux | 300 jeux | PRJ-001 du témoin, 12 à 15 jeux | 303 jeux | Règle du seuil |
+|---|---|---|---|---|---|
+| fusion d'un différentiel | 5 746 (5 877) | 7 215 (7 278) | 6 100 (6 252) | 6 569 (6 691) | **à corriger** : plus de 5 s sur le projet des cibles |
+| marquage, tel que sa tâche le joue | 5 820 (5 904) | 7 394 (7 477) | 4 893 (4 913) | 5 011 (5 129) | **à corriger** : plus de 5 s sur le projet des cibles |
+| ouverture d'une révision | 442 (509) | 823 (1 085) | 5 222 (5 467) | 6 143 (6 329) | fermée avec ce chiffre |
+| survenance d'un risque | 805 (817) | 870 (901) | 3 629 (3 824) | 3 582 (3 761) | fermée avec ce chiffre |
+
+Aucune n'approche la minute sur le témoin. Le marquage contredit ce que le cadrage attendait : sans
+ce qui le précède, `mark_revision` seul fait 607 ms (665) ; c'est la mise à jour des devis propres qui
+le porte au-delà du seuil, par la même cause que la fusion. Aucune correction n'est faite ici.
+
+| À 53 jeux, DA.2511-c01 | Instructions | Attente de PostgreSQL | Python |
+|---|---|---|---|
+| fusion | 2 108 | 3 402 ms | 2 389 ms |
+| marquage, sa tâche | 2 049 | 3 653 ms | 2 144 ms |
+| ouverture | 600 | 234 ms | 194 ms |
+| survenance | 181 | 509 ms | 301 ms |
+
+**La raison des dix copies et des quatre suppressions.** Lue dans le code et confirmée par la mesure :
+la fusion proprement dite ne copie rien. Fusionner les deux structures prend 216 ms des 5 746 ; le
+reste va aux devis propres avant (3 855 ms) et à leur élagage (1 030 ms), puis au marquage lui-même
+(environ 675 ms). Le cadrage les écartait, ne portant que quelques nœuds : élagués, ils se
+recomposent entiers.
+
+- *Deux copies* ne sont pas de la fusion : la mesure ouvre elle-même le différentiel qu'elle fusionne,
+  une copie pour lui, une pour sa base. Elles sont hors du chronomètre (`copies_prepared`). Les
+  attribuer au compte de l'investigation est une déduction : 2 + 8 font ses dix.
+- *Huit copies* viennent de `update_own_estimates` (`core/risks/marking.py`), que la fusion et le
+  marquage appellent avant d'écrire : le projet a quatre risques identifiés, dont le devis propre est
+  élagué (quatre à six nœuds) et à actualiser — il retient le compteur 2 de la structure principale,
+  qui en est à 5. Un devis élagué se recompose d'abord (`recompose_own_estimate`) : la structure
+  principale de la révision marquée qu'il nomme, 727 nœuds, est copiée **deux fois**, dans le devis et
+  dans une base (`_copy`, `core/planning/interface/recomposing.py`).
+- *Quatre suppressions* sont celles de ces quatre bases. L'étape suivante du même tour
+  (`rebase_unless_signalled`) fait nommer au devis la base de la structure principale du jour, et supprime
+  celle qu'il quitte, dont il était la seule branche. La trace les dit toutes quatre « born in the
+  operation, deleted before its end ».
+- *Quatre élagages* suivent, au marquage : les quatre devis recomposés entiers perdent de nouveau tous
+  leurs nœuds, sauf ceux qu'ils désignent (832 ms). L'investigation ne les comptait pas.
+- *Le marquage* fait de même, avec une base de plus : sans différentiel ouvert, la première mise à jour
+  crée celle de la structure principale du jour, que les quatre devis partagent et que l'élagage
+  supprime. Neuf copies, cinq suppressions de base.
+- *Sur le témoin*, ni copie ni suppression de base : les devis propres de PRJ-001 y sont à jour. Ce
+  nombre dépend donc des seuls risques identifiés dont le devis propre est élagué et à actualiser :
+  environ une seconde chacun ici, avant l'élagage. Au-delà de quatre, l'extrapolation n'est pas mesurée.
+
+**Ce qui en est évitable.** Établi : les quatre bases de recomposition ne servent qu'à comparer le
+devis, une fois, à l'état dont il part, et ne survivent pas à l'opération. Leur copie (347 ms), leur
+rejeu (365 ms) et leur suppression (758 ms) font 1 470 ms, 26 % de la fusion ; 1 575 ms dans le
+marquage, 27 %. Deux voies, à cadrer, dont aucune n'est essayée :
+
+- *les partager* : les quatre retiennent le même compteur, et nommeraient la même base
+  (`shared_base`) si tous étaient recomposés avant la première mise à jour. Le tour actuel, risque par
+  risque, supprime chaque base avant que le risque suivant ne la cherche. Une copie, un rejeu et une
+  suppression resteraient : environ 1,1 s de moins, à l'estime ;
+- *ne pas les écrire* : la mise à jour lirait l'état de départ dans la structure principale de la
+  révision marquée, dont la base est la copie. La base étant rechiffrée à la recomposition, l'égalité
+  des montants est à prouver d'abord.
+
+Hypothèse, au-delà : les devis eux-mêmes sont copiés (343 ms), rejoués deux fois (785 ms) puis élagués
+(832 ms) pour finir élagués comme ils étaient ; les mettre à jour sans les recomposer éviterait ce tour,
+mais le rejeu qui chiffre leur gravité porte sur la structure entière. Par soustraction, retirer les
+quatre bases mettrait la fusion vers 4,3 s et le marquage vers 4,2 s à 53 jeux, 5,4 et 5,6 s à 300 :
+sous le seuil à cinquante projets, non à trois cents.
+
+**Les clés étrangères vers les tables partitionnées.** Sur DA.2511-c01, médiane de trois passages
+ventilés. 53 jeux sont ceux du jeu restauré, cinquante projets et trois jeux en réserve ; 300, les mêmes
+et 247 jeux vides créés par `PARTITIONS=300`. Une clé *vérifiée* l'est par ligne écrite ; une clé
+*suivie*, par ligne supprimée, sa cascade comprise :
+
+| Opération | Vérifiées, 53 jeux | 300 jeux | Suivies, 53 jeux | 300 jeux | Part du passage ventilé |
+|---|---|---|---|---|---|
+| fusion | 482 ms, 41 554 × 11,6 µs | 952 ms, 22,9 µs | 1 503 ms, 55 212 × 27,2 µs | 1 509 ms, 27,3 µs | 34 %, 33 % |
+| marquage, sa tâche | 534 ms, 45 996 × 11,6 µs | 990 ms, 21,5 µs | 1 686 ms, 62 132 × 27,1 µs | 1 690 ms, 27,2 µs | 37 %, 36 % |
+| ouverture | 67 ms, 5 154 × 13,1 µs | 264 ms, 51,3 µs | aucune | aucune | 14 %, 26 % |
+| survenance | 1 ms, 18 appels | 2 ms | 379 ms, 13 822 × 27,4 µs | 378 ms, 27,3 µs | 44 %, 41 % |
+
+- Une clé vers une table qui n'est pas partitionnée coûte 1,4 à 1,8 µs dans les trois premières.
+  Contre elle, une clé vérifiée vers une table partitionnée coûte 7 à 9 fois plus à 53 jeux et 13 à
+  32 fois à 300, une clé suivie 15 à 16 fois aux deux ; l'investigation donnait 11 à 23 fois, 80 à
+  160 µs par ligne contre 7. La cause de la baisse en microsecondes n'est pas isolée, US-5660 et
+  US-5760 ayant changé la copie entre les deux.
+- **Le nombre de jeux ne change rien aux clés suivies**, et pèse sur les clés vérifiées sans suivre le
+  nombre de lignes : 197 ms de plus pour 5 154 contrôles, 456 pour 45 996. C'est l'allure d'un coût par
+  instruction ; `docs/dev/sql.md` le dit du plan générique, qui porte sur toutes les partitions.
+- Sur le témoin, l'ouverture vérifie 127 528 clés vers ces tables : 1 932 ms à 12 jeux (15,2 µs), 2 723 à
+  303 (21,4 µs), 35 puis 44 % du passage ventilé. Les trois autres y suivent quelque 55 000 clés, 1,5 à
+  1,6 s quel que soit le nombre de jeux.
+- Supprimer un nœud suit neuf clés, dont deux de `task` et deux d'`estimate_line` vers ce même nœud :
+  1,5 s des 5,8 de la fusion ventilée, presque tout pour des nœuds nés dans l'opération.
+- De 53 à 300 jeux, la fusion prend 1 470 ms de plus : 476 aux clés, et le reste hors de ce que les
+  plans chiffrent — analyse, planification, échanges —, non ventilé.
+
+**`ONLY=branches` passe** (sortie 0, `65802f7e7`, trois passages, les deux projets mesurés) : rien
+n'était à réparer dans ce lot. Pourquoi il échouait sur le banc de l'investigation n'est pas établi, son
+message n'ayant pas été gardé et l'ancien code n'ayant pas été rejoué. Une cause est possible, lue à
+`ae15143b5` : l'outil cherchait PRJ-001 avant toute part et s'arrêtait sans lui (« PRJ-001 has no current
+revision », sortie 1), or ce banc portait le jeu de démonstration. Elle suppose que l'outil ait été lancé
+directement : la cible de `make` rechargeait déjà le témoin. Depuis, US-5720/L3 refuse la demande hors du
+témoin en la nommant. Une autre panne, postérieure, l'aurait arrêtée au 1ᵉʳ janvier, les taux de l'année
+manquants : US-5410/L3 (`load-branches`) et US-5410/L4 (la mesure) l'ont levée. Un chiffre y regarde le
+marquage : sur le projet de vingt risques, 35,3 s (35,7 au pire), sous la minute du tableau 15. Aucun
+rapport versionné ne porte ces deux chiffres, et des tests tournaient sur le poste à côté de la mesure.
+
+Le reste à ventiler, pour la reprise : les 1 905 lectures de la fusion et ses 2,4 s de Python ne sont
+pas rapportées à une fonction.
 
 **Hors périmètre.** L'option 3 de #3168. Le marquage en plusieurs transactions, écarté le
 2026-12-23. La tenue des verrous du marquage (US-5410).

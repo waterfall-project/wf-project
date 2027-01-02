@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { type APIRequestContext, expect, type Page, type Route } from "@playwright/test";
+import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { columnsOf } from "./columns";
@@ -23,7 +23,7 @@ async function holdWrites(page: Page) {
     release = resolve;
   });
   let count = 0;
-  await page.route("**/projects/**", async (route: Route) => {
+  await page.route("**/projects/**", async (route) => {
     if (route.request().method() === "POST") {
       count += 1;
       await released;

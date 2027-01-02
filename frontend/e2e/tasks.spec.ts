@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  type APIRequestContext,
-  type Browser,
-  expect,
-  type Page,
-  type Route,
-} from "@playwright/test";
+import { type APIRequestContext, type Browser, expect, type Page } from "@playwright/test";
 
 import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
@@ -93,7 +87,7 @@ test("marking a revision gives the hand back, shows its progress, and tells on a
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/projects/**", async (route: Route) => {
+  await page.route("**/projects/**", async (route) => {
     if (route.request().postData()?.includes(TASK) === true) {
       await released;
     }
@@ -198,7 +192,7 @@ test("keeps the command of a backup waiting across a reload of the tab while the
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/admin/backups*", async (route: Route) => {
+  await page.route("**/admin/backups*", async (route) => {
     if (route.request().postData()?.includes(BACKUP) === true) {
       await released;
     }

@@ -456,7 +456,7 @@ export default async function CostSettingsPage({
   ]);
   consultOrNotFound(session, "/reference/costs");
   const permissions = session?.permissions ?? [];
-  const grids = session?.display_preferences?.grids ?? undefined;
+  const grids = session?.display_preferences?.grids;
   const queries = readQueries(search, grids, permissions);
   const { editable } = queries;
   const [settings, [rates, types, categories, activities, natures, typed, selector]] =

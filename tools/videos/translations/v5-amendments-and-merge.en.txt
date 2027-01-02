@@ -1,0 +1,31 @@
+The tactical communication station is in progress. Its customer asks for an addition: 40 kits, to install the station on a light vehicle. This change of scope will be handled as an amendment.
+On the “Gestion des révisions” (revision management) page, the “Préparer un avenant” (prepare an amendment) command asks for a label.
+The amendment is created apart from the project: nothing is merged for now.
+It opens in the schedule grid. The banner says what the screen is reading: no longer the project, but the amendment. It starts as a copy of the project, with its 352 tasks, and its amount is zero.
+Let's scroll down to production. We add two tasks there: the design study of the installation kit, then the manufacturing of the 40 kits.
+A task is inserted with one key, under the selected row. It starts with one day, and no predecessor.
+Let's give 15 days to the study, which will follow the factory acceptance of batch 3.
+And 20 days to manufacturing, which will follow the study.
+The project's acceptance will have to wait for the kits: let's add manufacturing to the predecessors of the acceptance preparation.
+“Écarts seulement” (differences only) keeps only what the amendment changes. The tasks it adds carry a plus; those it modifies, an M.
+Acceptance thus moves from 11 February to 8 March 2027: on hover, the grid recalls the project's date. In-service support shifts after it.
+The amendment still has to be costed, in its estimate grid.
+Under the study, we insert a labour line: a mechanical design engineer, for 160 hours.
+Under manufacturing, a purchase of mechanical parts: 40 kits, at 1,450 euros each.
+The amendment amount follows each entry. It is the net difference it makes to the project: just under 75,000 euros, broken down by cost type.
+An amendment is negotiated, and meanwhile the project moves on. Back to the “Projet” tab: the main structure still has 352 tasks. The amendment has not touched it.
+Follow-up continues in the working revision. On the Kanban board, the wiring of the batch 4 boards is started, dated 15 December.
+The project's schedule changes too.
+The integration of the batch 4 cabinets is rescheduled: 13 days instead of 10. Delivery of the last units slips to 19 January, and acceptance to 16 February.
+Back to revision management. The amendment appears in the table of amendments and risk estimates, with its amount. Its state: to be updated. The project has changed since the amendment took its copy.
+The update carries into the amendment what the project has received since, without changing anything we entered there. It always comes before contract signature.
+Let's open the amendment. Here, the update has nothing to report: Waterfall applies it automatically, and says so.
+If the project and the amendment had changed the same value, the amendment's value would be kept, and a report would be presented for confirmation.
+The amendment now rests on today's project. What it defines has not changed; its base has followed: acceptance, which the project now places on 16 February, moves to 8 March with the amendment.
+The customer has signed the amendment. “Contractualiser l’avenant” (contract the amendment) first presents the merge report: the amount, then what will join the project: two tasks, two estimate lines and three links.
+The merge marks the working revision, and therefore asks for a version name: “Avenant n°2”. A description can go with it.
+Let's confirm the merge. It is handed over to background processing.
+The merge is complete. The resulting revision, “Avenant n°2”, is now read-only: it is the project's new baseline.
+In the revision history, amendment number two carries the “Référence” (baseline) mark. The project's baseline budget and contractual dates are now its own; the former baseline remains available.
+The “Avenants” column keeps its path: created and merged in this revision. And the project keeps what it received in the meantime: the start of the wiring, and the rescheduling of batch 4.
+Prepare apart, let the project move on, update, then merge: in Waterfall, the amendment moves the baseline without interrupting follow-up.

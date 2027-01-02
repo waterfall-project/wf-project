@@ -4,12 +4,14 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import partial
 from statistics import median
 from time import perf_counter
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
+from measure.breakdown import Operation, measured
 from measure.figures import ratio, summarise
 from measure.report import Measure
 from measure.target import MeasureError
@@ -30,9 +32,9 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from uuid import UUID
 
+    from measure.breakdown import Work
     from measure.target import Target
     from waterfall.core.planning.interface import NodeView
     from waterfall.platform.database import Database
@@ -172,51 +174,36 @@ def measure_writes(database: Database, place: Place, runs: int) -> tuple[Measure
     return tuple(measures)
 
 
-def _rolled_back[T](database: Database, work: Callable[[Session], T]) -> T:
-    with Session(database.engine) as session:
-        try:
-            return work(session)
-        finally:
-            session.rollback()
-
-
-def _open_revision(session: Session, target: Target, viewer: Viewer, act: Act) -> float:
-    """Abandon the current revision, which the opening forbids, then time the opening itself."""
+def _opening(session: Session, *, target: Target) -> Work:
+    """Abandon the current revision, which the opening forbids; give the opening itself."""
+    act = Act(None, utc_now())
     abandon_revision(
         session,
         target.place.project_id,
         RevisionToAbandon(target.place.revision_id, target.revision_lock_version),
         act,
-        viewer,
+        Viewer(target.manager_id, ()),
     )
-    session.flush()
-    started = perf_counter()
     # As its task runs it (``revision_open``, US-4910): the copy and the progress it writes beside,
     # one step for each table, on a task the measure does not queue — its progress written nowhere.
-    run_opening(session, {"project_id": str(target.place.project_id)}, act, new_id())
-    session.flush()
-    return perf_counter() - started
+    payload = {"project_id": str(target.place.project_id)}
+    return partial(run_opening, session, payload, act, new_id())
 
 
-def measure_opening(database: Database, target: Target, runs: int) -> Measure:
+def measure_opening(
+    database: Database, target: Target, runs: int, owner: Database | None = None
+) -> tuple[Measure, ...]:
     """Measure the opening of a revision: a copy of the last marked one, structures and lines.
 
     Timed as the task of the opening runs it in the worker (US-4910), its request apart: the
-    duration is the wait the requester reads in the progress of the task.
+    duration is the wait the requester reads in the progress of the task; and broken down
+    (``breakdown.py``, US-5780).
 
     The project has a current revision, which the opening refuses: it is abandoned first, inside
     the transaction, and everything is rolled back, the abandonment too. One opening warms the
     statements and the connections first, and is not counted.
     """
-    manager: UUID = target.manager_id
-    viewer = Viewer(manager, ())
-
-    def once() -> float:
-        return _rolled_back(
-            database,
-            lambda session: _open_revision(session, target, viewer, Act(None, utc_now())),
-        )
-
-    once()
-    durations = [once() for _ in range(runs)]
-    return Measure(name="open a revision", summary=summarise(durations))
+    opening = Operation(
+        "open a revision", target.place.project_id, partial(_opening, target=target)
+    )
+    return measured(database, opening, runs, owner)

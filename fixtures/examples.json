@@ -517,6 +517,16 @@
       "sentence": "Sur un projet de réserve 60 dont un risque est survenu à 250, la survenance d'une opportunité de −50 porte le coût des survenus à 200 et l'écart de couverture de −190 à −140."
     },
     {
+      "key": "WF-RIS-0050-A#81b7a5fc626d",
+      "requirement": "WF-RIS-0050-A",
+      "sentence": "Sur un projet de budget de référence 1 000 et de réserve 60, dont les provisions restantes sont de 40, la réserve est présentée à 6 % du budget de référence et les provisions restantes à 4 % ; après la survenance du dernier risque identifié, les provisions restantes sont présentées à 0 %."
+    },
+    {
+      "key": "WF-RIS-0050-A#2ba1d5f366d1",
+      "requirement": "WF-RIS-0050-A",
+      "sentence": "Sur un projet dont deux révisions marquées portent des provisions restantes de 150 puis de 100 pour un budget de référence de 1 000, la première présente 15 % et la seconde 10 %."
+    },
+    {
       "key": "WF-RIS-0060-A#474d7bce167a",
       "requirement": "WF-RIS-0060-A",
       "sentence": "Après déclaration de survenance d'un risque dont le devis propre porte deux lignes de 120 et 80, ces lignes figurent dans la structure principale de la révision en cours avec des montants budgétés nuls et des montants réestimés de 120 et 80 ; la ligne de provision a disparu ; le budget de référence et la révision de référence sont inchangés ; le reste à engager a augmenté de 200 moins la provision retirée ; la terminaison de ces tâches n'acquiert aucune valeur."
@@ -722,9 +732,9 @@
       "sentence": "Un stockage porté à 85 % d'occupation produit une alerte."
     },
     {
-      "key": "WF-CMP-0010-A#22c11bd90d6d",
+      "key": "WF-CMP-0010-A#72f79f0e8350",
       "requirement": "WF-CMP-0010-A",
-      "sentence": "Les grilles, le diagramme de Gantt et les courbes s'affichent et s'utilisent sur chacun des quatre navigateurs, dans leurs deux dernières versions majeures, à 1366 points de large."
+      "sentence": "Les grilles, le diagramme de Gantt et les courbes s'affichent et s'utilisent sur chacun des quatre navigateurs, dans leurs deux dernières versions majeures, sur un affichage de 1920 points de large sur 1080 de haut."
     },
     {
       "key": "WF-CMP-0010-A#f11d4089327f",

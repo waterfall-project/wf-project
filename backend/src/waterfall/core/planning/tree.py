@@ -281,6 +281,17 @@ def reheld[N: NodeColumns, T: TaskColumns](
         tree.provisions, tree.held = frozenset(), frozenset()
         return
     tree.provisions = provision_lines(session, project_id, structure_id)
+    held_again(session, project_id, tree)
+
+
+def held_again[N: NodeColumns, T: TaskColumns](
+    session: Session, project_id: UUID, tree: Tree[N, T]
+) -> None:
+    """Read again which summaries an own line holds open, as the tasks and the lines now stand.
+
+    Between two re-estimates of one write (``write_remainings``, US-5420): the first may complete
+    the last subordinate of a summary the second closes.
+    """
     tree.held = held_open(session, project_id, _closing(tree))
 
 

@@ -120,7 +120,7 @@ describe("le fichier de cas commun au front et au service [US-4630]", () => {
     if (!Array.isArray(raw)) {
       throw new Error(`${file} : la clé « cases » doit être une liste`);
     }
-    return raw.map((item: unknown, index: number): InkCase => {
+    return raw.map((item: unknown, index): InkCase => {
       const c = (item ?? {}) as Record<string, unknown>;
       const label = `${file}, cas ${String(index)} (${String(c.name)})`;
       if (typeof c.name !== "string" || c.name === "") {

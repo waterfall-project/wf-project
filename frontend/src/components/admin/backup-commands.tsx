@@ -562,7 +562,7 @@ function unknownDeposit(outcome: Outcome<unknown>): boolean {
 
 /** The numbers of the missing parts a refusal of the completion states, `params.missing_parts`. */
 function missingParts(outcome: Refusal): number[] {
-  const missing: unknown = "problem" in outcome ? outcome.problem.params?.missing_parts : undefined;
+  const missing = "problem" in outcome ? outcome.problem.params?.missing_parts : undefined;
   return Array.isArray(missing)
     ? missing.filter((part): part is number => Number.isInteger(part))
     : [];

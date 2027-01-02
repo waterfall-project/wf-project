@@ -98,7 +98,10 @@ export function useChipKit(): ChipKit {
       return formatTimestamp(bound, locale);
     }
     const field = fieldOf(kind, side, bound);
-    return isPlanningDate(field) ? formatPlanningDate(field, locale) : field;
+    // The field as typed when it is no date: `PlanningDate` is a string, and the refusal of the
+    // guard leaves nothing to read of the field in its own branch.
+    const shown = isPlanningDate(field) ? formatPlanningDate(field, locale) : undefined;
+    return shown ?? field;
   };
   const figure = (kind: FigureKind, value: string) => {
     switch (kind) {

@@ -43,7 +43,6 @@ import { isUuid } from "@/navigation/context";
 
 import {
   type CellFormat,
-  type CellValue,
   type GridColumn,
   type GridConfig,
   type PastedBlock,
@@ -99,7 +98,7 @@ export function cellText<Row, Sort extends string, Totals>(
   if (column.text !== undefined) {
     return column.text(row);
   }
-  const value: CellValue = column.value(row);
+  const value = column.value(row);
   return value === null || value === undefined ? "" : formatted(column.format, value, locale);
 }
 

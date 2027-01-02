@@ -24,7 +24,6 @@ import { keptReading } from "@/components/grid/kept-address";
 import { CONTRACT_ADDRESS, type GridQuery, limited, pagedList } from "@/components/grid/query";
 import { listReads } from "@/components/reference/address";
 import type { SearchParameters } from "@/navigation/context";
-import type { PagedList } from "@/navigation/pages";
 
 import { AUDIT_FILTERS, type AuditFilters, auditQuery } from "./audit-address";
 
@@ -109,7 +108,7 @@ export const USER_FILTERS: readonly string[] = [
 export const USER_KEPT = keptReading(CONTRACT_ADDRESS, USER_FILTERS);
 
 /** The list of the accounts: its sort, its search and its filters. */
-export const USERS_LIST: PagedList = pagedList(CONTRACT_ADDRESS, ...USER_FILTERS);
+export const USERS_LIST = pagedList(CONTRACT_ADDRESS, ...USER_FILTERS);
 
 /**
  * What the list of the accounts reads of the address, its page included, which a refusal is told on

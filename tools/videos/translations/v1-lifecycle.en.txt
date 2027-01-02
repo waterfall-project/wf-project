@@ -1,0 +1,28 @@
+In Waterfall, a project follows a life cycle of six states. Two of them, Costing (“Chiffrage”) and In progress (“En cours”), are never set with a click: they follow from what you do. Let's see it on a new project.
+Let's create the project.
+A label, a customer and a business line are enough. The project code can wait for the order.
+The project starts in the Created state, and you are its project manager.
+The Life cycle page gives the project's state, the next state it aims for and the fact that leads there: here, the creation of the first revision.
+Let's describe what we are selling. The work breakdown already holds one lot and one item; let's add three deliverables.
+From the work breakdown, Waterfall generates the schedule: one task per deliverable, and the closing milestones.
+The schedule is there, in a first revision. And the project has moved, by itself, to the Costing state.
+Let's give each task a duration, then chain them: the second after the first, the third after the second.
+On to the estimate. Under each task, we insert a labour line: a role from the reference data, a quantity and a workload in hours. The amount is computed with the business line's rates.
+At the top of the page, the estimate total is updated.
+The offer is ready. To freeze it, we mark the revision: it receives a version name and a description, and will never be modified again.
+The marked revision joins the history. It can be consulted at any time.
+The customer negotiates. To revise the offer, we open a new working revision: it starts from the previous one.
+We reduce the development workload, from 900 to 750 hours.
+Then we mark this second offer.
+The customer places an order on offer v2. We designate it as the baseline: the project will be managed against it.
+The project is still in Costing. The Life cycle page says what is missing to move to In progress: the project code.
+While it is in Costing, a project can also leave the cycle: declared lost if the offer is not selected, or abandoned.
+Let's enter the project code.
+Baseline designated, code entered: the project moves to In progress, with no other action.
+Now let's look at a project with a history: the tactical communication station, in progress for more than a year.
+Its history tells the project's story: three successive offers, the order, then a revision marked at each monthly review, and an amendment signed along the way.
+Each marked revision keeps its schedule, its estimate and its risks as they were on that day.
+On the life cycle side, the state history dates each transition: creation, the move to Costing, then to In progress.
+A project in progress has only two exits left: completing it, or abandoning it. They are final, and the project becomes read-only.
+The payload computer for a tactical drone is in the Completed state: its history remains whole, but nothing in it can be changed any more.
+Created, Costing, In progress, then Completed, Lost or Abandoned: in Waterfall, a project's state always says what really happened.

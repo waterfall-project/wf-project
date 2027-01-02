@@ -10,17 +10,13 @@ estimate merged into the main structure in the mode occurrence (``load_occurrenc
 is the loader's call, which runs the worker's own merge or occurrence with no report to confirm:
 the merge marks the revision and makes it the reference as the worker does, and updates the
 differential first if it is out of date. The transaction is rolled back whole: the next measure,
-and the other parts, read the witness as it was.
+and the other parts, read the witness as it was. Both are broken down (``breakdown.py``, US-5780).
 """
 
 from functools import partial
-from time import perf_counter
 from typing import TYPE_CHECKING
 
-from sqlalchemy.orm import Session
-
-from measure.figures import summarise
-from measure.report import Measure
+from measure.breakdown import Operation, measured
 from measure.target import MeasureError
 from measure.writing import entered_leaf, entry
 from waterfall.core.planning.interface import (
@@ -30,9 +26,16 @@ from waterfall.core.planning.interface import (
     list_nodes,
     load_merge,
     open_differential,
+    rebase_differential,
+    recompose_own_estimate,
     update_task_facet,
 )
 from waterfall.core.projects.interface import Viewer
+from waterfall.core.revisions.interface import (
+    OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
+    own_estimate_lacks,
+)
 from waterfall.core.risks.interface import (
     OccurrenceLoad,
     RiskFilters,
@@ -45,37 +48,24 @@ from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-    from uuid import UUID
+    from sqlalchemy.orm import Session
 
+    from measure.breakdown import Work
+    from measure.report import Measure
     from measure.target import Target
+    from waterfall.core.risks.interface import RiskView
     from waterfall.platform.database import Database
 
 _LABEL = "measure"
 _VERSION = "measure"
+_BROUGHT_NOTE = (
+    "the own estimate of the risk is brought whole and up to date first when it is not, untimed"
+)
 _PAGE = RiskPage(limit=100, offset=0)
 
 
-def _rolled_back(database: Database, once: Callable[[Session], float]) -> float:
-    with Session(database.engine) as session:
-        try:
-            return once(session)
-        finally:
-            session.rollback()
-
-
-def _measured(
-    name: str, database: Database, once: Callable[[Session], float], runs: int
-) -> Measure:
-    """Play the operation once to warm it, not counted, then ``runs`` times, each rolled back."""
-    _rolled_back(database, once)
-    return Measure(
-        name=name, summary=summarise([_rolled_back(database, once) for _ in range(runs)])
-    )
-
-
-def _merged(session: Session, *, target: Target) -> float:
-    """Open a differential, enter a duration in it, then time its merge into the current one."""
+def _merge(session: Session, *, target: Target) -> Work:
+    """Open a differential and enter a duration in it; give its merge into the current one."""
     place = target.place
     act = Act(target.manager_id, utc_now())
     revision = (place.project_id, place.revision_id)
@@ -84,14 +74,10 @@ def _merged(session: Session, *, target: Target) -> float:
     amendment = Place(place.project_id, place.revision_id, opened)
     leaf = entered_leaf(list_nodes(session, amendment, NodeFilters(kinds=("task",))).items)
     update_task_facet(session, amendment, leaf.node_id, entry(leaf, "duration"), Writer(act, None))
-    session.flush()
-    started = perf_counter()
-    load_merge(session, amendment, (_VERSION, None), act)
-    session.flush()
-    return perf_counter() - started
+    return partial(load_merge, session, amendment, (_VERSION, None), act)
 
 
-def _identified(session: Session, target: Target) -> UUID:
+def _identified(session: Session, target: Target) -> RiskView:
     viewer = Viewer(target.manager_id, ())
     found = list_risks(
         session,
@@ -102,24 +88,49 @@ def _identified(session: Session, target: Target) -> UUID:
     if not found.risks:
         message = "the project has no identified risk the occurrence can be measured on"
         raise MeasureError(message)
-    return found.risks[0].risk_id
+    return found.risks[0]
 
 
-def _occurred(session: Session, *, target: Target) -> float:
-    """Time the occurrence of an identified risk of the project: its own estimate merged."""
-    risk_id = _identified(session, target)
+def _brought(session: Session, place: Place, writer: Writer) -> None:
+    """Make an own estimate whole and up to date, as its screen does before an occurrence."""
+    where = (session, place.project_id, place.structure_id)
+    if OWN_ESTIMATE_WHOLE in own_estimate_lacks(*where):
+        recompose_own_estimate(session, place, writer)
+    if OWN_ESTIMATE_UP_TO_DATE in own_estimate_lacks(*where):
+        rebase_differential(session, place, writer, None)
+
+
+def _occur(session: Session, *, target: Target) -> Work:
+    """Find an identified risk of the project; give its occurrence: its own estimate merged.
+
+    An occurrence asks an own estimate whole and up to date: one that is not is brought so first,
+    untimed.
+    """
+    risk = _identified(session, target)
     act = Act(target.manager_id, utc_now())
-    started = perf_counter()
-    load_occurrence(session, target.place.project_id, OccurrenceLoad(risk_id), act)
-    session.flush()
-    return perf_counter() - started
+    project_id, revision_id = target.place.project_id, target.place.revision_id
+    _brought(session, Place(project_id, revision_id, risk.structure_id), Writer(act, None))
+    return partial(load_occurrence, session, project_id, OccurrenceLoad(risk.risk_id), act)
 
 
-def measure_merge(database: Database, target: Target, runs: int) -> Measure:
+def measure_merge(
+    database: Database, target: Target, runs: int, owner: Database | None = None
+) -> tuple[Measure, ...]:
     """Measure the merge of a differential: opened and written in the transaction, then merged."""
-    return _measured("merge a differential", database, partial(_merged, target=target), runs)
+    merge = Operation(
+        "merge a differential", target.place.project_id, partial(_merge, target=target)
+    )
+    return measured(database, merge, runs, owner)
 
 
-def measure_occurrence(database: Database, target: Target, runs: int) -> Measure:
+def measure_occurrence(
+    database: Database, target: Target, runs: int, owner: Database | None = None
+) -> tuple[Measure, ...]:
     """Measure the occurrence of an identified risk, its own estimate merged into the main one."""
-    return _measured("occur a risk", database, partial(_occurred, target=target), runs)
+    occurrence = Operation(
+        "occur a risk",
+        target.place.project_id,
+        partial(_occur, target=target),
+        (_BROUGHT_NOTE,),
+    )
+    return measured(database, occurrence, runs, owner)
