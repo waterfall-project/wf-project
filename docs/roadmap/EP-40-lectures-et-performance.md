@@ -3474,10 +3474,10 @@ le porte au-delà du seuil, par la même cause que la fusion. Aucune correction 
 | ouverture | 600 | 234 ms | 194 ms |
 | survenance | 181 | 509 ms | 301 ms |
 
-**La raison des dix copies et des quatre suppressions.** Retrouvée à l'identique, lue dans le code et
-confirmée par la mesure : la fusion proprement dite ne copie rien. Fusionner les deux structures prend
-216 ms des 5 746 ; le reste va aux devis propres, avant (3 855 ms) et au marquage (1 705 ms, dont 1 030
-à les élaguer).
+**La raison des dix copies et des quatre suppressions.** Lue dans le code et confirmée par la mesure :
+la fusion proprement dite ne copie rien. Fusionner les deux structures prend 216 ms des 5 746 ; le
+reste va aux devis propres, avant (3 855 ms) et au marquage (1 705 ms, dont 1 030 à les élaguer). Le
+cadrage les écartait, ne portant que quelques nœuds : élagués, ils se recomposent entiers.
 
 - *Deux copies* ne sont pas de la fusion : la mesure ouvre elle-même le différentiel qu'elle fusionne,
   une copie pour lui, une pour sa base. Elles sont hors du chronomètre (`copies_prepared`). Les
