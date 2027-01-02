@@ -257,8 +257,15 @@ l'auteur le même jour :
   option 1, « Mon compte » nomme le client par son identifiant ; le libellé donné par l'extension
   de Keycloak est reporté à un EPIC que l'auteur désignera ;
 - #7932 — un compte technique dont le client est réglé à la main peut recevoir un jeton de
-  rafraîchissement ; option 1, la page d'exploitation dit de ne pas poser l'attribut (US-5850)
-  (décisions de l'auteur du 2027-01-02).
+  rafraîchissement ; option 1, la page d'exploitation dit de ne pas poser l'attribut (US-5850) ;
+- #7940 — une personne connectée peut noter, sur son seul compte, un nombre non borné de
+  fermetures d'accord ; option 1, admis pour la 0.4.1 ; la purge des fermetures périmées est
+  reportée à un EPIC que l'auteur désignera ;
+- #7943 — aucun essai ne retire l'accord d'un client à l'identifiant vide ; reporté à un EPIC que
+  l'auteur désignera ;
+- #7951 — le palier complet joué sur un poste enchaîne le parcours du client du contrat et les
+  parcours du service sans remise à zéro ; les guides de développement nomment les deux
+  commandes (US-5850) (décisions de l'auteur du 2027-01-02).
 
 ## Décisions du cadrage
 
