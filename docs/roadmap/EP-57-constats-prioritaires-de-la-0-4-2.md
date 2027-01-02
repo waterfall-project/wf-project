@@ -159,6 +159,19 @@ Les textes qu'une décision déjà prise a laissés en retard, reçus d'EP-40 :
   pas ; restent la phrase du guide (`docs/dev/README-fr.md`) qui les dit dans la fenêtre, et
   `grid-frame.spec.ts`, qui suivent la révision de la spécification.
 
+Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du front de la 0.4.1, EP-40 et
+EP-47 réunis ; lus dans le code, aucun reproduit :
+
+- #7977 — une cellule validée pendant un déplacement de sa ligne peut être refusée sans avis, et la
+  saisie perdue : le silence prévu pour un collage s'applique aussi aux déplacements. Antérieur à
+  la 0.4.1 ; le premier à corriger des quatre ;
+- #7978 — une touche de geste frappée pendant une écriture peut être ignorée : la grille la juge
+  sur les lignes d'avant ;
+- #7979 — la description d'une tâche part avant un geste en attente, et « Annuler » défait alors le
+  geste ;
+- #7980 — la déconnexion d'un visiteur du compte public ferme aussi la session des autres ; mineur,
+  un effet de bord de ce compte en lecture seule (décision de l'auteur du même jour).
+
 ## Conception
 
 À établir au cadrage.
