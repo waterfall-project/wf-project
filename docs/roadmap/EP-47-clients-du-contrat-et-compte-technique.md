@@ -624,9 +624,11 @@ son option écartée :
 - **EP-47 porte la montée de version 0.4.1** (auteur, 2026-12-30) : il entre dans `main` après
   EP-40, et sa pull request vers `main` est la publication, comme celle d'EP-48 pour la 0.4.0.
   Écarté : la monter dans EP-40, qui publierait une version sans la porte des intégrations.
-- **Le rapport de mesures de la 0.4.1 est rejoué par le lot de version**, sur `epic/EP-47`, EP-40
-  repris, et remplace celui d'US-5480 (auteur, 2026-12-30) : la version publiée est celle qui est
-  mesurée, comme pour la 0.4.0. Il se prend sur le poste de référence, celui du rapport 0.4.0, et
+- **Le rapport de mesures de la 0.4.1 est pris par le lot de version**, sur `epic/EP-47`, EP-40
+  repris (auteur, 2026-12-30) : la version publiée est celle qui est mesurée, comme pour la
+  0.4.0. US-5480 d'EP-40 ne laisse qu'un rapport intermédiaire, sous
+  `docs/measures/diagnostics/`, qui vérifie l'efficacité d'EP-40 ; celui de la 0.4.1 s'y compare
+  et vérifie qu'EP-47 n'introduit pas de régression (auteur, 2027-01-02). Il se prend sur le poste de référence, celui du rapport 0.4.0, et
   non sur le poste où EP-47 se livre. Écartés : garder le rapport d'EP-40, qui ne mesure pas la
   lecture qu'EP-47 ajoute à chaque requête ; le rejouer sur l'autre poste, dont les durées ne se
   comparent pas à celles de la 0.4.0.
@@ -899,7 +901,7 @@ d'aller plus loin :
 **Critères d'acceptation.**
 
 - propre à l'US (décision du 2026-12-30) : la version passe à 0.4.1 pour le back et pour le front (`backend/pyproject.toml` et son verrou, `frontend/package.json`) ; l'écran d'état du système l'affiche pour les trois processus.
-- propre à l'US (décision du 2026-12-30) : le rapport des mesures de la version, `docs/measures/0.4.1.json`, est rejoué par `make measure-version` sur `epic/EP-47`, EP-40 livré et `main` reprise, sur le poste de référence, poste seul, jeu de référence restauré ; il remplace celui d'US-5480 (EP-40), et la note de l'US dit le commit mesuré.
+- propre à l'US (décision du 2026-12-30) : le rapport des mesures de la version, `docs/measures/0.4.1.json`, est pris par `make measure-version` sur `epic/EP-47`, EP-40 livré et `main` reprise, sur le poste de référence, poste seul, jeu de référence restauré ; sa note compare chaque opération au rapport intermédiaire d'US-5480 (EP-40, `docs/measures/diagnostics/final-version.json`) et dit qu'EP-47 n'introduit pas de régression (décision de l'auteur du 2027-01-02), et la note de l'US dit le commit mesuré.
 - propre à l'US : le contrôle des mesures de la publication passe — le rapport existe, il est le dernier, et il tient ses objectifs ; un objectif encore dépassé y est chiffré, avec sa note et son issue.
 - propre à l'US : `make requirements-release` passe sur la branche.
 - propre à l'US : la note de la version (`docs/releases/0.4.1.md`) reçoit le brouillon de ce que la version apporte — les EPIC entrés dans `main` depuis la 0.4.0 — et ce que la montée depuis la 0.4.0 demande à un exploitant du fait de cet EPIC : le royaume réappliqué, avec son périmètre et sa politique de client ; les règles de réseau du chart, qui ferment le service à un pod que l'exploitant n'a pas étiqueté ; les réseaux du Compose de production ; l'identifiant de corrélation d'un appelant, qui n'est plus repris. `docs/exploitation/mise-a-jour.md` le dit de même.
