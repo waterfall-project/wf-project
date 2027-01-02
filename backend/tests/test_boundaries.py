@@ -256,6 +256,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "risks",
         "scope",
         "value",
+        # The entries of the cache the views of the day read, written ahead (US-5390/L2).
+        "warming",
         "workload",
         # The export of the detail of the aggregated workload (US-4270/L2, EP-42).
         "workload_detail",

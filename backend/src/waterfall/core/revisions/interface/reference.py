@@ -35,11 +35,15 @@ from sqlalchemy import func, select
 from waterfall.core.projects.interface import (
     PROJECT_NOT_TERMINAL,
     TERMINAL,
+    DesignationFacts,
     lock_for_designation,
     no_background_task_running,
+    project_facts,
     project_has_actual_costs,
+    refuse_while_task_runs,
     require_project_manager,
     set_reference_revision,
+    stored_lock_version,
 )
 from waterfall.core.revisions.commands import (
     RevisionState,
@@ -228,12 +232,41 @@ def designate_reference(
     it (403, 404; #2207), then at the counter read; nothing is written if refused. The
     revision that is the reference already is designated again without a write: no counter, no
     inscription, no transition. The moment of the designation is taken under the lock, unless the
-    witness imposes it.
+    witness imposes it. While a background task writes in the project, a marking holds its current
+    revision and itself: the same is judged without those locks, which are not asked
+    (``refuse_while_task_runs``, US-5410).
     """
+
+    def earlier() -> None:
+        state = project_facts(session, project_id).state
+        read = DesignationFacts(state, stored_lock_version(session, project_id))
+        _judge_designation(session, project_id, read, designated, viewer)
+
+    refuse_while_task_runs(session, project_id, earlier=earlier)
     hold_current_revision(session, project_id)
     project = lock_for_designation(session, project_id)
-    require_project_manager(session, project_id, viewer)
     act = replace(act, at=utc_now() if designated.at is None else designated.at)
+    target = _judge_designation(session, project_id, project, designated, viewer)
+    if target.is_reference:
+        return
+    # Judged correctable above: the designation corrects the one before it.
+    _refer(session, (project_id, target.id), act, corrects=True)
+
+
+def _judge_designation(
+    session: Session,
+    project_id: UUID,
+    project: DesignationFacts,
+    designated: ReferenceToDesignate,
+    viewer: Viewer,
+) -> Revision:
+    """Refuse a designation in the order of the contract, or give the revision it names.
+
+    ``project`` the facts of the project, read under its lock, or without it for a refusal that
+    awaits nobody. The writer no project manager any more (403, 404), the revision unknown (404),
+    another counter (412), a terminal project, then the first condition the command lacks (409).
+    """
+    require_project_manager(session, project_id, viewer)
     revision_id = designated.revision_id
     target = found_revision(session, revision_id, project_id, lock=False)
     if project.lock_version != designated.lock_version:
@@ -251,9 +284,7 @@ def designate_reference(
     lacking = revision_conditions("designate_reference", state)
     if lacking:
         raise refuse(lacking[0])
-    if target.is_reference:
-        return
-    _refer(session, (project_id, revision_id), act, corrects=state.reference_correctable)
+    return target
 
 
 def _refer(session: Session, revision: tuple[UUID, UUID], act: Act, *, corrects: bool) -> None:

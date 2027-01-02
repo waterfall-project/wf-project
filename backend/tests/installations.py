@@ -158,7 +158,7 @@ def before_the_schedule_of_the_backups() -> Generator[None]:
 
 
 def admit_the_client(owner: Engine) -> None:
-    """Give a schema brought back before 0087 to 0089 the columns the code of today writes.
+    """Give a schema brought back before 0088 to 0090 the columns the code of today writes.
 
     A task is deposited and inscribed by the code of today, which names the client of the contract
     and the reference of its call (US-5310, US-5320); the migrations find these columns there, and

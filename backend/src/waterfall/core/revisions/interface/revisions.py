@@ -61,6 +61,7 @@ from waterfall.core.projects.interface import (
     lock_project,
     no_background_task_running,
     project_facts,
+    refuse_while_task_runs,
     set_current_revision,
 )
 from waterfall.core.resource_settings.interface import share_reference
@@ -693,10 +694,16 @@ def request_revision(
     Under the lock of the project, read under it, in the order of the contract: a terminal project
     (409 ``project_not_terminal``), a current revision (409 ``no_current_revision``), a background
     task that writes in the project — another opening among them — (409
-    ``no_background_task_running``); nothing is written then, and no task queued. The task carries
-    the description and ``apply_rate_update`` asked (``createRevision``, WF-REV-0010,
-    WF-ARC-0090).
+    ``no_background_task_running``); nothing is written then, and no task queued. While such a task
+    runs, which may hold the project, the same is judged without its lock
+    (``refuse_while_task_runs``, US-5410). The task carries the description and
+    ``apply_rate_update`` asked (``createRevision``, WF-REV-0010, WF-ARC-0090).
     """
+    refuse_while_task_runs(
+        session,
+        project_id,
+        earlier=lambda: _judge_opening(session, project_id, project_facts(session, project_id)),
+    )
     _judge_opening(session, project_id, lock_project(session, project_id))
     payload: dict[str, Any] = {
         PROJECT: str(project_id),
@@ -791,10 +798,10 @@ def abandon_revision(
     unknown (404), if the writer is no project manager of the project any more (403, 404), at
     another version (412), once marked (409 ``revision_draft``), or while a background task writes
     in it (409 ``no_background_task_running``). A marked revision is refused before any lock, its
-    status read first (``lock_draft``, US-4120). The modules registered close it
-    (``register_closing``), the project names no current revision any more, then the structures and
-    the revision are deleted, and the abandonment is inscribed in the journal. A terminal project's
-    revisions are all marked: ``revision_draft`` refuses there too.
+    status read first, and so is any while that task runs (``lock_draft``, US-4120, US-5410). The
+    modules registered close it (``register_closing``), the project names no current revision any
+    more, then the structures and the revision are deleted, and the abandonment is inscribed in the
+    journal. A terminal project's revisions are all marked: ``revision_draft`` refuses there too.
     """
     revision_id, lock_version = abandoned.revision_id, abandoned.lock_version
     # A draft is locked first, the project next, as everywhere; the writer is judged under the lock

@@ -226,11 +226,15 @@ def refusal_to_non_manager(
 def require_project_manager(session: Session, project_id: UUID, viewer: Viewer) -> None:
     """Refuse a write reserved to the project managers to who no longer is one of the project.
 
-    To be called under the lock of the project, once taken — but for ``lock_draft``, which calls
-    it with no lock for a revision already marked, where nothing is written: the list of the
+    For a write, to be called under the lock of the project, once taken: the list of the
     contributors changes under that same lock, so the quality read here is the one the write
-    commits with. The kind is read afresh by a statement of its own; nothing is cached in the
-    session.
+    commits with. It is also called with no lock, to refuse early where nothing is written:
+    by ``lock_draft`` for a revision read marked; while a background task runs, by the
+    ``earlier`` judgment of ``lock_draft`` (a draft included), of ``designate_reference``, of
+    ``submit_merge`` and of ``set_work_breakdown``; and, task or not, by the first judgment of a
+    request of occurrence and of a change of activity or of inflation rate. A write that follows
+    is judged again under the lock. The kind is read afresh by a statement of its own; nothing
+    is cached in the session.
     """
     kind = contributor_kind(session, project_id, viewer.user_id)
     if kind != MANAGER:

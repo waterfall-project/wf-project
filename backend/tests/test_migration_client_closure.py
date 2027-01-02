@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""[US-5280] The withdrawals of the agreements, a table of their own: the migration 0090.
+"""[US-5280] The withdrawals of the agreements, a table of their own: the migration 0091.
 
 It is born empty beside the accounts, which it does not change; a write of the accounts under way
 refuses its lock rather than have those after it wait, and the descent takes it away.
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.story("US-5280")
 
-BEFORE, AFTER = "0089", "0090"
+BEFORE, AFTER = "0090", "0091"
 NAME = "user_client_closure"
 
 
@@ -39,7 +39,7 @@ def test_the_table_is_born_empty_and_the_descent_takes_it_away(empty_engine: Eng
 def test_accounts_being_written_refuse_the_lock_and_the_step_is_tried_again(
     empty_engine: Engine, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    clock = RefusalClock(monkeypatch, ("0090_user_client_closure.py",), stop_after=3)
+    clock = RefusalClock(monkeypatch, ("0091_user_client_closure.py",), stop_after=3)
     upgrade(empty_engine, BEFORE)
     caplog.set_level("WARNING")
     with ThreadPoolExecutor(1) as pool, clock:

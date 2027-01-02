@@ -21,6 +21,7 @@ from access_rows import account, role
 from advisory_locks import waits_for
 from backup_rows import recorded
 from realm import KEY, TestRealm
+from redis import Redis
 from sqlalchemy import func, insert, select, update
 from support import ContractClient, bearer
 
@@ -302,7 +303,7 @@ def test_a_weekly_schedule_is_due_on_its_day_of_the_week_alone(database: Databas
 
 def backup_plan() -> tuple[Planned, ...]:
     """Give the line of ``planned`` that schedules the backups, and none of the others."""
-    return tuple(each for each in planned(SETTINGS) if each.kind == "backup")
+    return tuple(each for each in planned(SETTINGS, Redis()) if each.kind == "backup")
 
 
 @pytest.mark.requirement("WF-ADM-0170-A")
@@ -361,7 +362,7 @@ def test_every_kind_the_planned_command_schedules_is_one_the_purge_keeps_the_lat
     # #4347: a kind added to ``planned`` and not to ``PLANNED_KINDS`` would see its latest task
     # purged, and its schedule read it due again at once after each purge; and a kind of
     # ``PLANNED_KINDS`` that nothing schedules is named, not silently kept.
-    planned_kinds = {each.kind for each in planned(SETTINGS)}
+    planned_kinds = {each.kind for each in planned(SETTINGS, Redis())}
     assert "backup" in planned_kinds
     assert planned_kinds == set(PLANNED_KINDS) - NOT_PLANNED_BY_THE_COMMAND
     assert set(PLANNED_KINDS) >= NOT_PLANNED_BY_THE_COMMAND

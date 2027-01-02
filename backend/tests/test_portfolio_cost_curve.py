@@ -10,6 +10,7 @@ what the day computes, and against ``getCostCurve`` of each project. Every answe
 against the contract by the client of the tests.
 """
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -17,17 +18,28 @@ from uuid import UUID
 
 import pytest
 from portfolio_listing_support import READ, example, kept_changed, read, revision_of, served
-from portfolio_support import Portfolio, another_in_progress, another_offer, portfolio
+from portfolio_support import (
+    OFFER,
+    Portfolio,
+    another_in_progress,
+    another_offer,
+    portfolio,
+)
 from projects_support import Scene
 from projects_support import scene as make_scene
 from sqlalchemy import delete, text, update
 
+from waterfall.core.costs.interface import PROJECT
+from waterfall.core.indicators.interface import IndicatorsReading, cost_curve
+from waterfall.core.indicators.interface import curves as indicator_curves
 from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.core.portfolio.interface import (
     PortfolioAsked,
     PortfolioReading,
     read_portfolio_cost_curve,
+    resolve_scope,
 )
+from waterfall.core.portfolio.interface import cost_curve as portfolio_cost_curve
 from waterfall.core.revisions.interface import last_marked_revision
 from waterfall.core.revisions.tables import Revision
 from waterfall.platform.cache import PREFIX, IndicatorsCache
@@ -38,8 +50,12 @@ if TYPE_CHECKING:
     from realm import TestRealm
     from redis import Redis
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
     from support import ContractClient
 
+    from waterfall.core.indicators.computing import Basis
+    from waterfall.core.portfolio.interface import ResolvedScope
+    from waterfall.core.projects.interface import ProjectState
     from waterfall.platform.database import Database
     from waterfall.platform.queue import TaskQueue
 
@@ -692,6 +708,80 @@ def test_the_view_reads_the_cache_it_is_given_in_the_reading_of_the_day(
     written = len(cache.batches)
     assert written >= 1
     assert read_day() == first
+    assert len(cache.batches) == written
+
+
+def read_day(
+    fabrics: Portfolio, states: tuple[ProjectState, ...], reading: PortfolioReading
+) -> dict[str, Any]:
+    """Read the S-curve of the day by the core, without the payment delays."""
+    with fabrics.stage.database.transaction() as session:
+        return dict(
+            read_portfolio_cost_curve(
+                session,
+                PortfolioAsked(states=states),
+                reading,
+                horizon_months=6,
+                payment_delays=False,
+            )
+        )
+
+
+@pytest.mark.story("US-5390")
+def test_the_curve_of_the_day_reads_the_revision_the_scope_retained(
+    fabrics: Portfolio, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A marking between the scope and the curve: the revision the scope retained is no longer the
+    # one a reading of the day would choose. The scope gives here the offer of the project, its
+    # last marked revision being its review.
+    project_id = fabrics.in_progress.project_id
+    retained = fabrics.in_progress.marked[OFFER][0]
+    assert retained != revision_of(fabrics, "running")
+    read_of: list[UUID] = []
+    read_curves = indicator_curves.read_curves
+
+    def spied(session: Session, basis: Basis, *rest: Any) -> Any:
+        read_of.append(basis.revision_id)
+        return read_curves(session, basis, *rest)
+
+    def moved(*arguments: Any, **named: Any) -> ResolvedScope:
+        resolved = resolve_scope(*arguments, **named)
+        held = replace(resolved.projects[project_id], revision_id=retained)
+        return replace(resolved, projects={**resolved.projects, project_id: held})
+
+    monkeypatch.setattr(indicator_curves, "read_curves", spied)
+    monkeypatch.setattr(portfolio_cost_curve, "resolve_scope", moved)
+    read_day(fabrics, ("in_progress",), PortfolioReading(NOW))
+    assert read_of == [retained]
+
+
+@pytest.mark.story("US-5390")
+def test_a_project_completed_reads_the_curve_of_the_day_of_its_revision_not_the_one_kept(
+    owner: Engine, fabrics: Portfolio
+) -> None:
+    keep(owner, revision_of(fabrics, "completed"), "cost_curve", FIRST)
+    body = read_day(fabrics, ("completed",), PortfolioReading(NOW))
+    with fabrics.stage.database.transaction() as session:
+        asked = IndicatorsReading(PROJECT, NOW)
+        own = cost_curve(session, fabrics.completed.project_id, asked, payment_delays=False)
+    budget, theirs = points(body, "reference_budget"), points(own, "reference_budget")
+    assert budget["2026-11-30"] == theirs[max(theirs)]
+    assert budget["2026-11-30"] != "400.00"
+
+
+@pytest.mark.story("US-5390")
+def test_the_curve_of_the_day_is_read_in_the_entry_the_project_reads(
+    fabrics: Portfolio, cache: Written
+) -> None:
+    # The entry ``getCostCurve`` keeps serves the view: the view writes none besides.
+    with fabrics.stage.database.transaction() as session:
+        asked = IndicatorsReading(PROJECT, NOW)
+        cost_curve(
+            session, fabrics.in_progress.project_id, asked, payment_delays=False, cache=cache
+        )
+    written = len(cache.batches)
+    assert written >= 1
+    read_day(fabrics, ("in_progress",), PortfolioReading(NOW, cache))
     assert len(cache.batches) == written
 
 

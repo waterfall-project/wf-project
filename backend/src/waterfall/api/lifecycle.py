@@ -41,7 +41,6 @@ from waterfall.core.projects.interface import (
     exit_project,
     judge_exit_unlocked,
     list_state_transitions,
-    no_background_task_running,
     project_facts,
     read_next_state,
     read_project,
@@ -203,7 +202,6 @@ def post_exit(
         reason=(None if body.reason is None else body.reason.root) or None,
         lock_version=read,
         fate=action,
-        no_task_running=no_background_task_running(session, project_id),
     )
     # Judged before the revision is disposed of, on what is read without a lock: the first refusal
     # of the contract is told, not the refusal of the revision. The judgment under the lock rules.
