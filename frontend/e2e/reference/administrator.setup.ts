@@ -13,7 +13,7 @@ import { expect, test } from "@playwright/test";
 
 import { compileAnswered } from "../compile";
 import { heldToTheContract } from "../service/contract";
-import { enterRatesOfTheRun } from "../service/current-rates";
+import { enterRatesOfTheRun, PREPARED_RATES } from "../service/current-rates";
 import { ADMINISTRATOR, givePassword, LOCAL_PASSWORD, signIn } from "../service/realm";
 
 heldToTheContract();
@@ -42,6 +42,8 @@ test("the restored set holds the hourly rates of the year the paths are played i
   browser,
   playwright,
 }) => {
+  // An account to create and sign in, then a write per category and year of the run lacking one.
+  test.setTimeout(PREPARED_RATES);
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     await enterRatesOfTheRun(browser, calls);

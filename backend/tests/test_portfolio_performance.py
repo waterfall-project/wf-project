@@ -11,6 +11,7 @@ validated against the contract by the client of the tests.
 """
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -21,6 +22,7 @@ import pytest
 from costs_support import cost, load_import
 from indicators_support import thresholds
 from portfolio_support import (
+    OFFER,
     READ_ON,
     REVIEW,
     Portfolio,
@@ -33,7 +35,15 @@ from projects_support import MANAGING, Scene
 from projects_support import scene as make_scene
 from sqlalchemy import select, text, update
 
+from waterfall.core.indicators.interface import day_indicators
 from waterfall.core.indicators.tables import RevisionIndicator
+from waterfall.core.portfolio.interface import (
+    PortfolioAsked,
+    PortfolioReading,
+    read_portfolio_performance,
+    resolve_scope,
+)
+from waterfall.core.portfolio.interface import performance as portfolio_performance
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.resource_settings.tables import OrgNode, ResourceRole
 from waterfall.core.revisions.interface import create_revision, mark_revision
@@ -43,8 +53,11 @@ from waterfall.platform.logs import logging_context
 if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
     from support import ContractClient
 
+    from waterfall.core.indicators.interface import DayReading
+    from waterfall.core.portfolio.interface import ResolvedScope
     from waterfall.platform.database import Database
 
 PERFORMANCE = "/api/v1/portfolio/performance"
@@ -405,3 +418,33 @@ def test_a_period_inverted_a_state_unknown_a_node_unknown_and_a_missing_permissi
     assert api.get(PERFORMANCE, headers=stage.manager.headers).status_code == 404
     assert api.get(PERFORMANCE).status_code == 401
     assert api.get(PERFORMANCE, headers=headers).status_code == 200
+
+
+@pytest.mark.story("US-5390")
+def test_the_performance_of_the_day_reads_the_revision_the_scope_retained(
+    fabrics: Portfolio, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # #7835: a revision marked or opened between the scope and the reading: the revision the scope
+    # retained is no longer the one a reading of the day would choose. The scope gives here the
+    # offer of the project, its last marked revision being its review.
+    project_id = fabrics.in_progress.project_id
+    retained = fabrics.in_progress.marked[OFFER][0]
+    assert retained != review_of(fabrics, "running")
+    read_of: list[UUID] = []
+
+    def spied(session: Session, reading: DayReading, *rest: Any) -> Any:
+        read_of.append(reading.basis.revision_id)
+        return day_indicators(session, reading, *rest)
+
+    def moved(*arguments: Any, **named: Any) -> ResolvedScope:
+        resolved = resolve_scope(*arguments, **named)
+        if not resolved.on_current_day:
+            return resolved
+        held = replace(resolved.projects[project_id], revision_id=retained)
+        return replace(resolved, projects={**resolved.projects, project_id: held})
+
+    monkeypatch.setattr(portfolio_performance, "day_indicators", spied)
+    monkeypatch.setattr(portfolio_performance, "resolve_scope", moved)
+    with fabrics.stage.database.transaction() as session:
+        read_portfolio_performance(session, PortfolioAsked(), PortfolioReading(NOW))
+    assert read_of == [retained]

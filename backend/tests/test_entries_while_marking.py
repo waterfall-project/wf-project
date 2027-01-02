@@ -8,6 +8,9 @@ whose sessions give a lock one millisecond: one that waited for the marking woul
 delay (503, ``lock_not_obtained``), so that a 409 naming ``no_background_task_running`` proves it
 asked for none of them, without a clock.
 
+The commands of the revisions and the exits of the project, which are no entries, are refused the
+same way: their contract names the task too (US-5410/L2, #7833).
+
 What the refusal must not change is held beside: the order of the conditions the contract gives,
 and the judgement under the lock, for a task submitted once the entry has read there was none.
 """
@@ -25,7 +28,7 @@ from estimate_import_support import opening as open_estimate
 from estimate_import_support import workbook as estimate_workbook
 from estimate_support import Lines, costing
 from fastapi.testclient import TestClient
-from history_support import counter, link, undo
+from history_support import counter, link, redo, undo, undone
 from imports_trial import apply, deposited, import_worker, open_import, run
 from nodes_support import Tree, opened, refusal, signed_in
 from occurrence_support import Occurring, occurring
@@ -50,7 +53,7 @@ from waterfall.api.authentication import Services
 from waterfall.core.cost_settings.records import NATURES_LOCK
 from waterfall.core.projects.interface import refuse_while_task_runs
 from waterfall.core.projects.tables import Project
-from waterfall.core.revisions.interface import run_marking
+from waterfall.core.revisions.interface import run_marking, run_opening
 from waterfall.core.revisions.tables import Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -246,6 +249,42 @@ def revision_entries(ready: Occurring) -> dict[str, Entry]:
     }
 
 
+def command_entries(ready: Occurring) -> dict[str, Entry]:
+    """Prepare the commands of the revisions and the exits of the project, which are no entries.
+
+    Their contract names the background task, and they ask for the locks a marking holds (#7833).
+    """
+    api, stage = ready.api, ready.project.stage
+    headers = stage.manager.headers
+    base = f"{PROJECTS}/{stage.project['project_id']}"
+    revision = current_revision(ready)
+    path = f"{base}/revisions/{revision['revision_id']}"
+    settings = api.get(base, headers=headers).json()["lock_version"]
+
+    def leave(**fate: Any) -> Any:
+        sent = {"to_state": "completed", "confirmed": True, "lock_version": settings, **fate}
+        return api.post(f"{base}/exit", headers=headers, json=sent)
+
+    return {
+        "mark the revision": lambda: ask_marking(api, stage, revision, version_name="v3.0"),
+        "abandon the revision": lambda: api.delete(
+            f"{path}?lock_version={revision['lock_version']}", headers=headers
+        ),
+        "designate the reference": lambda: api.put(
+            f"{base}/reference-revision",
+            headers=headers,
+            json={
+                "revision_id": ready.first["revision_id"],
+                "confirmed": True,
+                "lock_version": settings,
+            },
+        ),
+        "exit the project": leave,
+        "exit and abandon": lambda: leave(current_revision={"action": "abandon"}),
+        "exit and mark": lambda: leave(current_revision={"action": "mark", "version_name": "v3.0"}),
+    }
+
+
 def structure_import_entries(ready: Occurring, worker: Worker) -> dict[str, Entry]:
     """Prepare the openings and the applications of the imports of a structure, of each kind.
 
@@ -289,8 +328,10 @@ def tree_entries(ready: Occurring, realm: TestRealm) -> tuple[Tree, dict[str, En
     api, stage = ready.api, ready.project.stage
     tree, who = current(ready), signed_in(stage, realm)
     lines = Lines(tree)
-    # The change to undo is that of an account in a session, which keeps a history.
-    assert tree.create("À défaire", who).status_code == 201
+    # The changes to undo and to redo are those of an account in a session, which keeps a history.
+    for label in ("À défaire", "À rétablir"):
+        assert tree.create(label, who).status_code == 201
+    undone(tree, who)
     study, work = (
         next(each for each in tree.items("?kinds=task") if each["task"]["label"] == label)
         for label in ("Étude", "Réalisation")
@@ -327,6 +368,7 @@ def tree_entries(ready: Occurring, realm: TestRealm) -> tuple[Tree, dict[str, En
         "start a task": lambda: put(study, "progress", progress="started"),
         "paste": lambda: confirm_paste(tree, plan.json(), lock_version=version),
         "undo": lambda: undo(tree, who),
+        "redo": lambda: redo(tree, who),
         "create a line": lambda: lines.create(
             study, **material(ready.project.costs, "Bornes", "10.00")
         ),
@@ -343,7 +385,8 @@ def asked(ready: Occurring, realm: TestRealm, worker: Worker) -> Asked:
     beside = {**revision_entries(ready), **risk_entries(ready), **cost_entries(ready, worker)}
     tree, written = tree_entries(ready, realm)
     imported = structure_import_entries(ready, worker)
-    return Asked(ready, tree, {**written, **beside, **imported})
+    commands = command_entries(ready)
+    return Asked(ready, tree, {**written, **beside, **imported, **commands})
 
 
 @contextmanager
@@ -481,6 +524,41 @@ def test_the_skeleton_asked_while_a_revision_without_task_is_marked_is_refused_a
     assert missing(answer) == RUNNING
 
 
+@contextmanager
+def opening_held(api: ContractClient, stage: Scene) -> Generator[None]:
+    """Hold the first revision of the project being opened: its task has run, uncommitted."""
+    path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
+    answer = api.post(path, headers=stage.manager.headers, json={})
+    assert answer.status_code == 202, answer.text
+    with logging_context(correlation_id="opening-held"), Session(stage.owner) as session:
+        task = session.get_one(BackgroundTask, UUID(answer.json()["task_id"]))
+        run_opening(session, task.payload, Act(stage.manager.user_id, utc_now()), task.id)
+        try:
+            yield
+        finally:
+            session.rollback()
+
+
+@pytest.mark.requirement("WF-IHM-0090-A")
+def test_an_opening_asked_while_a_revision_is_opened_or_marked_is_refused_at_once(
+    api: ContractClient, stage: Scene
+) -> None:
+    # The opening under way holds the project, as the marking does. During a marking, the project
+    # bears a current revision, which the contract names before the task.
+    path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
+
+    def ask() -> str:
+        return missing(api.post(path, headers=stage.manager.headers, json={}))
+
+    with opening_held(api, stage), impatient(stage.database.engine):
+        assert ask() == RUNNING
+    with stage.owner.begin() as connection:
+        connection.execute(delete(BackgroundTask))
+    revision_id = opened(api, stage)["revision_id"]
+    with marking(api, stage, revision_id), impatient(stage.database.engine):
+        assert ask() == "no_current_revision"
+
+
 def test_an_import_refused_while_a_revision_is_marked_is_applied_once_it_is_not(
     asked: Asked,
 ) -> None:
@@ -555,6 +633,10 @@ def test_a_task_submitted_between_the_reading_and_the_lock_is_judged_under_the_l
         "write the work breakdown",
         "change the inflation rate",
         "change the activity",
+        "mark the revision",
+        "abandon the revision",
+        "designate the reference",
+        "exit the project",
     )
     for name in families:
         with task_after_the_first_reading(ready, queue) as sent:
@@ -591,6 +673,31 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
     rates = {"cost_category_ids": [str(ready.project.costs.labour)], "lock_version": 99}
     broken: dict[str, Any] = {"work_packages": [PACKAGE], "lock_version": 1}
     settings = api.get(base, headers=headers).json()["lock_version"]
+    draft = current_revision(ready)
+
+    def merge() -> Any:
+        sent = {
+            "confirmed": True,
+            "version_name": "v3.0",
+            "main_structure_lock_version": 1,
+            "amendment_lock_version": 1,
+        }
+        return api.post(f"{marked}/structures/{kept}/merge", headers=headers, json=sent)
+
+    def mark(revision: dict[str, Any], **sent: Any) -> Any:
+        return ask_marking(api, stage, revision, version_name="v3.0", **sent)
+
+    def abandon(revision_id: str, lock_version: int) -> Any:
+        path = f"{base}/revisions/{revision_id}?lock_version={lock_version}"
+        return api.delete(path, headers=headers)
+
+    def designate(revision_id: str, lock_version: int = settings) -> Any:
+        sent = {"revision_id": revision_id, "confirmed": True, "lock_version": lock_version}
+        return api.put(f"{base}/reference-revision", headers=headers, json=sent)
+
+    def leave(to_state: str, lock_version: int = settings) -> Any:
+        sent = {"to_state": to_state, "confirmed": True, "lock_version": lock_version}
+        return api.post(f"{base}/exit", headers=headers, json=sent)
 
     def create(revision: str, structure: object) -> Any:
         path = f"{revision}/structures/{structure}/nodes"
@@ -629,6 +736,24 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
             "the rate and no code": missing(change(code=None)),
             "an unknown activity": missing(change(activity_id=str(uuid4()))),
             "the rate": missing(change()),
+            "a merge on a marked revision": missing(merge()),
+            "marking a marked revision": missing(mark({**ready.first, "lock_version": counted})),
+            "marking at another counter": missing(mark(draft, lock_version=99)),
+            "marking an unknown revision": missing(mark({**draft, "revision_id": str(uuid4())})),
+            "marking": missing(mark(draft)),
+            "abandoning a marked revision": missing(abandon(ready.first["revision_id"], counted)),
+            "abandoning at another counter": missing(abandon(draft["revision_id"], 99)),
+            "abandoning": missing(abandon(draft["revision_id"], draft["lock_version"])),
+            "designating the current revision": missing(designate(draft["revision_id"])),
+            "designating at another counter": missing(designate(ready.first["revision_id"], 99)),
+            "designating an unknown revision": missing(designate(str(uuid4()))),
+            "designating": missing(designate(ready.first["revision_id"])),
+            "losing in progress": missing(leave("lost")),
+            "leaving at another counter": missing(leave("completed", 99)),
+            "leaving": missing(leave("completed")),
+            "opening beside a current revision": missing(
+                api.post(f"{base}/revisions", headers=headers, json={})
+            ),
         }
 
     submitted(ready, queue)
@@ -648,6 +773,18 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
         "the rate and the probability": "project_before_in_progress",
         "the rate and no code": "project_before_in_progress",
         "an unknown activity": "422 VALIDATION_FAILED",
+        "a merge on a marked revision": "revision_draft",
+        "marking a marked revision": "revision_draft",
+        "marking at another counter": "412 STALE_LOCK_VERSION",
+        "marking an unknown revision": "404 NOT_FOUND",
+        "abandoning a marked revision": "revision_draft",
+        "abandoning at another counter": "412 STALE_LOCK_VERSION",
+        "designating the current revision": "revision_marked",
+        "designating at another counter": "412 STALE_LOCK_VERSION",
+        "designating an unknown revision": "404 NOT_FOUND",
+        "losing in progress": "project_in_pricing",
+        "leaving at another counter": "412 STALE_LOCK_VERSION",
+        "opening beside a current revision": "no_current_revision",
     }
     assert in_progress_now == {
         **before,
@@ -655,6 +792,10 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
         "a risk": RUNNING,
         "the work breakdown": RUNNING,
         "the rate": RUNNING,
+        "marking": RUNNING,
+        "abandoning": RUNNING,
+        "designating": RUNNING,
+        "leaving": RUNNING,
     }
     put_in_state(stage.owner, project_id, "pricing")
     with rows_locked(ready), impatient(engine):
@@ -671,6 +812,12 @@ def test_the_conditions_named_before_the_task_are_still_named_first_and_without_
         "the rate",
         "the rate and no code",
         "an unknown activity",
+        "a merge on a marked revision",
+        "designating the current revision",
+        "designating",
+        "losing in progress",
+        "leaving",
+        "opening beside a current revision",
     }
     assert tree.items()
 

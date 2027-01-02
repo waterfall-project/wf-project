@@ -12,6 +12,7 @@ settings (WF-SEC-0010).
 
 import signal
 import sys
+from functools import partial
 from typing import TYPE_CHECKING
 
 from waterfall import __version__, schema
@@ -49,9 +50,10 @@ from waterfall.worker.merge import merge
 from waterfall.worker.occurrence import occur
 from waterfall.worker.opening import open_revision
 from waterfall.worker.partition_reserve import ReserveTask
+from waterfall.worker.portfolio_warm import WarmTask
 from waterfall.worker.purge import PurgeTask
 from waterfall.worker.runner import Timing, Worker
-from waterfall.worker.schedule import deposit_due, keep_business_metrics, planned
+from waterfall.worker.schedule import deposit_due, deposit_warming, keep_business_metrics, planned
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -68,7 +70,7 @@ USAGE = f"usage: {NAME} [--version | schedule]\n"
 # indicators keep theirs at the marking (US-1670/L1); the risks theirs at the copy, the closing and
 # the designation of a revision, from the stories that register them on (EP-08, US-2550/L1); the
 # portfolio its documents at the marking, from the story that registers them on (EP-11,
-# US-2670/L1), though the worker receives no task of its own.
+# US-2670/L1).
 EXTENDING = (
     costs_interface,
     estimate_interface,
@@ -93,7 +95,8 @@ def handlers(
     ``metrics`` the directories it could not read (#917). The purge is the task of what expired,
     which the schedule deposits (EP-13, "Une commande planifiée unique"); the copy of a backup, the
     task a scheduled backup deposits once verified (US-2910/L3); the filling of the reserve of
-    partitions, which a creation of a project and the schedule deposit (US-2830/L4).
+    partitions, which a creation of a project and the schedule deposit (US-2830/L4); the warming of
+    the views of the portfolio, which the schedule and the worker itself deposit (US-5390).
     """
     imports = exchanges.ImportTasks.of(settings, metrics)
     return {
@@ -109,6 +112,7 @@ def handlers(
         "export": exchanges.ExportTask.of(settings, metrics),
         "purge": PurgeTask.of(settings),
         "partition_reserve": ReserveTask.of(settings),
+        "portfolio_warm": WarmTask.of(settings),
     }
 
 
@@ -192,6 +196,9 @@ def _run(settings: WorkerSettings, metrics: WorkerMetrics) -> int:
         try:
             timing = Timing(unknown_kind_wait=settings.unknown_kind_wait_seconds)
             worker = Worker(database, queue, handlers(settings, metrics), timing=timing)
+            # At its start, then a minute apart: the views of the portfolio do not wait for the
+            # planned command to be warm after a start, a restoration or an expiry (US-5390).
+            worker.at_sweep = partial(deposit_warming, database, queue)
             return serve(worker.count_in(metrics))
         finally:
             queue.close()
@@ -210,7 +217,9 @@ def _schedule(settings: ScheduleSettings) -> int:
     try:
         with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
             try:
-                deposit_due(database, queue, planned(settings))
+                # The current day the warming of the portfolio is due for is the installation's.
+                with TIME_ZONE.reading_from(stored_in(database)):
+                    deposit_due(database, queue, planned(settings, queue.client))
             except Exception:
                 logger.exception("schedule.failed")
                 return 1

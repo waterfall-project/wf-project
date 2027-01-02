@@ -131,8 +131,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7806, `make queue-report` qui ne lit pas un passage de la file annulé par le délai d'un job :
   reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-31) ;
 - #7873, la répartition des tests du back qui n'a plus de place pour un test lourd de plus sur le
-  témoin : reporté à un EPIC que l'auteur désignera, la marque retirée par US-5390/L1 (décision de
-  l'auteur du 2027-01-01) ;
+  témoin : reporté à EP-57, les constats prioritaires de la 0.4.2, après une seconde occurrence
+  dans EP-47 (US-5320/L2) ; la marque `heavy` n'est pas posée d'ici là (décisions de l'auteur du
+  2027-01-01) ;
 - ce qui reste de l'écran des indicateurs (#3902) et de la saisie comparée (#3914) après
   US-5430/L2 : reporté à EP-50. Les deux lectures des indicateurs restent lancées ensemble — 1,97 →
   1,16 s sans charge, 3,63 s pour une seconde sous cinquante utilisateurs, la maille calculée deux
@@ -140,6 +141,28 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   restent (décision de l'auteur du 2027-01-01) ;
 - #7881, la docstring de `migrationknown` : sans suite, les entrées sont temporaires (décision de
   l'auteur du 2027-01-01) ;
+- #7914, faire rapporter ses étapes au marquage d'une révision, dont la barre de progression
+  reste à 0 % jusqu'à la fin — 4,6 à 7,0 s sur PRJ-001, l'état « En cours » affiché — : reporté à
+  un EPIC que l'auteur désignera (décision de l'auteur du 2027-01-01) ;
+- #7911, mesurer les grilles de la structure principale sur un projet dont la révision en cours
+  porte des devis propres entiers — l'état d'un projet entre deux marquages dès qu'un risque y est
+  déclaré ou recomposé — : reporté à EP-50 ; la mesure finale (US-5480) ne joue pas ce cas
+  (décision de l'auteur du 2027-01-01) ;
+- #7890, trois fichiers de tests du back qui posent des tâches un week-end à partir de 2028, et
+  #7891, la docstring de `referencing_on` : reportés à un EPIC que l'auteur désignera — rien
+  n'échoue avant 2028 (décision de l'auteur du 2027-01-01) ;
+- #7893, deux parcours de `structure.spec.ts` qui ont dépassé 90 s dans la file, une infobulle sur
+  la cellule : vu deux fois, sur `epic/EP-40` puis `epic/EP-47`, corrigé par US-5410/L7 (#7920) ;
+  `epic/EP-47` reprend le commit par cherry-pick (décisions de l'auteur du 2027-01-01) ;
+- #7922, un préchauffage du portefeuille plus long que la vie de sa clé, redéposé sans pause — à
+  480 s, vers 7 300 projets par extrapolation — : reporté à EP-50 (décision de l'auteur du
+  2027-01-02) ;
+- #7923, une mesure du noyau peut croiser un préchauffage : corrigé par US-5480, qui pose la clé
+  du jour pour toute la durée de `make measure-core` avant la mesure finale, profil et passages
+  inchangés (décision de l'auteur du 2027-01-02) ;
+- #7924, la grille de devis qui descend de 32 px à la première ligne d'un devis vide, quand les
+  cartes arrivent — la cause des deux parcours de #7893, qu'US-5410/L7 corrige — : reporté à un
+  EPIC que l'auteur désignera, l'écran ne change pas (décision de l'auteur du 2027-01-02) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -730,7 +753,11 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
   dépose quand la clé du jour manque dans Redis : après un démarrage, une restauration, un Redis
   vidé, le changement de jour. Le worker appelle `warm_day` puis écrit la clé. Jamais deux à la
   fois (la règle des genres planifiés). Une vue ouverte entre-temps calcule pour elle, comme
-  aujourd'hui : le cache n'a pas de verrou, deux calculs écrivent la même entrée.
+  aujourd'hui : le cache n'a pas de verrou, deux calculs écrivent la même entrée. Décisions de
+  l'auteur du 2027-01-01 : la clé expire avec les entrées du cache, un peu avant elles, et le
+  préchauffage se rejoue donc à chaque expiration — vingt secondes toutes les dix minutes sur
+  trois cents projets —, sans intervalle froid en régime établi ; le worker le dépose aussi à son
+  démarrage et à la fin d'une restauration, sans attendre la commande planifiée.
 - **`core/planning`** (US-5400) : `_has_tasks` reçoit le projet de son `Place` ;
   `work_breakdown_item_cited` reçoit le projet, et le registre `cited` de
   `core/projects/interface/attachments.py` passe à `Callable[[Session, UUID, UUID], bool]`, comme
@@ -806,7 +833,10 @@ modifie le contrat.
 - **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
   la file d'US-5740 pour la saisie dans une grille comparée, qui ne relit que sa comparaison.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
-  révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
+  révision en cours de PRJ-001, puis en ouvre une nouvelle : un marquage ne s'annule pas, et la
+  restauration supprimerait la plateforme où il joue. Chaque passage laisse une révision marquée
+  de plus ; le jeu se restaure avant toute autre cible du jeu de référence (décision de l'auteur
+  du 2027-01-01).
 
 ### Les outils de mesure
 
@@ -1245,7 +1275,7 @@ derniers revient à l'auteur, à la reprise du cadrage.
 
 ## US-5390 — Les vues du portefeuille se lisent d'un bloc, cache préchauffé, sur trois cents projets
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #4165, #4177, #4313, #4339, #5164, #5223 ; le reste d'US-2790 (EP-11)
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `getPortfolioWorkload`,
   `getPortfolioPerformance`, `getPortfolioCostStructure`, `getPortfolioRisks`,
@@ -1262,7 +1292,10 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
   jeu de référence ; le rapport les porte.
 - propre à l'US : le cache des indicateurs du portefeuille est préchauffé (décision de l'auteur du
   2026-11-27, #5164) : la première ouverture d'une vue après un démarrage du service ou une
-  restauration tient l'objectif de deux secondes, contre 13,4 s mesurées à froid.
+  restauration tient l'objectif de deux secondes, contre 13,4 s mesurées à froid. Le préchauffage
+  part au démarrage du worker et à la fin d'une restauration, et l'objectif vaut une fois qu'il
+  est passé, vingt secondes sur trois cents projets ; il se rejoue à chaque expiration des
+  entrées, et la vue reste chaude toute la journée (décisions de l'auteur du 2027-01-01).
 - propre à l'US : un utilisateur qui ouvre une vue avant la fin du préchauffage reçoit la vue,
   calculée pour lui, sans erreur.
 - propre à l'US : par la règle du seuil (« Conduite »), chacune des lectures du jour projet par
@@ -1276,7 +1309,8 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
 - propre à l'US (#7835, décision de l'auteur du 2027-01-01) : la performance du portefeuille lit
   de même la révision que le périmètre a retenue ; un test le tient.
 - propre à l'US : le nombre de requêtes d'une vue du jour à cache chaud ne croît plus avec le
-  nombre de projets pour les lectures groupées, et un test le porte.
+  nombre de projets pour les lectures groupées, et un test le porte. Sans objet : aucune lecture
+  n'est groupée, US-5390/L3 étant clos sans code (décision de l'auteur du 2027-01-01).
 - propre à l'US : les sommes de chaque vue sont inchangées — les fixtures du portefeuille ne
   changent pas.
 
@@ -1284,6 +1318,110 @@ fois de la journée comme les suivantes, **afin de** lire trois cents projets co
 /portfolio/projects` monte à 207 s sous la charge (#5158) : US-5380 dit quelle part en revient à
 ces lectures. Grouper les empreintes touche les interfaces de `projects`, `revisions`, `planning`,
 `estimate` et `costs` (#4165). Le document `remaining` n'est pas dans `DAY_KINDS` (#4313).
+
+US-5390/L1 (2026-12-31). `make measure-core ONLY=portfolio MEASURE_SET=reference` relève les huit
+vues du jour sur les états `in_progress` et `pricing`, à froid puis à chaud, et à part les trois
+lectures projet par projet que la règle du seuil juge. La courbe en S du jour lit la révision que le
+périmètre a retenue, par `day_reading_of` et `day_cost_curve` de `core/indicators`, dans la même entrée du cache que
+`getCostCurve`.
+
+La mesure sur le jeu de référence (2026-12-31, rapport brut
+[`portfolio-core.json`](../measures/diagnostics/portfolio-core.json)) est prise au commit `116705447`,
+US-5860 comprise, sur le poste en mode exclusif (32 processeurs, charge à une minute de 8,87 au
+lancement de la commande, avant qu'elle n'attende son tour, et de 2,3 à la fin). L'archive restaurée
+est le jeu de référence engendré en 0.3.0, donné sous le nom 0.4.0 par un lien physique, comme à la
+remesure d'US-5380 ; cinq passages. Elle mesure le noyau seul, sans les
+gardes, la requête, le rendu ni le transfert, à un utilisateur ; « froid » vide le cache des
+indicateurs, le cache de PostgreSQL restant chaud. Durées en secondes, médiane et pire passage :
+
+| Vue | Projets | À froid | Requêtes | À chaud | Requêtes |
+|---|---|---|---|---|---|
+| `getPortfolioProjects` | 300 | 15,76 (17,52) | 37 949 | 1,30 (1,67) | 3 006 |
+| `getPortfolioValue` | 300 | 15,53 (16,21) | 37 948 | 1,40 (1,73) | 3 005 |
+| `getPortfolioWorkload` | 300 | 15,00 (15,64) | 37 948 | 1,29 (1,55) | 3 006 |
+| `getPortfolioPerformance` | 185 | 6,51 (7,29) | 10 149 | 1,02 (1,20) | 2 790 |
+| `getPortfolioCostStructure` | 300 | 14,69 (15,27) | 37 949 | 1,30 (1,71) | 3 006 |
+| `getPortfolioRisks` | 300 | 16,00 (18,15) | 38 525 | 1,60 (1,91) | 3 582 |
+| `getPortfolioCostCurve` | 300 | 9,44 (9,68) | 22 924 | 1,59 (1,67) | 3 744 |
+| `getPortfolioPilotHealth` | 185 | 10,94 (11,12) | 24 983 | 1,08 (1,15) | 1 860 |
+
+La règle du seuil, à cache chaud sur les médianes, les deux secondes pour borne :
+
+- **#4165, l'empreinte** : les vues à trois cents projets qui lisent les contributions ont une
+  médiane du noyau, à un utilisateur et à chaud, de 1,29 à 1,60 s, sous les deux secondes. La
+  lecture seule, sur les trois cents, prend 1,19 s (3 002 requêtes, 10,01 par projet) ; sa durée
+  comprend l'échange Redis et l'analyse du JSON des documents, pas la seule empreinte.
+- **#4177, les indicateurs de la performance** : la vue ne compte que 185 projets, ceux en cours, et
+  sa médiane du noyau, à un utilisateur et à chaud, est de 1,02 s, sous les deux secondes ; la
+  lecture seule 1,01 s (2 778 requêtes, 15,02 par projet). **Extrapolation**, à durée
+  proportionnelle au nombre de projets, non mesurée : 1,66 s à trois cents, sous les deux secondes ;
+  le pire passage extrapolé vaudrait 1,95 s.
+- **#4313, la couverture des risques** : sa vue, `getPortfolioRisks`, compte trois cents projets, et
+  sa médiane du noyau, à un utilisateur et à chaud, est de 1,60 s, sous les deux secondes. La
+  lecture elle-même ne porte que sur les 185 projets en cours, non sur les trois cents : 0,22 s (573
+  requêtes, 3,10 par projet).
+
+La mesure du noyau passe sous deux secondes. Celle d'US-5860, sous cinquante utilisateurs et à
+travers l'API, dont les chiffres remplacent ceux d'US-5380 pour la règle du seuil (décision de
+l'auteur du 2026-12-31), donne 7,23 s pour la vue de portefeuille — la page qui demande
+`GET /portfolio/projects` et `GET /portfolio/value` —, au-dessus de son objectif de deux secondes ;
+elle ne mesure ni la performance ni les risques. Les deux mesures désignent des branches opposées
+pour #4165. L'écart n'est pas ventilé. L'auteur a tranché le 2027-01-01 : US-5390/L3 (#7599) est
+clos sans code, et EP-50 porte la vue sous la charge.
+
+À froid, les huit vues prennent de 6,51 à 16,00 s : c'est ce que le préchauffage (US-5390/L2) doit
+prendre à sa charge. Aucune issue n'est fermée par ce lot.
+
+US-5390/L2 (2027-01-01). Le genre `portfolio_warm` (migration `0086`) est déposé par le worker et
+par la commande planifiée tant que la clé `waterfall:portfolio-warm` ne nomme pas le jour courant, au
+fuseau de l'installation. La branche `epic/EP-47`, tirée d'EP-40, a ses propres `0086` à `0088` : elle se
+renumérote à sa reprise. Ce que le lot a tranché :
+
+- **La clé expire deux minutes avant les entrées**, et le worker regarde s'il y a lieu de
+  préchauffer à son démarrage, puis à chaque balayage, une minute après le précédent : les entrées
+  sont réécrites avant d'expirer, toutes les huit à neuf minutes, sans intervalle froid. Le passage
+  de la commande planifiée, toutes les cinq minutes, n'y suffisait pas ; faire vivre les entrées
+  au-delà de `WATERFALL_INDICATORS_CACHE_TTL` est écarté, ce délai bornant chaque entrée
+  (`WF-DAT-0130-A`). Chaque passage réécrit toutes les entrées, même gardées, qui sinon
+  expireraient avant la clé. Le délai se donne désormais au worker comme à l'API (Compose, chart) ;
+  sous 420 secondes, les vues sont froides entre deux passages, espacés d'au moins cinq minutes.
+- **Une restauration supprime la clé**, que Redis garde à travers elle. Le worker balaie dès qu'il
+  constate la maintenance levée, sans attendre la minute : il la relit après chaque lecture de la
+  file, soit cinq secondes au plus après la levée, et dépose alors le préchauffage. Une clé déjà là
+  au démarrage ne fait rien recalculer.
+- **Un préchauffage échoué** n'écrit pas de clé : il n'est redéposé que cinq minutes après sa fin,
+  pas à chaque balayage. Un préchauffage réussi ou une restauration depuis lèvent ce délai, et un
+  préchauffage qu'une restauration a interrompu ne le pose pas.
+- **Le worker traite une tâche à la fois** : un marquage, un import ou une ouverture de révision
+  déposés pendant le préchauffage l'attendent, vingt secondes sur trois cents projets. À l'inverse,
+  la clé échue à 480 secondes, le balayage et la lecture de la file en prennent au pire 65 : il n'en
+  reste que 55, préchauffage compris, avant l'expiration des entrées. Une tâche, ou une file, qui
+  occupe le seul worker à ce moment peut donc laisser les vues froides à partir d'environ une
+  minute, jusqu'à la fin du préchauffage qui la suit.
+- La performance du jour lit la révision retenue par `day_reading_of` (#7835).
+
+La mesure sur le jeu de référence (2027-01-01, rapport brut
+[`portfolio-warmed.json`](../measures/diagnostics/portfolio-warmed.json)) est prise au commit
+`ce40b7e3b`, par la même commande, sur la même archive et sur le même poste en mode exclusif que
+celle de L1 ; cinq passages. Les entrées effacées, `warm_day` prend **20,03 s** (pire passage
+20,15 s) et 48 895 requêtes, sur 305 projets, les terminés compris. Puis chaque vue est lue une
+fois, dans cet ordre ; durées en secondes, médiane et pire passage :
+
+| Vue | À froid | Première lecture, préchauffée | Requêtes | À chaud | Requêtes |
+|---|---|---|---|---|---|
+| `getPortfolioProjects` | 16,95 (18,36) | 1,22 (1,31) | 3 006 | 1,18 (1,58) | 3 006 |
+| `getPortfolioValue` | 16,52 (17,06) | 1,56 (1,63) | 3 005 | 1,38 (1,69) | 3 005 |
+| `getPortfolioWorkload` | 16,39 (19,74) | 1,22 (1,27) | 3 005 | 1,39 (1,67) | 3 005 |
+| `getPortfolioPerformance` | 5,33 (5,35) | 1,03 (1,13) | 2 606 | 1,04 (1,12) | 2 606 |
+| `getPortfolioCostStructure` | 15,44 (16,48) | 1,35 (1,55) | 3 007 | 1,50 (1,60) | 3 006 |
+| `getPortfolioRisks` | 15,39 (17,42) | 1,54 (1,59) | 3 583 | 1,75 (1,88) | 3 582 |
+| `getPortfolioCostCurve` | 10,16 (11,07) | 1,40 (1,45) | 3 744 | 1,40 (1,60) | 3 744 |
+| `getPortfolioPilotHealth` | 10,07 (10,23) | 1,11 (1,17) | 1 860 | 1,13 (1,18) | 1 860 |
+
+La requête de plus de deux vues est la relecture du fuseau de l'installation, qu'un processus fait
+une fois par minute. C'est le noyau seul, à un utilisateur, le cache de PostgreSQL chaud et sans
+l'attente du worker : l'ouverture à travers l'API après un vrai démarrage n'est pas
+mesurée. La performance passe de 2 790 à 2 606 requêtes, la révision retenue n'étant plus cherchée.
 
 **Hors périmètre.** Les vues à une date passée, lues des révisions marquées. L'export du
 portefeuille.
@@ -1527,7 +1665,7 @@ et de `keeping` (BCH-12), secondaires et non mesurés.
 
 ## US-5410 — Le marquage ne tient plus les verrous des tâches au-delà du délai de verrou de l'API
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6753 ; le critère 3 d'US-5080 (EP-39) sur le jeu de référence
 - **opérations** : `markRevision`, `getBackgroundTask`, `updateTaskFacet`
 - **issue** : #7593
@@ -1559,6 +1697,10 @@ rapport avec ce que je fais.
   plus de l'heure où il tourne. Le test d'historique des indices, qui échoue à coup sûr depuis le
   2027-01-01 à 9 h UTC, est corrigé par US-5410/L6 dans `backend/tests` seul ; celui de la v0.4.0
   est le onzième échec connu des migrations qu'inscrit US-5410/L5, et la 0.4.1 les retire.
+- propre à l'US (#7893, décision de l'auteur du 2027-01-01) : le clic droit des parcours de la
+  grille de devis n'est plus recouvert par l'infobulle de l'en-tête « Libellé ». US-5410/L7
+  établit la cause et corrige la grille si une personne peut rencontrer le recouvrement, sinon le
+  geste des parcours ; l'entrée des échecs connus de la file est retirée.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-23 : le refus avant le verrou d'abord,
 la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option (a) du 2026-12-18
@@ -1592,11 +1734,10 @@ ainsi (#7054, #7611).
   `createSubproject`, `updateSubproject`, `deleteSubproject`, `updateRevision`, `abandonImport`,
   `setImportDurationRule`, `requestExport`. Les écritures du référentiel, qui visent plusieurs
   projets, ne le sont pas non plus.
-- **Laissées comme n'étant pas des saisies, alors que leur contrat nomme la condition** :
-  `markRevision`, `abandonRevision`, `designateReferenceRevision`, `createRevision` et
-  `exitProject`. L'auteur a confirmé cette lecture de « saisie » le 2027-01-01 (#7833) ; US-5410/L2
-  pose la garde sur ces cinq opérations, et l'attente des écritures dont le contrat ne nomme pas la
-  condition est acceptée.
+- **Gardées depuis L2, sans être des saisies** : `markRevision`, `abandonRevision`,
+  `designateReferenceRevision`, `createRevision` et `exitProject`, dont le contrat nomme la condition
+  (#7833, décision de l'auteur du 2027-01-01). L'attente des écritures dont il ne la nomme pas est
+  acceptée.
 - **La fenêtre qui subsiste** : une tâche validée entre la lecture et le verrou n'est jugée que sous
   le verrou, après l'attente ; si le marquage le tient déjà plus longtemps que le délai de la
   session, la saisie reçoit encore un 503. La courte transaction qui demande le marquage verrouille
@@ -1604,7 +1745,58 @@ ainsi (#7054, #7611).
 - **Les tests** : `test_entries_while_marking.py` tient un marquage réel ouvert, ses verrous pris, et
   donne une milliseconde de délai de verrou à la session des saisies.
 
-L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si une attente reste.
+*Réalisé par L2 le 2027-01-01 : aucune saisie n'attend plus le marquage, la tenue n'est pas
+raccourcie.* `make measure-version MEASURE_FROM=witness` (cinquante utilisateurs, trois marquages de
+PRJ-001) et `make measure-core ONLY="branches kept indicators"` (cinq prises), chacune sous le tour
+exclusif, le témoin rechargé, 32 processeurs ; avant, à `99f51d358`, qui porte déjà la garde de L1 ;
+après, à `cfaadf5f5`. Relevés : `docs/measures/diagnostics/marking-summary.json`, tiré des rapports
+et des journaux de l'API et du worker, et les deux rapports, `marking-before-version.json` et
+`marking-after-version.json`. La première passe au repos d'avant (2027-01-01) est écartée, des essais
+d'un autre lot ayant tourné à côté d'elle hors du tour exclusif (#7595) : celle du tableau l'a
+remplacée, au même commit, le 2027-01-02.
+
+| | Avant | Après |
+|---|---|---|
+| sous charge : durée des trois marquages | 12,1, 5,35 et 5,16 s | 13,0, 5,72 et 5,65 s |
+| sous charge : saisies pendant un marquage, réponse, pire durée | 13, toutes 409, 110 ms | 14, toutes 409, 233 ms |
+| sous charge : réponses 5xx, sur les requêtes de l'API | 0 sur 6 889 | 0 sur 6 642 |
+| au repos, PRJ-001 : lignes des tâches et des nœuds tenues, médiane (pire) | 1,49 s (1,50) | 1,51 s (1,52) |
+| au repos, PRJ-001 : révision et projet tenus, le marquage entier | 4,91 s (4,97) | 5,02 s (5,10) |
+| au repos, BRANCHES-20 : lignes tenues | 32,6 s (32,7) | 33,3 s (33,4) |
+| au repos, BRANCHES-20 : le marquage entier | 35,5 s (35,6) | 36,3 s (36,4) |
+
+- **La décision.** Aucune des 27 saisies qui ont croisé un marquage ne l'a attendu : la condition qui
+  demandait de raccourcir la tenue n'est pas remplie, et ce que le marquage exécute ne change pas. Il
+  reste une seule transaction, sous la minute du tableau 15 : après le lot, 13,0 s au pire sous la
+  charge et 36,4 s au pire sur BRANCHES-20 au repos (`after.under_load.markings` et
+  `after.locks_at_rest` de `marking-summary.json`). Les écarts d'avant à après sont ceux de deux
+  exécutions.
+- **Les 29,3 s d'EP-45 sont celles de BRANCHES-20**, le projet à vingt risques, et non de PRJ-001,
+  que le critère nomme et qui tenait alors ses lignes 1,3 s (`docs/measures/branches/after.json`).
+  Sur BRANCHES-20, la tenue dépasse toujours le délai de dix secondes : elle couvre l'élagage,
+  272 689 lignes supprimées, des écritures que lire avant le verrou ne raccourcirait pas. La garde
+  n'y dépend pas de la tenue.
+- **Une saisie de la charge est restée sans réponse** dans la mesure d'après (statut 0) : ce n'est
+  pas une attente du marquage — au journal de l'API, aucune écriture d'un nœud ne dépasse 3,71 s après
+  le lot, 3,60 s avant (`under_load.all_node_writes` de `marking-summary.json`), et aucune n'y est en
+  5xx. US-5380 avait relevé les mêmes connexions coupées.
+- **Ce qui attend encore** : les écritures sans garde nommées plus haut, dont `updateRisk` (#7832),
+  qui demande la révision et le projet, tenus pendant tout le marquage. Au repos, PRJ-001 les tient 5,10 s
+  au pire après le lot, moins que le délai de dix secondes : elle attend la fin du marquage, qui
+  laisse le projet sans révision en cours, puis est refusée par `current_revision_exists`. Sous la
+  charge, le premier marquage dure 12 à 13 s : demandée dans ses deux ou trois premières secondes, elle attendrait dix secondes et serait refusée par un 503. Sur BRANCHES-20, 36 s, elle
+  le serait dans les vingt-six premières. C'est déduit des tenues : la charge n'en demande aucune.
+- **La garde des cinq opérations** (#7833) passe avant leur premier verrou, et rejoue sans lui ce que
+  le contrat nomme avant la tâche. Pendant un marquage, `createRevision` nomme donc
+  `no_current_revision`, le projet portant une révision en cours, et la tâche pendant une autre
+  ouverture. `exitProject` lisait déjà les tâches sans verrou : sa lecture passe par la même garde.
+- **Les tests** : `test_entries_while_marking.py` gagne les cinq opérations, « rétablir » et la fusion
+  sur une révision marquée (#7843), qui échoue si la fusion ne rejuge plus les conditions d'avant la
+  tâche. Le marquage interrompu et la lecture à l'octet d'une révision marquée sont tenus par
+  `test_revision_mark.py` et `test_reading_bodies.py`.
+- **Un test adapté** : `test_risk_occurrence_locks.py` (#7645) faisait se croiser le worker d'une
+  survenance et un abandon ou un marquage demandés pendant sa tâche, que la garde refuse désormais
+  sans verrou. Il demande la survenance une fois les tâches lues, seul croisement qui reste.
 
 **Hors périmètre.** La durée du marquage au-delà de son objectif. L'ouverture d'une révision.
 
@@ -1612,7 +1804,7 @@ L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si un
 
 ## US-5420 — Deux écritures longues dans la requête sont mesurées, et bornées si elles dépassent
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6478, #4886
 - **opérations** : `updateResourceRole`, `applyImport`
 - **issue** : #7600
@@ -1646,6 +1838,70 @@ EP-49 (US-5660, #7517) a mesuré le même recalcul par la désignation du calend
 avec 315 projets, 7 à 8 s sur le poste, dont la moitié dans les `UPDATE` des tâches, envoyés un
 par un — ce que l'écriture groupée d'US-5760 retire. Les deux mesures se prennent donc après
 elle.
+
+US-5420/L1 (2027-01-01). `make measure-core` gagne deux parts jouées à la demande seule :
+`ONLY=role-move`, la fonction de la route `updateResourceRole`, et `ONLY=remaining-apply`, la tâche
+d'`applyImport` d'un reste à engager exporté puis vidé. Chaque passage est annulé. Les deux mesures
+sont prises au commit `ecc656bfc`, après US-5760, sur le poste en mode exclusif (32 processeurs),
+dans le processus, à un utilisateur. Le mode exclusif retient les exécutions lourdes, non les
+travaux légers ni les plateformes des trois autres lots en cours ; charge à une minute, au lancement
+de la commande puis à la fin : 7,6 et 2,6 pour le déplacement, 7,2 et 2,3 pour l'application. La
+validation (`COMMIT`), les gardes, la requête, le rendu et le transfert ne sont pas mesurés.
+
+**Le déplacement d'un rôle** (rapport brut
+[`role-move-core.json`](../measures/diagnostics/role-move-core.json)) : jeu de référence engendré en
+0.3.0, donné sous le nom 0.4.0 par un lien physique et migré ; le rôle que les lignes de PRJ-001
+nomment le plus ; 260 structures rejouées, de 257 révisions courantes ; cinq passages après un
+passage non compté.
+
+| | Médiane | Pire | Borne |
+|---|---|---|---|
+| durée totale | 5,74 s | 6,23 s | aucune |
+| plus longue instruction | 0,15 s | 0,20 s | 30 s |
+| tenue des verrous, depuis le premier pris | 5,74 s | 6,22 s | 10 s |
+| instructions | 7 821 | 7 821 | aucune |
+
+Aucune ligne de tâche ni de nœud n'y est écrite (`rows_ms` à 0). La règle du seuil : ni
+l'instruction ni le verrou ne dépassent leur borne, **#6478 se ferme avec ces chiffres**, sans
+correction. La marge sur le verrou est de 3,8 s au pire passage : la mesure ne dit rien d'un poste
+chargé ni d'un jeu plus grand. Sur le témoin, le déplacement avait dépassé dix secondes sous la
+charge de la file de fusion (#6309).
+
+**L'application d'un reste à engager** (rapport brut
+[`remaining-apply-core.json`](../measures/diagnostics/remaining-apply-core.json)) : témoin
+fraîchement chargé, PRJ-001 ; 4 883 lignes lues, aucune rejetée, 904 tâches terminées, 905 rejeux
+du moteur ; deux passages, sans passage d'échauffement.
+
+Restent hors du chiffre, ou diffèrent de ce que fait le worker, sans que leur effet soit mesuré :
+le fichier est lu en mémoire, sans stockage objet ni file ; le projet est contrôlé
+(`require_project`) sur les permissions de l'import données au chef de projet, sans le contrôle du
+compte (`require_active_account`) ni la relecture de ses permissions (`actor_of`) que fait le
+worker ; la confirmation — export, dépôt, analyse, `apply_import` — se joue dans la même transaction
+que la tâche, qui détient donc déjà ses verrous (le dépôt, l'import, le projet) quand le chronomètre
+part, et prend elle-même ceux de la révision courante (`revision_draft`), de la structure et des
+lignes ; le point de sauvegarde dont le worker entoure une tâche
+(`backend/src/waterfall/worker/runner.py`) n'est pas reproduit.
+
+| | Premier passage | Second passage | Borne |
+|---|---|---|---|
+| durée de la tâche | 424 s | 395 s | 300 s (import) |
+| dont les 904 appels de `set_line_remaining` | 375 s | 363 s | aucune |
+| plus longue instruction | 0,03 s | 0,14 s | 30 s |
+| tenue des verrous, depuis le premier pris | 423 s | 394 s | 10 s |
+| depuis la première écriture ou le premier verrou d'une ligne de tâche ou de nœud | 413 s | 385 s | 10 s |
+| instructions | 182 485 | 182 485 | aucune |
+
+La règle du seuil : la tâche dépasse l'objectif de cinq minutes d'un import, et tient ses verrous
+bien plus de dix secondes — une écriture de l'API qui les attendrait serait refusée à son délai, ce
+que la mesure, à un utilisateur, n'a pas joué. **#4886 est à corriger par US-5420/L2** : les restes
+en un seul rejeu du moteur. Pour L2 : la tâche n'écrit aujourd'hui aucune entrée de l'historique
+annulable (son écrivain n'a pas de session), lu dans le code et non mesuré. La session du worker n'a
+ni borne d'instruction ni borne de verrou.
+
+Pour L2 encore : hors des appels de `set_line_remaining`, il reste 49 s au premier passage et 31 s
+au second (424 − 375, 395 − 363), presque entièrement sous verrou, la tenue suivant la durée totale
+à une seconde près. Un seul rejeu du moteur peut donc ne pas ramener la tenue sous dix secondes. La
+mesure ne dit pas à quoi ce reste est passé.
 
 **Hors périmètre.** Le changement de calendrier d'un rôle, qui passe par le même recalcul et que
 la garde d'US-5400 précède.
@@ -2085,7 +2341,7 @@ figé : une issue « contrat ». L'activité de la révision (`Revision.activity
 
 ## US-5460 — Le marquage d'une révision de dix mille objets est éprouvé à l'écran, au volume
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0080-A`
 - **opérations** : `markRevision`, `getBackgroundTask`, `listNodes`
 - **issue** : #7607
@@ -2098,14 +2354,34 @@ grosse révision et le voir avancer, **afin de** ne pas attendre devant un écra
 - `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : un parcours du projet `reference` (`make e2e-reference`) marque la révision en cours de PRJ-001 sur le jeu de référence, lit son avancement à l'écran, et ouvre une autre grille pendant qu'il court ; il cite l'exigence (#4446).
 - écart : `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de son aboutissement. » : constaté par EP-09, non touché.
 - écart : `WF-IHM-0080-A` — « L'échec d'un traitement de fond est signalé avec son motif, et le même traitement peut être relancé. » : constaté par EP-09, non touché.
-- propre à l'US : le parcours laisse le jeu de référence rejouable — il restaure l'archive, ou
-  abandonne ce qu'il a ouvert —, et dit dans son en-tête ce qu'il laisse.
+- propre à l'US : le parcours laisse le jeu de référence rejouable par `make e2e-reference` — il
+  ouvre une nouvelle révision en cours, et ne dépend pas du nombre de révisions déjà marquées —,
+  et dit dans son en-tête ce qu'il laisse : une révision marquée et un chef de projet de plus sur
+  PRJ-001. Le jeu se restaure avant toute autre cible du jeu de référence, ce que l'en-tête et le
+  guide disent (décision de l'auteur du 2027-01-01).
 
 **Notes de réalisation.** Le fond du scénario est déjà éprouvé sous `WF-ARC-0090-A` par
 US-2830/L3 (EP-13), sur la plateforme de service ; le renvoi circulaire d'EP-09 et d'EP-04 est
 corrigé par US-3490 (EP-36). Il manque le test qui cite `WF-IHM-0080-A` à ce volume. La révision
 en cours de PRJ-001 porte mille tâches et cinq mille lignes dans sa structure principale, et dix
 mille objets avec ses branches.
+
+**Réalisation (2027-01-01).** `frontend/e2e/reference/marking.spec.ts`, sur le jeu de référence
+0.3.0 migré : dix mille objets comptés par `listNodes`, marquage lancé par l'écran, grille de
+planning ouverte pendant qu'il court, son état « En cours » et sa barre lus dans le panneau, puis la
+tâche relue par `listBackgroundTasks`, encore `running`. Le marquage dure de 4,6 à 7,0 s, dont 7,0 s
+à charge 15 ; au poste calme, la grille est dessinée environ 1,2 s après la demande et la relecture
+vient environ 2,6 s après. Deux passages entiers ont réussi avec `portfolio.spec.ts` en parallèle.
+La barre reste à 0 % : le marquage ne rapporte aucune étape (`report_progress` ne sert qu'à
+l'ouverture). Un marquage ne s'annule pas et le parcours ne restaure pas l'archive : il ouvre une
+nouvelle révision en cours, laisse une révision marquée de plus et un chef de projet de plus sur
+PRJ-001, le dit en en-tête, et se rejoue sans restauration. Le jeu ainsi laissé ne passe plus
+`make service-reference-check`, qui compte exactement les révisions marquées, et
+`make service-reference-backup`, qui le vérifie d'abord, le refuse.
+
+L'auteur a accepté le parcours tel qu'il est le 2027-01-01 (#7607) : il se rejoue et dit ce qu'il
+laisse, et le jeu se restaure avant toute autre cible du jeu de référence. La barre à 0 % (#7914)
+est reportée hors de l'EPIC.
 
 **Hors périmètre.** La durée du marquage (tableau 15, US-5480). La tenue de ses verrous (US-5410).
 

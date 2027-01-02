@@ -14,6 +14,7 @@ the bases of its differentials with every other row (WF-DAT-0010).
 """
 
 from dataclasses import replace
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -173,12 +174,16 @@ def test_a_rate_and_an_inflation_written_after_the_opening_price_the_base_with_t
     stage = project.stage
     tree, lines = project.tree, project.lines
     lines.made(tree.made(WIRING), **labour(costs, WIRED))
+    # The Tuesday and Wednesday after the first Monday of November: working days whatever the year
+    # (neither the 1st nor the 11th), which 6 and 7 November are not every year (#7858).
+    first = date(YEAR + 2, 11, 1)
+    tuesday = first + timedelta(days=-first.weekday() % 7 + 1)
     later = tree.made(
         LATER,
         task={
             "scheduling_mode": "manual",
-            "start": {"date": f"{YEAR + 2}-11-06"},
-            "finish": {"date": f"{YEAR + 2}-11-07"},
+            "start": {"date": tuesday.isoformat()},
+            "finish": {"date": (tuesday + timedelta(days=1)).isoformat()},
         },
     )
     lines.made(later, **labour(costs, OPERATED))

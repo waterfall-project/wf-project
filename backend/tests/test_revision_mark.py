@@ -524,6 +524,7 @@ def test_a_marking_whose_computation_fails_writes_nothing_says_why_and_is_asked_
     assert read(api, stage, revision["revision_id"], stage.manager.headers)["status"] == "marked"
 
 
+@pytest.mark.story("US-5410")
 @pytest.mark.requirement("WF-ARC-0090-A")
 def test_a_worker_stopped_during_the_marking_leaves_the_database_unchanged(
     api: ContractClient, stage: Scene, worker: Worker, database: Database, queue: TaskQueue

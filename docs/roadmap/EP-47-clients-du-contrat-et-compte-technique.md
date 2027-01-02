@@ -681,7 +681,7 @@ d'aller plus loin :
 
 ## US-5280 — La session d'un client du contrat suit celle de la personne, qui retire son accord depuis « Mon compte » ; un compte technique ne reçoit qu'un jeton d'accès
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-SEC-0020-A`
 - **opérations** : `getMe`, `setUserActivation`
 - **issue** : #7752

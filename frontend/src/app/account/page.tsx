@@ -5,15 +5,19 @@
  * it comes from —, its display preferences, the language and the mode, which the menu of the
  * account offers too (WF-ADM-0040, WF-INTF-0160), the way to its avatar, and, for a local account,
  * the way to its page at the identity provider, which holds its password (WF-ADM-0140): an account
- * of the directory or of an external provider has none there to change. A screen of settings, in
- * the airy column (US-2130), its sections in their cards. For the public account of a
- * demonstration, the header says why the preferences and the page at the realm are greyed.
+ * of the directory or of an external provider has none there to change. Last, the clients of the
+ * contract the account has let act in its name, which it may withdraw (US-5280). A screen of
+ * settings, in the airy column (US-2130), its sections in their cards. For the public account of a
+ * demonstration, the header says why the preferences, the page at the realm and the withdrawal are
+ * greyed.
  */
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 
 import { AccountDetails } from "@/components/account/account-details";
+import { ClientGrantsCard } from "@/components/account/client-grants-card";
+import { type ClientGrantsRead, readClientGrants } from "@/components/account/grants";
 import { type Me, readMe } from "@/components/account/me";
 import { PreferencesForm } from "@/components/account/preferences-form";
 import { ACCOUNT_ICONS } from "@/components/shell/function-display";
@@ -83,13 +87,18 @@ function SignInCard({
   );
 }
 
-/** The account, its preferences to choose, and the page of a local account at the realm. */
+/**
+ * The account, its preferences to choose, the page of a local account at the realm, and the
+ * clients it let act in its name.
+ */
 function AccountScreen({
   account,
   realmPage,
   publicAccount,
+  grants,
 }: {
   readonly account: Me;
+  readonly grants: ClientGrantsRead;
   readonly realmPage: string | undefined;
   readonly publicAccount: boolean;
 }) {
@@ -124,6 +133,7 @@ function AccountScreen({
             />
           </CardContent>
         </Card>
+        <ClientGrantsCard grants={grants} lockedBy={lockedBy} />
       </div>
     </Screen>
   );
@@ -131,10 +141,11 @@ function AccountScreen({
 
 /** Render the screen of the account. */
 export default async function AccountPage() {
-  const account = await readMe();
+  const [account, grants] = await Promise.all([readMe(), readClientGrants()]);
   return (
     <AccountScreen
       account={account}
+      grants={grants}
       realmPage={realmAccountPage()}
       publicAccount={isPublicAccount(account.email)}
     />

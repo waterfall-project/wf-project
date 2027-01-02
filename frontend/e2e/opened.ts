@@ -105,7 +105,7 @@ export const OPENED_FLOOR: Readonly<
   "FBS-4.7": 2,
   "FBS-4.8": 5,
   "FBS-4.9": 0,
-  account: 0,
+  account: 2,
   "account-avatar": 0,
   "login-unavailable": 0,
   "not-found": 0,

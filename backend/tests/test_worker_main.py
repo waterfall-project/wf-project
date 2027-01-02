@@ -9,23 +9,30 @@ import socket
 from collections import Counter
 from datetime import timedelta
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
 import httpx2
 import pytest
 import redis
+from installed_reference import install
 from sqlalchemy import select, update
 from test_api_processes import free_port
 
 import waterfall
 from waterfall.core.users.tables import IdentitySyncSchedule
+from waterfall.platform.cache import forget_warmed, keep_warmed
 from waterfall.platform.correlation import FORM
 from waterfall.platform.database import Database, utc_now
+from waterfall.platform.installation import Installation
 from waterfall.platform.queue import WORKER_TIMEOUT, TaskQueue
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker import main as worker_main
 from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from sqlalchemy import Engine
     from support import Logs
 
     from waterfall.platform.settings import ServiceSettings
@@ -124,6 +131,7 @@ def test_with_its_secrets_the_worker_runs_the_kinds_it_has_a_handler_for(
         "export",
         "purge",
         "partition_reserve",
+        "portfolio_warm",
     }
     assert worker.consumer
     # A read as long as the socket's wait would end in a timeout, and stop the worker.
@@ -384,6 +392,52 @@ def test_the_schedule_deposits_the_purge_again_once_its_interval_has_passed_sinc
         counts = Counter(session.scalars(select(BackgroundTask.kind)))
     assert counts == {"purge": 2, "partition_reserve": 1}
     assert len(platform_queue.waiting()) == 3
+
+
+@pytest.fixture
+def unwarmed(platform_queue: TaskQueue) -> Iterator[redis.Redis]:
+    """Give the Redis of the platform without the key of the day warmed, before and after."""
+    forget_warmed(platform_queue.client)
+    yield platform_queue.client
+    forget_warmed(platform_queue.client)
+
+
+@pytest.mark.story("US-5390")
+@pytest.mark.usefixtures("logs", "scheduled")
+def test_the_schedule_deposits_the_warming_for_the_day_of_the_time_zone_of_the_installation(
+    database: Database, owner: Engine, unwarmed: redis.Redis
+) -> None:
+    # « préchauffé après un démarrage du service » : the command reads the zone in the database, no
+    # process having told it. Fourteen hours ahead of universal time, the day is another for ten
+    # hours out of twenty-four, and never the same as eleven hours behind.
+    install(owner)
+    with owner.begin() as connection:
+        connection.execute(update(Installation).values(time_zone="Pacific/Kiritimati"))
+    today = utc_now().astimezone(ZoneInfo("Pacific/Kiritimati")).date()
+    keep_warmed(unwarmed, today, 600)
+    assert worker_main.main(SCHEDULE) == 0
+    assert "portfolio_warm" not in tasks_of(database)
+    keep_warmed(unwarmed, utc_now().astimezone(ZoneInfo("Pacific/Pago_Pago")).date(), 600)
+    assert worker_main.main(SCHEDULE) == 0
+    warming = tasks_of(database)["portfolio_warm"]
+    assert (warming.status, warming.requested_by) == ("queued", None)
+
+
+@pytest.mark.story("US-5390")
+@pytest.mark.usefixtures("logs", "platform_environment", "scheduled", "unwarmed")
+def test_the_worker_deposits_the_warming_at_its_start_without_the_planned_command(
+    database: Database, owner: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # « Le préchauffage part au démarrage du worker » : its first sweep, before any task.
+    install(owner)
+    monkeypatch.setenv("WATERFALL_METRICS_PORT", str(free_port()))
+
+    def stopped(_worker: Worker) -> bool:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(Worker, "step", stopped)
+    assert worker_main.main([]) == 0
+    assert tasks_of(database)["portfolio_warm"].status == "queued"
 
 
 @pytest.mark.story("US-2830")

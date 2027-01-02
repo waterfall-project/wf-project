@@ -14,7 +14,7 @@ The code before it does not write the column, and runs on it (WF-DAT-0140).
 The column, and its check posed ``NOT VALID``, are written in one step under the exclusive lock of
 the table, awaited ``LOCK_WAIT`` at most at a time, in a savepoint that, refused, gives back every
 lock it took, and tried again after ``LOCK_RETRY_SECONDS`` (``docs/dev/sql.md``, rule 6), as in
-``0088``. The check is validated out of the transaction (``autocommit_block``), which commits that
+``0089``. The check is validated out of the transaction (``autocommit_block``), which commits that
 step: stopped there, the migration is run again, and writes the step again over what it finds.
 
 The descent drops the check and the column: the references of the tasks are lost.
@@ -34,8 +34,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-revision: str = "0089"
-down_revision: str | None = "0088"
+revision: str = "0090"
+down_revision: str | None = "0089"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -45,7 +45,7 @@ CHECK = "ck_background_task_requested_reference_form"
 FORM = "^[A-Za-z0-9._-]{1,64}$"
 # How long the step that takes the exclusive lock of the table waits for it, and the pause before
 # it tries again; a WARNING at the first refusal, then one every ``LOG_EVERY_SECONDS`` at most.
-# Not imported from ``0088``: a migration stays on its own.
+# Not imported from ``0089``: a migration stays on its own.
 LOCK_WAIT = "500ms"
 LOCK_RETRY_SECONDS = 1.0
 LOG_EVERY_SECONDS = 10.0

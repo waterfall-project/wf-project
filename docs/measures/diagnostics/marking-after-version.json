@@ -1,0 +1,176 @@
+{
+  "version": "0.4.0",
+  "taken_at": "2027-01-01T21:54:51.407Z",
+  "conditions": {
+    "project": "01926f3a-7c00-7000-8000-000000000001",
+    "revision": "01926f3a-7c00-7000-8000-000000000102",
+    "users": 50,
+    "tasks": 1000,
+    "estimate_lines": 5000,
+    "passes": 5,
+    "task_passes": 3,
+    "load": {
+      "users": 50,
+      "seed": 2300,
+      "gestures": 1594,
+      "reads": 1435,
+      "reads_frozen": 12,
+      "reads_refused": 0,
+      "writes": 159,
+      "writes_frozen": 26,
+      "writes_refused": 1,
+      "unauthorised": 0,
+      "requests": 3244,
+      "duration_s": 346,
+      "gestures_expected": 1730,
+      "refusals": [
+        {
+          "kind": "write",
+          "name": "label",
+          "status": 0
+        }
+      ]
+    }
+  },
+  "operations": [
+    {
+      "id": "open-grid",
+      "objective_s": 1,
+      "median_s": 0.872,
+      "worst_s": 1.589,
+      "dispersion_s": 0.115
+    },
+    {
+      "id": "recompute-after-entry",
+      "objective_s": 1,
+      "median_s": 1.584,
+      "worst_s": 2.644,
+      "dispersion_s": 0.546,
+      "note": "Objective exceeded: 1.584 s for 1 s at the median (worst 2.644 s, dispersion 0.546 s)."
+    },
+    {
+      "id": "indicators",
+      "objective_s": 1,
+      "median_s": 3.434,
+      "worst_s": 4.578,
+      "dispersion_s": 0.959,
+      "note": "Objective exceeded: 3.434 s for 1 s at the median (worst 4.578 s, dispersion 0.959 s).",
+      "cache": {
+        "subprojects": 2,
+        "scopes": 4,
+        "cell_bytes": 15792,
+        "all_bytes": 61461,
+        "cold_cell_s": 0.56,
+        "hot_cell_s": 0.036,
+        "cold_all_s": 0.598,
+        "hot_all_s": 0.033,
+        "extrapolation": [
+          {
+            "subprojects": 10,
+            "cell_bytes": 15792,
+            "cold_cell_s": 0.56,
+            "hot_cell_s": 0.036,
+            "all_bytes": 183245,
+            "cold_all_s": 0.699,
+            "hot_all_s": 0.036
+          },
+          {
+            "subprojects": 50,
+            "cell_bytes": 15792,
+            "cold_cell_s": 0.56,
+            "hot_cell_s": 0.036,
+            "all_bytes": 792165,
+            "cold_all_s": 1.206,
+            "hot_all_s": 0.036
+          },
+          {
+            "subprojects": 100,
+            "cell_bytes": 15792,
+            "cold_cell_s": 0.56,
+            "hot_cell_s": 0.036,
+            "all_bytes": 1553315,
+            "cold_all_s": 1.839,
+            "hot_all_s": 0.036
+          }
+        ]
+      }
+    },
+    {
+      "id": "portfolio-view",
+      "objective_s": 2,
+      "median_s": 3.886,
+      "worst_s": 5.122,
+      "dispersion_s": 0.695,
+      "note": "Objective exceeded: 3.886 s for 2 s at the median (worst 5.122 s, dispersion 0.695 s)."
+    },
+    {
+      "id": "open-compared-grid",
+      "objective_s": 2,
+      "median_s": 1.674,
+      "worst_s": 3.113,
+      "dispersion_s": 0.329
+    },
+    {
+      "id": "filter-sort-search",
+      "objective_s": 2,
+      "median_s": 0.899,
+      "worst_s": 1.395,
+      "dispersion_s": 0.216
+    },
+    {
+      "id": "recompute-compared",
+      "objective_s": 2,
+      "median_s": 3.017,
+      "worst_s": 4.714,
+      "dispersion_s": 0.833,
+      "note": "Objective exceeded: 3.017 s for 2 s at the median (worst 4.714 s, dispersion 0.833 s)."
+    },
+    {
+      "id": "workload-or-projection",
+      "objective_s": 2,
+      "median_s": 1.048,
+      "worst_s": 1.791,
+      "dispersion_s": 0.204
+    },
+    {
+      "id": "mark-revision",
+      "objective_s": 60,
+      "median_s": 5.736,
+      "worst_s": 13.045,
+      "dispersion_s": 4.238
+    },
+    {
+      "id": "import-costs",
+      "objective_s": 300,
+      "median_s": 5.06,
+      "worst_s": 5.12,
+      "dispersion_s": 0.132
+    },
+    {
+      "id": "export-planning",
+      "objective_s": 30,
+      "median_s": 0.443,
+      "worst_s": 0.507,
+      "dispersion_s": 0.126
+    }
+  ],
+  "portfolio": {
+    "projects": 8,
+    "objective_s": 2,
+    "cold_s": 2.347,
+    "hot_median_s": 0.436,
+    "hot_worst_s": 0.447,
+    "hot_passes": 5,
+    "warming": "retained",
+    "decision": "Retained: the first reading is over the objective and the cache brings it back (cold 2.347 s, hot 0.436 s, objective 2 s); the first reader of the day pays what warming would spare."
+  },
+  "kept": [
+    {
+      "name": "indicators kept at 2026-02-01",
+      "first_s": 0.009,
+      "median_s": 0.008,
+      "worst_s": 0.008,
+      "passes": 5
+    }
+  ]
+}

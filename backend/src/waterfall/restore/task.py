@@ -24,8 +24,10 @@ order (#981):
 5. the caches of Keycloak are cleared, which the maintenance keeps first, and its realm, that of
    the installation, applied again over the database restored (#954, #955, #991); the local
    accounts anonymised again leave it;
-6. every session is closed again, and the restoration inscribed in the journal, the last of its
-   inscriptions; what runs it ends the task, then lifts the maintenance.
+6. every session is closed again, and the views of the portfolio are said no longer warmed: the
+   entries of the cache are those of the projects replaced, and the worker has them written again
+   at its first sweep after the maintenance (US-5390); then the restoration is inscribed in the
+   journal, the last of its inscriptions; what runs it ends the task, then lifts the maintenance.
 
 Taken up after an interruption, it starts again from the beginning, the maintenance held
 (WF-ARC-0090): what it reads of the task and of who asked for it, the maintenance keeps. So does it
@@ -56,6 +58,7 @@ from waterfall.core.backups.interface import (
 )
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import AuditActor
+from waterfall.platform.cache import forget_warmed
 from waterfall.platform.database import create_database_engine, utc_now
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -161,6 +164,8 @@ class RestoreTask:
         self.provider.apply_realm(f"{task.task_id}-{task.attempt}")
         self.provider.remove(subjects)
         self.close_sessions()
+        # The worker has run nothing since the maintenance: no warming of before writes it again.
+        forget_warmed(self.maintenance.client)
         inscribe_restoration(session, restored, actor, utc_now())
         logger.info("restore.done", restored=restored.kind, object_id=str(restored.object_id))
         return {f"{restored.kind}_id": str(restored.object_id)}
