@@ -130,7 +130,11 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
   qu'un risque y est déclaré ou recomposé ; le profil standard n'a que des devis propres élagués.
   Une mesure d'abord, sans correction décidée : 0, 5, 20 puis 30 devis propres entiers, à un
   utilisateur puis sous la charge, en un passage de plus qui ne touche pas au profil existant
-  (décision de l'auteur du 2027-01-01).
+  (décision de l'auteur du 2027-01-01) ;
+- #7922 — un préchauffage du portefeuille réussi mais plus long que la vie de sa clé (480 s au
+  réglage par défaut) n'écrit pas la clé du jour : le worker le redépose à chaque balayage, sans
+  pause. 20,03 s pour 305 projets ; par extrapolation, vers 7 300 projets. Espacer comme après un
+  échec, et l'écrire au journal (décision de l'auteur du 2027-01-02).
 
 #7711, #7712 et #7713 sont à rejuger sous la charge avant toute correction. Les trois premiers
 n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
