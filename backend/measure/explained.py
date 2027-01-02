@@ -23,15 +23,18 @@ import os
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from statistics import median
 from typing import TYPE_CHECKING, Any, cast
 
 from sqlalchemy import text
 from sqlalchemy.engine import URL
 
+from measure.figures import ratio, summarise
+from measure.report import Measure
 from measure.target import HOST, MeasureError, port_from_environment
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping
+    from collections.abc import Generator, Mapping, Sequence
 
     from psycopg import Connection
     from psycopg.errors import Diagnostic
@@ -62,7 +65,27 @@ _ROOTS = text(
     WHERE c.relkind IN ('r', 'p')
     """
 )
-_MILLISECOND = 1000
+# Every foreign key, under each name it bears: that of its table, and that a partition, of its table
+# or of the table it references, gives its own; with the table it references.
+_KEYS = text(
+    """
+    WITH RECURSIVE held AS (
+        SELECT oid, oid AS root FROM pg_constraint WHERE contype = 'f' AND conparentid = 0
+        UNION ALL
+        SELECT part.oid, held.root FROM pg_constraint part JOIN held ON part.conparentid = held.oid
+    )
+    SELECT DISTINCT part.conname::text, root.conname::text, referenced.relname::text,
+           referenced.relkind = 'p'
+    FROM held
+    JOIN pg_constraint part ON part.oid = held.oid
+    JOIN pg_constraint root ON root.oid = held.root
+    JOIN pg_class referenced ON referenced.oid = root.confrelid
+    JOIN pg_namespace n ON n.oid = root.connamespace AND n.nspname = current_schema()
+    """
+)
+# How a foreign key is named among the triggers of a plan (``Explained``).
+_FOREIGN_KEY = "fk "
+_MICROSECOND = 1000
 
 
 def owner_address_from_environment() -> str:
@@ -93,6 +116,15 @@ class Part:
     calls: int = 0
 
 
+@dataclass(frozen=True, slots=True)
+class Key:
+    """A foreign key: its name on its table, the table it references, partitioned or not."""
+
+    name: str
+    references: str
+    partitioned: bool
+
+
 @dataclass(slots=True)
 class Explained:
     """The parts of an operation, read in the plans of its statements.
@@ -101,11 +133,17 @@ class Explained:
     ``triggers`` by trigger, a foreign key under ``fk <constraint>``, each with the table it is
     fired on (its partitions counted under it); ``selected`` the text of each ``select``, and how
     many times it was sent: what tells a reading of the operation from any other.
+
+    ``keys`` the foreign keys by every name they bear; ``referenced`` their triggers, by whether the
+    table referenced is partitioned, then whether the statement deleted — what follows the key, the
+    rows of the cascade with what they fire in their turn — or wrote a row the key checks.
     """
 
     statements: dict[str, Part] = field(default_factory=dict[str, Part])
     triggers: dict[tuple[str, str], Part] = field(default_factory=dict[tuple[str, str], Part])
     selected: Counter[str] = field(default_factory=Counter[str])
+    keys: Mapping[str, Key] = field(default_factory=dict[str, Key])
+    referenced: dict[tuple[bool, bool], Part] = field(default_factory=dict[tuple[bool, bool], Part])
 
     def add_plan(self, plan: Mapping[str, Any], roots: Mapping[str, str]) -> None:
         """Count one plan: its duration under what it writes, then each trigger it fired."""
@@ -120,11 +158,17 @@ class Explained:
             self.selected[str(plan.get("Query Text", ""))] += 1
         for trigger in plan.get("Triggers", ()):
             constraint = trigger.get("Constraint Name")
-            name = f"fk {constraint}" if constraint else str(trigger.get("Trigger Name"))
+            key = self.keys.get(str(constraint)) if constraint else None
+            named = constraint if key is None else key.name
+            name = f"{_FOREIGN_KEY}{named}" if constraint else str(trigger.get("Trigger Name"))
             table = roots.get(str(trigger.get("Relation")), str(trigger.get("Relation")))
-            counted = self.triggers.setdefault((name, table), Part())
-            counted.milliseconds += float(trigger.get("Time", 0.0))
-            counted.calls += int(trigger.get("Calls", 0))
+            parts = [self.triggers.setdefault((name, table), Part())]
+            if key is not None:
+                under = (key.partitioned, operation == "Delete")
+                parts.append(self.referenced.setdefault(under, Part()))
+            for counted in parts:
+                counted.milliseconds += float(trigger.get("Time", 0.0))
+                counted.calls += int(trigger.get("Calls", 0))
 
 
 def parse_notice(message: str) -> dict[str, Any] | None:
@@ -164,7 +208,11 @@ def explaining(session: Session, role: str) -> Generator[Explained]:
     that are no plan are left aside.
     """
     roots = {str(name): str(root) for name, root in session.execute(_ROOTS).all()}
-    explained = Explained()
+    keys = {
+        str(name): Key(str(key), str(table), bool(partitioned))
+        for name, key, table, partitioned in session.execute(_KEYS).all()
+    }
+    explained = Explained(keys=keys)
     connection = cast("Connection[Any]", session.connection().connection.driver_connection)
 
     def heard(diagnostic: Diagnostic) -> None:
@@ -180,3 +228,80 @@ def explaining(session: Session, role: str) -> Generator[Explained]:
         connection.remove_notice_handler(heard)
     # Not on an error: the transaction is aborted then, and the measure rolls it back whole.
     _execute(session, (_RESET, _OFF, _taking(role)))
+
+
+_NOTES = (
+    (
+        "passes as the owner of the tables, each statement of the operation explained and timed "
+        "node by node: its parts are read against the total of these passes, slower than the timed "
+        "runs"
+    ),
+    "a trigger deferred to the commit is never fired in a transaction rolled back",
+    (
+        "keys checked: a row written whose reference is looked up; keys followed: a row deleted "
+        "whose references are, the cascade included with what it fires"
+    ),
+)
+
+
+def _medians[K](passes: Sequence[Mapping[K, Part]]) -> list[tuple[K, float, int]]:
+    """Give the parts of the passes, the longest first: the median of each, and its last calls."""
+    calls = {key: part.calls for each in passes for key, part in each.items()}
+    none = Part()
+    return sorted(
+        (
+            (key, median(each.get(key, none).milliseconds for each in passes), count)
+            for key, count in calls.items()
+        ),
+        key=lambda item: -item[1],
+    )
+
+
+def _key_facts(passes: Sequence[Explained]) -> dict[str, float]:
+    """Give what the keys cost, to a partitioned table and to a plain one, in all and by call."""
+    facts: dict[str, float] = {}
+    for (partitioned, followed), milliseconds, calls in sorted(
+        _medians([each.referenced for each in passes]), key=lambda item: item[0], reverse=True
+    ):
+        to = "partitioned" if partitioned else "plain"
+        name = f"keys_to_{to}_{'followed' if followed else 'checked'}"
+        facts[f"{name}_median_ms"] = round(milliseconds, 1)
+        facts[f"{name}_calls"] = calls
+        facts[f"{name}_us_per_call"] = round(ratio(milliseconds, calls) * _MICROSECOND, 1)
+    return facts
+
+
+def decomposition(name: str, explained: Sequence[Explained], seconds: Sequence[float]) -> Measure:
+    """Give the parts of an operation read in its plans: the median of each over the passes."""
+    trigger_parts = _medians([each.triggers for each in explained])
+    statement_parts = _medians([each.statements for each in explained])
+    by_table: dict[str, float] = {}
+    for (key, table), value, _ in trigger_parts:
+        if key.startswith(_FOREIGN_KEY):
+            by_table[table] = by_table.get(table, 0.0) + value
+    user = sum(value for (key, _), value, _ in trigger_parts if not key.startswith(_FOREIGN_KEY))
+    return Measure(
+        name=name,
+        summary=summarise(list(seconds)),
+        facts={
+            "triggers_median_ms": round(user, 1),
+            "foreign_keys_median_ms": round(sum(by_table.values()), 1),
+            "statements_median_ms": round(sum(value for _, value, _ in statement_parts), 1),
+            **_key_facts(explained),
+            **{
+                f"foreign_keys_on_{table}_median_ms": round(value, 1)
+                for table, value in sorted(by_table.items(), key=lambda item: -item[1])
+            },
+        },
+        rows=(
+            *(
+                {"trigger": key, "table": table, "median_ms": round(value, 1), "calls": calls}
+                for (key, table), value, calls in trigger_parts
+            ),
+            *(
+                {"statement": kind, "median_ms": round(value, 1), "count": calls}
+                for kind, value, calls in statement_parts
+            ),
+        ),
+        notes=_NOTES,
+    )

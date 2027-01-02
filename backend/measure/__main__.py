@@ -8,7 +8,8 @@ reference set (``--set reference``), or that of the standard profile (``--set st
 set holding no PRJ-001. ``--project`` names another (``PROJECT``). The parts play on that project,
 but ``branches``, which the witness alone bears, and ``portfolio``, which reads the whole portfolio.
 ``page``, ``portfolio``, ``role-move`` and ``remaining-apply`` are played when asked alone
-(``--only page``). Before the parts, the
+(``--only page``). ``--partitions`` first brings the database to a number of sets of partitions, the
+sets added empty (US-5780). Before the parts, the
 hourly rates of the year the passage runs in are entered, if the set lacks them (``rates``).
 """
 
@@ -22,6 +23,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy.exc import OperationalError
 
 from measure.branches import measure_branches
+from measure.breakdown import widen
 from measure.compared import measure_compared
 from measure.current import measure_current
 from measure.document import (
@@ -29,7 +31,9 @@ from measure.document import (
     measure_filtered,
     measure_kept,
     measure_marking,
+    measure_marking_task,
 )
+from measure.explained import owner_address_from_environment
 from measure.indicators import measure_cache
 from measure.page import measure_page
 from measure.portfolio import measure_portfolio
@@ -140,6 +144,11 @@ def _parser() -> argparse.ArgumentParser:
         "--project",
         help="the code of the project measured: PRJ-001, or the first clone of the standard set",
     )
+    parser.add_argument(
+        "--partitions",
+        type=_at_least_one,
+        help="the sets of partitions the database is brought to first, those added empty",
+    )
     parser.add_argument("--json", type=Path, help="also write the report, as JSON, to this file")
     parser.add_argument("--commit", help="the commit measured, said in the report")
     return parser
@@ -180,6 +189,10 @@ def _remaining_apply(database: Database, target: Target, runs: int) -> tuple[Mea
         cache.close()
 
 
+def _owner() -> Database:
+    return database_of(owner_address_from_environment())
+
+
 def _unplayed(part: str) -> tuple[Measure, ...]:
     note = "not measured: the part reads PRJ-001 of the witness and the project loaded beside it"
     return (Measure(part, notes=(note,)),)
@@ -206,11 +219,12 @@ def _passage(
             measure_processes(address, place),
         ),
         "write": lambda: measure_writes(database, place, runs),
-        "revision": lambda: (measure_opening(database, target, runs),),
+        "revision": lambda: measure_opening(database, target, runs, _owner()),
         "indicators": lambda: _indicators(address, place, runs),
         "kept": lambda: (
             *measure_kept(database, target, runs),
             measure_marking(database, target, runs),
+            *measure_marking_task(database, target, runs, _owner()),
             *measure_comparison(database, target, runs),
             measure_filtered(database, target, runs),
         ),
@@ -218,8 +232,8 @@ def _passage(
             *measure_current(database, target, runs),
             *measure_compared(database, target, runs),
         ),
-        "merge": lambda: (measure_merge(database, target, runs),),
-        "occurrence": lambda: (measure_occurrence(database, target, runs),),
+        "merge": lambda: measure_merge(database, target, runs, _owner()),
+        "occurrence": lambda: measure_occurrence(database, target, runs, _owner()),
         "reference": lambda: measure_reference(database, target, runs),
         "branches": lambda: (
             measure_branches(database, runs)
@@ -253,6 +267,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         address = address_from_environment()
         target = locate(database_of(address), code)
+        if arguments.partitions is not None:
+            widen(database_of(address), arguments.partitions)
         with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
             measures = _passage(address, target, arguments.runs, parts, witness=witness)
     except MeasureError as error:
