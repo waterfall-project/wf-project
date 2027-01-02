@@ -1,7 +1,7 @@
 ---
 id: EP-40
 titre: Les grilles répondent au geste, au profil d'usage standard comme sur le jeu de référence — la page relue pour ce qui change, l'écriture au plus court, la mesure qui joue ce que fait un utilisateur, le témoin qui se charge dans son délai, et les lectures tenues dans leur partition
-statut: en cours
+statut: livré
 depend_de: EP-13, EP-36, EP-49
 famille: front, back
 issue: 7557
@@ -29,6 +29,13 @@ les fonctions du MVP livrées. Son cadrage du 2026-12-23 posait le diagnostic en
 reprise du 2026-12-27 le remplace par les résultats de l'investigation (« Constats reçus »),
 garde les corrections déjà cadrées et les range derrière la fluidité des grilles. Une mesure
 demande le poste entier : il se livre quand peu de livreurs tournent.
+
+Livré dans `main` le 2027-01-02 par #7968 (`a75a9389a`) : cinquante-huit lots, dont cinquante-six
+fusionnés et deux clos sans code, et les vingt-six US finies. La version reste 0.4.0 : EP-47
+porte la montée à la 0.4.1 et son rapport de mesures (US-5850) ; celui d'US-5480, intermédiaire,
+est sous `docs/measures/diagnostics/`. Un point de la définition de fini n'est tenu qu'en
+partie : la mesure relève le nombre de requêtes d'un geste et d'une ouverture de grille, mais ne
+le refuse pas au-delà (#7970, reporté à EP-50).
 
 ## Ce qui en fait partie
 
@@ -176,6 +183,13 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7937, l'infobulle d'un en-tête de colonne, ouverte au-dessus depuis US-5410/L7, qui couvre la
   barre de la grille : accepté pour la 0.4.1, reporté avec #7924 à un EPIC que l'auteur désignera
   (décisions de l'auteur du 2027-01-02) ;
+- #7962 à #7966, les dépassements que relèvent les mesures finales d'US-5480 — le recalcul après
+  une saisie et la vue de portefeuille sous cinquante utilisateurs, quatre gestes du profil
+  standard à vingt-cinq utilisateurs, la réserve de connexions, le ramasse-miettes de Python — :
+  chiffrés à son rapport, reportés à EP-50 (décisions de l'auteur du 2026-12-23 et du
+  2027-01-02) ;
+- #7970, aucun seuil ne fait échouer la mesure au-delà du nombre de requêtes d'un geste ou d'une
+  ouverture de grille : reporté à EP-50 (décision de l'auteur du 2027-01-02) ;
 - grouper les lectures du jour projet par projet — l'empreinte (#4165), les indicateurs de la
   performance (#4177), la couverture des risques (#4313) — : dans le noyau, à chaud et à un
   utilisateur, les huit vues du portefeuille tiennent sous deux secondes sur trois cents projets ;
@@ -334,7 +348,10 @@ chaque geste reste sous le double de sa cible.
   tableau des cibles ; chaque cible est tenue, ou son dépassement est chiffré, documenté par sa
   note, et porte une issue.
 - Une lecture de page de grille et un geste de structure adressent à l'API le nombre de requêtes
-  que leur US fixe, et la mesure le refuse au-delà.
+  que leur US fixe, et la mesure le refuse au-delà. Tenu en partie à la livraison : les nombres
+  sont relevés et tenus — 2 par geste de structure, 12 pour le planning, 14 pour le devis et le
+  reste à engager —, le refus au-delà est reporté à EP-50 (#7970, décision de l'auteur du
+  2027-01-02).
 - `make measure-version`, sur le jeu de référence restauré et sous cinquante utilisateurs, poste
   seul : aucune étape non atteinte, aucune requête annulée à son délai d'instruction, aucun 503
   hors d'un marquage en cours, et la charge dans sa tolérance.
