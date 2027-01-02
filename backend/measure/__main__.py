@@ -7,7 +7,8 @@ reference set (``--set reference``), or that of the standard profile (``--set st
 ``MEASURE_SET``), whose project measured is then the first clone of the project its users play, the
 set holding no PRJ-001. ``--project`` names another (``PROJECT``). The parts play on that project,
 but ``branches``, which the witness alone bears, and ``portfolio``, which reads the whole portfolio.
-``page`` and ``portfolio`` are played when asked alone (``--only page``). Before the parts, the
+``page``, ``portfolio``, ``role-move`` and ``remaining-apply`` are played when asked alone
+(``--only page``). Before the parts, the
 hourly rates of the year the passage runs in are entered, if the set lacks them (``rates``).
 """
 
@@ -40,8 +41,10 @@ from measure.reading import (
     measure_whole,
 )
 from measure.reference import measure_reference
+from measure.remaining_apply import measure_remaining_apply
 from measure.report import Measure, Report, Scalar, render_json, render_text
 from measure.risks import measure_merge, measure_occurrence
+from measure.role_move import measure_role_move
 from measure.standard import STANDARD
 from measure.target import (
     PROJECT_CODE,
@@ -83,8 +86,8 @@ DEFAULT_PARTS = (
     "branches",
 )
 
-PARTS = (*DEFAULT_PARTS, "page", "portfolio")
-"""Every part: ``page`` and ``portfolio`` are played when asked alone, the default one unchanged."""
+PARTS = (*DEFAULT_PARTS, "page", "portfolio", "role-move", "remaining-apply")
+"""Every part: those after the default ones are played when asked alone, the default unchanged."""
 
 WITNESS = "witness"
 STANDARD_SET = "standard"
@@ -123,7 +126,8 @@ def _parser() -> argparse.ArgumentParser:
         "--only",
         action="append",
         choices=PARTS,
-        help="a part to play, repeatable: all of them but page and portfolio by default",
+        help="a part to play, repeatable: all of them but page, portfolio, role-move and "
+        "remaining-apply by default",
     )
     parser.add_argument(
         "--set",
@@ -164,6 +168,14 @@ def _portfolio(database: Database, target: Target, runs: int) -> tuple[Measure, 
     cache = cache_from_environment()
     try:
         return measure_portfolio(database, target.manager_id, cache, runs)
+    finally:
+        cache.close()
+
+
+def _remaining_apply(database: Database, target: Target, runs: int) -> tuple[Measure, ...]:
+    cache = cache_from_environment()
+    try:
+        return measure_remaining_apply(database, target, cache, runs)
     finally:
         cache.close()
 
@@ -216,6 +228,8 @@ def _passage(
         ),
         "page": lambda: _page(database, target, runs),
         "portfolio": lambda: _portfolio(database, target, runs),
+        "role-move": lambda: measure_role_move(database, target, runs),
+        "remaining-apply": lambda: _remaining_apply(database, target, runs),
     }
     return tuple(measure for part in PARTS if part in parts for measure in plan[part]())
 

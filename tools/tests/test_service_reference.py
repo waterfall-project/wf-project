@@ -356,7 +356,7 @@ def test_the_parts_the_makefile_accepts_are_those_of_the_tool() -> None:
     assert default is not None
     assert every is not None
     assert named is not None
-    parts = [*re.findall(r'"(\w+)"', default[1]), *re.findall(r'"(\w+)"', every[1])]
+    parts = [*re.findall(r'"([\w-]+)"', default[1]), *re.findall(r'"([\w-]+)"', every[1])]
     assert named[1].split() == parts
 
 

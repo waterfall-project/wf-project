@@ -1754,7 +1754,7 @@ L2 rejoue la mesure sous charge, et ne raccourcit la tenue des verrous que si un
 
 ## US-5420 — Deux écritures longues dans la requête sont mesurées, et bornées si elles dépassent
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6478, #4886
 - **opérations** : `updateResourceRole`, `applyImport`
 - **issue** : #7600
@@ -1788,6 +1788,70 @@ EP-49 (US-5660, #7517) a mesuré le même recalcul par la désignation du calend
 avec 315 projets, 7 à 8 s sur le poste, dont la moitié dans les `UPDATE` des tâches, envoyés un
 par un — ce que l'écriture groupée d'US-5760 retire. Les deux mesures se prennent donc après
 elle.
+
+US-5420/L1 (2027-01-01). `make measure-core` gagne deux parts jouées à la demande seule :
+`ONLY=role-move`, la fonction de la route `updateResourceRole`, et `ONLY=remaining-apply`, la tâche
+d'`applyImport` d'un reste à engager exporté puis vidé. Chaque passage est annulé. Les deux mesures
+sont prises au commit `ecc656bfc`, après US-5760, sur le poste en mode exclusif (32 processeurs),
+dans le processus, à un utilisateur. Le mode exclusif retient les exécutions lourdes, non les
+travaux légers ni les plateformes des trois autres lots en cours ; charge à une minute, au lancement
+de la commande puis à la fin : 7,6 et 2,6 pour le déplacement, 7,2 et 2,3 pour l'application. La
+validation (`COMMIT`), les gardes, la requête, le rendu et le transfert ne sont pas mesurés.
+
+**Le déplacement d'un rôle** (rapport brut
+[`role-move-core.json`](../measures/diagnostics/role-move-core.json)) : jeu de référence engendré en
+0.3.0, donné sous le nom 0.4.0 par un lien physique et migré ; le rôle que les lignes de PRJ-001
+nomment le plus ; 260 structures rejouées, de 257 révisions courantes ; cinq passages après un
+passage non compté.
+
+| | Médiane | Pire | Borne |
+|---|---|---|---|
+| durée totale | 5,74 s | 6,23 s | aucune |
+| plus longue instruction | 0,15 s | 0,20 s | 30 s |
+| tenue des verrous, depuis le premier pris | 5,74 s | 6,22 s | 10 s |
+| instructions | 7 821 | 7 821 | aucune |
+
+Aucune ligne de tâche ni de nœud n'y est écrite (`rows_ms` à 0). La règle du seuil : ni
+l'instruction ni le verrou ne dépassent leur borne, **#6478 se ferme avec ces chiffres**, sans
+correction. La marge sur le verrou est de 3,8 s au pire passage : la mesure ne dit rien d'un poste
+chargé ni d'un jeu plus grand. Sur le témoin, le déplacement avait dépassé dix secondes sous la
+charge de la file de fusion (#6309).
+
+**L'application d'un reste à engager** (rapport brut
+[`remaining-apply-core.json`](../measures/diagnostics/remaining-apply-core.json)) : témoin
+fraîchement chargé, PRJ-001 ; 4 883 lignes lues, aucune rejetée, 904 tâches terminées, 905 rejeux
+du moteur ; deux passages, sans passage d'échauffement.
+
+Restent hors du chiffre, ou diffèrent de ce que fait le worker, sans que leur effet soit mesuré :
+le fichier est lu en mémoire, sans stockage objet ni file ; le projet est contrôlé
+(`require_project`) sur les permissions de l'import données au chef de projet, sans le contrôle du
+compte (`require_active_account`) ni la relecture de ses permissions (`actor_of`) que fait le
+worker ; la confirmation — export, dépôt, analyse, `apply_import` — se joue dans la même transaction
+que la tâche, qui détient donc déjà ses verrous (le dépôt, l'import, le projet) quand le chronomètre
+part, et prend elle-même ceux de la révision courante (`revision_draft`), de la structure et des
+lignes ; le point de sauvegarde dont le worker entoure une tâche
+(`backend/src/waterfall/worker/runner.py`) n'est pas reproduit.
+
+| | Premier passage | Second passage | Borne |
+|---|---|---|---|
+| durée de la tâche | 424 s | 395 s | 300 s (import) |
+| dont les 904 appels de `set_line_remaining` | 375 s | 363 s | aucune |
+| plus longue instruction | 0,03 s | 0,14 s | 30 s |
+| tenue des verrous, depuis le premier pris | 423 s | 394 s | 10 s |
+| depuis la première écriture ou le premier verrou d'une ligne de tâche ou de nœud | 413 s | 385 s | 10 s |
+| instructions | 182 485 | 182 485 | aucune |
+
+La règle du seuil : la tâche dépasse l'objectif de cinq minutes d'un import, et tient ses verrous
+bien plus de dix secondes — une écriture de l'API qui les attendrait serait refusée à son délai, ce
+que la mesure, à un utilisateur, n'a pas joué. **#4886 est à corriger par US-5420/L2** : les restes
+en un seul rejeu du moteur. Pour L2 : la tâche n'écrit aujourd'hui aucune entrée de l'historique
+annulable (son écrivain n'a pas de session), lu dans le code et non mesuré. La session du worker n'a
+ni borne d'instruction ni borne de verrou.
+
+Pour L2 encore : hors des appels de `set_line_remaining`, il reste 49 s au premier passage et 31 s
+au second (424 − 375, 395 − 363), presque entièrement sous verrou, la tenue suivant la durée totale
+à une seconde près. Un seul rejeu du moteur peut donc ne pas ramener la tenue sous dix secondes. La
+mesure ne dit pas à quoi ce reste est passé.
 
 **Hors périmètre.** Le changement de calendrier d'un rôle, qui passe par le même recalcul et que
 la garde d'US-5400 précède.

@@ -1,0 +1,69 @@
+{
+  "subject": {
+    "set": "reference",
+    "project": "PRJ-001",
+    "runs": 5,
+    "taken_at": "2027-01-01T19:18:23+00:00",
+    "cores": 32,
+    "commit": "ecc656bfc3371be9191ee81e93c1bf18af362489"
+  },
+  "measures": [
+    {
+      "name": "move a resource role to another category",
+      "summary": {
+        "runs": 5,
+        "median_ms": 5743.9,
+        "worst_ms": 6225.7,
+        "spread_ms": 548.3
+      },
+      "facts": {
+        "lines_of_the_role_in_the_project": 1640,
+        "current_revisions": 257,
+        "current_structures": 260,
+        "structures_replayed": 260
+      },
+      "rows": [
+        {
+          "total_ms": 6226,
+          "longest_statement_ms": 200,
+          "locked_ms": 6224,
+          "rows_ms": 0,
+          "statements": 7821
+        },
+        {
+          "total_ms": 5700,
+          "longest_statement_ms": 152,
+          "locked_ms": 5698,
+          "rows_ms": 0,
+          "statements": 7821
+        },
+        {
+          "total_ms": 5948,
+          "longest_statement_ms": 149,
+          "locked_ms": 5947,
+          "rows_ms": 0,
+          "statements": 7821
+        },
+        {
+          "total_ms": 5744,
+          "longest_statement_ms": 150,
+          "locked_ms": 5743,
+          "rows_ms": 0,
+          "statements": 7821
+        },
+        {
+          "total_ms": 5677,
+          "longest_statement_ms": 154,
+          "locked_ms": 5676,
+          "rows_ms": 0,
+          "statements": 7821
+        }
+      ],
+      "notes": [
+        "the route of updateResourceRole called in process, without the permission guard, the parsing, the render, the transfer and the commit; one user, each pass rolled back",
+        "locked_ms: from the first statement that takes a lock to the end of the transaction; rows_ms: from the first write or lock of a row of a task or of a node",
+        "longest statement: UPDATE estimate_line SET base_amount=priced.base_amount, reestimated_amount=priced.reestimated_amount, consumption_year=priced.consumption_year FROM (VALUES (%("
+      ]
+    }
+  ]
+}
