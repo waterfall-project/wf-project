@@ -150,10 +150,9 @@ def test_a_closing_that_read_no_task_waits_for_the_worker_of_an_occurrence_and_f
     ready: Occurring, worker: Worker, close: Callable[[Occurring], Any], accepted: int
 ) -> None:
     # The occurrence is asked once the closing has read that no task runs: its worker holds the
-    # revision, the closing waits for it, and both end. When the worker locked the project before
-    # the revision, PostgreSQL aborted one of the two as a deadlock. The request of the occurrence
-    # locks no revision: the first to do so is its worker. Both listeners are set before any
-    # session runs, which the engine requires.
+    # revision, the closing waits for it, and both end. The request of the occurrence locks no
+    # revision: the first to do so is its worker. Both listeners are set before any session runs,
+    # which the engine requires.
     stage = ready.project.stage
     with (
         concurrently() as started,
@@ -180,7 +179,9 @@ def test_the_worker_of_an_occurrence_waits_for_a_closing_that_holds_the_revision
     ready: Occurring, worker: Worker, close: Callable[[Occurring], Any]
 ) -> None:
     # The other way round: the closing holds the revision when the occurrence is asked, and its
-    # worker waits for it; the closing, which reads the task under its locks, is refused.
+    # worker waits for it; the closing, which reads the task under its locks, is refused. A worker
+    # that locked the project before the revision would deadlock with the closing here, and
+    # PostgreSQL would abort one of the two.
     stage = ready.project.stage
     with concurrently() as started, held_at_first_lock(stage) as held:
         closing = started(lambda: close(ready))
