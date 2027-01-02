@@ -49,7 +49,7 @@ from waterfall.core.projects import interface as projects_interface
 from waterfall.core.revisions import interface as revisions_interface
 from waterfall.core.users import interface as users_interface
 from waterfall.platform.cache import is_warmed
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.installation import is_bootstrapped
 from waterfall.platform.locks import SCHEDULE_LOCK
@@ -197,7 +197,7 @@ def deposit_warming(database: Database, queue: TaskQueue) -> None:
     are written again in time, which the schedule, minutes apart, does not. A maintenance held
     meanwhile leaves it to the sweep made once it is lifted.
     """
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         try:
             deposit_due(database, queue, (warming(queue.client),))
         except MaintenanceHeldError:

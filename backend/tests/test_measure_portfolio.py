@@ -14,7 +14,7 @@ from measure.__main__ import main
 from measure.portfolio import LECTURES, VIEWS, measure_portfolio
 from measure.target import MeasureError, locate
 from waterfall.platform.cache import PREFIX, WARMED, IndicatorsCache
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -46,7 +46,7 @@ def cache(queue: TaskQueue) -> Iterator[IndicatorsCache]:
 
 
 def _measured(database: Database, cache: IndicatorsCache) -> tuple[Measure, ...]:
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         return measure_portfolio(database, locate(database).manager_id, cache, 2)
 
 

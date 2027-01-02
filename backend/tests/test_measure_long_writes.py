@@ -41,7 +41,7 @@ from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.core.revisions.interface import MAIN, list_cost_structures
 from waterfall.platform.audit import Act
 from waterfall.platform.cache import IndicatorsCache
-from waterfall.platform.correlation import correlation_id_from
+from waterfall.platform.correlation import new_correlation_id
 from waterfall.platform.database import utc_now
 from waterfall.platform.logs import PLATFORM, logging_context
 
@@ -125,7 +125,7 @@ def test_the_move_of_a_role_is_measured_and_leaves_the_role_as_it_was(
     second = _second_labour_category(database, costs)
     before = _role(database, costs.role)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         (measured,) = measure_role_move(database, _target(stage, tree), 2)
 
     assert measured.facts == {
@@ -178,7 +178,7 @@ def test_a_move_reprices_the_line_inside_its_transaction_and_not_beyond(
 
     monkeypatch.setattr(measure.role_move, "patch_resource_role", patched)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         watched, replayed = move_once(database, move, target.manager_id)
 
     assert replayed == 1
@@ -225,7 +225,7 @@ def test_the_application_counts_the_tasks_it_completes_and_leaves_none_completed
 
     review = in_progress(api, stage, build)
 
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+    with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
         (measured,) = measure_remaining_apply(database, _target(stage, review.tree), cache, 1)
 
     facts = measured.facts
