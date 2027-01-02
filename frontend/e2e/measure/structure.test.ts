@@ -22,7 +22,7 @@ import {
   STRUCTURE_STEPS,
   writtenPattern,
 } from "./structure";
-import { bounded } from "./steps";
+import { bounded, type Player } from "./steps";
 
 vi.mock("./watched-scroll", () => ({ scrollToPosition: () => Promise.resolve() }));
 
@@ -107,7 +107,7 @@ describe("a gesture refused for a stale version", () => {
     ready: () => Promise.resolve({ grid: "Grille de planning" }),
     send: () => Promise.resolve(),
   };
-  const player = { page: pageOf(rendering(1)).page } as never;
+  const player = { page: pageOf(rendering(1)).page } as unknown as Player;
   const reopened = () => Promise.resolve(rendering(1));
 
   it("is read from the answer of the server action [US-5720]", () => {
