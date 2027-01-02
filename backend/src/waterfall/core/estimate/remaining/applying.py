@@ -12,12 +12,13 @@ whatever the structure became since (WF-INTF-0080). A line the report accepted a
 now rejects fails the import, by its reason and its parameters.
 
 The lines are written in the transaction of the task, the undo history receiving nothing
-(WF-IHM-0110): those the file creates and those it changes in one write of the tree
-(``write_lines``) — the figures of a line by the function of the re-estimate (``reestimate``), its
-mark set; a line that only changes subproject by the function of the estimate, unmarked; a line
-created marked once written —; then, for each task the import completes, its last line set to
-nought by ``set_line_remaining``, at the date of the review: the line marked, the task completed
-by the planning in the same write, a task not started started that day too (WF-RAE-0040,
+(WF-IHM-0110), in one write of the tree that replays the engine once (``set_lines_remaining``,
+US-5420, #4886): those the file creates and those it changes first — the figures of a line by the
+function of the re-estimate (``reestimate``), its mark set; a line that only changes subproject by
+the function of the estimate, unmarked; a line created marked once written —; then, for each task
+the import completes, its last line set to nought as ``set_line_remaining`` does, at the date of
+the review: the line marked, the task completed by the planning, a task not started started that
+day too (WF-RAE-0040,
 WF-RAE-0030). The writer names the task that applies, which does not suspend its own writes
 (``no_background_task_running``).
 """
@@ -31,7 +32,7 @@ from waterfall.core.cost_settings.interface import share_natures
 from waterfall.core.estimate import importing
 from waterfall.core.estimate.applying import confirmed_by as confirmed_rows
 from waterfall.core.estimate.applying import judged_again
-from waterfall.core.estimate.interface.remaining import LineRemaining, set_line_remaining
+from waterfall.core.estimate.interface.remaining import LineRemaining, set_lines_remaining
 from waterfall.core.estimate.remaining import analysing
 from waterfall.core.estimate.remaining.reviewing import reestimate
 from waterfall.core.estimate.tables import EstimateLine
@@ -41,7 +42,6 @@ from waterfall.core.planning.interface import (
     Place,
     Writer,
     node_versions,
-    write_lines,
 )
 from waterfall.core.revisions.interface import structure_facts
 
@@ -84,6 +84,7 @@ def apply(
     confirmed = confirmed_by(report)
     reviewed = analysing.analyse(session, held, read, confirmed)
     judged_again(reviewed.found, confirmed.rejected)
+    review_date = reviewed.review_date
     place = Place(project_id, revision_id, structure_id)
     writer = Writer(act, None, target.running)
     # Only a task the report announced completed is: the others, whatever the analysis now finds.
@@ -92,11 +93,6 @@ def apply(
         for task_id, node in reviewed.closing.items()
         if str(held.task_lineages[task_id]) in confirmed.completed
     }
-    lines = _lines(reviewed.found.planned, closing)
-    if lines.changed or lines.created:
-        written = write_lines(session, place, lines, writer)
-        created = {each.node_id for each in written.nodes if each.kind == importing.LINE}
-        _mark(session, project_id, created - set(lines.changed), act)
     by_node = {
         each.current.node_id: each.entry
         for each in reviewed.found.planned
@@ -105,10 +101,17 @@ def apply(
     # The counters of the lines that close their task, read at once (#4849): no write of a line
     # of the remaining moves the counter of another, each is written once.
     counters = node_versions(session, project_id, tuple(by_node))
-    for node, entry in by_node.items():
-        counter = counters[node]
-        sent = LineRemaining(replace(entry, lock_version=counter), None, reviewed.review_date)
-        set_line_remaining(session, place, node, sent, writer)
+    completing = [
+        (node, LineRemaining(replace(entry, lock_version=counters[node]), None, review_date))
+        for node, entry in by_node.items()
+    ]
+    lines = _lines(reviewed.found.planned, closing)
+    others = lines if lines.changed or lines.created else None
+    if not completing and others is None:
+        return
+    written = set_lines_remaining(session, place, completing, writer, others)
+    created = {each.node_id for each in written.nodes if each.kind == importing.LINE}
+    _mark(session, project_id, created - {*lines.changed, *by_node}, act)
 
 
 def confirmed_by(report: Mapping[str, Any]) -> analysing.Confirmed:

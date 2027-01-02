@@ -10,23 +10,30 @@ a line copied from a revision marked in the state In progress receives (``previo
 que le cadrage décide") was a second copy the estimate registered, ``copy_previous``; the copy of
 the lines writes it since US-2240/L2, in its one statement.
 
-Declared by US-1580/L1; filled by US-1580/L2.
+Declared by US-1580/L1; filled by US-1580/L2; several lines in one write (``set_lines_remaining``,
+what the import of a remaining to commit calls) by US-5420/L2.
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from waterfall.core.estimate.recalling import remembering
 from waterfall.core.estimate.remaining import reviewing
-from waterfall.core.planning.interface import RemainingChange, write_remaining
+from waterfall.core.planning.interface import (
+    RemainingChange,
+    write_remaining,
+    write_remainings,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from datetime import date
     from uuid import UUID
 
     from sqlalchemy.orm import Session
 
     from waterfall.core.estimate.entries import LineEntry
-    from waterfall.core.planning.interface import NodesWritten, Place, Writer
+    from waterfall.core.planning.interface import LinesWrite, NodesWritten, Place, Writer
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,15 +60,38 @@ def set_line_remaining(
     completed at ``completed_on``, 422 ``COMPLETION_DATE_REQUIRED`` without one. Nothing is written
     on a refusal.
     """
+    return write_remaining(session, place, _change(node_id, entry), writer)
+
+
+def set_lines_remaining(
+    session: Session,
+    place: Place,
+    entries: Sequence[tuple[UUID, LineRemaining]],
+    writer: Writer,
+    lines: LinesWrite | None = None,
+) -> NodesWritten:
+    """Re-estimate lines in one write of the tree, in the order given (``set_line_remaining``).
+
+    What as many re-estimates of one line would leave, the engine replayed once
+    (``write_remainings``, US-5420); what the lines name of the reference is read once for them all
+    (``remembering``). ``lines`` the other lines an import changes and creates in the same write,
+    entered before them.
+    """
+    changes = tuple(_change(node_id, entry) for node_id, entry in entries)
+    with remembering(session):
+        return write_remainings(session, place, changes, writer, lines)
+
+
+def _change(node_id: UUID, entry: LineRemaining) -> RemainingChange:
+    """Give what the planning writes of a re-estimate: the line, its counter, its facet, its day."""
     counter = entry.figures.lock_version
     if counter is None:
         msg = "a re-estimate carries the counter it read"
         raise ValueError(msg)
-    change = RemainingChange(
+    return RemainingChange(
         node_id,
         counter,
         lambda write: reviewing.reestimate(write, entry.figures, entry.reason),
         reviewing.keeps_open,
         entry.completed_on,
     )
-    return write_remaining(session, place, change, writer)

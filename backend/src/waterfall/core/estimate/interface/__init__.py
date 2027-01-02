@@ -393,12 +393,15 @@ from waterfall.core.estimate.interface.recomposing import (
     compose_lines,
 )
 
-# ``remaining`` (US-1580/L1; US-1580/L2): a line reestimated.
+# ``remaining`` (US-1580/L1; US-1580/L2; US-5420/L2): a line reestimated, or several in one write.
 from waterfall.core.estimate.interface.remaining import (
     LineRemaining as LineRemaining,
 )
 from waterfall.core.estimate.interface.remaining import (
     set_line_remaining as set_line_remaining,
+)
+from waterfall.core.estimate.interface.remaining import (
+    set_lines_remaining as set_lines_remaining,
 )
 
 # ``remaining_excel`` (US-1580/L1; US-1630): the format and the exporter of a remaining to commit.
