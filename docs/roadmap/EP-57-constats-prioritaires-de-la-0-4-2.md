@@ -172,6 +172,17 @@ EP-47 réunis ; lus dans le code, aucun reproduit :
 - #7980 — la déconnexion d'un visiteur du compte public ferme aussi la session des autres ; mineur,
   un effet de bord de ce compte en lecture seule (décision de l'auteur du même jour).
 
+Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` ;
+lus dans le code, aucun reproduit, tous mineurs et déjà dans la 0.4.0 :
+
+- #7986 — des paramètres extrêmes (horizon, montant, dates du portefeuille) répondent 500 au lieu
+  de 422 ;
+- #7987 — une copie externe relue différente reste sous son nom et compte dans la rotation ;
+- #7988 — l'ouverture d'une révision échoue quand une restauration démarre ;
+- #7989 — le fuseau horaire déjà connu n'est pas gardé quand la base ne répond pas ;
+- #7990 — le test d'un emplacement externe figé retient l'arrêt de l'API ;
+- #7991 — le report d'une version de risque dans la pile d'un autre compte peut répondre 500.
+
 ## Conception
 
 À établir au cadrage.
