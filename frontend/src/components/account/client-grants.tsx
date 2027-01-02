@@ -8,9 +8,11 @@
  * Waterfall goes on. Confirmed, the button of the row waits for the answer.
  *
  * Nothing is said withdrawn that the API has not said so: a refusal — the identity provider not
- * answering (503) among them — is told under the list, which keeps the client. An agreement
- * already withdrawn elsewhere (404) is said as such. The list is the one the page reads anew once
- * answered: when the row of the focus has left it, the focus goes to the list, never to the page.
+ * answering (503) among them — is told under the list, which keeps the client. Each client refused
+ * has its own notice, under its name: two withdrawals under way lose neither. An agreement already
+ * withdrawn elsewhere (`NOT_FOUND`) is said as such. The list is the one the page reads anew once
+ * answered, or once a withdrawal was lost after it left: when the row of the focus has left it, the
+ * focus goes to the list, never to the page.
  *
  * Locked (`lockedBy`), for the public account of a demonstration, no agreement is withdrawn.
  */
@@ -80,9 +82,11 @@ export function ClientGrants({
   // the very update that tells it — not a transition (#1484).
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
   const [said, setSaid] = useState<Said>();
-  const [refused, setRefused] = useState<Refused>();
-  // A write lost once sent: the withdrawals wait until the list has been read anew (US-2240).
-  const reading = useReadAnew(refused?.outcome);
+  const [refused, setRefused] = useState<ReadonlyMap<string, Refused>>(() => new Map());
+  // The last write lost once sent: the withdrawals wait until the list has been read anew
+  // (US-2240).
+  const [lost, setLost] = useState<Outcome<unknown>>();
+  const reading = useReadAnew(lost);
   const locked = lockedBy !== undefined;
   const list = useRef<HTMLDivElement>(null);
   // The client whose withdrawal took the focus of its row with it, once the list no longer has it.
@@ -98,22 +102,31 @@ export function ClientGrants({
     }
   }, [grants]);
 
+  const forget = (clientId: string) => {
+    setRefused((before) => new Map([...before].filter(([each]) => each !== clientId)));
+  };
+
   const withdraw = (grant: ClientGrant) => {
     const clientId = grant.client_id;
     const name = nameOf(grant);
     setSaid(undefined);
-    setRefused(undefined);
+    forget(clientId);
     setBusy((before) => new Set(before).add(clientId));
     leaving.current.add(clientId);
     void held(revokeClientGrant(clientId)).then((outcome) => {
       setBusy((before) => new Set([...before].filter((each) => each !== clientId)));
       if (outcome.kind === "done") {
         setSaid({ title: t("revoked", { name }), subject: name });
-      } else if (outcome.kind === "refused" && outcome.problem.status === 404) {
+      } else if (outcome.kind === "refused" && outcome.problem.code === "NOT_FOUND") {
         setSaid({ title: t("alreadyRevoked", { name }), subject: name });
       } else {
-        leaving.current.delete(clientId);
-        setRefused({ outcome, subject: name });
+        // Lost once sent, it may have been done: the row may yet leave the list read anew.
+        if (outcome.kind === "unreachable" && outcome.sent === true) {
+          setLost(outcome);
+        } else {
+          leaving.current.delete(clientId);
+        }
+        setRefused((before) => new Map(before).set(clientId, { outcome, subject: name }));
       }
     });
   };
@@ -162,14 +175,18 @@ export function ClientGrants({
           })}
         </ul>
       )}
-      <OutcomeNotice
-        outcome={refused?.outcome}
-        subject={refused?.subject}
-        reading={reading}
-        onClear={() => {
-          setRefused(undefined);
-        }}
-      />
+      {[...refused].map(([clientId, { outcome, subject }]) => (
+        <OutcomeNotice
+          key={clientId}
+          outcome={outcome}
+          subject={subject}
+          lead={subject}
+          reading={reading}
+          onClear={() => {
+            forget(clientId);
+          }}
+        />
+      ))}
       <DoneNotice title={said?.title} subject={said?.subject} of={said} />
       <AlertDialog
         open={asked?.open ?? false}

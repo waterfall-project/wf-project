@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { revokeClientGrant } from "@/api/actions/account";
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
@@ -18,6 +19,11 @@ const refresh = vi.hoisted(() => vi.fn());
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh }));
+// The server action as it is, save where a test makes its connection lost.
+vi.mock("@/api/actions/account", async (original) => {
+  const actual = await original<typeof import("@/api/actions/account")>();
+  return { ...actual, revokeClientGrant: vi.fn(actual.revokeClientGrant) };
+});
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ refresh: () => undefined }),
@@ -88,7 +94,7 @@ describe("the withdrawal of the agreement given to a client [US-5280]", () => {
     });
   });
 
-  it("withdraws it from the client chosen, says so, and gives the focus to the list once its row is gone [WF-SEC-0020-A]", async () => {
+  it("withdraws it from the client chosen, says so, and gives the focus to the list once its row is gone [US-5280]", async () => {
     const user = userEvent.setup();
     const client = serve({ [REVOKE]: { status: 204 } });
     const view = render(card(GRANTS));
@@ -158,5 +164,61 @@ describe("the withdrawal of the agreement given to a client [US-5280]", () => {
     });
     expect(screen.queryByRole("alert")).toBeNull();
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("gives the focus to the list when a withdrawal lost once sent had been done [US-5280]", async () => {
+    const user = userEvent.setup();
+    serve({});
+    vi.mocked(revokeClientGrant).mockResolvedValueOnce({ kind: "unreachable", sent: true });
+    const view = render(card(GRANTS));
+
+    await withdraw(user, ASSISTANT);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("a pu aboutir");
+    expect(screen.getByRole("button", { name: ASSISTANT })).toHaveFocus();
+    // The list read anew no longer holds the row: the write had been done.
+    view.rerender(card(GRANTS.slice(1)));
+    expect(screen.getByRole("group", { name: "Clients autorisés" })).toHaveFocus();
+  });
+
+  it("keeps each refusal told, under the name of its client, when two withdrawals are under way [US-5280]", async () => {
+    const user = userEvent.setup();
+    const first = held();
+    const second = held();
+    server.client = fakeClient(
+      { [REVOKE]: UNAVAILABLE },
+      { hold: (_, index) => (index === 0 ? first.until : second.until) },
+    );
+    render(card(GRANTS));
+
+    await withdraw(user, ASSISTANT);
+    await withdraw(user, SHEET);
+    await act(async () => {
+      first.release();
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Assistant de planning");
+    await act(async () => {
+      second.release();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("alert")).toHaveLength(2);
+    });
+    const [assistant, sheet] = screen.getAllByRole("alert");
+    expect(assistant).toHaveTextContent(/^Assistant de planning.*indisponible/);
+    expect(sheet).toHaveTextContent(/^tableur-devis.*indisponible/);
+  });
+
+  it("does not take a 404 of another code for an agreement already withdrawn [US-5280]", async () => {
+    const user = userEvent.setup();
+    serve({ [REVOKE]: { problem: { code: "INTERNAL_ERROR", status: 404 } } });
+    render(card(GRANTS));
+
+    await withdraw(user, ASSISTANT);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Assistant de planning");
+    expect(announced("Assistant de planning n’avait déjà plus votre accord.")).toBe(false);
   });
 });
