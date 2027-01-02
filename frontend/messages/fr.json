@@ -68,6 +68,19 @@
     "signIn": "Connexion",
     "signInHelp": "Vos identifiants de connexion se fixent et se changent sur la page de votre compte du fournisseur d’identité.",
     "realmPage": "Ouvrir mon compte du fournisseur d’identité",
+    "clientGrants": {
+      "title": "Clients autorisés",
+      "help": "Les programmes que vous avez laissés agir en votre nom en vous connectant par eux. Vous pouvez leur retirer cet accord.",
+      "none": "Vous n’avez donné votre accord à aucun client.",
+      "unread": "La liste des clients autorisés ne peut pas être lue. Rechargez la page pour réessayer.",
+      "revoke": "Retirer l’accord",
+      "revokeNamed": "Retirer l’accord à {name}",
+      "confirmTitle": "Retirer l’accord à {name} ?",
+      "confirmEffect": "{name} n’agira plus en votre nom dès sa prochaine requête, et redemandera votre accord à votre prochaine connexion par lui. Votre session dans Waterfall continue.",
+      "keep": "Conserver",
+      "revoked": "L’accord à {name} est retiré.",
+      "alreadyRevoked": "{name} n’avait déjà plus votre accord."
+    },
     "avatar": {
       "current": "Votre avatar",
       "initials": "Aucune image : vos initiales en tiennent lieu.",

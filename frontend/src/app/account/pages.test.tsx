@@ -67,6 +67,7 @@ beforeEach(() => {
   server.answers = {
     "GET /me": "me",
     "GET /installation": "installation",
+    "GET /me/client-grants": "client_grants",
   };
   server.clients = [];
 });
@@ -88,7 +89,7 @@ describe("the screen of the account", () => {
     expect([...page.matchAll(/<a [^>]*href="([^"]*)"/g)].map(([, href]) => href)).toEqual([
       "/account/avatar",
     ]);
-    expect(routes()).toEqual(["/me"]);
+    expect(routes()).toEqual(["/me", "/me/client-grants"]);
     expect(await accountMetadata()).toEqual({ title: "Mon compte — Waterfall" });
   });
 
@@ -120,10 +121,66 @@ describe("the screen of the account", () => {
   });
 
   it("leads to the sign-in page when the session is gone", async () => {
-    server.answers = { "GET /me": { problem: { code: "SESSION_EXPIRED", status: 401 } } };
+    server.answers = {
+      ...server.answers,
+      "GET /me": { problem: { code: "SESSION_EXPIRED", status: 401 } },
+    };
     const failure = AccountPage();
     await expect(failure).rejects.toBeInstanceOf(SignedOut);
     await expect(failure).rejects.toMatchObject({ digest: SESSION_REQUIRED_DIGEST });
+  });
+});
+
+describe("the clients the account has let act in its name [US-5280]", () => {
+  const REVOKE = /<button[^>]*aria-label="(Retirer l’accord à [^"]*)"/g;
+
+  it("names each by the name the provider gives, by its identifier otherwise, each to withdraw, and no other [US-5280]", async () => {
+    const page = html(await AccountPage());
+    expect(text(page)).toContain("Clients autorisés");
+    expect([...page.matchAll(REVOKE)].map(([, label]) => label)).toEqual([
+      "Retirer l’accord à Assistant de planning",
+      "Retirer l’accord à tableur-devis",
+    ]);
+    expect([...page.matchAll(/<li[^>]*>/g)]).toHaveLength(2);
+  });
+
+  it("says the list empty to whoever accepted none [US-5280]", async () => {
+    server.answers = { ...server.answers, "GET /me/client-grants": "client_grants_empty" };
+    const page = html(await AccountPage());
+    expect(text(page)).toContain("Vous n’avez donné votre accord à aucun client.");
+    expect(page).not.toMatch(REVOKE);
+  });
+
+  it("says the list unread, never empty, when the identity provider does not answer, and shows the rest [US-5280]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /me/client-grants": {
+        problem: {
+          code: "COMPONENT_UNAVAILABLE",
+          status: 503,
+          params: { component: "identity_provider" },
+        },
+      },
+    };
+    const page = text(html(await AccountPage()));
+    expect(page).toContain("La liste des clients autorisés ne peut pas être lue.");
+    expect(page).not.toContain("à aucun client");
+    expect(page).toContain("Préférences d’affichage");
+  });
+
+  it("greys the withdrawals for the public account [US-5280]", async () => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "camille.martin@example.com");
+    try {
+      const page = html(await AccountPage());
+      const buttons = [...page.matchAll(/<button[^>]*aria-label="Retirer l’accord[^>]*>/g)];
+      expect(buttons).toHaveLength(2);
+      for (const [button] of buttons) {
+        expect(button).toContain('aria-disabled="true"');
+        expect(button).toContain('aria-describedby="public-account-reason"');
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

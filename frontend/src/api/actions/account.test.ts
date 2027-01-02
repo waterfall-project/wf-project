@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
-import { removeAvatar, replaceAvatar } from "./account";
+import { removeAvatar, replaceAvatar, revokeClientGrant } from "./account";
 
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
@@ -74,5 +74,49 @@ describe("the server actions of the account", () => {
     expect(await removeAvatar()).toEqual({ kind: "done", data: null });
     expect(client.calls.map((call) => call.route)).toEqual(["DELETE /me/avatar"]);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the withdrawal of the agreement given to a client [US-5280]", () => {
+  const REVOKE = "DELETE /me/client-grants/{client_id}";
+
+  it("names the client in the address, encoded, and renders the page again [US-5280]", async () => {
+    const client = serve({ [REVOKE]: { status: 204 } });
+    expect(await revokeClientGrant("outil de devis/2")).toEqual({ kind: "done", data: null });
+    expect(client.calls.map((call) => [call.route, call.path])).toEqual([
+      [REVOKE, "/me/client-grants/outil%20de%20devis%2F2"],
+    ]);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      "renders nothing again when the provider does not record it",
+      { code: "COMPONENT_UNAVAILABLE", status: 503 },
+      0,
+    ],
+    [
+      "reads the list anew for an agreement already withdrawn",
+      { code: "NOT_FOUND", status: 404 },
+      1,
+    ],
+    ["renders nothing again for a 404 of another code", { code: "INTERNAL_ERROR", status: 404 }, 0],
+  ] as const)("%s [US-5280]", async (_, problem, renders) => {
+    serve({ [REVOKE]: { problem } });
+    expect(await revokeClientGrant("tableur-devis")).toMatchObject({ problem });
+    expect(refresh).toHaveBeenCalledTimes(renders);
+  });
+
+  it("is not sent for the public account [US-5280]", async () => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "camille.martin@example.com");
+    try {
+      const client = serve({ "GET /me": "me", [REVOKE]: { status: 204 } });
+      expect(await revokeClientGrant("tableur-devis")).toMatchObject({
+        problem: { code: "PERMISSION_MISSING" },
+      });
+      expect(client.calls.map((call) => call.route)).not.toContain(REVOKE);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
