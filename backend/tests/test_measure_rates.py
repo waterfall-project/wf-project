@@ -6,6 +6,7 @@ The tool is no requirement's: its tests cite the story of the lot that carries i
 given, so that they hold whatever the year they run in.
 """
 
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Self
 
@@ -156,6 +157,7 @@ def test_the_passage_enters_the_rates_of_the_year_before_its_parts(
     monkeypatch.setattr(measure.__main__, "datetime", _MidYear)
     monkeypatch.setattr(measure.__main__, "owner_address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "measure_opening", opening)
+    monkeypatch.setattr(measure.__main__, "_warming_held", nullcontext)
 
     assert main(["--only", "revision", "--json", str(tmp_path / "report.json")]) == 0
 

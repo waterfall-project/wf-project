@@ -8,6 +8,7 @@ requirement's: its tests cite the story whose criteria it carries.
 """
 
 import json
+from contextlib import nullcontext
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -374,6 +375,7 @@ def test_the_passage_by_default_off_the_witness_says_the_branches_are_not_measur
     monkeypatch.setattr(measure.__main__, "address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "database_of", opened)
     monkeypatch.setattr(measure.__main__, "DEFAULT_PARTS", ("branches",))
+    monkeypatch.setattr(measure.__main__, "_warming_held", nullcontext)
     report = tmp_path / "report.json"
 
     assert main(["--set", "standard", "--project", "PRJ-001", "--json", str(report)]) == 0

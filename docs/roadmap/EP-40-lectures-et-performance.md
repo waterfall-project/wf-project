@@ -2478,7 +2478,7 @@ et le guide le dit (#3402, point 2, seconde option ; #7666). EP-36 touche `grids
 
 ## US-5480 — Le rapport de mesures de la version est rejoué : plus de saturation sur le jeu de référence
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161,
   #5228
 - **opérations** : celles du parcours de `make measure-version`

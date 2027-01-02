@@ -5,6 +5,7 @@
 The tool is no requirement's: its tests cite the story whose criteria it carries.
 """
 
+from contextlib import nullcontext
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -322,6 +323,7 @@ def test_the_two_parts_are_played_when_asked_alone(
     monkeypatch.setattr(measure.__main__, "TIME_ZONE", SimpleNamespace(read_from=nothing))
     monkeypatch.setattr(measure.__main__, "enter_rates_of_the_run", nothing)
     monkeypatch.setattr(measure.__main__, "cache_from_environment", cached)
+    monkeypatch.setattr(measure.__main__, "_warming_held", nullcontext)
     monkeypatch.setattr(measure.__main__, "measure_role_move", part("role-move"))
     monkeypatch.setattr(measure.__main__, "measure_remaining_apply", part("remaining-apply"))
     out = str(tmp_path / "report.json")
