@@ -277,6 +277,39 @@ reprennent à son plan de lots :
 - #7773 — au reste à engager, l'aperçu d'une duplication refusée en partie propose un plan périmé
   après une cellule validée.
 
+Reportés à cet EPIC le 2026-12-26 (décision de l'auteur), relevés aux essais du jeu de données de
+démonstration ; notés ici le 2027-01-02, ce fichier ne les portait pas :
+
+- #7509 — front : le plan de charge dit « pas de révision de référence » quand c'est la révision
+  en cours qui manque ; `refusalReason` ne regarde pas la base demandée, à la différence de la
+  projection de dépenses ;
+- #7510 — spec / front : le Kanban ne présente rien d'une révision marquée, alors qu'elle fige
+  l'état de ses tâches ;
+- #7511 — spec / front : le plan de charge et la projection de dépenses restants ne se lisent pas
+  depuis la revue sélectionnée ;
+- #7512 — spec / front : la couverture des risques ne se lit qu'en montants, pas en part du
+  budget.
+
+La spécification 1.0.17 porte le texte des trois derniers (`WF-RAE-0030-A`, `WF-DEV-0070-A`,
+`WF-DEV-0100-A`, `WF-RIS-0050-A`), et les EPIC qui ont clos ces exigences notent leurs phrases
+nouvelles en écart, « EP-46 le réalisera, à l'ajustement de son cadrage » : cet ajustement reste à
+faire, les exigences et les US ci-dessous datent de la 1.0.16.
+
+Reçus le 2027-01-02, à la ventilation, demandée par l'auteur, des issues sans EPIC désigné :
+
+- #7924 — reporté hors d'EP-40 : à la première ligne d'un devis vide, la grille de devis descend
+  de 32 px quand les cartes du devis arrivent, après les rangées, et une personne qui vise la
+  première ligne peut cliquer l'en-tête à sa place. Fenêtre courte, non éprouvée avec une
+  personne. Rangé ici et non à EP-56, qui laisse les pages des coûts à cet EPIC : la page
+  « Chiffrage » refait cette tête de page, et garde ou non la place des cartes dès l'ouverture ;
+- #7513 — spécification, sans EPIC jusqu'ici : le devis ne s'exporte pas filtré sur un
+  sous-projet, pour le faire chiffrer par un service et le réimporter sans toucher aux lignes des
+  autres (`WF-INTF-0100-A`, `WF-INTF-0110-A`). Il reste à trancher par l'auteur, après son essai
+  du contournement — le classeur entier, filtré dans Excel (décision du 2026-12-26). Rangé ici
+  parce que le besoin, s'il est retenu, touche l'export et l'import « Devis » de la page
+  (US-5230), sur le modèle du devis filtré d'un avenant ; rien n'entre dans une US avant cette
+  décision.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-18, sur le code de `main` (EP-44 livré) et celui d'`epic/EP-45`, en

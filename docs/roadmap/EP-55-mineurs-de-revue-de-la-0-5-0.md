@@ -107,6 +107,42 @@ Reçus d'EP-49 :
 - #7551 — l'envoi de l'artefact `front-build` n'est pas retenté quand il échoue ; jamais vu en
   échec.
 
+Reçus le 2027-01-02, à la ventilation, demandée par l'auteur, des constats reportés sans EPIC
+désigné. Ils se rattachent à l'issue de l'EPIC à son ouverture.
+
+Reportés hors d'EP-40 :
+
+- #7834 — la courbe en S du jour, et la vue de performance du portefeuille depuis US-5390/L2,
+  peuvent répondre 404 quand la révision retenue par le périmètre est abandonnée pendant la
+  lecture ; lu, non reproduit, un nouvel essai répond. De la famille de #7642 ;
+- #7832 — modifier l'identité d'un risque attend la fin d'un marquage, contre ce que dit le
+  contrat (`docs/api/paths/risks.yaml`). Rejugé par US-5410/L2 : l'attente subsiste, et répond
+  503 `lock_not_obtained` quand le marquage tient le projet plus de dix secondes — 13,0 s sous
+  cinquante utilisateurs sur PRJ-001, 36,4 s au repos sur un projet à vingt risques ; déduit des
+  tenues mesurées, aucun `updateRisk` n'a été joué pendant un marquage. À choisir : ne plus
+  demander ce verrou, ou corriger le contrat et refuser aussitôt par la garde d'US-5410/L1. Dans
+  le code de #7657 ;
+- #7914 — le marquage d'une révision ne rapporte aucune étape : sa barre de progression reste à
+  0 % jusqu'à la fin, 4,6 à 7,0 s sur PRJ-001. Écart au Vérif de `WF-IHM-0080-A`, « présente son
+  avancement ». À choisir : tenir l'état « En cours » pour un avancement suffisant, sans code, ou
+  faire rapporter ses étapes au marquage et durcir le parcours d'US-5460.
+
+Reportés hors d'EP-47 :
+
+- #7865 — dans le dialogue de rattachement d'un compte technique, la fin de la lecture des
+  comptes déclarés n'est pas annoncée si le focus a quitté « Fermer » ; un seul cas, non éprouvé
+  avec un lecteur d'écran ;
+- #7929 — deux avis de refus de même phrase ont deux boutons « Fermer l'avis » que rien ne
+  distingue à la lecture d'écran (`outcome-notice.tsx`, composant partagé) ; non éprouvé avec un
+  lecteur d'écran ;
+- #7931 — pour son option 2, que l'auteur a reportée le 2027-01-02 : « Mon compte » nomme un
+  client par son identifiant, Keycloak ne donnant pas son libellé au compte de service ; le
+  faire donner par l'extension de Keycloak de Waterfall, sans droit de plus. Ce n'est pas un
+  mineur de revue mais la fin d'un critère d'US-5280, relâché ce jour-là : le cadrage dit s'il
+  se fait ici.
+
+#7865 et #7929 sont de la lecture d'écran, non de l'affichage : ils viennent ici et non à EP-56.
+
 ## Conception
 
 À établir au cadrage.
