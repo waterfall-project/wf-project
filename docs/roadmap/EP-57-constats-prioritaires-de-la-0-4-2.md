@@ -173,6 +173,18 @@ EP-47 réunis ; lus dans le code, aucun reproduit :
   un effet de bord de ce compte en lecture seule (décision de l'auteur du même jour).
 
 Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` ;
+lus dans le code, aucun reproduit, tous déjà dans la 0.4.0. Un grave et deux majeurs, à corriger
+en premier :
+
+- #7983 — **grave** : une restauration reprend ce qu'une restauration abandonnée avait mis de côté,
+  même si la plateforme a repris son service depuis ; le journal d'audit et les sauvegardes faits
+  entre-temps sont perdus. La procédure du README est corrigée dès la 0.4.1 (US-5850) ;
+- #7984 — **majeur** : annuler l'écriture d'une ligne de devis dont le sous-projet a été supprimé
+  répond 500 au lieu du 409 du contrat, et bloque les annulations plus anciennes ;
+- #7985 — **majeur** : le premier test de restauration n'est jamais dit manqué avec la rotation
+  livrée, l'échéance partant de la plus ancienne sauvegarde encore listée.
+
+Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` ;
 lus dans le code, aucun reproduit, tous mineurs et déjà dans la 0.4.0 :
 
 - #7986 — des paramètres extrêmes (horizon, montant, dates du portefeuille) répondent 500 au lieu
