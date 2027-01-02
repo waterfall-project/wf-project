@@ -63,6 +63,7 @@ from waterfall.core.planning.tree import (
     read_link_rows,
     read_links,
     read_tree,
+    reshaped,
 )
 from waterfall.core.planning.views import NodeView, Reading, ScheduleView
 from waterfall.core.projects.interface import (
@@ -346,6 +347,16 @@ class Write:
         held = None if inert is None or inert.nodes.keys() != set(node_ids) else inert
         objects = None if held is None else (held.nodes, held.tasks)
         self.frame.keep_before(taken(self.session, self.place.project_id, node_ids, objects))
+
+    def reshape(self) -> None:
+        """Bring the tree the write holds to what it wrote so far, its engine not replayed yet.
+
+        For a write that goes on to judge on the lines it created, moved or removed (US-5420):
+        what the replay does at its end (``reshaped``), by the same function.
+        """
+        self.session.flush()
+        place = self.place
+        self._tree = reshaped(self.session, place.project_id, place.structure_id, self.tree)
 
     def redate(
         self,

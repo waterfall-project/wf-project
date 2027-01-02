@@ -52,9 +52,9 @@ from waterfall.core.planning.carrying import (
     bearing,
     borne,
 )
+from waterfall.core.planning.entering import UNKNOWN_TASK
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.facets import BearingTask, calendars_of, facets
-from waterfall.core.planning.interface.lines import UNKNOWN_TASK
 from waterfall.core.planning.interface.paste_shown import PasteRefusal
 from waterfall.core.planning.paste_columns import refuse_written
 from waterfall.core.planning.rescheduling import Named

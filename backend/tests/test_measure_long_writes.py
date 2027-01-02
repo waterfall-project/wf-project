@@ -230,11 +230,15 @@ def test_the_application_counts_the_tasks_it_completes_and_leaves_none_completed
 
     facts = measured.facts
     assert (facts["rows_read"], facts["rows_rejected"], facts["tasks_completed"]) == (3, 0, 2)
-    # One replay for the other line of the task of two, then one for each task completed.
-    assert (facts["set_line_remaining_calls"], facts["engine_replays"]) == (2, 3)
+    # One write and one replay, for the other line of the task of two and the two tasks completed.
+    assert (facts["set_lines_remaining_calls"], facts["engine_replays"]) == (1, 1)
     (row,) = measured.rows
     total = float(row["total_ms"])
-    assert 0 < float(row["in_completions_ms"]) <= total
+    under = [float(row[name]) for name in ("in_reading_ms", "in_analysis_ms", "in_write_ms")]
+    assert min(under) > 0
+    assert sum(under) <= float(row["locked_ms"])
+    inside = float(row["in_write_entry_ms"]) + float(row["in_write_replay_ms"])
+    assert 0 < inside <= float(row["in_write_ms"])
     assert 0 < float(row["rows_ms"]) <= float(row["locked_ms"]) <= total
     assert _states(database) == (0, 0)
 

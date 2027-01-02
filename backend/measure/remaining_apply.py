@@ -3,22 +3,24 @@
 """``make measure-core ONLY=remaining-apply``: a remaining to commit that completes many tasks.
 
 ``applyImport`` on the workbook of a remaining to commit deposits a task the worker runs, which
-completes one task at a time (US-5420, #4886). The measure goes the whole way, through the
-interface of the exchanges: the remaining to commit of the project measured is exported as the
-export writes it, every « Jours restants » and « Débours restant » of its tabs is set to nought —
-the review dated today —, the file is deposited and opened (``open_import``), analysed
+completes every task in one write of the tree (US-5420, #4886). The measure goes the whole way,
+through the interface of the exchanges: the remaining to commit of the project measured is exported
+as the export writes it, every « Jours restants » and « Débours restant » of its tabs is set to
+nought — the review dated today —, the file is deposited and opened (``open_import``), analysed
 (``ImportTasks.analyse``) and confirmed (``apply_import``); then the task of the application is run
 and timed (``run_apply``, what the handler of the worker calls), for the manager of the project,
 given the permissions the import asks. Everything holds in one transaction, rolled back: each pass
-starts from the same structure and the same file. No pass warms first: the application takes
-minutes, beside which the warming of the statements and the connections is nothing, and a pass
-holds the workstation as long. The file is read from memory, not from the object storage; the
-commit is left out.
+starts from the same structure and the same file. No pass warms first, as when the application took
+minutes (US-5420/L1): the first pass bears the warming of the statements and of the connections. The
+file is read from memory, not from the object storage; the commit is left out.
 
 What is read (``measure.watched``), on the task of the application alone: its duration, its
 statements and the longest of them, how long its locks are held, the replays of the engine counted
-on ``replayed``, which every replay goes through, and the calls of ``set_line_remaining``, one for
-each task completed, with the seconds inside them.
+on ``replayed``, which every replay goes through, and the calls of ``set_lines_remaining``, one for
+the whole application. Where its time goes, by the seconds inside the functions it goes through: the
+structure read under the locks (``aimed``), the file analysed again against it (``analyse``), the
+write (``set_lines_remaining``), and, inside the write, the lines changed and created
+(``enter_lines``) and the replay (``replayed``).
 """
 
 from dataclasses import dataclass
@@ -33,9 +35,11 @@ from measure.figures import summarise
 from measure.report import Measure, Scalar
 from measure.role_move import longest_note
 from measure.target import MeasureError
-from measure.watched import Watched, counting, watching
+from measure.watched import Calls, Watched, counting, watching
 from waterfall.core.access_roles.interface import Actor, require_project
-from waterfall.core.estimate.interface import REMAINING_EXPORTER, set_line_remaining
+from waterfall.core.estimate import importing
+from waterfall.core.estimate.interface import REMAINING_EXPORTER, set_lines_remaining
+from waterfall.core.estimate.remaining import analysing
 from waterfall.core.exchanges.interface import (
     Confirmer,
     ExportOrder,
@@ -49,6 +53,7 @@ from waterfall.core.exchanges.interface import (
     read_import,
     run_apply,
 )
+from waterfall.core.planning.entering import enter_lines
 from waterfall.core.planning.rescheduling import replayed
 from waterfall.core.projects.interface import Viewer, current_day
 from waterfall.platform.audit import Act
@@ -92,6 +97,11 @@ _NOTES = (
     (
         "locked_ms: from the first statement that takes a lock to the end of the transaction; "
         "rows_ms: from the first write, or the first lock, of a row of a task or of a node"
+    ),
+    (
+        "in_reading_ms, in_analysis_ms and in_write_ms follow one another under the locks; "
+        "in_write_entry_ms (lines changed and created) and in_write_replay_ms are parts of "
+        "in_write_ms"
     ),
 )
 
@@ -195,9 +205,11 @@ class Applied:
     """What one application cost, what it counted and what its report announced."""
 
     watched: Watched
-    replays: int
-    completions: int
-    completion_seconds: float
+    reading: Calls
+    analysis: Calls
+    write: Calls
+    entry: Calls
+    replay: Calls
     report: Mapping[str, Any]
     size: int
 
@@ -212,7 +224,9 @@ def apply_once(database: Database, target: Target, queue: TaskQueue) -> Applied:
             session.expire_all()
             with (
                 watching(session) as watched,
-                counting(replayed, set_line_remaining) as (replays, completions),
+                counting(
+                    importing.aimed, analysing.analyse, set_lines_remaining, enter_lines, replayed
+                ) as calls,
             ):
                 # What the handler of the worker calls (``ImportTasks.apply``), with the judge of
                 # the confirmation in place of the roles of the account.
@@ -222,13 +236,9 @@ def apply_once(database: Database, target: Target, queue: TaskQueue) -> Applied:
                 )
         finally:
             session.rollback()
+    reading, analysis, write, entry, replay = calls
     return Applied(
-        watched,
-        replays.count,
-        completions.count,
-        completions.seconds,
-        confirmed.report,
-        confirmed.size,
+        watched, reading, analysis, write, entry, replay, confirmed.report, confirmed.size
     )
 
 
@@ -236,7 +246,11 @@ def _row(passed: Applied) -> Mapping[str, Scalar]:
     watched = passed.watched
     return {
         "total_ms": round(watched.seconds * _MILLISECOND),
-        "in_completions_ms": round(passed.completion_seconds * _MILLISECOND),
+        "in_reading_ms": round(passed.reading.seconds * _MILLISECOND),
+        "in_analysis_ms": round(passed.analysis.seconds * _MILLISECOND),
+        "in_write_ms": round(passed.write.seconds * _MILLISECOND),
+        "in_write_entry_ms": round(passed.entry.seconds * _MILLISECOND),
+        "in_write_replay_ms": round(passed.replay.seconds * _MILLISECOND),
         "longest_statement_ms": round(watched.longest * _MILLISECOND),
         "locked_ms": round(watched.locked * _MILLISECOND),
         "rows_ms": round(watched.rows * _MILLISECOND),
@@ -257,8 +271,8 @@ def measure_remaining_apply(
         "rows_read": int(last.report.get("read_count", 0)),
         "rows_rejected": len(last.report.get("rejected", ())),
         "tasks_completed": len(last.report.get("completed_tasks", ())),
-        "set_line_remaining_calls": last.completions,
-        "engine_replays": last.replays,
+        "set_lines_remaining_calls": last.write.count,
+        "engine_replays": last.replay.count,
     }
     return (
         Measure(
