@@ -25,8 +25,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import ColumnElement, select, true
 
+from waterfall.core.planning.entering import judge_bearer
 from waterfall.core.planning.interface.lines import (
-    judge_bearer,
     judge_line_creation,
     write_line_node,
 )
