@@ -1,0 +1,11 @@
+A project means an estimate, a schedule, risks, amendments. And often, just as many files.
+Waterfall brings all of it into a single tool.
+Cost it: the schedule comes from MS Project, the estimate is built task by task, and makes the round trip with Excel.
+Plan it: the Gantt chart, then the workload by role and the forecast spending, month by month, drawn from the estimate.
+Track it: progress task by task, the remaining-to-commit, and at each review, the gaps with the previous one.
+The contract changes? The amendment is costed separately, then merged into the baseline.
+Risks are costed, placed on their matrix and provisioned. Coverage shows at a glance.
+Decide: cost and schedule indices, earned value, estimate at completion.
+And for all your projects, the portfolio.
+The whole project, in one place. Up to date, with no re-entry.
+Discover the series in nine videos, and request your trial account on the Waterfall website.

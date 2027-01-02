@@ -1,0 +1,34 @@
+The tactical communication station is in progress. Its indicators compare what was planned, what has been done, and what it has cost. This last term comes from the “Coûts réels” (actual costs) page.
+Actual costs are not typed into Waterfall: they are imported, from the company's management software. The journal keeps track of them: 20 imports, the last one on 7 December.
+Each line carries a document number, a document date, an amount, and the sub-project it is charged to.
+A line can be excluded from the tracked scope, with its reason: it can still be consulted, but no longer enters any indicator.
+The total of the tracked scope, 4,433,000 euros, is the actual cost that the indicators read.
+Let's open “Indicateurs projets” (project indicators). They are calculated as of today, on the working revision.
+Financial progress relates the actual cost to what the project will have cost at the end, that is the actual cost plus the remaining-to-commit: nearly 91 percent.
+Budget consumption relates the same actual cost to the baseline budget: 97.6 percent. A budget that is consumed faster than spending progresses points to an overrun.
+The projection at completion puts a figure on it, under three assumptions. At budget: the rest will cost what was planned. Project manager's: the actual cost plus the remaining-to-commit, that is 4,879,000 euros, 336,000 above the budget. At the observed rate: the budget divided by the cost index.
+Physical progress says what share of the promised work is done. It rests on earned value: the sum of the budgeted amounts of finished tasks. Here, 4,220,000 euros, nearly 93 percent of the budget.
+The cost index divides earned value by actual cost: 0.95. Below one, the work done has cost more than promised: the cost variance is minus 213,000 euros.
+The schedule index divides the same earned value by planned value: what should have been done by this date. It stands at 0.99.
+Each index is placed in a zone: nominal, watch below 0.9, alert below 0.8. Both thresholds are drawn on the trend curves, which carry one point per month end.
+The numbered vertical lines are the 20 revisions marked since June 2025.
+The cost index goes into alert in March 2026, falls to 0.58 in June, then returns to the nominal zone in October.
+The schedule index, for its part, drops in June 2026, to 0.76, and is back above one as early as July.
+“Valeurs du graphique” (chart values) gives the same points as a table, then the index each revision kept when it was marked: 0.61 for the July 2026 review.
+The earned value curves explain these movements. They accumulate, month by month, planned value, earned value and actual cost.
+Let's hover over June 2026. Earned value, 2,338,000 euros, is below planned value, 3,078,000: that is a delay. It is also below actual cost, 4,017,000: that is an overrun.
+In July, earned value jumps to 3,268,000 euros, and catches up with planned value. It is earned in steps, task by task, at the finish date: a task that is almost finished does not count yet.
+The vertical gap with actual cost is the cost variance; with planned value, the schedule variance. Planned value, for its part, extends to the end of the baseline, in January 2029, where it reaches the budget.
+The S-curve only speaks of money over time: the cumulative baseline budget, the actual cost, then, from the calculation date, the project manager's projection.
+“Décaler des délais de paiement” (shift by payment terms) moves each amount to its payment date: the curve becomes that of cash outflows.
+The value table ends with the steps of the baseline budget (here, the amendment of November 2025) and with each month's cash outflows: paid out, then still to be paid out.
+Last chart: milestone tracking, or the time/time diagram. Every chart can be exported as an image: let's export this one, to read it comfortably.
+The image carries the project name, the revision and the calculation date. On the horizontal axis, the date of each marked revision; on the vertical axis, the date it forecast for each milestone.
+A milestone whose date does not move draws a horizontal line. A milestone that slips rises. When it is reached, its curve touches the diagonal of equal dates, and stops.
+The critical design review, in green, was planned for January 2026 at the first reviews. It slipped from review to review until 25 March, when it was held.
+Acceptance, at the very top, jumps from December 2026 to March 2027 at the amendment's revision, in November 2025. Since April 2026, its curve has been coming back down: the forecast date gets closer, down to 11 February 2027.
+All these indicators, except the milestones, are also calculated by sub-project. The filter is set, for example, in actual costs: let's choose “Systèmes et architectures” (systems and architectures).
+The banner keeps the filter, and the indicators follow it. This sub-project has earned all its value, with a cost index of 0.82, in the watch zone: 111,000 euros of variance, more than half of the project's variance.
+Let's lift the filter. Finally, the banner lets us read a marked revision again: the July 2026 review.
+Its indicators are those the marking kept: calculated on 6 July 2026, with a cost index of 0.61, in alert.
+Actual costs, progress, projections, indices, curves and milestones: in Waterfall, indicators are read as of today, by sub-project, and on each marked revision.

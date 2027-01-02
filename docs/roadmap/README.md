@@ -186,7 +186,7 @@ closes. Four rules, which each slice follows:
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | livré | EP-13, EP-11, EP-42, EP-43 |
-| [EP-49](EP-49-constats-restants-avant-ep-40.md) | Remaining findings before EP-40 and EP-41 | en cours | rien |
+| [EP-49](EP-49-constats-restants-avant-ep-40.md) | Remaining findings before EP-40 and EP-41 | livré | rien |
 | [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | en cours | EP-13, EP-36, EP-49 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | livré | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13, EP-49 |
@@ -195,8 +195,16 @@ closes. Four rules, which each slice follows:
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | livré | EP-42, EP-43 |
 | [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | prêt | EP-44, EP-45 |
-| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | prêt | EP-39 |
+| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | en cours | EP-39, EP-40 |
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | livré | EP-45 |
+| [EP-50](EP-50-cibles-sous-la-charge.md) | Targets under load and sizing profiles | à planifier | EP-40, EP-47 |
+| [EP-51](EP-51-echanges-ms-project-enrichis.md) | Enriched MS Project exchanges | à planifier | EP-46 |
+| [EP-52](EP-52-suppression-des-projets-et-du-referentiel.md) | Deletion of projects and of the objects of the reference data | à planifier | EP-40 |
+| [EP-53](EP-53-graphe-des-risques-a-actualiser.md) | Graph of the risks to update | à planifier | rien |
+| [EP-54](EP-54-historique-d-une-tache-ou-d-une-ligne.md) | History of a task or of a line | à planifier | EP-40, EP-46 |
+| [EP-55](EP-55-mineurs-de-revue-de-la-0-5-0.md) | Review minors of 0.5.0 | à planifier | EP-50 |
+| [EP-56](EP-56-uniformisation-des-pages.md) | Making the pages uniform | à planifier | EP-46 |
+| [EP-57](EP-57-constats-prioritaires-de-la-0-4-2.md) | Priority findings of 0.4.2 | à planifier | EP-47 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
@@ -237,6 +245,19 @@ receives from EP-34 the fixes of the delivered pasting, blocker B5 included, so 
 rewritten only once; it depends on EP-08, and only entering a run of tasks at the bottom of the
 planning (#4328) stays outside the MVP. On 2026-12-09, EP-31 delivered, the author brings it into
 EP-42 (US-4450).
+
+The distribution of 2026-12-31 arranges what follows by version (decisions of the author, the same
+day). Version 0.4.0 is published, and its corrective versions go straight into `main`: 0.4.1
+carries EP-40 and EP-47; 0.4.2, EP-50 and EP-57, a small epic apart that receives the
+instabilities and the priority review minors and stays open until the marking. Version 0.5.0 is prepared
+apart, on `develop` (« Branches »), without touching the current version. It carries EP-46, framed
+on 2026-12-18 and to be read again against the code of EP-40; EP-41, whose acceptance is held on a
+release candidate; and six epics started that day, « à planifier », with neither stories nor
+design: EP-51, the enriched MS Project exchanges; EP-52, the deletion of projects and of the
+objects of the reference data; EP-53, the graph of the risks to update; EP-54, the history of a
+task or of a line; EP-55, the review minors, kept open until the version is marked; EP-56, making
+the pages uniform. EP-46 having been framed early, the design of an epic is now written only as
+its turn comes near.
 
 The order of the list is not that of the numbers, and that is deliberate: an identifier is not
 renumbered. The distribution of the requirements put the reference data before the projects —
@@ -431,7 +452,8 @@ delivery.
 | Branch | Receives | Created from |
 |---|---|---|
 | `main` | the merge of an epic's branch at its delivery, and the changes to the specification, the contract or the roadmap that serve no epic in progress | — |
-| `epic/EP-nn` | the pull requests of the lots of that epic, and the changes to the contract that its design provides for | `main`, at the first lot, once the epics it depends on are delivered; by exception, the branch of the epic it depends on (below) |
+| `develop` | the merge of the branches of the epics of the version in preparation, at their delivery, the revisions of the specification and of the contract that serve that version, and the detailed framing of its epics | `main`; it takes it back in after each merge into `main`, and joins it when the version is marked |
+| `epic/EP-nn` | the pull requests of the lots of that epic, and the changes to the contract that its design provides for | `main` — or `develop`, for an epic of the version in preparation —, at the first lot, once the epics it depends on are delivered; by exception, the branch of the epic it depends on (below) |
 | `lot/<identifiant du lot>` | the work of one lot, and it alone | the branch of its epic |
 
 An epic in progress has its integration branch from its first lot — between the opening of its
@@ -441,6 +463,21 @@ the delivery of one carrying the half-done lots of another. So `main` receives o
 delivered epics and reviewed documents: it is never in an intermediate state. After
 each merge into `main`, the branches of the epics still in progress take it back in, and that is
 when their conflicts are settled, not at delivery.
+
+Since 2026-12-31 (decision of the author), a version is prepared apart from the published version.
+`main` carries the current version and its corrections: the epics of the 0.4.x versions merge
+straight into it. `develop`, a permanent branch, carries the next version, 0.5.0: the branches of
+its epics are created from it, take it back in after each of its merges and merge into it, under
+the same merge queue rules as `main`. The « Préalables » of such an epic say so, and that is where
+an agent reads it; without that line, the branch of an epic is created from `main`. `develop`
+takes `main` back in after each merge, like an epic's branch, and the version is marked when
+`develop` joins `main`. A revision of the specification or of the contract that serves an epic of
+0.5.0 goes into `develop`, not into `main` (decision of the author, 2026-12-31): `main` describes
+only what the current version does. The start of an epic of 0.5.0 — its file « à planifier »,
+without stories — is written in `main`, and `develop` receives it by taking `main` back in. Its
+detailed framing, the stories and the design, goes into `develop`, with the specification it
+cites (decision of the author, 2026-12-31): `make roadmap` reads each criterion against the
+specification of the same branch.
 
 By exception, decided by the author at the framing and written in the epic's « Préalables », the
 branch of an epic is created from the branch of the epic it depends on, as soon as the lot of that
@@ -465,7 +502,10 @@ EP-27 are delivered, as the rule says (decision of 2026-11-17, at the framing of
 gives it the migration of the risks and the declared interface of `core/risks` (decision of
 2026-11-17, at the framing of EP-11). Sixth: `epic/EP-37` created from `epic/EP-13` without waiting
 for its delivery, everything they share being merged there and its remaining lots writing no file of
-EP-37 (decision of 2026-11-29).
+EP-37 (decision of 2026-11-29). Seventh: `epic/EP-47` created from `epic/EP-40` as soon as
+US-5760/L4 (#7614) is merged, which lays migration `0084` after the authentication reworked by
+US-5750/L2, no remaining lot of EP-40 writing in the accounts, the audit log, the realm or the chart
+(decision of 2026-12-30).
 
 The chain runs on every pull request, towards an epic's branch as towards `main`, and
 none is merged if it fails.

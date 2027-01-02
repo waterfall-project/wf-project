@@ -182,6 +182,8 @@ describe("the shell", () => {
     expect(document.cookie).toContain(`${SIDEBAR_COOKIE}=false`);
     const nav = screen.getByRole("navigation", { name: "Fonctions" });
     const link = within(nav).getByRole("link", { name: "Liste des projets" });
+    // A key first: after a click, a focus no key preceded opens no tooltip (radix-ui 1.10).
+    await userEvent.keyboard("{Shift}");
     act(() => {
       link.focus();
     });
@@ -308,6 +310,8 @@ describe("the shell", () => {
       await within(crumbs).findByRole("link", { name: "Modernisation du poste de commande" }),
     ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}&as_of=2026-05-31`);
     await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    // A key first: after a click, a focus no key preceded opens no tooltip (radix-ui 1.10).
+    await userEvent.keyboard("{Shift}");
     const choice = screen.getByRole("button", { name: /^Modernisation du poste de commande/ });
     act(() => {
       choice.focus();
@@ -326,6 +330,8 @@ describe("the shell", () => {
       </main>,
     );
     await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    // A key first: after a click, a focus no key preceded opens no tooltip (radix-ui 1.10).
+    await userEvent.keyboard("{Shift}");
     const choice = await screen.findByRole("button", {
       name: /^Modernisation du poste de commande/,
     });

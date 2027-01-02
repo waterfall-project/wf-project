@@ -543,7 +543,7 @@ export function ContextBanner({
           project={{
             project_id: project.project_id,
             label: project.label,
-            code: project.code ?? null,
+            code: project.code,
             state: project.state,
             reference_revision_id: project.reference_revision_id,
           }}

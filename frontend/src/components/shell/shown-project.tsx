@@ -129,7 +129,7 @@ export function useShownProjectLabel(): () => string | undefined {
 export function ShowProject({ project }: { readonly project: ShownProject }) {
   const { show } = useContext(ShownContext);
   const { project_id, label, state } = project;
-  const code = project.code ?? null;
+  const code = project.code;
   const reference = project.reference_revision_id;
   useEffect(() => {
     show({ project_id, label, code, state, reference_revision_id: reference });

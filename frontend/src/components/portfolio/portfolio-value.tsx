@@ -73,8 +73,8 @@ export function Figure({
 function ValuePeriod({ scope }: { readonly scope: Schemas["PortfolioScope"] }) {
   const t = useTranslations("portfolio.value");
   const locale = useLocale();
-  const from = scope.from ?? null;
-  const to = scope.to ?? null;
+  const from = scope.from;
+  const to = scope.to;
   const date = (value: string) => formatPlanningDate(value, locale);
   const sentence =
     from !== null && to !== null

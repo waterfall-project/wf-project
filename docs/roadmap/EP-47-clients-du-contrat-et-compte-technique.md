@@ -1,10 +1,10 @@
 ---
 id: EP-47
 titre: Employer Waterfall par son contrat depuis un autre programme que le front — au nom d'une personne qui y consent, ou sous un compte technique qui répond de ses actes
-statut: prêt
-depend_de: EP-39
+statut: en cours
+depend_de: EP-39, EP-40
 famille: front, back
-issue:
+issue: 7736
 ---
 
 # EP-47 — Clients du contrat et compte technique
@@ -26,10 +26,17 @@ premières US et une première conception disaient qui a le droit d'employer le 
 un client joint le service, que seule l'installation atteint ; une analyse de sécurité du même jour
 ([`docs/reviews/2026-12-19-clients-du-contrat-securite.md`](../reviews/2026-12-19-clients-du-contrat-securite.md))
 a réuni les solutions et leurs risques, et l'auteur a tranché : un client du contrat est déployé
-dans l'installation, et le service reste hors de l'entrée publique. Ses sept US et sa conception
-sont validées, son plan de lots reste à établir, et la rédaction de la spécification, par l'auteur,
-l'accompagne. Il vient après EP-39, qui modifie le même module des comptes et porte le contrat en
-1.8.0.
+dans l'installation, et le service reste hors de l'entrée publique. Ses sept premières US et sa conception
+sont validées ; la spécification 1.0.16 a écrit ses exigences. Il
+vient après EP-39, livré, qui modifie le même module des comptes.
+
+Il est repris le 2026-12-30, contre la spécification 1.0.17 et le code d'`epic/EP-40` (« Reprise du
+2026-12-30 », dans la conception) : la console du fournisseur d'identité ne s'ouvre sous aucun
+déploiement (#7499), et ce qui s'y déclarait se déclare par ses outils d'administration ; EP-40 a
+refondu l'authentification d'une requête ; et sa branche se tire de celle d'EP-40. Une huitième
+US, US-5850, y prépare la version 0.4.1 : EP-47 entre dans `main` après EP-40, et sa fusion est la
+publication (décision de l'auteur du 2026-12-30). Son plan de lots — seize lots — est validé le
+même jour, et ses issues sont ouvertes (#7736).
 
 ## Ce qui en fait partie
 
@@ -39,13 +46,15 @@ l'accompagne. Il vient après EP-39, qui modifie le même module des comptes et 
 - la session d'un client du contrat et celle d'un compte technique (#6017) : les délais d'une
   personne, la déconnexion et le retrait de l'accord, depuis « Mon compte », qui closent les
   sessions ouvertes par un client, aucun jeton de rafraîchissement pour un compte technique ;
-- le compte technique (#6014) : déclaré dans la console du fournisseur d'identité, rattaché dans
+- la version 0.4.1, préparée sur la branche de l'EPIC en dernier : son numéro, le rapport de ses
+  mesures rejoué, sa note (US-5850) ;
+- le compte technique (#6014) : déclaré chez le fournisseur d'identité, par ses outils d'administration, rattaché dans
   Waterfall par un gestionnaire de comptes, qui le choisit parmi les comptes déclarés, avec son
   libellé puis ses rôles ; refusé tant qu'il n'est pas rattaché ; hors du décompte du dernier
   administrateur ;
 - le client inscrit au journal d'audit (#6018), sa colonne et son filtre à l'écran du journal ;
 - l'emploi du contrat par un programme, qui n'est pas un échange hors liste (#6016), et la façon
-  d'obtenir un jeton, écrite au contrat et dans le guide d'installation ;
+  d'obtenir un jeton, écrite au contrat et dans les pages d'exploitation (`docs/exploitation`) ;
 - le chemin d'un client vers le service : déployé dans l'installation, par son réseau interne, le
   service restant hors de l'entrée publique ; et le cloisonnement réseau qui le rend sûr ;
 - ce que tout client doit pouvoir lire et dire (#6815) : la version du contrat servie, sous
@@ -54,8 +63,10 @@ l'accompagne. Il vient après EP-39, qui modifie le même module des comptes et 
 ## Ce qui n'en fait pas partie
 
 - tout programme qui emploie le contrat : cet EPIC livre la porte et sa preuve, aucun client ;
+- le tag, la release et le déploiement de la v0.4.1, et les jeux de données que l'auteur fusionne
+  dans `main` en parallèle : US-5850 prépare la version, l'auteur la publie ;
 - la création d'un client ou d'un secret depuis un écran de Waterfall — écartée par l'auteur le
-  2026-12-19 : elle se fait dans la console du fournisseur d'identité ;
+  2026-12-19 : elle se fait chez le fournisseur d'identité, par ses outils d'administration ;
 - une opération du contrat réservée à un client, ou un droit tiré du client — contre #6015 ;
 - l'extraction de l'ERP (FLX-08), qui reste hors de Waterfall (#6016) ;
 - le service d'API routé par l'entrée publique, et un client hébergé hors de l'installation —
@@ -85,7 +96,10 @@ reste celle des EPIC qui les closent : `WF-ARC-0030-A`, `WF-SEC-0020-A`, `WF-SEC
 `WF-INTF-0150-A`, `WF-ADM-0050-A`, `WF-ADM-0120-A` et `WF-SEC-0010-A`.
 
 La spécification 1.0.16, du 2026-12-21, a écrit ces Vérif tels que proposés : les critères qui
-les citent portent désormais son texte, et ses exigences nouvelles ont leur identifiant.
+les citent portent désormais son texte, et ses exigences nouvelles ont leur identifiant. La 1.0.17,
+du 2026-12-30, ne change que le corps et le motif de `WF-ADM-0210-A` — le compte technique se
+déclare « chez le fournisseur d'identité […] avec les outils d'administration de ce fournisseur »,
+et non plus dans sa console (#7499) — : aucun Vérif cité ici ne change.
 
 Le cadrage précède la spécification (décision de l'auteur du 2026-12-13, comme pour EP-30, EP-44,
 EP-45 et EP-46) : les US ci-dessous portent, là où le texte manque, un « Vérif proposé », que son
@@ -128,14 +142,20 @@ Ce qui manque au contrat, donc le précède ; les noms et les formes s'arrêtent
 
 ## Préalables
 
-EP-39 livré, pour tirer `epic/EP-47` de `main`. La révision de la spécification qui porte #6014 à
-#6018, par l'auteur, avant les lots qui en dépendent.
+EP-39 est livré, et la spécification 1.0.16 porte #6014 à #6018.
+
+Par exception (README de la roadmap, « Branches » ; décision de l'auteur du 2026-12-30),
+`epic/EP-47` se tire d'`epic/EP-40` dès la fusion d'US-5760/L4 (#7614), son lot pivot, qui pose la
+migration `0084` ; elle porte alors l'authentification refondue par US-5750/L2, les migrations
+`0081` à `0084` et le contrat 1.12.0. Elle reprend `epic/EP-40` à chaque lot que celle-ci fusionne,
+et se fusionne dans `main` après elle, jamais avant. EP-47 se livre sur un autre poste qu'EP-40 :
+ses livreurs ne prennent pas les créneaux de ses mesures.
 
 ## Définition de fini
 
 Validée par l'auteur le 2026-12-19, avec les US :
 
-- sur la plateforme de service, un client déclaré dans la console du fournisseur d'identité, et
+- sur la plateforme de service, un client déclaré chez le fournisseur d'identité, par `kcadm.sh`, et
   lui seul, obtient un jeton que le service accepte, au nom d'une personne qui y a consenti ; un
   client non déclaré est refusé ;
 - un compte technique déclaré puis rattaché, doté du seul droit d'importer les coûts réels et
@@ -148,28 +168,39 @@ Validée par l'auteur le 2026-12-19, avec les US :
 - le service d'API ne répond pas par l'entrée publique, et, sur une installation par le chart, un
   pod que l'exploitant n'a pas désigné ne joint ni le service, ni la base, ni Redis ;
 - `make check` passe sur `epic/EP-47`, et `make requirements` cite chaque phrase des Vérif que la
-  révision de la spécification aura écrits.
+  révision de la spécification aura écrits ;
+- ajouté le 2026-12-30 : la branche porte la version 0.4.1, le rapport de ses mesures et sa note,
+  et les contrôles de publication de la chaîne y passent (US-5850).
 
 ## Constats reçus
 
-Ouvert au cadrage, le 2026-12-19, à trancher par l'auteur avant le lot du contrat ; il se
-rattachera à l'issue de l'EPIC à son ouverture :
+Ouvert au cadrage, le 2026-12-19, et tranché par l'auteur le même jour (« Décisions du cadrage ») ;
+rattaché à l'ouverture des issues, le 2026-12-30 :
 
 - #6815 — contrat : la version du contrat servie ne se lit par aucune opération, et l'en-tête de
-  corrélation qu'un client envoie n'est pas déclaré ; il relève d'US-5320.
+  corrélation qu'un client envoie n'est pas déclaré ; corrigé par US-5320/L1 pour la déclaration et
+  US-5320/L2 pour le service.
+
+Ouvert à l'ouverture des issues, le 2026-12-30 :
+
+- #7759 — contrat : la montée de version d'EP-47, que l'auteur accepte avant US-5320/L1, qu'elle
+  bloque.
 
 ## Décisions du cadrage
 
-Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra :
+Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra.
+Là où elles disaient « dans la console », elles disent depuis le 2026-12-30 « chez le fournisseur
+d'identité, par ses outils d'administration » : la console ne s'ouvre pas (#7499), et la décision
+— hors de Waterfall, chez le fournisseur — ne change pas :
 
-- **Un compte technique se déclare dans la console du fournisseur d'identité et se rattache dans
+- **Un compte technique se déclare chez le fournisseur d'identité, par ses outils d'administration, et se rattache dans
   Waterfall.** Waterfall ne reçoit jamais son secret, et son compte de service auprès du
   fournisseur garde ses droits. Écartés : la création depuis l'écran des comptes, qui ferait passer
   le secret par Waterfall et lui donnerait la gestion des clients du fournisseur ; l'admission
   d'office à la première requête, sans geste dans Waterfall.
 - **Le gestionnaire de comptes choisit le compte technique à rattacher dans la liste de ceux que le
   fournisseur déclare et que Waterfall n'a pas rattachés.** Écarté : saisir son identifiant, qui ne
-  montre à personne la liste des comptes déclarés mais demande de le recopier de la console.
+  montre à personne la liste des comptes déclarés mais demande de le recopier de chez le fournisseur.
 - **Un compte technique porte tout rôle, mais n'est pas retenu comme dernier administrateur.** Il
   reste toujours une personne capable d'administrer. Écartés : le compter comme tout compte ; lui
   interdire les rôles d'administration, contre `WF-ADM-0020-A`.
@@ -196,15 +227,16 @@ Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conc
   client gardée à part. Écartés : une opération publique, qui dirait à quiconque quelle version
   tourne ; déclarer l'en-tête tel que le service le traite, qui laisse l'appelant choisir le lien
   entre les inscriptions d'une action ; ne rien garder du client.
-- **Un compte technique n'a pas d'annulation des saisies, et son secret se renouvelle dans la
-  console** : admis et écrits. Écartée : une expiration du secret imposée par la configuration
+- **Un compte technique n'a pas d'annulation des saisies, et son secret se renouvelle chez le
+  fournisseur d'identité** : admis et écrits. Écartée : une expiration du secret imposée par la configuration
   livrée.
 - **Ni limite de débit dans le service, ni client inscrit sur chaque écriture, ni mode en lecture
   seule, ni lecture nouvelle de retour d'expérience.** Un client porte son plafond ; la comparaison
   de révisions montre ce qu'il a écrit ; il hérite des droits du compte, et « consulter tous les
   projets » est un réglage de l'entreprise.
 - **EP-47 dépend d'EP-39.** Écartés : attendre aussi EP-36 ; ne dépendre de rien et régler le
-  conflit sur le module des comptes à la reprise de `main`.
+  conflit sur le module des comptes à la reprise de `main`. Depuis le 2026-12-30, il dépend aussi
+  d'EP-40 (« Reprise du 2026-12-30 »).
 
 ## Conception
 
@@ -250,7 +282,7 @@ Dans `deploy/keycloak/realm/waterfall.yaml`, la configuration que toute installa
 
 - un **périmètre de client `waterfall-api`**, qui porte le mappeur d'audience `waterfall-api`.
   « Déclaré pour l'API » veut dire : le client porte ce périmètre, que l'administrateur lui donne
-  dans la console. Le front garde son mappeur propre, et ne reçoit pas le périmètre ;
+  par `kcadm.sh`. Le front garde son mappeur propre, et ne reçoit pas le périmètre ;
 - une **politique de client** du royaume qui impose le consentement à tout client porteur de ce
   périmètre et ouvert au flux du code d'autorisation, et lui refuse le jeton hors ligne : celui qui
   déclare un client n'a pas à y penser (US-5270), et le front, qui n'a pas le périmètre, n'est pas
@@ -270,8 +302,10 @@ s'en servent ; aucune installation ne les reçoit, comme `waterfall-test` aujour
 
 ### Tables et migrations
 
-Quatre migrations, une par table touchée, numérotées à la suite de celles de `main` au moment du
-lot ; aucune ne réécrit une ligne existante.
+Quatre migrations, une par table touchée, numérotées à la suite de celles d'`epic/EP-40` au moment
+du lot, donc après `0084` (US-5760/L4) ; aucune ne réécrit une ligne existante. Si EP-40 fusionne
+encore une migration — l'index de `node` par sa lignée, que la mesure d'US-5400 peut retenir —, celui
+des deux lots qui fusionne le second renumérote la sienne, à la reprise d'`epic/EP-40`.
 
 **`user_account`.** Un compte technique est une ligne de cette table, et non d'une table à part :
 les contributeurs, l'auteur d'une révision, les colonnes d'audit et le journal désignent tous un
@@ -323,19 +357,33 @@ le porte (US-5310) ; nul pour une tâche que la plateforme demande.
 - **`api/authentication.py`** — `identify` refuse un jeton émis avant la fermeture de son client
   pour ce compte (`SESSION_REVOKED`), refuse le compte de service d'un client non rattaché
   (`ACCOUNT_NOT_ADMITTED`, comme aujourd'hui), et ne note pas de première connexion pour un compte
-  technique. `CallingAccount` porte le client.
+  technique. `CallingAccount` porte le client. Depuis US-5750 d'EP-40, `identify` lit en une seule
+  transaction le compte et ce que les gardes jugeront (`Standings`), et juge ses refus par
+  `refusal_of` : la fermeture du client du jeton se lit dans cette transaction, avec le compte, et
+  se juge dans `refusal_of`, avant toute lecture d'habilitation — rien d'autre n'est lu d'un
+  appelant refusé. Elle n'ouvre aucune transaction de plus et n'envoie qu'une instruction au plus ;
+  `backend/tests/test_request_fixed_cost.py`, qui tient ces deux comptes, change dans le même lot,
+  avec le chiffre.
 - **`api/users.py`, `api/me.py`, `api/audit.py`** — les opérations ci-dessous.
-- **le worker** — une tâche relit le client de sa demande et le donne à ses inscriptions.
+- **le worker** — une tâche relit le client de sa demande et le donne à ses inscriptions. Un genre
+  planifié — `purge`, et `portfolio_warm` qu'EP-40 ajoute au même `platform/tasks` (US-5390) — n'a
+  ni demandeur ni client.
 - **`platform/correlation.py`, `api/middleware.py`** — la corrélation est toujours tirée par le
   service ; la référence du client, lue à part, suit la requête dans ses journaux et ses
   inscriptions.
-- **`deploy/helm`, `deploy/compose`** — les règles de réseau et les réseaux ci-dessus ; le guide
-  d'installation dit comment un client du contrat se déploie et s'étiquette.
+- **`deploy/helm`, `deploy/compose`** — les règles de réseau et les réseaux ci-dessus ; les pages
+  d'exploitation (`docs/exploitation`) disent comment un client du contrat se déploie et s'étiquette.
 - **le front** — l'écran des comptes (le rattachement, le libellé, l'origine et son filtre, les
   commandes qu'un compte technique n'a pas), « Mon compte » (la carte des accords), l'écran du
   journal (la colonne, le filtre, sa place dans l'adresse), les messages des deux langues et les
   aides en ligne des trois écrans. Le nom d'un compte s'y calcule déjà en un endroit
-  (`components/account/account-name.ts`).
+  (`components/account/account-name.ts`). Un lien s'y écrit par `AppLink`, comme dans les cellules
+  du journal depuis US-5730 d'EP-40, non par `next/link`.
+- **`docs/exploitation`** — `raccorder-un-fournisseur.md`, « Déclarer un compte technique », livrée
+  par US-5680 d'EP-49, et `administrer-keycloak.md` : la page donne le périmètre `waterfall-api` au
+  lieu du mappeur d'audience propre, reçoit la déclaration d'un client qui agit au nom d'une
+  personne, et ne dit plus que Waterfall ne rattache pas ; le test des outils qui tient ses
+  commandes suit.
 - **les données témoins** — un compte technique, rattaché, contributeur du projet témoin avec le
   seul droit d'importer les coûts réels, et une inscription au journal sous son client ; les
   inscriptions témoins des personnes portent le client du front, celles de la plateforme aucun.
@@ -343,8 +391,9 @@ le porte (US-5310) ; nul pour une tâche que la plateforme demande.
 ### Modifications du contrat
 
 Une issue « contrat », que l'auteur tranche avant le premier lot, et une entrée de
-`docs/api/DECISIONS.md` (« La version 1.9.0 : le contrat d'EP-47 », à la suite de la 1.8.0
-d'EP-39). Rien n'est retiré ni renommé :
+`docs/api/DECISIONS.md` (« La version … : le contrat d'EP-47 »). Sa version est la mineure qui suit
+celle d'`epic/EP-40` au moment du lot : 1.13.0 après la 1.12.0 d'EP-40, si EP-40 n'en prend pas
+d'autre d'ici là. Rien n'est retiré ni renommé :
 
 - `UserOrigin` reçoit `technical` ; le compte lu reçoit `label`, nul hors d'un compte technique, et
   ses commandes disponibles n'offrent à un compte technique ni l'anonymisation, ni le lien de mot de
@@ -352,7 +401,7 @@ d'EP-39). Rien n'est retiré ni renommé :
   refuse d'y écrire un nom, une adresse ou un nœud ; `listUsers` filtre déjà par origine ;
 - deux opérations, sous la permission de modifier la gestion des utilisateurs :
   `listDeclaredTechnicalAccounts`, les comptes techniques déclarés et non rattachés, chacun par
-  l'identifiant de son client et le nom que la console lui donne ; `attachTechnicalAccount`, qui en
+  l'identifiant de son client et le nom que le fournisseur lui donne ; `attachTechnicalAccount`, qui en
   rattache un avec son libellé — 409 s'il l'est déjà ou si le libellé est pris, 422 s'il n'est pas
   déclaré, 503 sans le fournisseur ;
 - deux opérations du compte appelant, sans permission : `listMyClientGrants`, les clients auxquels
@@ -372,7 +421,7 @@ d'EP-39). Rien n'est retiré ni renommé :
 
 ### Ordre de construction
 
-1. Le contrat : l'issue tranchée, la version 1.9.0, les exemples témoins, le faux back et le client
+1. Le contrat : l'issue tranchée, sa version, les exemples témoins, le faux back et le client
    engendré. Tout le reste le consomme.
 2. Le royaume livré et la lecture du jeton : le périmètre, la politique, la réapplication qui ne
    supprime plus, les clients d'essai, `Bearer.client`. US-5270 se prouve ici, contre Keycloak.
@@ -384,6 +433,8 @@ d'EP-39). Rien n'est retiré ni renommé :
 7. Le cloisonnement réseau (US-5330), que rien d'autre n'attend, à tout moment après le contrat.
 8. Le parcours de preuve et les deux guides (US-5320), en dernier : ils éprouvent tout ce qui
    précède, joués depuis un client déployé dans l'installation.
+9. La version 0.4.1 (US-5850), après tout le reste : EP-40 livré dans `main`, `main` reprise, la
+   mesure rejouée sur le poste de référence.
 
 ### Décisions
 
@@ -392,8 +443,8 @@ d'EP-39). Rien n'est retiré ni renommé :
   tables.
 - **« Déclaré » se lit dans le jeton, par son audience, et non dans une liste que Waterfall
   tiendrait.** Le service ne connaît pas les clients ; il refuse le jeton qui n'est pas pour lui.
-  Écartée : une table des clients admis dans Waterfall, qu'il faudrait tenir en accord avec la
-  console et qui ferait d'un écran de Waterfall un lieu de déclaration (contre la décision du
+  Écartée : une table des clients admis dans Waterfall, qu'il faudrait tenir en accord avec le
+  fournisseur et qui ferait d'un écran de Waterfall un lieu de déclaration (contre la décision du
   2026-12-19).
 - **Le consentement est imposé par une politique du royaume, non par la case que coche celui qui
   déclare le client.** Écartées : la consigne du guide seule, qu'un oubli défait sans que rien le
@@ -413,7 +464,7 @@ d'EP-39). Rien n'est retiré ni renommé :
   fournisseur n'enregistre pas n'est pas dit fait (US-5280). Écarté : l'ordre inverse, qui
   fermerait la session sans retirer l'accord, que le client retrouverait sans rien demander.
 - **Le client est inscrit par son identifiant seul.** Waterfall ne tient pas le libellé d'un
-  client. Écarté : lire son nom dans la console à chaque inscription, qui demande un droit de plus
+  client. Écarté : lire son nom chez le fournisseur à chaque inscription, qui demande un droit de plus
   et un appel au fournisseur dans chaque écriture auditée.
 - **Le schéma de sécurité du contrat reste le jeton porteur.** Écarté : déclarer les flux
   OAuth 2 avec leurs adresses, qui dépendent de l'installation et changeraient le client engendré
@@ -421,13 +472,61 @@ d'EP-39). Rien n'est retiré ni renommé :
 - **Les clients d'essai ne vivent que dans le royaume de développement.** Écarté : un client
   d'exemple livré désactivé, qui serait un client livré (contre « aucun client », ci-dessus).
 
+### Reprise du 2026-12-30
+
+Le cadrage du 2026-12-19 est relu contre `origin/epic/EP-40` (`2650f75f6`, contrat 1.12.0,
+migrations `0081` à `0083`) et contre la spécification 1.0.17. Ce qui en sort, chaque décision avec
+son option écartée :
+
+- **Ce qui se faisait « dans la console » se fait par `kcadm.sh`.** La console de Keycloak ne
+  s'ouvre sous aucun déploiement (#7499, `docs/exploitation/administrer-keycloak.md`), et la
+  spécification 1.0.17 dit « les outils d'administration de ce fournisseur ». Les critères propres
+  d'US-5270 et d'US-5290, la définition de fini et les essais du premier lot du royaume le disent.
+  Écartée : rouvrir la console, par l'entrée ou par un autre chemin, ce qui exposerait le royaume
+  `master` que la porte ferme.
+- **« Déclaré pour l'API » reste le périmètre `waterfall-api`, et la page d'exploitation s'y
+  range.** La page livrée par US-5680 (EP-49) donne au client d'un compte technique un mappeur
+  d'audience qui lui est propre ; elle donnera le périmètre, pour un compte technique comme pour un
+  client qui agit au nom d'une personne, parce que la politique de consentement se pose sur lui.
+  Un compte technique déclaré selon la page de la 0.4.0 reste accepté tel quel une fois rattaché :
+  son jeton porte l'audience, et le consentement ne le concerne pas. Écartées : aligner la
+  conception sur le mappeur propre, qui laisserait le consentement à la case que coche celui qui
+  déclare (contre la décision du 2026-12-19) ; reprendre à la montée de version les clients déjà
+  déclarés, que Waterfall ne gère pas.
+- **Limite admise, et écrite dans la page : un client à qui l'on donne l'audience par un mappeur
+  écrit à la main, hors du périmètre, échappe à la politique de consentement.** Qui administre le
+  fournisseur peut toujours le faire ; la page ne donne que le périmètre, et le dit. Écarté : un
+  contrôle par le service, qui ne voit ni le périmètre ni le consentement.
+- **`epic/EP-47` se tire d'`epic/EP-40`, dès la fusion d'US-5760/L4 (#7614), et EP-47 dépend
+  d'EP-40.** EP-40 a refondu `identify`, pris les migrations `0081` à `0084` et porté le contrat en
+  1.12.0 ; aucun de ses lots restants n'écrit dans les comptes, le journal, le royaume ou le chart.
+  Restent trois rencontres, réglées à la reprise d'`epic/EP-40` : une migration de plus si la
+  mesure d'US-5400 retient son index, `platform/tasks.py` (US-5390), et le test du coût fixe d'une
+  requête, qu'US-5750/L3 touche aussi. Écartées : tirer de `main` sans attendre, qui ferait écrire
+  le lot de l'authentification contre l'ancien `identify` ; attendre la livraison d'EP-40, qui met
+  EP-47 derrière toute sa campagne de mesure.
+- **La fermeture par client se lit avec le compte**, dans la transaction unique d'US-5750
+  (« Modules touchés »). Écartée : une transaction à part dans `identify`, qui rendrait à chaque
+  requête ce qu'EP-40 a retiré.
+- **La version du contrat ne s'écrit plus d'avance** : elle se prend au lot du contrat. Écartée :
+  1.13.0 écrite ici, qu'une modification conditionnelle d'EP-40 rendrait fausse.
+- **EP-47 porte la montée de version 0.4.1** (auteur, 2026-12-30) : il entre dans `main` après
+  EP-40, et sa pull request vers `main` est la publication, comme celle d'EP-48 pour la 0.4.0.
+  Écarté : la monter dans EP-40, qui publierait une version sans la porte des intégrations.
+- **Le rapport de mesures de la 0.4.1 est rejoué par le lot de version**, sur `epic/EP-47`, EP-40
+  repris, et remplace celui d'US-5480 (auteur, 2026-12-30) : la version publiée est celle qui est
+  mesurée, comme pour la 0.4.0. Il se prend sur le poste de référence, celui du rapport 0.4.0, et
+  non sur le poste où EP-47 se livre. Écartés : garder le rapport d'EP-40, qui ne mesure pas la
+  lecture qu'EP-47 ajoute à chaque requête ; le rejouer sur l'autre poste, dont les durées ne se
+  comparent pas à celles de la 0.4.0.
+
 ### Ce que le premier lot du royaume doit éprouver
 
 Trois comportements du fournisseur que la conception suppose, et que rien dans `main` ne prouve
 encore ; chacun a son test contre Keycloak, et celui qui ne tient pas revient à l'auteur avant
 d'aller plus loin :
 
-- la politique de client impose bien le consentement à un client créé dans la console, et l'outil
+- la politique de client impose bien le consentement à un client créé par `kcadm.sh`, et l'outil
   qui applique la configuration sait l'écrire ;
 - le retrait d'un accord par l'API d'administration empêche le renouvellement du jeton de ce client
   sans fermer la session du front ;
@@ -440,7 +539,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-ARC-0120-A`, `WF-ARC-0030-A`
 - **opérations** : `getMe`
-- **issue** :
+- **issue** : #7741
 
 **En tant qu'** exploitant, **je veux** déclarer dans le fournisseur d'identité un programme autre que le front, pour qu'il emploie le contrat au nom de la personne qui s'y connecte, **afin que** l'IHM livrée ne soit pas la seule façon d'employer Waterfall, sans que chaque installation ouvre cette porte à sa façon (#6015).
 
@@ -453,14 +552,15 @@ d'aller plus loin :
 - écart : `WF-ARC-0030-A` — « Le navigateur ne détient aucun jeton. » : constaté par son EPIC d'origine, non touché ; la phrase ne vaut que pour le front.
 - propre à l'US (Vérif de la spécification 1.0.16, #6015, pour l'exigence nouvelle « Clients du contrat ») : « Un client déclaré, au nom d'une personne, obtient par le contrat ce que cette personne obtient par le front, et se voit refuser ce qui lui est refusé. Un jeton délivré à un client non déclaré pour l'API est refusé. Aucune opération du contrat ne dépend du client qui l'appelle. »
 - propre à l'US (Vérif de la spécification 1.0.16, #6015, commentaire du 2026-12-19) : « À sa première connexion par un client déclaré autre que le front, la personne se voit demander son accord ; si elle le refuse, le client n'obtient aucun jeton. L'accord retiré, le client n'agit plus en son nom tant qu'elle ne l'a pas redonné. »
-- propre à l'US (#6015) : un client se déclare dans la console du fournisseur d'identité, par l'administrateur de l'installation, sans rien écrire dans Waterfall ni redéployer ; le guide d'installation dit comment, pour un client qui agit au nom d'une personne — le flux du code d'autorisation avec preuve de possession — et pour un compte technique (US-5290).
+- propre à l'US (#6015, #7499) : un client se déclare chez le fournisseur d'identité, avec ses outils d'administration (`kcadm.sh`), par l'administrateur de l'installation, sans rien écrire dans Waterfall ni redéployer ; la page d'exploitation (`docs/exploitation/raccorder-un-fournisseur.md`) dit comment, pour un client qui agit au nom d'une personne — le flux du code d'autorisation avec preuve de possession — et pour un compte technique (US-5290).
 - propre à l'US : un client déclaré survit à une nouvelle application de la configuration livrée du fournisseur d'identité, à une montée de version comme à une restauration.
 - propre à l'US (décision du 2026-12-19) : un client du contrat est déployé dans l'installation et joint le service par son réseau interne ; l'entrée publique ne route pas le service, et un client hébergé ailleurs ne l'atteint pas (US-5330).
 - propre à l'US : le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front.
+- propre à l'US (reprise du 2026-12-30) : la page d'exploitation déclare un client par le périmètre `waterfall-api`, et non par un mappeur d'audience propre, pour un compte technique comme pour un client qui agit au nom d'une personne ; elle dit qu'un client à qui l'audience est donnée autrement échappe à la demande d'accord ; le test des outils qui tient ses commandes suit. Un compte technique déclaré selon la page de la 0.4.0 reste accepté une fois rattaché.
 - écart : `WF-ARC-0120-A` — « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 - écart : `WF-ARC-0120-A` — « Le service ne répond pas par l'entrée publique. » : ajouté par la spécification 1.0.16 (#6015) ; US-5330 le réalise.
 
-**Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client dans la console. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
+**Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client par `kcadm.sh`. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
 
 **Hors périmètre.** Le retrait de l'accord et les délais de session (US-5280). Le compte technique (US-5290). Le client au journal (US-5310).
 
@@ -471,7 +571,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-SEC-0020-A`
 - **opérations** : `getMe`, `setUserActivation`
-- **issue** :
+- **issue** : #7752
 
 **En tant qu'** administrateur, **je veux** qu'un programme ne tienne jamais un jeton qui survive aux délais d'une personne, à sa déconnexion, au retrait de son accord ou à la désactivation de son compte, **afin que** la révocation garde son effet immédiat quel que soit le client (#6017).
 
@@ -500,7 +600,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-ADM-0210-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `getUser`, `updateUser`, `setUserActivation`, `anonymizeUser`, `setUserAccessRoles`, `createUser`
-- **issue** :
+- **issue** : #7747
 
 **En tant qu'** administrateur, **je veux** donner à un programme qui agit sans personne devant lui un compte à son nom, avec les seuls droits de sa tâche, **afin qu'** il réponde de ses actes au journal sans emprunter le compte de quelqu'un (#6014).
 
@@ -509,7 +609,7 @@ d'aller plus loin :
 - écart : `WF-ADM-0050-A` — « La création d’un compte sans nom, sans prénom ou sans adresse est refusée, de même que celle d’un compte dont l’adresse est déjà portée par un autre. » : constaté par son EPIC d'origine pour un compte de personne, non touché ; un compte technique ne se crée pas, il se rattache, et n'a ni nom, ni prénom, ni adresse (#6014 soumet à l'auteur la phrase qui le dit).
 - écart : `WF-ADM-0050-A` — « Le nom, le prénom et l’adresse d’un compte de l’annuaire ou d’un fournisseur externe ne sont pas modifiables dans Waterfall, hors leur anonymisation (WF-ADM-0060). » : constaté par son EPIC d'origine, non touché.
 - propre à l'US (Vérif de la spécification 1.0.16, #6014, commentaire du 2026-12-19, pour l'exigence nouvelle « Compte technique ») : « Un compte technique déclaré dans le fournisseur d'identité et non rattaché est refusé. Rattaché sans rôle, il n'a aucun droit. Doté du seul droit d'importer les coûts réels, contributeur d'un projet, il y dépose et applique un import ; le journal d'audit nomme ce compte. La même opération sur un projet dont il n'est pas contributeur est refusée. Désactivé, il est refusé à la requête suivante. Il ne peut pas ouvrir de session par l'écran de connexion. Aucun écran de Waterfall ne demande, n'affiche ni ne permet de saisir son secret. »
-- propre à l'US (décision du 2026-12-19) : l'écran des comptes offre, à qui peut modifier la gestion des utilisateurs, de rattacher un compte technique : il le choisit dans la liste de ceux que le fournisseur d'identité déclare et que Waterfall n'a pas rattachés, et lui donne un libellé. Les clients livrés avec la plateforme n'y figurent pas. La liste vide le dit, et renvoie au guide d'installation.
+- propre à l'US (décision du 2026-12-19) : l'écran des comptes offre, à qui peut modifier la gestion des utilisateurs, de rattacher un compte technique : il le choisit dans la liste de ceux que le fournisseur d'identité déclare et que Waterfall n'a pas rattachés, et lui donne un libellé. Les clients livrés avec la plateforme n'y figurent pas. La liste vide le dit, et renvoie à la page d'exploitation.
 - propre à l'US (#6014) : le compte rattaché naît actif et sans rôle ; ses rôles lui sont donnés ensuite, comme à tout compte, et le rattachement comme l'attribution s'inscrivent au journal d'audit.
 - propre à l'US (#6014) : son libellé est obligatoire, unique parmi les comptes techniques, et modifiable ; il tient lieu de nom partout où un compte s'affiche — listes, contributeurs, auteur d'une révision, journal.
 - propre à l'US (décision du 2026-12-19) : il n'a ni rattachement à un nœud d'organisation, ni langue, ni avatar ; ses refus lui sont rendus dans la langue par défaut de l'installation.
@@ -518,11 +618,11 @@ d'aller plus loin :
 - propre à l'US (#6014) : la lecture des comptes du fournisseur d'identité ne le crée pas, ne le modifie pas et ne le désactive pas.
 - propre à l'US (#6014) : il s'inscrit parmi les contributeurs d'un projet, et y est proposé, comme tout compte actif.
 - propre à l'US (décision du 2026-12-19) : ce qu'un compte technique écrit n'entre pas dans l'historique annulable, et l'annulation lui est refusée (`SESSION_ID_MISSING`), comme aujourd'hui pour tout appelant sans session de connexion (#2472) ; le guide du contrat le dit.
-- propre à l'US (décision du 2026-12-19) : le secret d'un compte technique se renouvelle dans la console du fournisseur d'identité, par l'exploitant ; rien dans Waterfall ne le fait expirer, et le guide d'installation dit de le renouveler et de ne donner au compte que les rôles de sa tâche.
+- propre à l'US (décision du 2026-12-19) : le secret d'un compte technique se renouvelle chez le fournisseur d'identité, par `kcadm.sh`, par l'exploitant ; rien dans Waterfall ne le fait expirer, et la page d'exploitation dit de le renouveler et de ne donner au compte que les rôles de sa tâche.
 
 **Notes de réalisation.** L'admission refuse aujourd'hui un sujet que le royaume ne tient pas pour une personne (`ACCOUNT_NOT_ADMITTED`, `core/users/provider.py`), et la lecture des comptes laisse de côté les comptes de service du royaume (`platform/keycloak_admin.py`) : le rattachement est la seule voie d'entrée d'un compte technique. Le compte de service de Waterfall ne gère que les utilisateurs du royaume ; la liste des comptes déclarés doit se lire sans lui donner la gestion des clients (décision du 2026-12-19). `createUser` reste la création d'un compte local.
 
-**Hors périmètre.** Le décompte du dernier administrateur (US-5300). Le jeton d'un compte technique (US-5280). La déclaration dans la console, qui n'est pas un écran de Waterfall.
+**Hors périmètre.** Le décompte du dernier administrateur (US-5300). Le jeton d'un compte technique (US-5280). La déclaration chez le fournisseur d'identité, qui n'est pas un écran de Waterfall.
 
 ---
 
@@ -531,7 +631,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-ADM-0120-A`
 - **opérations** : `setUserActivation`, `setUserAccessRoles`
-- **issue** :
+- **issue** : #7751
 
 **En tant qu'** administrateur, **je veux** qu'un compte technique doté d'un rôle d'administration ne suffise jamais à tenir la règle du dernier administrateur, **afin qu'** il reste toujours une personne capable d'administrer l'installation (#6014, décision du 2026-12-19).
 
@@ -556,7 +656,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-SEC-0030-A`
 - **opérations** : `listAuditEvents`, `listAuditFacets`
-- **issue** :
+- **issue** : #7755
 
 **En tant qu'** administrateur, **je veux** lire sur chaque inscription du journal par quel client son auteur a agi, et retrouver tout ce qu'un client a fait, **afin de** ne pas attribuer à une personne un geste qu'un programme a fait pour elle (#6018).
 
@@ -586,7 +686,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-INTF-0150-A`
 - **opérations** : `getMe`
-- **issue** :
+- **issue** : #7737
 
 **En tant que** développeur d'un programme qui s'intègre à Waterfall, **je veux** lire dans le contrat publié comment m'authentifier, et y trouver les mêmes règles de contrôle et d'idempotence que l'IHM, **afin de** m'y raccorder sans autre document que lui (#6015, #6016).
 
@@ -599,7 +699,7 @@ d'aller plus loin :
 - propre à l'US : un parcours de preuve, joué par le contrat seul contre la plateforme de service, sous un compte technique puis au nom d'une personne : lire un projet, y déposer et appliquer un import de coûts réels, relire le compte rendu, et se voir refuser la même chose sur un projet dont le compte n'est pas contributeur.
 - propre à l'US (#6815, décision du 2026-12-19) : un client lit, une fois authentifié, la version du contrat que l'installation sert (`getMe`) ; aucune opération sans authentification ne la donne.
 - propre à l'US (#6815, décision du 2026-12-19) : le service tire toujours l'identifiant de corrélation d'une requête et le rend ; il ne reprend pas celui qu'un appelant envoie. Un client peut donner à son appel sa propre référence, que le service inscrit à côté, dans ses journaux et au journal d'audit, sans jamais la tenir pour le lien entre les inscriptions d'une action.
-- propre à l'US : le guide d'installation décrit la déclaration d'un client et celle d'un compte technique, son déploiement dans l'installation, et le guide du contrat (`docs/api/README-fr.md` et sa traduction) la façon d'obtenir un jeton et de le renouveler.
+- propre à l'US : les pages d'exploitation (`docs/exploitation`) décrivent la déclaration d'un client et celle d'un compte technique par `kcadm.sh`, le rattachement du compte technique, que la page de la 0.4.0 disait absent, son déploiement dans l'installation, et le guide du contrat (`docs/api/README-fr.md` et sa traduction) la façon d'obtenir un jeton et de le renouveler.
 
 **Notes de réalisation.** Le contrat ne déclare aujourd'hui que le jeton porté par l'en-tête ; il est publié sous Apache-2.0 pour qu'on s'y intègre. Le client engendré du front (`make generate-client`) ne doit pas changer de forme parce que le contrat déclare une seconde façon d'obtenir un jeton. Le parcours de preuve n'est pas un client livré : il vit avec les tests.
 
@@ -612,7 +712,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-SEC-0010-A`
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7744
 
 **En tant qu'** exploitant, **je veux** déployer un client du contrat dans mon installation sans lui ouvrir la base ni Redis, et sans ouvrir le service à Internet, **afin qu'** un programme qui n'est pas Waterfall n'atteigne que ce que son jeton lui permet (analyse du 2026-12-19).
 
@@ -626,8 +726,32 @@ d'aller plus loin :
 - propre à l'US : la base, Redis et le stockage objet n'acceptent aucun client du contrat, étiqueté ou non.
 - propre à l'US : le fichier Compose de production sépare de même, par ses réseaux, le service de la base, de Redis et du stockage objet, pour un client qu'on y ajoute.
 - propre à l'US : un test de la chaîne constate, sur un cluster qui applique les règles de réseau, qu'un pod étiqueté joint le service et pas la base, et qu'un pod sans étiquette ne joint ni l'un ni l'autre ; il se déclare non exécuté là où le cluster ne les applique pas.
-- propre à l'US : le guide d'installation dit comment étiqueter un client, que les règles ne valent que sur un cluster qui les applique, et que l'entrée de l'installation peut être restreinte aux adresses d'un client par les annotations que le chart offre déjà.
+- propre à l'US : les pages d'exploitation disent comment étiqueter un client, que les règles ne valent que sur un cluster qui les applique, et que l'entrée de l'installation peut être restreinte aux adresses d'un client par les annotations que le chart offre déjà.
 
-**Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité et le test de restauration (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
+**Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité, le test de restauration et les exportateurs de métriques, ouverts à la seule collecte (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`, `_prometheus.tpl`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
 
 **Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation.
+
+---
+
+## US-5850 — La version 0.4.1 se prépare sur la branche de l'EPIC, et sa fusion dans `main` est la publication
+
+- **statut** : à faire
+- **exigences** : aucune — décision de l'auteur du 2026-12-30 ; la mesure de WF-QUA-0060, que clôt US-2300 (EP-26)
+- **opérations** : celles du parcours de `make measure-version`
+- **issue** : #7758
+
+**En tant qu'** exploitant, **je veux** une version 0.4.1 qui porte les lectures corrigées d'EP-40 et la porte des clients du contrat, mesurée telle qu'elle est publiée, **afin de** la déployer et d'y raccorder des agents et d'autres applications.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision du 2026-12-30) : la version passe à 0.4.1 pour le back et pour le front (`backend/pyproject.toml` et son verrou, `frontend/package.json`) ; l'écran d'état du système l'affiche pour les trois processus.
+- propre à l'US (décision du 2026-12-30) : le rapport des mesures de la version, `docs/measures/0.4.1.json`, est rejoué par `make measure-version` sur `epic/EP-47`, EP-40 livré et `main` reprise, sur le poste de référence, poste seul, jeu de référence restauré ; il remplace celui d'US-5480 (EP-40), et la note de l'US dit le commit mesuré.
+- propre à l'US : le contrôle des mesures de la publication passe — le rapport existe, il est le dernier, et il tient ses objectifs ; un objectif encore dépassé y est chiffré, avec sa note et son issue.
+- propre à l'US : `make requirements-release` passe sur la branche.
+- propre à l'US : la note de la version (`docs/releases/0.4.1.md`) reçoit le brouillon de ce que la version apporte — les EPIC entrés dans `main` depuis la 0.4.0 — et ce que la montée depuis la 0.4.0 demande à un exploitant du fait de cet EPIC : le royaume réappliqué, avec son périmètre et sa politique de client ; les règles de réseau du chart, qui ferment le service à un pod que l'exploitant n'a pas étiqueté ; les réseaux du Compose de production ; l'identifiant de corrélation d'un appelant, qui n'est plus repris. `docs/exploitation/mise-a-jour.md` le dit de même.
+- propre à l'US : le lot se livre en dernier, tous les autres fusionnés ; la pull request d'`epic/EP-47` vers `main` devient alors la publication, que l'auteur fusionne.
+
+**Notes de réalisation.** La 0.4.0 s'est préparée ainsi sur `epic/EP-48` (`b4632d1a7`) : la version, la mesure, la note. La chaîne refuse de publier une version sans le rapport de ses mesures, ou dont le rapport n'est pas le dernier (`tools/src/wftools/release.py`). L'auteur fusionne en parallèle des jeux de données dans `main` : la branche reprend `main` avant la mesure.
+
+**Hors périmètre.** Le tag, la release GitHub et le déploiement, par l'auteur. Le contenu des jeux de données.

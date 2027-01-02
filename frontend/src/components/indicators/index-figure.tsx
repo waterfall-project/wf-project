@@ -29,11 +29,11 @@ export function useIndexText(): (index: IndexValue) => string {
   return useCallback(
     (index) => {
       const { value } = index;
-      const computed = value.is_computable ? (value.value ?? null) : null;
+      const computed = value.is_computable ? value.value : null;
       if (computed !== null) {
         return formatDecimal(computed, locale);
       }
-      const reason = value.reason ?? null;
+      const reason = value.reason;
       return reason === null
         ? t("indicator.notComputable")
         : t("projectIndicators.notComputable", {

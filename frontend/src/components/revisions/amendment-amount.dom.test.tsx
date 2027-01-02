@@ -376,7 +376,7 @@ describe("the last reading of the amount, and the page that prevails", () => {
       expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
     });
     act(() => {
-      readings[0]?.(done(amendment("structures").amount ?? null));
+      readings[0]?.(done(amendment("structures").amount));
     });
     await act(() => Promise.resolve());
     expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");

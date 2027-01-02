@@ -113,6 +113,11 @@ Modifications du contrat que la conception arrêtera, faites avant le code qui l
 EP-44 et EP-45 dans `main`. La révision de la spécification qui porte #6412, #6411 et #6770, pour
 les lots qui en dépendent.
 
+L'EPIC appartient à la version 0.5.0 (décision de l'auteur du 2026-12-31). Sa branche,
+`epic/EP-46`, se tire de `develop` et s'y fusionne (README, « Branches »). Sa conception date du
+2026-12-18, avant qu'EP-40 ne reprenne la lecture des grilles : elle se relit contre le code
+d'EP-40, une fois celui-ci dans `main`, avant que le plan de lots ne s'établisse.
+
 ## Définition de fini
 
 Retenue par l'auteur le 2026-12-18. Constatée sur `epic/EP-46`, avant sa fusion dans
@@ -260,6 +265,50 @@ Décidé par l'auteur le 2026-12-18, sur ce que la page réunie laissait sans r�
 Relevés le même jour et sans objet : créer une tâche en réestimation est déjà permis par
 `WF-RAE-0040-A`, sous la permission du reste à engager ; la grille réestime sur les grandeurs du
 devis, les jours n'existant que dans le fichier.
+
+Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné),
+reportés hors d'EP-40 — ils sont dans les grilles que cet EPIC réunit (`components/grid/`), et se
+reprennent à son plan de lots :
+
+- #7762 — une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
+  « Annuler » défait la duplication ;
+- #7763 — les totaux d'une vue filtrée peuvent rester en retard quand le filtre change pendant
+  l'écriture d'une cellule ; à reproduire d'abord ;
+- #7773 — au reste à engager, l'aperçu d'une duplication refusée en partie propose un plan périmé
+  après une cellule validée.
+
+Reportés à cet EPIC le 2026-12-26 (décision de l'auteur), relevés aux essais du jeu de données de
+démonstration ; notés ici le 2027-01-02, ce fichier ne les portait pas :
+
+- #7509 — front : le plan de charge dit « pas de révision de référence » quand c'est la révision
+  en cours qui manque ; `refusalReason` ne regarde pas la base demandée, à la différence de la
+  projection de dépenses ;
+- #7510 — spec / front : le Kanban ne présente rien d'une révision marquée, alors qu'elle fige
+  l'état de ses tâches ;
+- #7511 — spec / front : le plan de charge et la projection de dépenses restants ne se lisent pas
+  depuis la revue sélectionnée ;
+- #7512 — spec / front : la couverture des risques ne se lit qu'en montants, pas en part du
+  budget.
+
+La spécification 1.0.17 porte le texte des trois derniers (`WF-RAE-0030-A`, `WF-DEV-0070-A`,
+`WF-DEV-0100-A`, `WF-RIS-0050-A`), et les EPIC qui ont clos ces exigences notent leurs phrases
+nouvelles en écart, « EP-46 le réalisera, à l'ajustement de son cadrage » : cet ajustement reste à
+faire, les exigences et les US ci-dessous datent de la 1.0.16.
+
+Reçus le 2027-01-02, à la ventilation, demandée par l'auteur, des issues sans EPIC désigné :
+
+- #7924 — reporté hors d'EP-40 : à la première ligne d'un devis vide, la grille de devis descend
+  de 32 px quand les cartes du devis arrivent, après les rangées, et une personne qui vise la
+  première ligne peut cliquer l'en-tête à sa place. Fenêtre courte, non éprouvée avec une
+  personne. Rangé ici et non à EP-56, qui laisse les pages des coûts à cet EPIC : la page
+  « Chiffrage » refait cette tête de page, et garde ou non la place des cartes dès l'ouverture ;
+- #7513 — spécification, sans EPIC jusqu'ici : le devis ne s'exporte pas filtré sur un
+  sous-projet, pour le faire chiffrer par un service et le réimporter sans toucher aux lignes des
+  autres (`WF-INTF-0100-A`, `WF-INTF-0110-A`). Il reste à trancher par l'auteur, après son essai
+  du contournement — le classeur entier, filtré dans Excel (décision du 2026-12-26). Rangé ici
+  parce que le besoin, s'il est retenu, touche l'export et l'import « Devis » de la page
+  (US-5230), sur le modèle du devis filtré d'un avenant ; rien n'entre dans une US avant cette
+  décision.
 
 ## Conception
 
@@ -674,6 +723,8 @@ entier une fois recomposé.
 - `WF-DEV-0070-A` — « Les trois bases sont proposées ; sur un projet sans révision de référence, la base de la référence est absente, et sur un projet sans aucune révision marquée, seule la révision en cours est proposée. » : sur la structure principale ; sur une branche, la base est celle de la révision lue (ci-dessous).
 - écart : `WF-DEV-0070-A` — « Une tâche démarrée qui couvre exactement quatre mois civils, à mi-parcours à la date de calcul — le premier jour du troisième mois —, dont une ligne porte un reste de 80 heures, présente ces 80 heures sur les deux mois restants au prorata de leurs heures travaillées — 40 et 40 s'ils en comptent autant — et rien sur les mois écoulés ; sur une révision marquée, la date de calcul est sa date de marquage. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-DEV-0070-A` — « Une tâche non démarrée dont la date de début est antérieure à la date de calcul ne présente aucune charge sur les mois écoulés ; sa charge est la même avant et après son démarrage. » : constaté par son EPIC d'origine, non touché.
+- écart : `WF-DEV-0070-A` — « Ouvert depuis une révision marquée, le plan de charge présente sans autre action la charge réestimée de cette révision ; ouvert depuis la révision en cours, celle de la révision en cours. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à l'ajustement de son cadrage.
+- écart : `WF-DEV-0070-A` — « Sur un projet sans révision en cours, la base de la révision en cours n'est pas proposée. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à l'ajustement de son cadrage.
 - écart : `WF-DEV-0090-A` — « Pour chaque rôle et chaque mois, la somme des charges des tâches du détail égale la charge que le plan présente. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-DEV-0090-A` — « Deux lignes d'un même rôle sous une même tâche y comptent pour une seule ligne du détail, de la somme de leurs charges. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-DEV-0090-A` — « Sur la base du reste à engager, une tâche terminée n'y figure pas. » : constaté par son EPIC d'origine, non touché.
@@ -684,6 +735,8 @@ entier une fois recomposé.
 - écart : `WF-DEV-0100-A` — « Sur la base de la révision de référence d'un projet en cours, la projection présente aussi les mois antérieurs à la date de calcul. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-DEV-0100-A` — « Une ligne de provision n'y figure sous aucune nature. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-DEV-0100-A` — « Le total de chaque mois égale la somme des natures de ce mois, et celui de chaque nature la somme de ses catégories. » : constaté par son EPIC d'origine, non touché.
+- écart : `WF-DEV-0100-A` — « Ouverte depuis une révision marquée, la projection présente sans autre action le reste à engager de cette révision, à sa date de marquage. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à l'ajustement de son cadrage.
+- écart : `WF-DEV-0100-A` — « Sur un projet sans révision en cours, la base de la révision en cours n'est pas proposée. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à l'ajustement de son cadrage.
 - écart : `WF-IHM-0130-A` — « La liste des projets filtrée sur un état ne compte que les projets de cet état dans ses totaux. » : constaté par son EPIC d'origine, non touché.
 - `WF-IHM-0130-A` — « Le plan de charge d'un projet exporté est une image PNG qui porte le nom du projet, la révision et la date de calcul ; le plan de charge agrégé exporté porte le périmètre et la date de calcul. » : l'image d'une vue lue sur une branche nomme aussi l'avenant ou le risque.
 - écart : `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses jours ; elle se filtre sur ses autres colonnes. » : constaté par son EPIC d'origine, non touché.

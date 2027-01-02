@@ -1019,7 +1019,7 @@ d'EP-30, décision de l'auteur du 2026-11-28).
   tenu par EP-08 ; sa bulle prend la couleur de sa zone, et reste ronde ;
 - écart : `WF-RIS-0040-A` — « Les six colonnes sont présentes, ainsi que l’accès aux deux notes et à l’historique. Le tri par provision classe les risques du plus lourd au plus léger. Les trois totaux — identifiés, survenus, écartés — sont distincts, et la réserve pour risques de la référence est affichée en regard. » :
   tenu par EP-08, non touché ;
-- écart : `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec une provision nulle, et figure dans la matrice au plus bas niveau de gravité. » :
+- écart : `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec une provision nulle, et compte dans la matrice au plus bas niveau de gravité ; le nuage la place à part. » :
   EP-30 (US-3080, US-3140), qui dessine l'opportunité par la valeur absolue de sa gravité ;
 - écart : `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité est passé de 60 à 75 depuis la révision marquée précédente est présenté en hausse ; passé de 60 à 45, en baisse ; resté à 60, stable. Un risque identifié qui ne l’était pas dans la révision marquée précédente est présenté comme nouveau ; un risque écarté ou survenu ne présente aucune tendance. Le registre se filtre et se trie sur la tendance. » :
   EP-30 (US-3160), qui clôt l'exigence ;

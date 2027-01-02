@@ -163,7 +163,7 @@ export function PhysicalProgressCell({ node }: { readonly node: PlanningNode }) 
   // once: no `title`, which a screen reader would read again as its description (#334). That is
   // the choice of #334, made for the screen reader; it says nothing of the pointer, and a box cut
   // here shows no tooltip. The guard of legibility skips it by `data-no-tooltip`.
-  const reason = progress.reason ?? null;
+  const reason = progress.reason;
   return (
     <span data-no-tooltip="" className="truncate text-muted-foreground">
       {t("indicator.notComputable")}
