@@ -147,9 +147,31 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
   journal de l'API ; à chercher avec les connexions coupées relevées par la remesure d'US-5380,
   journal de la passerelle à l'appui (décisions de l'auteur du 2027-01-02).
 
+Relevés par les mesures finales d'EP-40 (US-5480, `docs/measures/diagnostics/final.md`), chacun
+mesuré une fois, le 2027-01-02 :
+
+- #7962 — sous cinquante utilisateurs, le recalcul après une saisie prend 1,56 s à la médiane
+  pour un objectif d'une seconde ; c'est aussi la première moitié de la saisie dans une grille
+  comparée (#3914) ;
+- #7963 — sous cinquante utilisateurs, la vue de portefeuille prend 4,86 s pour deux, et 26,25 s
+  à froid sans la charge : une saisie de taux horaire périme le cache de tous les projets
+  jusqu'au préchauffage suivant, ce qui est lu dans le code et non isolé par un passage ;
+- #7964 — au profil standard, à vingt-cinq utilisateurs, la désindentation et l'ouverture des
+  trois grilles passent le double de leur cible au 95ᵉ centile ; toutes les cibles tiennent à un
+  utilisateur ;
+- #7965 — la réserve de connexions de l'API s'épuise par salves au profil standard : 45 réponses
+  503 sur 54 427 requêtes ; ce qui retient ses connexions plus de deux secondes n'est pas établi ;
+- #7966 — le ramasse-miettes de Python prend 19 % du temps des processus de l'API sous cinquante
+  utilisateurs ; aucun réglage intermédiaire n'a été essayé ;
+- #7970 — aucun seuil ne fait échouer la mesure quand un geste ou une ouverture de grille dépasse
+  son nombre de requêtes à l'API : 2 par geste de structure, 12 pour le planning, 14 pour le
+  devis et le reste à engager. La définition de fini d'EP-40 le demandait ; EP-40 est fusionné
+  sans lui (décision de l'auteur du 2027-01-02).
+
 #7711, #7712 et #7713 sont à rejuger sous la charge avant toute correction. Les trois premiers
-n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
-0.4.1, qui nomme l'issue de chaque objectif dépassé (US-5480 d'EP-40, US-5850 d'EP-47).
+n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures intermédiaire d'EP-40
+(US-5480), qui nomme l'issue de chaque objectif dépassé ; le rapport de la 0.4.1, pris par
+US-5850 d'EP-47, les reprend (décision de l'auteur du 2027-01-02).
 
 Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné),
 reportés hors d'EP-40 — ils touchent le code que cet EPIC reprend, la mesure et la plateforme de
