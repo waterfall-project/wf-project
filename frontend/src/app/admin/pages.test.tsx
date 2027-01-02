@@ -376,6 +376,33 @@ describe("the accounts", () => {
     expect(text(page)).not.toContain(text(CATALOGUES.fr.admin.users.none));
   });
 
+  it("ask the technical accounts alone by their origin, and name each by its label [WF-ADM-0210-A] [US-5290]", async () => {
+    server.answers = { ...server.answers, "GET /users": "users_technical" };
+    const page = rendered(await UsersPage(searched({ origins: "technical" })));
+    expect(queriesOf("GET /users")[0]).toMatchObject({ origins: "technical" });
+    expect(text(page)).toContain("Suivi des engagements");
+    expect(text(page)).not.toContain("Compte anonymisé");
+  });
+
+  it("name a technical account chosen as an author that the page does not offer by its label [WF-ADM-0210-A] [US-5290] #7783", async () => {
+    const technical = "01926f3a-7c00-7000-8000-000000000390";
+    server.answers = {
+      ...server.answers,
+      "GET /users": { problem: example("users_period_inverted") as Problem & { status: 422 } },
+      "GET /users/{user_id}": "user_technical",
+    };
+    const page = rendered(
+      await UsersPage(
+        searched({
+          created_at_from: "2026-03-01T00:00:00Z",
+          created_at_to: "2026-01-01T00:00:00Z",
+          created_by_user_id: technical,
+        }),
+      ),
+    );
+    expect(text(page)).toContain("Créé par Suivi des engagements");
+  });
+
   it("name an account chosen as an author that the page does not offer by its names, deactivated since, never by its identifier [WF-ADM-0060-A]", async () => {
     const vidal = "01926f3a-7c00-7000-8000-000000000307";
     server.answers = {

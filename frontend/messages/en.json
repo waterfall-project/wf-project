@@ -1993,7 +1993,7 @@
     },
     "users": {
       "lastName": {
-        "help": "Last name of the holder of the account; an anonymised account has none any more."
+        "help": "Last name of the holder of the account, or label of a technical account; an anonymised account has none any more."
       },
       "firstName": {
         "help": "First name of the holder of the account."
@@ -3531,6 +3531,21 @@
         "title": "User accounts",
         "label": "Pages of the user accounts",
         "beyond": "This page is beyond the end of the list."
+      },
+      "technical": {
+        "attach": "Attach a technical account",
+        "hint": "A technical account is a program that acts with nobody in front of it, declared at the identity provider. Its label stands for its name; it is born active and without a role.",
+        "reading": "Reading the declared accounts…",
+        "none": "No technical account to attach: the identity provider declares none that Waterfall does not already have. To declare one, see the operating documentation, section “Declare a client of the contract”.",
+        "account": "Declared account",
+        "choose": "Choose an account",
+        "choice": "{client} ({name})",
+        "label": "Label",
+        "submit": "Attach",
+        "close": "Close",
+        "attached": "Technical account “{name}” attached, without a role: give it its roles in the table.",
+        "alreadyAttached": "This technical account is already attached.",
+        "labelTaken": "Another technical account already has this label."
       }
     },
     "identitySync": {

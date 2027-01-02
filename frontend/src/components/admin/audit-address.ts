@@ -85,10 +85,13 @@ export interface AuditFilters {
   readonly named?: readonly NamedAuthor[] | undefined;
 }
 
-/** An account by its identifier and its names: null once it is anonymised (WF-ADM-0060). */
+/**
+ * An account by its identifier and its names: null once it is anonymised (WF-ADM-0060); the label
+ * in their place for a technical account (WF-ADM-0210).
+ */
 export type NamedAuthor = Pick<
   components["schemas"]["User"],
-  "user_id" | "first_name" | "last_name"
+  "user_id" | "first_name" | "last_name" | "label"
 >;
 
 /** A kind of author the address names, if the contract knows it. */

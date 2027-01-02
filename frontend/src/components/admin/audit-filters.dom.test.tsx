@@ -200,6 +200,21 @@ describe("the filter of a table on the author of an audit column", () => {
     expect(lastAddress()).toBe(`/admin/users?updated_by_user_id=${INES}`);
   });
 
+  it("names a technical account the search finds by its label [WF-ADM-0210-A] [US-5290]", async () => {
+    serve({ "GET /users": "users_technical" });
+    render(accounts());
+    const created = await author("Créé par");
+    await userEvent.type(
+      within(created).getByRole("searchbox", {
+        name: "Rechercher dans «\u00A0Créé par\u00A0»",
+      }),
+      "engagements",
+    );
+    expect(
+      await within(created).findByRole("radio", { name: "Suivi des engagements" }),
+    ).toBeInTheDocument();
+  });
+
   it("filters the list by what is typed before the server answers, and offers the accounts of the page alone in the other column", async () => {
     serve({ "GET /users": "users_search" });
     render(accounts());

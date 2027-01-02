@@ -1993,7 +1993,7 @@
     },
     "users": {
       "lastName": {
-        "help": "Nom de famille du titulaire du compte ; un compte anonymisé n’en a plus."
+        "help": "Nom de famille du titulaire du compte, ou libellé d’un compte technique ; un compte anonymisé n’en a plus."
       },
       "firstName": {
         "help": "Prénom du titulaire du compte."
@@ -3531,6 +3531,21 @@
         "title": "Comptes utilisateurs",
         "label": "Pages des comptes utilisateurs",
         "beyond": "Cette page est au-delà de la fin de la liste."
+      },
+      "technical": {
+        "attach": "Rattacher un compte technique",
+        "hint": "Un compte technique est un programme qui agit sans personne devant lui, déclaré dans le fournisseur d’identité. Son libellé lui tient lieu de nom ; il naît actif et sans rôle.",
+        "reading": "Lecture des comptes déclarés…",
+        "none": "Aucun compte technique à rattacher : le fournisseur d’identité n’en déclare aucun que Waterfall n’ait déjà. Pour en déclarer un, voir la documentation d’exploitation, section « Déclarer un client du contrat ».",
+        "account": "Compte déclaré",
+        "choose": "Choisir un compte",
+        "choice": "{client} ({name})",
+        "label": "Libellé",
+        "submit": "Rattacher",
+        "close": "Fermer",
+        "attached": "Compte technique « {name} » rattaché, sans rôle : attribuez-lui ses rôles dans la table.",
+        "alreadyAttached": "Ce compte technique est déjà rattaché.",
+        "labelTaken": "Un autre compte technique porte déjà ce libellé."
       }
     },
     "identitySync": {

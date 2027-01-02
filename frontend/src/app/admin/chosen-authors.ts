@@ -33,5 +33,10 @@ export async function readChosenAuthors(
   );
   return read
     .filter((user) => user !== undefined)
-    .map(({ user_id, first_name, last_name }) => ({ user_id, first_name, last_name }));
+    .map(({ user_id, first_name, last_name, label }) => ({
+      user_id,
+      first_name,
+      last_name,
+      label,
+    }));
 }

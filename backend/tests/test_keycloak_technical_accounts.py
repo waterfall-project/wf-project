@@ -4,7 +4,7 @@
 
 What the realm declares is read with the right the service account of Waterfall has, and no more; a
 client that acts in its own name is refused by the API until its account is attached, then admitted,
-one the page of the version 0.4.0 had declared as well (WF-ADM-0210). Run by ``make test-keycloak``.
+one with an audience mapper of its own as well (WF-ADM-0210). Run by ``make test-keycloak``.
 """
 
 import re
@@ -26,7 +26,7 @@ from test_keycloak_authentication import (
 from test_keycloak_contract_clients import CONFIDENTIAL, declared, service_client, token
 from test_keycloak_notices import (
     CONNECTING,
-    DECLARED_BY_THE_PAGE_OF_0_4_0,
+    DECLARED_WITH_A_MAPPER_OF_ITS_OWN,
     gestures,
     made,
     token_of,
@@ -178,7 +178,7 @@ def test_it_opens_no_session_by_the_login_page(
 
 
 @pytest.mark.story("US-5270")
-def test_a_client_declared_by_the_page_of_0_4_0_is_admitted_once_attached(
+def test_a_client_with_a_mapper_of_its_own_is_admitted_once_attached(
     api: ContractClient, watching: Watching, database: Database
 ) -> None:
     # It has a mapper of the audience of its own, and not the scope of the API: its token is read
@@ -186,7 +186,7 @@ def test_a_client_declared_by_the_page_of_0_4_0_is_admitted_once_attached(
     lines = gestures(CONNECTING)
     declare, read, remove = lines[17], lines[18], lines[-1]
     account = f"import-{uuid4().hex[:8]}"
-    said = DECLARED_BY_THE_PAGE_OF_0_4_0
+    said = DECLARED_WITH_A_MAPPER_OF_ITS_OWN
     client = made(typed(declare, document=said, compte=account, nom="Import ancien"))
     try:
         (secret,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))

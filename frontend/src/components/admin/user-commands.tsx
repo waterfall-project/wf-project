@@ -5,7 +5,8 @@
  * (`users.write`): the table is its own entry — the names of a local account in their cells
  * (`admin-grids.tsx`), its state on a switch, its access roles in a list of several choices, the
  * link by which its holder sets a password and the anonymisation of a deactivated one
- * (`user-cells.tsx`) —, and « Créer un compte local » heads it (`user-dialogs.tsx`). No command
+ * (`user-cells.tsx`) —, and « Créer un compte local » heads it (`user-dialogs.tsx`), beside
+ * « Rattacher un compte technique » (`technical-attachment.tsx`, WF-ADM-0210). No command
  * deletes an account (WF-ADM-0060).
  *
  * The accounts the server answered a write with are kept here until the page read anew holds them,
@@ -26,7 +27,7 @@
  */
 "use client";
 
-import { UserPlus } from "lucide-react";
+import { Bot, UserPlus } from "lucide-react";
 import {
   NextIntlClientProvider,
   useLocale,
@@ -64,6 +65,7 @@ import { Button } from "@/components/ui/button";
 
 import type { User } from "./admin-grids";
 import { type BulkAction, bulkSend } from "./user-bulk-write";
+import { TechnicalAttachment } from "./technical-attachment";
 import { AnonymizationDialog, SetupLinkDialog, UserCreation } from "./user-dialogs";
 import { USER_READS } from "./user-address";
 
@@ -135,6 +137,8 @@ export interface UserWrites {
   readonly bulking: boolean;
   /** Open the creation of a local account, from the command pressed. */
   readonly create: (trigger: HTMLElement) => void;
+  /** Open the attachment of a technical account (WF-ADM-0210), from the command pressed. */
+  readonly attach: (trigger: HTMLElement) => void;
   /**
    * Ask the link of an account, from the command pressed, and show it once given; nothing while
    * another link is asked or shown.
@@ -254,6 +258,7 @@ function Writes({ children }: { readonly children: ReactNode }) {
   // The last write of each row under way, settled whatever its outcome: the next one waits for it.
   const asking = useRef(new Map<string, Promise<unknown>>());
   const [creating, setCreating] = useState<Opening>();
+  const [attaching, setAttaching] = useState<Opening>();
   const [given, setGiven] = useState<Given>();
   const [linking, setLinking] = useState(false);
   const [resending, setResending] = useState<ReadonlySet<string>>(() => new Set());
@@ -496,6 +501,9 @@ function Writes({ children }: { readonly children: ReactNode }) {
   const create = useCallback((trigger: HTMLElement) => {
     setCreating({ trigger });
   }, []);
+  const attach = useCallback((trigger: HTMLElement) => {
+    setAttaching({ trigger });
+  }, []);
   const anonymize = useCallback((user: User, back: HTMLElement | null) => {
     setAnonymizing({ user, back, open: true });
   }, []);
@@ -510,6 +518,7 @@ function Writes({ children }: { readonly children: ReactNode }) {
       bulk,
       bulking,
       create,
+      attach,
       giveLink,
       linking,
       resend,
@@ -528,6 +537,7 @@ function Writes({ children }: { readonly children: ReactNode }) {
       bulk,
       bulking,
       create,
+      attach,
       giveLink,
       linking,
       resend,
@@ -557,6 +567,20 @@ function Writes({ children }: { readonly children: ReactNode }) {
           }}
           onClosed={() => {
             focusBack(creating.trigger, list?.refocus);
+          }}
+        />
+      )}
+      {attaching === undefined ? null : (
+        <TechnicalAttachment
+          onAttached={(user) => {
+            const name = naming.person(user);
+            say(t("technical.attached", { name }), { object: name });
+          }}
+          onClose={() => {
+            setAttaching((current) => (current === attaching ? undefined : current));
+          }}
+          onClosed={() => {
+            focusBack(attaching.trigger, list?.refocus);
           }}
         />
       )}
@@ -601,8 +625,9 @@ function Writes({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * The command that opens the creation of a local account, at the right of the title of the card of
- * the accounts — the principal command of the card, which draws it at its variant —, after the
+ * The commands that open the attachment of a technical account (WF-ADM-0210) and the creation of a
+ * local account, at the right of the title of the card of the accounts — the creation the principal
+ * command of the card, which draws it at its variant, the attachment beside it —, after the
  * region that says what the last write of the table did, rendered from the start so that a reader
  * of the screen hears what is put in it, and taking no room while it says nothing.
  */
@@ -620,6 +645,18 @@ export function CreateUser({ variant = "outline" }: { readonly variant?: Princip
       >
         {said === undefined ? null : <span key={said.count}>{said.text}</span>}
       </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          writes?.attach(event.currentTarget);
+        }}
+      >
+        <Bot aria-hidden="true" />
+        {t("technical.attach")}
+      </Button>
       <Button
         type="button"
         variant={variant}
