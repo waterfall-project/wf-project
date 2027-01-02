@@ -6,8 +6,8 @@ The tokens it signs go through the validation of the service as they are, agains
 over HTTP: what is tried is the code that validates, not a stand-in of it. What depends on
 Keycloak itself — its administration API, its sessions — is tried against the platform
 (``test_keycloak_*.py``); the realm of test answers only the few calls of the administration API
-by which a test says what the realm answers (``synchronization``, ``service_accounts``), and the
-version of Keycloak the extension gives (``version``).
+by which a test says what the realm answers (``synchronization``, ``service_accounts``,
+``consents``), and the version of Keycloak the extension gives (``version``).
 """
 
 import json
@@ -16,7 +16,7 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -74,6 +74,14 @@ class TestRealm:
         # The service accounts of the clients of the realm, their subjects by client: the search by
         # user name lists them, the free search does not. Until a test gives them, none is listed.
         self.service_accounts: dict[str, str] | None = None
+        # The clients each account of the realm accepted, by subject, which a withdrawal removes:
+        # until a test gives them, the realm answers none of their calls. The status a withdrawal is
+        # refused with, when a test sets one, and the clients the withdrawals received named.
+        self.consents: dict[str, list[str]] | None = None
+        self.withdrawal_status: HTTPStatus | None = None
+        # The status answered once the agreement is withdrawn all the same: an answer lost.
+        self.withdrawal_answer_lost: HTTPStatus | None = None
+        self.withdrawals: list[str] = []
         # The version the extension gives the service account: until a test sets it, the realm
         # answers neither it nor the token of the service account, as one without the extension.
         self.version: str | None = None
@@ -107,6 +115,11 @@ class TestRealm:
                 self.send_header("Content-Length", "0")
                 self.end_headers()
 
+            def do_DELETE(self) -> None:
+                self.send_response(realm.withdraw(self.path))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
             def do_POST(self) -> None:
                 self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 if not realm.administers():
@@ -124,11 +137,6 @@ class TestRealm:
                 read = realm.read_accounts(self.path)
                 if read is not None:
                     self._answer(json.dumps(read).encode())
-                    return
-                if realm.synchronization is not None and self.path.startswith(
-                    f"{ADMIN_PATH}/components"
-                ):
-                    self._answer(json.dumps([realm.directory]).encode())
                     return
                 if self.path == VERSION_PATH and (realm.version or realm.version_body) is not None:
                     self._answer(*realm.read_version())
@@ -158,14 +166,20 @@ class TestRealm:
 
     def administers(self) -> bool:
         """Tell whether a test gave the realm something to answer the administration API."""
-        given = (self.synchronization, self.accounts, self.service_accounts)
+        given = (self.synchronization, self.accounts, self.service_accounts, self.consents)
         return any(answer is not None for answer in (*given, self.version, self.version_body))
 
     def read_accounts(self, path: str) -> object | None:
-        """Read an account, or the service accounts a search by user name lists; else ``None``.
+        """Read an account, what it accepted, or the service accounts a search by user name lists.
 
-        A free search leaves the service accounts out, and gives none.
+        A free search leaves the service accounts out, and gives none. So is the directory read,
+        once a test says what its synchronisation does; ``None`` for anything else.
         """
+        if self.synchronization is not None and path.startswith(f"{ADMIN_PATH}/components"):
+            return [self.directory]
+        accepted = self.read_consents(path)
+        if accepted is not None:
+            return accepted
         subject = path.removeprefix(f"{ADMIN_PATH}/users/")
         if self.accounts is not None and subject in self.accounts:
             return self.accounts[subject]
@@ -175,6 +189,35 @@ class TestRealm:
             return []
         held = self.service_accounts.items()
         return [{"id": subject, "username": f"service-account-{key}"} for key, subject in held]
+
+    def read_consents(self, path: str) -> list[dict[str, Any]] | None:
+        """Read the clients an account accepted, as Keycloak lists them; ``None`` for any other."""
+        subject, _, rest = path.removeprefix(f"{ADMIN_PATH}/users/").partition("/")
+        if rest != "consents" or self.consents is None or subject not in self.consents:
+            return None
+        return [
+            {"clientId": client, "grantedClientScopes": [AUDIENCE], "additionalGrants": []}
+            for client in self.consents[subject]
+        ]
+
+    def withdraw(self, path: str) -> HTTPStatus:
+        """Withdraw the agreement the path names, unless the test has it refused; give the status.
+
+        Any other path counts as a withdrawal too, named by itself: a test sees what was asked. A
+        realm without agreements answers no deletion.
+        """
+        if self.consents is None:
+            return HTTPStatus.NOT_IMPLEMENTED
+        subject, _, rest = path.removeprefix(f"{ADMIN_PATH}/users/").partition("/")
+        client = unquote(rest.removeprefix("consents/"))
+        self.withdrawals.append(client if rest.startswith("consents/") else path)
+        if self.withdrawal_status is not None:
+            return self.withdrawal_status
+        accepted = self.consents.get(subject, [])
+        if client not in accepted:
+            return HTTPStatus.NOT_FOUND
+        accepted.remove(client)
+        return self.withdrawal_answer_lost or HTTPStatus.NO_CONTENT
 
     def read_version(self) -> tuple[bytes, HTTPStatus]:
         """Answer a request of the version: the body the extension sends and its status."""

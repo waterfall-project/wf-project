@@ -49,6 +49,7 @@ WRITES: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("PUT", AVATAR, {"content": PNG, "headers": {"Content-Type": "image/png"}}),
     ("DELETE", AVATAR, {}),
     ("DELETE", SESSIONS, {}),
+    ("DELETE", "/api/v1/me/client-grants/contract-program", {}),
 )
 
 

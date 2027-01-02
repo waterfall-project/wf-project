@@ -56,6 +56,10 @@ DATA = {
     # user name the provider gave the account, ``service-account-<client>`` (WF-ADM-0210).
     "DeclaredTechnicalAccount.client_id": "an identifier of the provider",
     "DeclaredTechnicalAccount.name": "a name of the provider",
+    # A client the person let act in her name, by its identifier and by the name the provider
+    # gives it, a proper noun (``listMyClientGrants``, US-5280/L1).
+    "ClientGrant.client_id": "an identifier of the provider",
+    "ClientGrant.name": "a name of the provider",
     # The name of a person, as her account holds it, and as it is shown.
     "UserAccount.last_name": "a name",
     "UserAccount.first_name": "a name",

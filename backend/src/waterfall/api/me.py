@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The operations of the family ``me``: the account of the caller, its preferences, its sessions.
+"""The operations of the family ``me``: the caller, its preferences, its sessions, its agreements.
 
 Each acts on the caller's own account, and asks for no permission: nobody reads or changes through
 them the account of another (WF-ADM-0040). The avatar, the other personal setting, is in
@@ -17,7 +17,13 @@ from sqlalchemy.orm import Session
 
 from waterfall.api.access_roles import KNOWN_PERMISSIONS
 from waterfall.api.authentication import Caller, OwnAccountWriter, ServicesOf, Transaction
-from waterfall.api.contract.models import DisplayPreferences, GridPreferences, UserSelf
+from waterfall.api.contract.models import (
+    ClientGrant,
+    ClientIdentifier,
+    DisplayPreferences,
+    GridPreferences,
+    UserSelf,
+)
 from waterfall.api.contract.version import CONTRACT_VERSION
 from waterfall.api.nodes import CONSULT
 from waterfall.api.users import account_fields
@@ -35,13 +41,21 @@ from waterfall.core.users.interface import (
     Account,
     change_preferences,
     language_faults,
+    note_client_closed,
     note_sessions_closed,
     refuse,
     shown_preferences,
 )
 from waterfall.platform.database import utc_now
-from waterfall.platform.errors import VALIDATION_FAILED, FieldError, NotFoundError, json_pointer
+from waterfall.platform.errors import (
+    NOT_FOUND,
+    VALIDATION_FAILED,
+    FieldError,
+    NotFoundError,
+    json_pointer,
+)
 from waterfall.platform.installation import FOLLOWED
+from waterfall.platform.keycloak_admin import FRONT_CLIENT, PATH_STEPS
 from waterfall.platform.logs import get_logger
 
 router = APIRouter(tags=["me"])
@@ -51,6 +65,8 @@ logger = get_logger(__name__)
 LANGUAGE = "language"
 # The origin of an account read from a directory the realm federates.
 DIRECTORY = "directory"
+# The longest identifier the contract gives a client (``ClientIdentifier``).
+LONGEST_CLIENT = 255
 # The fields of the preferences, and of the settings of a grid, that the contract never lets null.
 GRIDS = "grids"
 TASK_TREES = "task_trees"
@@ -252,4 +268,64 @@ def close_my_sessions(account: OwnAccountWriter, services: ServicesOf) -> Respon
         note_sessions_closed(session, account.user_id, utc_now())
     services.keycloak_admin.close_sessions(account.subject)
     logger.info("sessions.closed")
+    return Response(status_code=204)
+
+
+@router.get("/me/client-grants", operation_id="listMyClientGrants")
+def get_my_client_grants(account: Caller, services: ServicesOf) -> list[ClientGrant]:
+    """List the clients of the contract the caller has let act in its name, by their identifiers.
+
+    Read from the identity provider, which holds the agreements, outside of any transaction (#669):
+    while it does not answer, a component is unavailable, never an empty list. The provider gives
+    Waterfall no name of a client (``list_client_grants``): each is named by its identifier.
+    """
+    return [
+        ClientGrant(client_id=ClientIdentifier(client_id), name=None)
+        for client_id in services.keycloak_admin.list_client_grants(account.subject)
+    ]
+
+
+def closable(client_id: str) -> bool:
+    """Tell whether a closure may be noted for a client the provider holds no agreement to.
+
+    Not for the front, whose session goes on, nor for a text the contract gives no client, nor
+    for a step of a path.
+    """
+    return (
+        client_id not in {FRONT_CLIENT, *PATH_STEPS}
+        and 0 < len(client_id) <= LONGEST_CLIENT
+        and "\x00" not in client_id
+    )
+
+
+# The identifier of a client is a text of its administrator, an address at times: its slashes,
+# encoded by the caller, are decoded before the route is looked for.
+@router.delete(
+    "/me/client-grants/{client_id:path}", operation_id="revokeMyClientGrant", status_code=204
+)
+def delete_my_client_grant(
+    client_id: str, account: OwnAccountWriter, services: ServicesOf
+) -> Response:
+    """Withdraw the agreement of the caller from a client: it is refused at its next request.
+
+    The provider first, outside of any transaction (#669): one that does not record the withdrawal
+    is a component unavailable, and nothing is written. The moment is noted once it has answered,
+    so that no token it lent before then comes after it; the sessions of the other clients go on.
+
+    A note that fails then, or an answer of the provider lost, is a failure of the request, never
+    said done, while the agreement may be gone: the next request finds none. So the moment is
+    noted too when the provider holds no agreement to the client, before the request is answered
+    not found, and that next request closes the tokens already lent. Admitted with it: the number
+    of names asked for, hence of rows, is not bounded, and a signed-in person can create them
+    without any permission, for their own account only. A row has no effect on a client without
+    agreement: at most the tokens it already holds in the caller's own name are refused.
+    """
+    withdrawn = services.keycloak_admin.withdraw_client_grant(account.subject, client_id)
+    if withdrawn or closable(client_id):
+        with services.database.transaction() as session:
+            note_client_closed(session, account.user_id, client_id, utc_now())
+    # Raised once the note is committed: raised inside the block, it would undo it.
+    if not withdrawn:
+        raise NotFoundError(NOT_FOUND)
+    logger.info("client_grant.withdrawn", withdrawn_client=client_id)
     return Response(status_code=204)

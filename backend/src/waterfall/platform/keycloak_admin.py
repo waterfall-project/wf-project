@@ -9,14 +9,16 @@ account (WF-ADM-0070, WF-SEC-0020), and gives it the language its holder chose, 
 of the bootstrap, clears its caches once its database is replaced (WF-ADM-0160, #954). The worker
 has the directories the realm federates synchronised, then reads the accounts of the realm by pages
 (WF-ADM-0070); apart, it reads the service accounts of the clients of the realm, among which a
-technical account is chosen to be attached (WF-ADM-0210). The link that sets the password of a local
-account is made by the extension of Waterfall, which also mails it as the invitation of the account:
-never by ``execute-actions-email``, whose links would escape its nonce (#651, WF-ADM-0140). The
-bootstrap finds the account of an address and, as the client of the bootstrap, gives the realm the
-language of the installation (#873) and asks the extension for the link of the installation, valid
-until it is used and only for an account without a password (WF-EXP-0020, #652, #884). The probe of
-the API reads the version of Keycloak from the extension, which gives it to the service account
-alone (WF-CMP-0020, #4641). The token of the client is kept until shortly before it expires.
+technical account is chosen to be attached (WF-ADM-0210). The API reads the clients of the contract
+a person has accepted, and withdraws her agreement from one (WF-SEC-0020, US-5280). The link that
+sets the password of a local account is made by the extension of Waterfall, which also mails it as
+the invitation of the account: never by ``execute-actions-email``, whose links would escape its
+nonce (#651, WF-ADM-0140). The bootstrap finds the account of an address and, as the client of the
+bootstrap, gives the realm the language of the installation (#873) and asks the extension for the
+link of the installation, valid until it is used and only for an account without a password
+(WF-EXP-0020, #652, #884). The probe of the API reads the version of Keycloak from the extension,
+which gives it to the service account alone (WF-CMP-0020, #4641). The token of the client is kept
+until shortly before it expires.
 
 Only Keycloak itself answers this API: what is here is tried against the Keycloak of the service
 platform, whose tests measure it (``make test-keycloak``); the measure of the back, which runs no
@@ -67,6 +69,10 @@ DELIVERED_CLIENTS = frozenset(
 )
 # What Keycloak names the service account of a client: this, then the identifier of the client.
 SERVICE_ACCOUNT_PREFIX = "service-account-"
+# What the path of a request never carries as an identifier: a client named so, which Keycloak
+# admits, would lead the request to another resource, up to the account itself: nothing is asked of
+# one.
+PATH_STEPS = frozenset({".", ".."})
 # The accounts of the realm are read by pages of that many.
 PAGE_SIZE = 100
 # The kind of the components of the realm that federate a directory, and the one that does.
@@ -606,6 +612,42 @@ class KeycloakAdmin:
         response = self._as_service("POST", f"{self._admin}/users/{quote(subject, safe='')}/logout")
         if response.status_code != HTTPStatus.NOT_FOUND:
             expect(response, HTTPStatus.NO_CONTENT)
+
+    def list_client_grants(self, subject: str) -> list[str]:
+        """Read the clients an account has let act in its name, by their identifiers, in order.
+
+        The front asks for no agreement, and is left out whatever the realm says. Keycloak gives
+        the identifier of a client alone, not its name: reading the client itself would take one
+        more right, which the service account of Waterfall has not. An account the realm does not
+        hold has accepted nothing.
+        """
+        response = self._as_service("GET", self._consents(subject))
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            return []
+        held = cast("list[Mapping[str, Any]]", expect(response, HTTPStatus.OK).json())
+        return sorted({_text(each, "clientId") for each in held} - {"", FRONT_CLIENT})
+
+    def withdraw_client_grant(self, subject: str, client_id: str) -> bool:
+        """Withdraw the agreement an account gave a client; ``False`` if it gave it none.
+
+        Keycloak closes the sessions of that client with it, and no other: it renews none of the
+        tokens it lent that client, and asks for the agreement again at the next sign-in through
+        it. The client is looked for first among those the account accepted, so that no text a
+        caller sends reaches the path of a request but the name of a client of the realm.
+        """
+        if client_id in PATH_STEPS or client_id not in self.list_client_grants(subject):
+            return False
+        path = f"{self._consents(subject)}/{quote(client_id, safe='')}"
+        response = self._as_service("DELETE", path)
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            # Withdrawn meanwhile, or the client removed from the realm.
+            return False
+        expect(response, HTTPStatus.NO_CONTENT)
+        return True
+
+    def _consents(self, subject: str) -> str:
+        """Give where the realm holds the agreements of an account."""
+        return f"{self._admin}/users/{quote(subject, safe='')}/consents"
 
     def close_every_session(self) -> None:
         """Close every session of the realm, whoever holds it: a restoration (WF-ADM-0160).

@@ -3301,14 +3301,17 @@ et la garde ne tolère plus aucun `title=` sur un bouton : `Command` et `Confirm
 `UnavailableCellCommand` prennent le nom (`label`), `help` et la condition qui manque
 (`unavailable`), que `CommandTooltip` pose en `aria-disabled` et en description, sans texte caché
 écrit à la main. L'en-tête d'une colonne porte sa définition de la même façon (`GridColumn.help`,
-clé `<grille>.<colonne>` du catalogue `columns`, et `helpValues` pour une phrase à paramètres). La
-garde suit les noms liés dans le bloc le plus proche du bouton qui les lie, non plus dans le fichier
-entier. Les boutons de validation et d’annulation d’un formulaire ou d’un dialogue, dont le libellé
-est l’action, ne portent pas de phrase d’aide. Les tests du composant sont dans
-`command-tooltip.dom.test.tsx` (survol, focus, Échap dans un menu, touches, condition, fournisseur
-partagé, axe) ; `help-keys.test.ts` échoue pour toute clé `commands.*.help` du catalogue qu’aucun
-composant ne lit, et `column-help.test.ts` pour toute colonne de devis, de planning, de reste à
-engager ou du registre des risques sans définition.
+clé `<grille>.<colonne>` du catalogue `columns`, et `helpValues` pour une phrase à paramètres). Son
+infobulle s'ouvre au-dessus de l'en-tête (`side="top"`, ou au-dessous si la place manque au-dessus)
+: au-dessous, elle couvrait la première ligne, et le pointeur qui descendait vers une cellule
+entrait en elle, qui reste alors ouverte, sans atteindre la cellule (#7893). La garde suit les noms
+liés dans le bloc le plus proche du bouton qui les lie, non plus dans le fichier entier. Les boutons
+de validation et d’annulation d’un formulaire ou d’un dialogue, dont le libellé est l’action, ne
+portent pas de phrase d’aide. Les tests du composant sont dans `command-tooltip.dom.test.tsx`
+(survol, focus, Échap dans un menu, touches, condition, fournisseur partagé, axe) ;
+`help-keys.test.ts` échoue pour toute clé `commands.*.help` du catalogue qu’aucun composant ne lit,
+et `column-help.test.ts` pour toute colonne de devis, de planning, de reste à engager ou du registre
+des risques sans définition.
 
 ### L'aide en ligne
 
@@ -6822,13 +6825,18 @@ ses paramètres, jamais une phrase.
   `updateMyPreferences`, qui donne la langue choisie au compte chez Keycloak avant de l'écrire et
   n'écrit rien tant qu'il ne répond pas, `updateUser`, qui reporte chez Keycloak l'identité d'un
   compte local entre deux transactions courtes (vérifier, `carry_identity`, écrire) et la défait
-  (`restore_identity`) si l'écriture est refusée — ne prend pas `Transaction`, mais ouvre les siennes avant
+  (`restore_identity`) si l'écriture est refusée, `listMyClientGrants`, qui lit les accords chez
+  Keycloak, et `revokeMyClientGrant`, qui y retire l'accord avant d'en noter l'heure, qu'il en ait
+  trouvé un ou non — un nouvel essai après un retrait à moitié fait ferme ainsi les jetons déjà
+  remis — ne prend pas `Transaction`, mais ouvre les siennes avant
   et après l'appel. Un jeton absent ou invalide est
   un 401 `SESSION_REQUIRED`, un jeton expiré un 401 `SESSION_EXPIRED`, un jeton dont la
   connexion (`auth_time`, à défaut `iat`) précède la dernière fermeture des sessions du compte, ou
   tombe dans sa seconde, un 401 `SESSION_REVOKED` — `closeMySessions`, la désactivation et le
   retrait de tous les rôles en notent l'heure, `sessions_closed_at`, avant d'appeler Keycloak
-  (#668, #835, #855) —, un compte désactivé un 401
+  (#668, #835, #855) —, de même un jeton émis (`iat`) avant que la personne ait retiré son accord au
+  client qui le présente, ou dans la seconde du retrait (`user_client_closure`, lue avec le compte,
+  US-5280), les jetons du front et des autres clients restant admis, un compte désactivé un 401
   `ACCOUNT_DEACTIVATED` ; un compte que Waterfall ne connaît pas encore est créé sans rôle s'il
   vient de l'annuaire ou d'un fournisseur externe, refusé sinon par un 401
   `ACCOUNT_NOT_ADMITTED` (#664), sa cause écrite au seul journal. L'appelant devient l'auteur

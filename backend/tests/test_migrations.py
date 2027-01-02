@@ -74,7 +74,12 @@ from waterfall.core.projects.tables import (
 from waterfall.core.resource_settings.tables import Calendar, DurationUnit, OrgNode, ResourceRole
 from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment, Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReferenceShare, RiskReview
-from waterfall.core.users.tables import IdentitySyncReport, IdentitySyncSchedule, UserAccount
+from waterfall.core.users.tables import (
+    IdentitySyncReport,
+    IdentitySyncSchedule,
+    UserAccount,
+    UserClientClosure,
+)
 from waterfall.migrations.runner import alembic_config, downgrade, main, upgrade
 from waterfall.platform.audit import AuditEntry
 from waterfall.platform.database import Base, Database
@@ -276,6 +281,7 @@ def test_the_migrations_build_the_schema_the_tables_of_the_code_declare(
     assert declared == {
         Installation.__tablename__,
         UserAccount.__tablename__,
+        UserClientClosure.__tablename__,
         AuditEntry.__tablename__,
         Permission.__tablename__,
         AccessRole.__tablename__,
@@ -404,6 +410,9 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     "installation": {"SELECT"},
     # Created, read, changed, deactivated; never deleted (WF-DAT-0080).
     "user_account": {"SELECT", "INSERT", "UPDATE"},
+    # The withdrawals of the agreements: written again at each one, read, never deleted (US-5280,
+    # migration 0090).
+    "user_client_closure": {"SELECT", "INSERT", "UPDATE"},
     # Inscribed and read; never deleted, and changed only in the two labels that name an account,
     # a grant on those columns alone that test_audit_journal.py checks (WF-SEC-0030).
     "audit_entry": {"SELECT", "INSERT"},

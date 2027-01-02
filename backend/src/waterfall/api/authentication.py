@@ -12,6 +12,9 @@ deactivated (#835) or withdrawn all its roles (#855) — is refused as revoked, 
 was lent to, refreshed or not: not as expired, since a session of Keycloak the closing missed would
 give back a token of the same sign-in, and only a sign-in that asks for the identifiers again renews
 it (#855).
+A person may also withdraw her agreement from one client (``revokeMyClientGrant``): a token lent to
+that client before then is refused as revoked too, by the moment of its issue, while those of the
+front and of the other clients go on (WF-SEC-0020, US-5280).
 A subject Waterfall does not know yet is a person of the directory before the first reading of
 the accounts, or a person relayed by an external provider: her account is created without any
 role, after her origin is read from the administration API of Keycloak (WF-ADM-0180) — or, for a
@@ -62,6 +65,7 @@ from waterfall.core.users.interface import (
     add_account_of_provider,
     note_first_sign_in,
     read_account_of_subject,
+    read_client_closure,
 )
 from waterfall.platform.cache import IndicatorsCache
 from waterfall.platform.database import Database, utc_now
@@ -219,7 +223,8 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
     A token of a sign-in that precedes the last closing of the sessions of the account — its
     holder's sign-out (#668), its deactivation (#835), the withdrawal of all its roles — is refused
     as revoked, ``SESSION_REVOKED``, on which alone the front asks for the identifiers again
-    (#855).
+    (#855). So is a token issued before the account withdrew its agreement from the client it was
+    lent to (US-5280).
 
     The first request an account makes once admitted notes the moment of its sign-in, in a short
     transaction of its own, once: an administrator is counted from then on (WF-ADM-0120, US-3550).
@@ -228,19 +233,23 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
     provider does not hold as a person: its attachment alone lets it in.
 
     What the guards of the route judge next is read in the transaction of the account, for an
-    account that is not refused (``Standings``); one admitted here has it read by its guards.
+    account that is not refused (``Standings``); one admitted here has it read by its guards. The
+    withdrawal is read there too, by one statement: nothing else is read of an account refused.
     """
     bearer = services.keycloak.validate(bearer_token(request))
     subject = bearer.subject
+    refusal: str | None = None
     with services.database.transaction() as session:
         account = read_account_of_subject(session, subject)
-        if account is not None and refusal_of(account, bearer) is None and evaluates(request):
-            request.state.standings = read_standings(session, request, account.user_id)
+        if account is not None:
+            refusal = refusal_of(account, bearer, closure_of(session, account, bearer))
+            if refusal is None and evaluates(request):
+                request.state.standings = read_standings(session, request, account.user_id)
     if account is None:
         provider = services.keycloak_admin.read_account(subject)
         with services.database.transaction() as session:
             account = admit(session, subject, provider)
-    refusal = refusal_of(account, bearer)
+            refusal = refusal_of(account, bearer, closure_of(session, account, bearer))
     if refusal is not None:
         raise UnauthenticatedError(refusal)
     if account.first_signed_in_at is None and account.origin != TECHNICAL:
@@ -249,13 +258,40 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
     return calling(account, bearer)
 
 
-def refusal_of(account: Account, bearer: Bearer) -> str | None:
-    """Give the code that refuses an account with this token (401), ``None`` if it is let in."""
+def closure_of(session: Session, account: Account, bearer: Bearer) -> datetime | None:
+    """Read when the account last withdrew its agreement from the client the token was lent to."""
+    return read_client_closure(session, account.user_id, bearer.client)
+
+
+def refusal_of(account: Account, bearer: Bearer, client_closed_at: datetime | None) -> str | None:
+    """Give the code that refuses an account with this token (401), ``None`` if it is let in.
+
+    ``client_closed_at`` is the moment the account withdrew its agreement from the client of the
+    token (``closure_of``).
+    """
     if not account.is_active:
         return ACCOUNT_DEACTIVATED
     if signed_in_before_sessions_closed(bearer, account.sessions_closed_at):
         return SESSION_REVOKED
+    if issued_before_client_closed(bearer, client_closed_at):
+        return SESSION_REVOKED
     return None
+
+
+def issued_before_client_closed(bearer: Bearer, client_closed_at: datetime | None) -> bool:
+    """Tell whether a token may have been issued before its client lost the agreement (US-5280).
+
+    The issue, not the sign-in: a person who gives her agreement again in the same session of the
+    provider obtains a token of the same sign-in, which is admitted. Nothing is lost by it: the
+    provider, which no longer holds the agreement, renews no token of the client until then.
+    The issue is written to the second, the closing to the microsecond, once the provider has
+    withdrawn the agreement: a token of the very second of the closing may precede it, and is
+    refused, as a sign-in of the second of a closing is. One lent in that second by an agreement
+    given again at once is refused with it: the client renews it, and is admitted from the next
+    second on. Both clocks are of the installation: a provider ahead of the API leaves what it
+    lent within that gap before the withdrawal to live its five minutes.
+    """
+    return client_closed_at is not None and bearer.issued_at <= client_closed_at
 
 
 def signed_in_before_sessions_closed(bearer: Bearer, sessions_closed_at: datetime | None) -> bool:

@@ -77,6 +77,9 @@ READERS = {
     "platform/keycloak.py:Keycloak.validate": ["claims.get('azp')"],
     "api/authentication.py:calling": ["bearer.client"],
     "api/authentication.py:caller": ["CLIENT", "account.client"],
+    # Reads when the person withdrew her agreement from it (US-5280): the one refusal it brings is
+    # hers, the same for any client she withdrew it from, and no operation answers otherwise for it.
+    "api/authentication.py:closure_of": ["bearer.client"],
     # Inscribes it, or keeps it with the task that will, in a restoration too.
     "platform/logs.py:acting_client": ["get_contextvars", "CLIENT"],
     "platform/audit.py:_entry": ["get_contextvars", "acting_client"],

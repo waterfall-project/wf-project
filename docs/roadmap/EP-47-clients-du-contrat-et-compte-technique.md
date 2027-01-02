@@ -248,7 +248,17 @@ l'auteur le même jour :
   reporté à un EPIC du front que l'auteur désignera ;
 - #7878 — un essai de la table des étiquettes de variantes a pris 243 s sans la marque `heavy`,
   une seule mesure sur un poste chargé ; reporté à EP-57 avec #7873 d'EP-40, la répartition des
-  tests lourds du back, vue une seconde fois par US-5320/L2 (décision de l'auteur du 2027-01-01).
+  tests lourds du back, vue une seconde fois par US-5320/L2 (décision de l'auteur du 2027-01-01) ;
+- #7927 — un test de `entry-row.dom.test.tsx` a échoué une fois sur le poste chargé ; surveillé,
+  sans lot, un lot à la seconde occurrence dans la chaîne ou la file ;
+- #7929 — deux avis de refus de même phrase ont deux boutons « Fermer l'avis » qu'un lecteur
+  d'écran ne distingue pas ; reporté à un EPIC que l'auteur désignera ;
+- #7931 — le fournisseur ne donne que l'identifiant d'un client dans les accords d'un compte ;
+  option 1, « Mon compte » nomme le client par son identifiant ; le libellé donné par l'extension
+  de Keycloak est reporté à un EPIC que l'auteur désignera ;
+- #7932 — un compte technique dont le client est réglé à la main peut recevoir un jeton de
+  rafraîchissement ; option 1, la page d'exploitation dit de ne pas poser l'attribut (US-5850)
+  (décisions de l'auteur du 2027-01-02).
 
 ## Décisions du cadrage
 
@@ -460,7 +470,8 @@ contrat et le rangement dans les données de la tâche).
 - **le front** — l'écran des comptes (le rattachement, le libellé, l'origine et son filtre, les
   commandes qu'un compte technique n'a pas), « Mon compte » (la carte des accords), l'écran du
   journal (la colonne, le filtre, sa place dans l'adresse), les messages des deux langues et les
-  aides en ligne des trois écrans. Le nom d'un compte s'y calcule déjà en un endroit
+  aides en ligne de l'écran des comptes et de celui du journal — « Mon compte » n'en a pas
+  (US-0670, #7926). Le nom d'un compte s'y calcule déjà en un endroit
   (`components/account/account-name.ts`). Un lien s'y écrit par `AppLink`, comme dans les cellules
   du journal depuis US-5730 d'EP-40, non par `next/link`.
 - **`docs/exploitation`** — `raccorder-un-fournisseur.md`, « Déclarer un compte technique », livrée
@@ -687,11 +698,13 @@ d'aller plus loin :
 - écart : `WF-SEC-0020-A` — « Après une connexion que le fournisseur d'identité refuse, l'écran le dit et offre de recommencer, sans relancer la connexion de lui-même. » : constaté par son EPIC d'origine, non touché.
 - propre à l'US (Vérif de la spécification 1.0.16, #6017) : « Un client du contrat, douze heures après la connexion de la personne, doit lui redemander de se connecter. Aucun client ne reçoit de jeton qui survive à ces délais. »
 - propre à l'US (Vérif de la spécification 1.0.16, #6017, commentaire du 2026-12-19) : « Une personne connectée par le front et par un autre client retire son accord à ce client : il est refusé à sa requête suivante, et sa session du front continue. »
-- propre à l'US (#6017) : un compte technique ne reçoit aucun jeton de rafraîchissement ; il redemande un jeton d'accès, de cinq minutes au plus, par ses identifiants ; sa désactivation prend effet à la requête suivante.
-- propre à l'US (décision du 2026-12-19) : « Mon compte » liste les clients auxquels la personne a donné son accord, chacun par son libellé, et offre de le retirer à l'un d'eux ; la liste est vide, et le dit, pour qui n'en a donné aucun. Le front n'y figure pas.
+- propre à l'US (#6017) : un compte technique ne reçoit aucun jeton de rafraîchissement, par le réglage livré (#7932, décision de l'auteur du 2027-01-02 : la page d'exploitation dit de ne pas poser l'attribut qui en donnerait un) ; il redemande un jeton d'accès, de cinq minutes au plus, par ses identifiants ; sa désactivation prend effet à la requête suivante.
+- propre à l'US (décision du 2026-12-19) : « Mon compte » liste les clients auxquels la personne a donné son accord, chacun par son libellé, ou par son identifiant quand le fournisseur ne donne pas de libellé — ce qui est le cas avec Keycloak (#7931, décision de l'auteur du 2027-01-02) —, et offre de le retirer à l'un d'eux ; la liste est vide, et le dit, pour qui n'en a donné aucun. Le front n'y figure pas.
 - propre à l'US (décision du 2026-12-19) : le retrait est fait par Waterfall auprès du fournisseur d'identité ; le client doit redemander l'accord à la connexion suivante de la personne (US-5270). Un retrait que le fournisseur ne peut pas enregistrer ne se dit pas fait.
 
 **Notes de réalisation.** La déconnexion ferme déjà toutes les sessions du compte, de tous ses postes : le service garde le moment de la dernière fermeture (`sessions_closed_at`) et refuse un jeton d'une connexion antérieure (`SESSION_REVOKED`, `api/authentication.py`). Le retrait de l'accord ne ferme que les sessions d'un client : c'est une fermeture par compte et par client, que le service ne sait pas dire aujourd'hui puisqu'il ne lit pas le client du jeton. Un jeton obtenu par des identifiants de client ne vient d'aucune connexion d'une personne : `Bearer` exige aujourd'hui le moment d'une connexion (`platform/keycloak.py`).
+
+**Éprouvé le 2027-01-01 (US-5280/L1), Keycloak 26.8.3.** Le renouvellement après le retrait est bien empêché par le fournisseur : retirer l'accord ferme les sessions de ce client, sur tous les postes, et elles seules. L'accord redonné dans la même session du fournisseur, le client reçoit un jeton de la même connexion, émis après le retrait, donc admis. Le moment du retrait se note après la réponse du fournisseur, et un jeton de la seconde même du retrait est refusé, `iat` étant à la seconde. Le fournisseur ne rend d'un accord que l'identifiant du client, et le compte de service n'a pas le droit de lire les clients : `ClientGrant.name` est toujours nul (#7931). Un client dont le réglage `client_credentials.use_refresh_token` est activé à la main reçoit un jeton de rafraîchissement pour son compte de service ; porteur du périmètre `waterfall-api`, il n'en renouvelle aucun (#7932). Un retrait à moitié fait — le moment non noté, ou la réponse du fournisseur perdue — se rattrape à la demande suivante : le fournisseur ne tenant plus d'accord, le moment se note avant la réponse « introuvable ». Tests : `backend/tests/test_client_closures.py` et `test_keycloak_contract_sessions.py`.
 
 **Hors périmètre.** Le consentement lui-même (US-5270). L'interdiction du jeton hors ligne pour le front, déjà tenue par le royaume.
 

@@ -3275,13 +3275,15 @@ of the contract), `CellCommand` and `UnavailableCellCommand` take the name (`lab
 the missing condition (`unavailable`), which `CommandTooltip` sets as `aria-disabled` and as
 description, without a hand-written hidden text. The header of a column carries its definition the
 same way (`GridColumn.help`, key `<grille>.<colonne>` of the `columns` catalogue, and `helpValues`
-for a sentence with parameters). The guard follows the bound names in the closest block of the
-button that binds them, no longer in the whole file. The submit and cancel buttons of a form or a
-dialog, whose label is the action, carry no help sentence. The tests of the component are in
-`command-tooltip.dom.test.tsx` (hover, focus, Escape in a menu, keys, condition, shared provider,
-axe); `help-keys.test.ts` fails for any `commands.*.help` key of the catalogue that no component
-reads, and `column-help.test.ts` for any column of the estimate, the planning, the remaining to
-commit or the risk register without a definition.
+for a sentence with parameters). Its tooltip opens above the header (`side="top"`, or below when
+there is no room above): below, it covered the first row, and the pointer going down to a cell
+entered it, which then keeps it open, without reaching the cell (#7893). The guard follows the bound
+names in the closest block of the button that binds them, no longer in the whole file. The submit
+and cancel buttons of a form or a dialog, whose label is the action, carry no help sentence. The
+tests of the component are in `command-tooltip.dom.test.tsx` (hover, focus, Escape in a menu, keys,
+condition, shared provider, axe); `help-keys.test.ts` fails for any `commands.*.help` key of the
+catalogue that no component reads, and `column-help.test.ts` for any column of the estimate, the
+planning, the remaining to commit or the risk register without a definition.
 
 ### Online help
 
@@ -6734,12 +6736,18 @@ its parameters, never a sentence.
   `updateMyPreferences`, which gives the chosen language to the account at Keycloak before writing
   it and writes nothing as long as it does not answer, `updateUser`, which carries the identity of a
   local account to Keycloak between two short transactions (check, `carry_identity`, write) and
-  undoes it (`restore_identity`) if the write is refused — does not take `Transaction`, but opens its
-  own before and after the call. An absent or invalid token is a 401 `SESSION_REQUIRED`, an expired
+  undoes it (`restore_identity`) if the write is refused, `listMyClientGrants`, which reads the
+  agreements at Keycloak, and `revokeMyClientGrant`, which withdraws the agreement there before
+  noting its time, whether it found one or not — a new attempt after a half-done withdrawal thus
+  closes the tokens already lent — does not take `Transaction`, but opens its own before and after
+  the call. An absent or invalid token is a 401 `SESSION_REQUIRED`, an expired
   token a 401 `SESSION_EXPIRED`, a token whose login (`auth_time`, failing that `iat`) precedes the
   last closing of the sessions of the account, or falls within its second, a 401 `SESSION_REVOKED` —
   `closeMySessions`, the deactivation and the removal of all the roles note its time,
-  `sessions_closed_at`, before calling Keycloak (#668, #835, #855) —, a deactivated account a 401
+  `sessions_closed_at`, before calling Keycloak (#668, #835, #855) —, likewise a token issued (`iat`)
+  before the person withdrew their agreement from the client that presents it, or within the second of
+  the withdrawal (`user_client_closure`, read with the account, US-5280), the tokens of the front and
+  of the other clients staying admitted, a deactivated account a 401
   `ACCOUNT_DEACTIVATED`; an account Waterfall does not know yet is created without a role if it
   comes from the directory or from an external provider, refused otherwise by a 401
   `ACCOUNT_NOT_ADMITTED` (#664), its cause written to the log alone. The caller becomes the author

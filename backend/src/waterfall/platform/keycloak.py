@@ -102,8 +102,9 @@ class Bearer:
     """What the API takes from a valid access token: whom, by which client, since when, where.
 
     ``client`` is the client of the realm the token was lent to, ``azp``: the front, or another
-    program of the installation. It names who acted, and opens or refuses nothing (US-5270).
-    ``issued_at`` is the moment the token was made, ``iat``, which a refresh moves.
+    program of the installation. It names who acted, and opens nothing (US-5270).
+    ``issued_at`` is the moment the token was made, ``iat``, which a refresh moves: a token made
+    before the person withdrew her agreement from the client is refused (US-5280).
     ``signed_in_at`` is the moment of the sign-in the token comes from, ``auth_time``, which a
     refresh does not move; a token without it gives its moment of issue, ``iat`` (#835).
     ``session_id`` is the session of sign-in of Keycloak, ``sid``, which a refresh does not change
