@@ -27,6 +27,7 @@ from support import ContractClient, bearer, nowhere
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.projects.tables import Contributor
+from waterfall.core.users.interface import note_client_closed
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin, ProviderAccount
@@ -110,13 +111,16 @@ def test_a_light_request_opens_the_transactions_and_sends_the_statements_counted
     _add(served, stage, ("SP-3", "SP-4"))
     many = _listed(served, stage, 4)
     guards, route = many[:-1], many[-1]
-    # The maintenance, read before the request is routed; then the caller, its permissions and its
-    # quality on the project, in one transaction; then the route, in its own.
+    # The maintenance, read before the request is routed; then the caller, whether it withdrew its
+    # agreement from the client of its token — one statement more since US-5280, and no transaction
+    # —, its permissions and its quality on the project, in one transaction; then the route, in its
+    # own.
     read = [[sorted(tables_of(each)) for each in sent] for sent in guards]
     assert read == [
         [["maintenance", "restoration"]],
         [
             ["user_account"],
+            ["user_client_closure"],
             ["access_role", "access_role_permission", "permission", "user_access_role"],
             ["contributor"],
         ],
@@ -129,7 +133,7 @@ def test_a_light_request_opens_the_transactions_and_sends_the_statements_counted
 
 
 MAINTENANCE = {"maintenance", "restoration"}
-ACCOUNT = {"user_account"}
+ACCOUNT = {"user_account", "user_client_closure"}
 PERMISSIONS = {"access_role", "access_role_permission", "permission", "user_access_role"}
 QUALITY = {"contributor", "project"}
 HIDDEN: tuple[int, str, dict[str, Any]] = (404, "NOT_FOUND", {})
@@ -172,6 +176,17 @@ def test_an_account_refused_is_refused_first_and_nothing_else_is_read_of_it(
     _account(stage, stage.outsider.user_id, **columns)
     refusal, read = _refused(served, stage, stage.outsider.headers, post=True)
     assert refusal == (401, code, {})
+    assert read == [MAINTENANCE, ACCOUNT]
+
+
+@pytest.mark.story("US-5280")
+def test_a_client_whose_agreement_is_withdrawn_is_refused_before_anything_else_is_read(
+    served: ContractClient, stage: Scene
+) -> None:
+    with stage.database.transaction() as session:
+        note_client_closed(session, stage.outsider.user_id, "waterfall-front", utc_now())
+    refusal, read = _refused(served, stage, stage.outsider.headers, post=True)
+    assert refusal == (401, "SESSION_REVOKED", {})
     assert read == [MAINTENANCE, ACCOUNT]
 
 

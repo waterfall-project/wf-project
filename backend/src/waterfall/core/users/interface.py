@@ -18,7 +18,9 @@ roles it holds, which notes the change (``states``); a deactivated account anony
 every account of a copy of the production anonymised at once, before it is opened, its
 administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
-deactivation —, which refuses a token whose sign-in comes before it (#668, #835); how many accounts
+deactivation —, which refuses a token whose sign-in comes before it (#668, #835), and the one it
+last withdrew its agreement from a client at, which refuses the tokens lent to that client before
+it (``client_closures``, US-5280); how many accounts
 are active (US-4420); the moment it first signed in, and the active accounts of persons, signed in
 or not, among which the administrators are counted (WF-ADM-0120, US-3550); the active
 accounts found by their displayed name (US-3590); what its holder sets alone, its preferences
@@ -51,6 +53,7 @@ from waterfall.core.users.accounts import (
     note_first_sign_in,
     note_sessions_closed,
 )
+from waterfall.core.users.client_closures import note_client_closed, read_client_closure
 from waterfall.core.users.commands import (
     LAST_ADMINISTRATOR_CONDITION,
     AccountState,
@@ -246,6 +249,7 @@ __all__ = [
     "lock_account_for_change",
     "no_judge",
     "note_account_change",
+    "note_client_closed",
     "note_first_sign_in",
     "note_sessions_closed",
     "origin_of",
@@ -261,6 +265,7 @@ __all__ = [
     "read_authors",
     "read_avatar",
     "read_avatar_version",
+    "read_client_closure",
     "read_installation_administrator",
     "read_sync_schedule",
     "record_report",

@@ -6734,12 +6734,18 @@ its parameters, never a sentence.
   `updateMyPreferences`, which gives the chosen language to the account at Keycloak before writing
   it and writes nothing as long as it does not answer, `updateUser`, which carries the identity of a
   local account to Keycloak between two short transactions (check, `carry_identity`, write) and
-  undoes it (`restore_identity`) if the write is refused — does not take `Transaction`, but opens its
-  own before and after the call. An absent or invalid token is a 401 `SESSION_REQUIRED`, an expired
+  undoes it (`restore_identity`) if the write is refused, `listMyClientGrants`, which reads the
+  agreements at Keycloak, and `revokeMyClientGrant`, which withdraws the agreement there before
+  noting its time, whether it found one or not — a new attempt after a half-done withdrawal thus
+  closes the tokens already lent — does not take `Transaction`, but opens its own before and after
+  the call. An absent or invalid token is a 401 `SESSION_REQUIRED`, an expired
   token a 401 `SESSION_EXPIRED`, a token whose login (`auth_time`, failing that `iat`) precedes the
   last closing of the sessions of the account, or falls within its second, a 401 `SESSION_REVOKED` —
   `closeMySessions`, the deactivation and the removal of all the roles note its time,
-  `sessions_closed_at`, before calling Keycloak (#668, #835, #855) —, a deactivated account a 401
+  `sessions_closed_at`, before calling Keycloak (#668, #835, #855) —, likewise a token issued (`iat`)
+  before the person withdrew their agreement from the client that presents it, or within the second of
+  the withdrawal (`user_client_closure`, read with the account, US-5280), the tokens of the front and
+  of the other clients staying admitted, a deactivated account a 401
   `ACCOUNT_DEACTIVATED`; an account Waterfall does not know yet is created without a role if it
   comes from the directory or from an external provider, refused otherwise by a 401
   `ACCOUNT_NOT_ADMITTED` (#664), its cause written to the log alone. The caller becomes the author

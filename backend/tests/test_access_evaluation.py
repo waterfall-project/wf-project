@@ -539,6 +539,8 @@ ASKED: dict[str, tuple[str, ...]] = {
     "putMyAvatar": (),
     "deleteMyAvatar": (),
     "closeMySessions": (),
+    "listMyClientGrants": (),
+    "revokeMyClientGrant": (),
     "getUserAvatar": (),
     "listPermissions": (),
     "listUsers": ("users.read",),
@@ -621,8 +623,13 @@ BY_FIELD = asked_reference_settings.BY_FIELD
 
 # The operations that ask for no permission and still refuse by a 404 the object their path names:
 # the task another account asked for does not exist for the caller, nor the avatar of an account
-# without one.
-PATH_OBJECTS = {"getBackgroundTask", "getBackgroundTaskResult", "getUserAvatar"}
+# without one, nor an agreement the caller gave to no such client.
+PATH_OBJECTS = {
+    "getBackgroundTask",
+    "getBackgroundTaskResult",
+    "getUserAvatar",
+    "revokeMyClientGrant",
+}
 # The operations whose 404 is no refusal of the service, but of the public entry, which does not
 # route them: the metrics, which only the internal network reaches (TFX-09, WF-SEC-0010).
 UNROUTED = {"getMetrics"}
@@ -636,7 +643,13 @@ BY_KIND = asked_imports.BY_KIND
 # The writings of the account on itself, which ask for no permission and are refused by a 403 to
 # the public account of an installation alone (``WATERFALL_PUBLIC_ACCOUNT``,
 # test_public_account.py).
-PUBLIC_ACCOUNT = {"updateMyPreferences", "closeMySessions", "putMyAvatar", "deleteMyAvatar"}
+PUBLIC_ACCOUNT = {
+    "updateMyPreferences",
+    "closeMySessions",
+    "putMyAvatar",
+    "deleteMyAvatar",
+    "revokeMyClientGrant",
+}
 
 
 def depends_of(route: APIRoute) -> list[params.Depends]:
