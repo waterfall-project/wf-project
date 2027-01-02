@@ -322,7 +322,7 @@
       "cost_category_unused": "category employed by no line",
       "cost_category_unrated": "category without hourly rates",
       "cost_category_without_role": "category attached to no resource role",
-      "last_administrator": "another active account holding the administration permissions",
+      "last_administrator": "another active account of a person holding the administration permissions",
       "backup_verified": "backup verified",
       "no_backup_running": "no backup running",
       "no_restore_running": "no restoration running",

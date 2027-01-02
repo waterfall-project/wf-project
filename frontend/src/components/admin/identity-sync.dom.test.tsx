@@ -167,7 +167,7 @@ describe("the reading of the accounts", () => {
       [
         "Dominique BernardCompte Waterfall",
         "Adresse\u00A0: dominique.bernard@example.com",
-        "Au moins un compte actif doit garder les permissions d’administration.",
+        "Au moins un compte actif d’une personne doit garder les permissions d’administration.",
       ],
       [
         "Hugo GarnierPersonne du fournisseur d’identité",

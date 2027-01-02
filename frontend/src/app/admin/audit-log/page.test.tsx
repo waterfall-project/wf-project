@@ -143,9 +143,9 @@ describe("the journal of audit", () => {
   it("presents each inscription with its author, its action, its object and its project as it keeps them, and how many the server retained", async () => {
     const page = await journal();
     const shown = rows(page);
-    expect(shown[0]).toBe("Date Auteur Action Nature de l’objet Objet Projet Corrélation");
+    expect(shown[0]).toBe("Date Auteur Client Action Nature de l’objet Objet Projet Corrélation");
     expect(shown[1]).toBe(
-      "CM Camille Martin Application d’un import Import : Coûts réels Import couts-reels-2026-05.xlsx PRJ-001 · Modernisation du poste de commande 01926f3a-7c00-7000-8000-000800000041",
+      "CM Camille Martin waterfall-front Application d’un import Import : Coûts réels Import couts-reels-2026-05.xlsx PRJ-001 · Modernisation du poste de commande 01926f3a-7c00-7000-8000-000800000041",
     );
     // A backup of the platform: no label, named by its nature, never by its identifier; no project.
     expect(shown[2]).toBe(
@@ -190,6 +190,7 @@ describe("the journal of audit", () => {
     expect(sorted(page).map((header) => header.trim())).toEqual([
       "Date",
       "Auteur ascending",
+      "Client",
       "Action",
       "Nature de l’objet",
       "Objet",
@@ -206,6 +207,62 @@ describe("the journal of audit", () => {
       { sort_by: "object_kind", sort_order: "asc" },
       { sort_by: "correlation_id", sort_order: "desc" },
     ]);
+  });
+
+  it.each([["asc", "ascending"] as const, ["desc", "descending"] as const])(
+    "asks the server for the journal sorted by client, %s, and shows it in the order it answers [WF-IHM-0060-A] [US-5310] #7782",
+    async (order, shown) => {
+      server.answers = { ...server.answers, [EVENTS]: "audit_events_sorted_by_client" };
+      const page = await journal({ sort_by: "client", sort_order: order });
+      expect(sorted(page)).toContain(`Client ${shown}`);
+      expect(queriesOf(EVENTS)).toEqual([{ sort_by: "client", sort_order: order }]);
+      const answered = (
+        example("audit_events_sorted_by_client") as { items: { client: string | null }[] }
+      ).items;
+      const clients = [...gridOf(page).matchAll(/<tr[^>]*>(.*?)<\/tr>/g)]
+        .slice(1, -1)
+        .map((row) => [...(row[1] ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/g)][2]?.[1])
+        .filter((cell) => cell !== undefined)
+        .map((cell) => text(cell));
+      // The first rows of the answer, in its order: the window renders no more.
+      expect(clients.length).toBeGreaterThan(1);
+      expect(clients).toEqual(answered.slice(0, clients.length).map((event) => event.client ?? ""));
+    },
+  );
+
+  it("asks the server for the client the address names, combined with the other filters, offers those the whole journal carries and tells the one on [WF-SEC-0030-A] [US-5310]", async () => {
+    server.answers = {
+      ...server.answers,
+      [EVENTS]: "audit_events_by_client",
+      [FACETS]: "audit_facets_clients",
+    };
+    const page = await journal({ client: "suivi-engagements", actions: "import_apply" });
+    expect(queriesOf(EVENTS)).toEqual([
+      { client: "suivi-engagements", actions: "import_apply", ...NEWEST },
+    ]);
+    expect(page).toContain(
+      '<option value="suivi-engagements" selected="">suivi-engagements</option>',
+    );
+    expect(text(page)).toContain(
+      "Tous les clients assistant-planning suivi-engagements waterfall-front",
+    );
+    expect(text(page)).toContain("Client : suivi-engagements");
+  });
+
+  it("asks the server for the journal of the platform without a client, and shows an empty cell [WF-SEC-0030-A] [US-5310]", async () => {
+    const page = await journal();
+    const backup = [...gridOf(page).matchAll(/<tr[^>]*>(.*?)<\/tr>/g)]
+      .map((row) => [...(row[1] ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((td) => td[1] ?? ""))
+      .find((cells) => text(cells[1] ?? "") === "La plateforme");
+    expect(backup).toBeDefined();
+    expect(text(backup?.[2] ?? "absent")).toBe("");
+  });
+
+  it("asks nothing of a client the contract cannot name [US-5310]", async () => {
+    await journal({ client: "a,b" });
+    await journal({ client: "x".repeat(256) });
+    await journal({ client: "" });
+    expect(queriesOf(EVENTS)).toEqual([NEWEST, NEWEST, NEWEST]);
   });
 
   it("asks the server for the journal sorted by the label of the object, and shows it in the order it answers [WF-IHM-0060-A]", async () => {
@@ -233,7 +290,7 @@ describe("the journal of audit", () => {
     const page = await journal();
     expect(sorted(page)[0]).toBe("Date ascending");
     expect(queriesOf(EVENTS)).toEqual([{ sort_by: "occurred_at", sort_order: "asc" }]);
-    expect(rows(page)[0]).toBe("Date Auteur Action Nature de l’objet Objet Projet");
+    expect(rows(page)[0]).toBe("Date Auteur Client Action Nature de l’objet Objet Projet");
     // The address is the truth: a sort it asks wins over the one kept.
     server.clients = [];
     await journal({ sort_by: "occurred_at", sort_order: "desc" });
@@ -316,7 +373,9 @@ describe("the journal of audit", () => {
     };
     const markup = await journal();
     const page = text(markup);
-    expect(page).toContain("Auteur Tous les comptes Camille Martin Action Toutes les actions");
+    expect(page).toContain(
+      "Auteur Tous les comptes Camille Martin Client Tous les clients waterfall-front Action Toutes les actions",
+    );
     expect(page).toContain("Projet Tous les projets PRJ-001 · Modernisation du poste de commande");
     expect(queriesOf(FACETS)).toEqual([{}]);
     expect(queriesOf("GET /users")).toEqual([]);
@@ -353,7 +412,7 @@ describe("the journal of audit", () => {
     server.answers = { ...server.answers, [EVENTS]: "audit_events_exited" };
     const page = await journal({ project_id: PROJECT });
     expect(rows(page)[1]).toContain(
-      "Camille Martin Sortie du cycle de vie Sortie vers : Terminé Projet Modernisation du poste de commande",
+      "Camille Martin waterfall-front Sortie du cycle de vie Sortie vers : Terminé Projet Modernisation du poste de commande",
     );
     expect(rows(page).at(-1)).toBe("15 inscriptions");
     expect(queriesOf(EVENTS)).toEqual([{ project_id: PROJECT, ...NEWEST }]);
@@ -481,7 +540,7 @@ describe("the journal of audit", () => {
     expect(queriesOf(EVENTS)).toEqual([{ ...month, ...NEWEST }]);
     // The grid holds no inscription — it says no row answers —, and the filters are kept.
     expect(rows(page)).toEqual([
-      "Date Auteur Action Nature de l’objet Objet Projet Corrélation",
+      "Date Auteur Client Action Nature de l’objet Objet Projet Corrélation",
       "Aucune ligne ne répond à la demande.",
       "Aucune inscription",
     ]);
@@ -534,7 +593,7 @@ describe("an anonymised author in the journal", () => {
     const page = await journal({ user_id: ALIX });
     expect(queriesOf(EVENTS)).toEqual([{ ...NEWEST, user_id: ALIX }]);
     expect(page).toContain(`<option value="${ALIX}" selected="">Compte anonymisé</option>`);
-    expect(rows(page)[1]).toMatch(/^Compte anonymisé Application d’un import/);
+    expect(rows(page)[1]).toMatch(/^Compte anonymisé waterfall-front Application d’un import/);
     expect(page).not.toMatch(/Alix|Moreau/);
   });
 });

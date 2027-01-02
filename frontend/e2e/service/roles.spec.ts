@@ -35,7 +35,8 @@ const ROLES = "/admin/access-roles?search=";
 // The table of the accounts, on the administrator of the installation alone.
 const USERS = `/admin/users?search=${encodeURIComponent(ADMINISTRATOR.email)}`;
 // The refusal of a write that would take the administration from the last account holding it.
-const LAST_ADMINISTRATOR = "Au moins un compte actif doit garder les permissions d’administration.";
+const LAST_ADMINISTRATOR =
+  "Au moins un compte actif d’une personne doit garder les permissions d’administration.";
 
 test.beforeEach(async ({ request }) => {
   await compileAnswered(request, "/auth/callback", ACCOUNT, ROLES, USERS);
@@ -176,7 +177,7 @@ test("the last administrator is refused its deactivation, presented unavailable,
   // active.
   const state = accounts.getByRole("switch", { name: `Compte de ${name} actif` });
   const unmet =
-    "Condition non remplie : un autre compte actif portant les permissions d’administration.";
+    "Condition non remplie : un autre compte actif d’une personne portant les permissions d’administration.";
   await expect(state).toHaveAttribute("aria-disabled", "true");
   await expect(state).toHaveAccessibleDescription(unmet);
   const told = page

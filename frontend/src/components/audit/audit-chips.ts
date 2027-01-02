@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The filters of the journal of audit on, told as chips under the bar of its table (WF-IHM-0130,
- * #2916): the period, the nature of the author and the author, the actions, the project, the nature
+ * #2916): the period, the nature of the author and the author, the client of the contract, the
+ * actions, the project, the nature
  * of the object and the one object whose history is asked, and the correlation of a request, as
  * the address of the screen says them (`audit-address.ts`). An author, a project or an object the
  * journal does not name is told as it is chosen: by its names when the screen read them, never by
@@ -21,6 +22,7 @@ import {
   ACTIONS,
   ACTOR_KIND,
   type AuditFilters,
+  CLIENT,
   CORRELATION,
   FROM,
   OBJECT,
@@ -49,6 +51,8 @@ export interface ProjectChoice {
 export interface AuditNames {
   /** The accounts authors of an inscription of the journal, by their names. */
   readonly users: readonly AuthorChoice[];
+  /** The clients of the contract of the journal, by their identifiers. */
+  readonly clients: readonly string[];
   /** The projects of the journal, by their codes and labels. */
   readonly projects: readonly ProjectChoice[];
   /**
@@ -118,6 +122,9 @@ export function useAuditChips(
   );
   if (filters.user !== undefined) {
     kit.add(USER, t("grid.columns.author"), told.author(filters.user), [USER]);
+  }
+  if (filters.client !== undefined) {
+    kit.add(CLIENT, t("grid.columns.auditClient"), filters.client, [CLIENT]);
   }
   kit.values(
     ACTIONS,

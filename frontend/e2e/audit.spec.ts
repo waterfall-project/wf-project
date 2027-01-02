@@ -35,7 +35,7 @@ test("reaches the journal of audit from the navigation of the administration, an
   const grid = page.getByRole("grid", { name: "Journal d’audit" });
   await expect(
     grid.getByRole("row", {
-      name: /Camille Martin Survenance d’un risque Risque Retard de livraison des armoires/,
+      name: /Camille Martin waterfall-front Survenance d’un risque Risque Retard de livraison des armoires/,
     }),
   ).toContainText("PRJ-001 · Modernisation du poste de commande");
   // An account created says its action and, under it, where it was created: two lines of small
@@ -217,4 +217,44 @@ test("sorts the journal on its columns both ways and filters it by the server, u
   );
   await openFilters(page);
   await expect(page.getByRole("searchbox", { name: "Corrélation" })).toHaveValue(merge);
+});
+
+test("says by which client each author acted, in a column left empty without one, sorted both ways and filtered, the filter kept in the address with the others [WF-SEC-0030-A]", async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto(JOURNAL);
+  const grid = page.getByRole("grid", { name: "Journal d’audit" });
+  const client = grid.getByRole("columnheader", { name: "Client", exact: true });
+  await expect(client).toBeVisible({ timeout: WORKING });
+  await expect(
+    grid.getByRole("row", { name: /Retard de livraison des armoires/ }).first(),
+  ).toContainText("waterfall-front");
+  // The platform acts through no client: its cell is empty.
+  const platform = grid.getByRole("row", { name: /La plateforme/ }).first();
+  await expect(platform.locator('td[data-column="client"]')).toHaveText("");
+
+  await sortUntilAddress(client, grid, `${JOURNAL}?sort_by=client&sort_order=asc`);
+  await expect(client).toHaveAttribute("aria-sort", "ascending");
+  await client.getByRole("button").click();
+  await expect(page).toHaveURL(`${JOURNAL}?sort_by=client&sort_order=desc`, { timeout: WORKING });
+  await expect(client).toHaveAttribute("aria-sort", "descending");
+
+  await openFilters(page);
+  await page.getByRole("combobox", { name: "Client" }).selectOption("waterfall-front");
+  await expect(page).toHaveURL(`${JOURNAL}?sort_by=client&sort_order=desc&client=waterfall-front`, {
+    timeout: WORKING,
+  });
+  await page.getByRole("combobox", { name: "Projet" }).selectOption(PROJECT);
+  await expect(page).toHaveURL(
+    `${JOURNAL}?sort_by=client&sort_order=desc&client=waterfall-front&project_id=${PROJECT}`,
+    { timeout: WORKING },
+  );
+  await page
+    .getByRole("list", { name: "Filtres actifs" })
+    .getByRole("button", { name: "Retirer le filtre Client : waterfall-front" })
+    .click();
+  await expect(page).toHaveURL(`${JOURNAL}?sort_by=client&sort_order=desc&project_id=${PROJECT}`, {
+    timeout: WORKING,
+  });
 });
