@@ -16,7 +16,9 @@ nothing of it timed — and gives the work to time. ``measured`` plays it once t
   those to a partitioned table apart. ``EXPLAIN ANALYZE`` slows them: their parts are read against
   their own total, never against the duration above.
 
-Every run is one transaction, rolled back whole. ``widen`` gives the database more sets of
+Every run is one transaction, rolled back whole; the database is vacuumed and analysed after the
+passes decomposed, whose rows are dead, before what is measured next. An operation the state of the
+project refuses (409) is said not measured, with its reason. ``widen`` gives the database more sets of
 partitions, empty, for what their number costs; ``partition_sets`` counts those it holds.
 """
 
@@ -53,6 +55,7 @@ from waterfall.core.revisions.interface import (
     merge_parts,
     prune_own_estimates,
 )
+from waterfall.platform.errors import ConflictError
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
@@ -164,9 +167,10 @@ class Call:
 
 @contextmanager
 def tracing() -> Generator[list[Call]]:
-    """Read the steps the block goes through, in their order; their code alone is instrumented.
+    """Read the steps the block goes through, in their order; their code alone is read.
 
-    A step an exception leaves keeps no duration: the next return closes it.
+    A step an exception leaves is closed as one that returns: PostgreSQL's refusal caught by its
+    caller leaves the steps after it under the same ones as before.
     """
     calls: list[Call] = []
     under: list[Call] = []
@@ -182,7 +186,10 @@ def tracing() -> Generator[list[Call]]:
         calls.append(call)
         under.append(call)
 
-    def returned(code: CodeType, _offset: int, _value: object) -> None:
+    def left(code: CodeType, _offset: int, _value: object) -> None:
+        # An exception unwinds every function: that event cannot be asked of a code alone.
+        if code not in _STEPS:
+            return
         while under:
             call = under.pop()
             if call.code is code:
@@ -194,15 +201,19 @@ def tracing() -> Generator[list[Call]]:
     monitoring.use_tool_id(_TOOL, "measure steps")
     try:
         monitoring.register_callback(_TOOL, events.PY_START, started)
-        monitoring.register_callback(_TOOL, events.PY_RETURN, returned)
+        monitoring.register_callback(_TOOL, events.PY_RETURN, left)
+        monitoring.register_callback(_TOOL, events.PY_UNWIND, left)
+        monitoring.set_events(_TOOL, events.PY_UNWIND)
         for code in _STEPS:
             monitoring.set_local_events(_TOOL, code, events.PY_START | events.PY_RETURN)
         yield calls
     finally:
         for code in _STEPS:
             monitoring.set_local_events(_TOOL, code, 0)
+        monitoring.set_events(_TOOL, 0)
         monitoring.register_callback(_TOOL, events.PY_START, None)
         monitoring.register_callback(_TOOL, events.PY_RETURN, None)
+        monitoring.register_callback(_TOOL, events.PY_UNWIND, None)
         monitoring.free_tool_id(_TOOL)
 
 
@@ -330,11 +341,25 @@ class Operation:
     notes: tuple[str, ...] = field(default=())
 
 
+def _vacuumed(owner: Database) -> None:
+    """Vacuum and analyse the database as its owner, outside a transaction."""
+    with owner.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.execute(text("VACUUM (ANALYZE)"))
+
+
 def measured(
     database: Database, operation: Operation, runs: int, owner: Database | None
 ) -> tuple[Measure, ...]:
-    """Measure an operation, then decompose it as the ``owner`` of the tables, if one is given."""
-    run_once(database, operation.project_id, operation.ready)
+    """Measure an operation, then decompose it as the ``owner`` of the tables, if one is given.
+
+    Refused by the state of the project (409) at its first run, it is given alone, not measured:
+    the other parts of the report are kept.
+    """
+    try:
+        run_once(database, operation.project_id, operation.ready)
+    except ConflictError as refused:
+        reason = f"not measured: {refused.code} {dict(refused.params)}"
+        return (Measure(operation.name, notes=(*operation.notes, reason)),)
     timed = [run_once(database, operation.project_id, operation.ready) for _ in range(runs)]
     with database.transaction() as session:
         sets = partition_sets(session)
@@ -360,6 +385,7 @@ def measured(
     passes = [
         _explained_once(owner, role, operation.ready) for _ in range(min(runs, EXPLAINED_RUNS))
     ]
+    _vacuumed(owner)
     explained, seconds = [each for each, _ in passes], [each for _, each in passes]
     return found, decomposition(f"{operation.name}, decomposed", explained, seconds)
 

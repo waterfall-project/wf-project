@@ -20,6 +20,11 @@ Toutes avec `ONLY="merge occurrence revision kept" RUNS=5`, au commit `ede0d94fe
 exclusif sur le poste (32 processeurs). Le mode exclusif retient les exécutions lourdes, non les travaux
 légers des autres lots. Charge à une minute, à la fin des rapports : 1,6, 2,0, 2,0 et 2,1.
 
+L'outil a changé depuis ce commit : il nettoie la base (`VACUUM (ANALYZE)`) après les passages
+`decomposed`, avant les parties chronométrées suivantes, que ces rapports ont pris sans ce nettoyage ;
+il ferme aussi une étape quittée par une exception, et dit non mesurée une opération refusée par l'état
+du projet (409). Aucun rapport n'a été rejoué.
+
 ## Ce que dit un rapport
 
 - **L'opération** (`merge a differential`, `occur a risk`, `open a revision`, `mark the current revision,

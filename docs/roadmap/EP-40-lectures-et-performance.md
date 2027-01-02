@@ -3476,8 +3476,9 @@ le porte au-delà du seuil, par la même cause que la fusion. Aucune correction 
 
 **La raison des dix copies et des quatre suppressions.** Lue dans le code et confirmée par la mesure :
 la fusion proprement dite ne copie rien. Fusionner les deux structures prend 216 ms des 5 746 ; le
-reste va aux devis propres, avant (3 855 ms) et au marquage (1 705 ms, dont 1 030 à les élaguer). Le
-cadrage les écartait, ne portant que quelques nœuds : élagués, ils se recomposent entiers.
+reste va aux devis propres avant (3 855 ms) et à leur élagage (1 030 ms), puis au marquage lui-même
+(environ 675 ms). Le cadrage les écartait, ne portant que quelques nœuds : élagués, ils se
+recomposent entiers.
 
 - *Deux copies* ne sont pas de la fusion : la mesure ouvre elle-même le différentiel qu'elle fusionne,
   une copie pour lui, une pour sa base. Elles sont hors du chronomètre (`copies_prepared`). Les
@@ -3532,9 +3533,11 @@ et 247 jeux vides créés par `PARTITIONS=300`. Une clé *vérifiée* l'est par 
 | ouverture | 67 ms, 5 154 × 13,1 µs | 264 ms, 51,3 µs | aucune | aucune | 14 %, 26 % |
 | survenance | 1 ms, 18 appels | 2 ms | 379 ms, 13 822 × 27,4 µs | 378 ms, 27,3 µs | 44 %, 41 % |
 
-- Une clé vers une table qui n'est pas partitionnée coûte 1,4 à 1,8 µs dans les trois premières. Le
-  rapport de sept à dix tient encore, mais l'écart de l'investigation, 80 à 160 µs par ligne, a fondu ;
-  la cause n'en est pas isolée, US-5660 et US-5760 ayant changé la copie entre les deux.
+- Une clé vers une table qui n'est pas partitionnée coûte 1,4 à 1,8 µs dans les trois premières.
+  Contre elle, une clé vérifiée vers une table partitionnée coûte 7 à 9 fois plus à 53 jeux et 13 à
+  32 fois à 300, une clé suivie 15 à 16 fois aux deux ; l'investigation donnait 11 à 23 fois, 80 à
+  160 µs par ligne contre 7. La cause de la baisse en microsecondes n'est pas isolée, US-5660 et
+  US-5760 ayant changé la copie entre les deux.
 - **Le nombre de jeux ne change rien aux clés suivies**, et pèse sur les clés vérifiées sans suivre le
   nombre de lignes : 197 ms de plus pour 5 154 contrôles, 456 pour 45 996. C'est l'allure d'un coût par
   instruction ; `docs/dev/sql.md` le dit du plan générique, qui porte sur toutes les partitions.
@@ -3554,7 +3557,8 @@ revision », sortie 1), or ce banc portait le jeu de démonstration. Elle suppos
 directement : la cible de `make` rechargeait déjà le témoin. Depuis, US-5720/L3 refuse la demande hors du
 témoin en la nommant. Une autre panne, postérieure, l'aurait arrêtée au 1ᵉʳ janvier, les taux de l'année
 manquants : US-5410/L3 (`load-branches`) et US-5410/L4 (la mesure) l'ont levée. Un chiffre y regarde le
-marquage : sur le projet de vingt risques, 35,3 s (35,7 au pire), sous la minute du tableau 15.
+marquage : sur le projet de vingt risques, 35,3 s (35,7 au pire), sous la minute du tableau 15. Aucun
+rapport versionné ne porte ces deux chiffres, et des tests tournaient sur le poste à côté de la mesure.
 
 Le reste à ventiler, pour la reprise : les 1 905 lectures de la fusion et ses 2,4 s de Python ne sont
 pas rapportées à une fonction.

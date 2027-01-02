@@ -16,6 +16,7 @@ import pytest
 from estimate_support import costing
 from occurrence_support import occurring
 from projects_support import scene as make_scene
+from risk_own_estimate_support import designating, reestimated
 from risks_support import Costed, costed
 from sqlalchemy import event, func, select, text
 
@@ -163,6 +164,8 @@ def test_a_merge_tells_its_copies_and_its_deletions_by_the_step_that_asks_them(
     assert steps[("merge the parts > replay the engine", "main")] == 1
     assert ("mark > prune the own estimates > delete the nodes but those kept", "risk") in steps
     assert "update cost_structure" in {row.get("statement") for row in decomposed.rows}
+    # On the plans of the server, not on ones written by hand: the deletions follow their keys.
+    assert float(decomposed.facts["keys_to_partitioned_followed_calls"]) > 0
 
 
 def test_an_occurrence_an_opening_and_a_marking_are_broken_down_and_leave_nothing_written(
@@ -202,6 +205,29 @@ def test_an_occurrence_is_measured_on_an_own_estimate_first_brought_up_to_date(
     assert ("merge the parts > replay the engine", "main") in _steps(occurrence)
 
 
+def test_an_operation_the_state_refuses_is_said_unmeasured_with_its_reason(
+    api: ContractClient, owner: Engine, database: Database, realm: TestRealm
+) -> None:
+    # A risk keeps a value against the project: the task of the marking, and the merge, which
+    # marks, are refused. The report goes on.
+    stage = make_scene(api, owner, database, realm)
+    project = costed(api, stage, costing(stage.database))
+    kept = designating(api, project)
+    reestimated(project)
+    target = _target(project)
+    before = _state(database)
+
+    marking = measure_marking_task(database, target, 1, Database(owner))
+    merge = measure_merge(database, target, 1, Database(owner))
+
+    assert _state(database) == before
+    for found in (marking, merge):
+        (unmeasured,) = found
+        assert unmeasured.summary is None
+        assert unmeasured.notes[0].startswith("not measured: OWN_ESTIMATES_OUT_OF_DATE")
+        assert str(kept.risk["risk_id"]) in unmeasured.notes[0]
+
+
 def test_the_runs_timed_ask_no_plan_and_those_decomposed_are_bounded(
     project: Costed, owner: Engine
 ) -> None:
@@ -234,6 +260,8 @@ def test_the_runs_timed_ask_no_plan_and_those_decomposed_are_bounded(
     # One more run than those timed: the one that warms.
     assert sum("count(*) FROM node" in each for each in sent) == runs + 1
     assert sum("count(*) FROM node" in each for each in asked) == EXPLAINED_RUNS
+    # What the passes decomposed rolled back is cleaned after them, before what is measured next.
+    assert asked[-1] == "VACUUM (ANALYZE)"
 
 
 def test_an_operation_is_not_decomposed_without_the_owner_of_the_tables(project: Costed) -> None:
@@ -264,7 +292,8 @@ def test_a_step_an_exception_leaves_does_not_hold_those_after_it(database: Datab
                 replayed(session, uuid4(), uuid4(), utc_now())
         session.rollback()
 
-    assert [each.path[-1] for each in calls] == ["replay the engine"] * 2
+    assert [each.path for each in calls] == [("replay the engine",)] * 2
+    assert all(each.seconds > 0 for each in calls)
 
 
 def test_a_key_is_told_by_what_it_references_and_by_what_the_server_did_of_it() -> None:
