@@ -383,15 +383,53 @@ def test_a_batch_keeps_one_entry_of_the_history_undone_and_redone_whole(
     assert shown() == after
 
 
-def test_the_lines_an_import_writes_enter_the_write_that_completes_its_tasks(
-    review: Review, stage: Scene, costs: Costing
+@pytest.mark.requirement("WF-IHM-0110-A")
+def test_a_batch_with_lines_changed_and_created_keeps_one_entry_undone_and_redone_whole(
+    review: Review, stage: Scene, costs: Costing, realm: TestRealm
 ) -> None:
-    # What the import of a remaining wrote in several writes — the lines changed and created, then
-    # each task completed — and now in one: a line created whose role works on Fridays alone carries
-    # its task, and its successors, to other dates; one created at nought under a task completed
-    # leaves it completed; one created with a remaining holds the lower lot open.
+    # The lines changed and created and the remainings of one write, by a writer with a session:
+    # one entry, of the kind of a paste, that the undoing and the redoing take whole.
     tree = review.tree
-    place, writer = place_of(stage, tree), Writer(Act(stage.manager.user_id, utc_now()), None)
+    who = signed_in(stage, realm)
+    history = len(entries(stage))
+    place, writer = place_of(stage, tree), Writer(Act(who.user_id, utc_now()), SESSION)
+    lines = imported(stage, tree, costs)
+    labels = ("Conception", "Raccordement", "Procès-verbal", "Fournitures", "Suivi")
+    batch = tuple(sent(tree, each) for each in labels)
+    bench = UUID(line_named(tree, "Banc")["node_id"])
+
+    def shown() -> dict[str, dict[str, Any]]:
+        """Give what each task and each line says, but its counter, by label."""
+        return {
+            (facet := item[item["kind"]])["label"]: {
+                name: value for name, value in facet.items() if name != "lock_version"
+            }
+            for item in tree.items()
+        }
+
+    before = shown()
+    with stage.database.transaction() as session:
+        set_lines_remaining(session, place, batch, writer, lines)
+    after = shown()
+    assert set(after) - set(before) == {"Renfort", "Gaines", "Contrôle"}
+    assert after["Câblage"]["progress"] == "completed"
+    assert after["Banc"] != before["Banc"]
+    assert after["Câblage"]["start"] != before["Câblage"]["start"]
+    [entry] = entries(stage)[history:]
+    assert entry.kind == "paste"
+    assert {bench, *(node for node, _ in batch)} <= set(entry.node_ids)
+    undone(tree, who)
+    assert shown() == before
+    redone(tree, who)
+    assert shown() == after
+
+
+def imported(stage: Scene, tree: Tree, costs: Costing) -> LinesWrite:
+    """Give the lines an import changes and creates beside those it re-estimates.
+
+    The bench raised; a line of a role at work on Fridays alone, a line at nought under the wiring
+    and a line with a remaining under the lower lot, all three created.
+    """
     slow = add_role(stage.database, "LENT", (0, 0, 0, 0, 8, 0, 0))
 
     def created(task: str, label: str, **figures: Any) -> tuple[UUID, object]:
@@ -404,7 +442,7 @@ def test_the_lines_an_import_writes_enter_the_write_that_completes_its_tasks(
         reestimate(write, figures, None)
 
     cost: dict[str, Any] = {"cost_category_id": costs.material}
-    lines = LinesWrite(
+    return LinesWrite(
         {},
         {UUID(line_named(tree, "Banc")["node_id"]): raised},
         (
@@ -413,6 +451,18 @@ def test_the_lines_an_import_writes_enter_the_write_that_completes_its_tasks(
             created("Sous-lot", "Contrôle", unit_disbursement=Decimal(20), **cost),
         ),
     )
+
+
+def test_the_lines_an_import_writes_enter_the_write_that_completes_its_tasks(
+    review: Review, stage: Scene, costs: Costing
+) -> None:
+    # What the import of a remaining wrote in several writes — the lines changed and created, then
+    # each task completed — and now in one: a line created whose role works on Fridays alone carries
+    # its task, and its successors, to other dates; one created at nought under a task completed
+    # leaves it completed; one created with a remaining holds the lower lot open.
+    tree = review.tree
+    place, writer = place_of(stage, tree), Writer(Act(stage.manager.user_id, utc_now()), None)
+    lines = imported(stage, tree, costs)
     batch = tuple(
         sent(tree, each) for each in ("Conception", "Raccordement", "Procès-verbal", "Fournitures")
     )

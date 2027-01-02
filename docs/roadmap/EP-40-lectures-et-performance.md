@@ -1879,9 +1879,11 @@ valent encore.
 | instructions | 182 485 | 87 667 | aucune |
 
 L'objectif de cinq minutes est tenu. **La tenue des verrous dépasse encore dix secondes** : une
-écriture de l'API qui les attendrait au-delà de ce délai serait refusée. Le critère ne demande que le
-rejeu unique ; ce reste n'est pas corrigé ici, et il est à trancher par l'auteur. Il se ventile
-ainsi, aux deux passages :
+écriture de l'API qui les attendrait au-delà de ce délai serait refusée. Le critère demande un seul
+rejeu du moteur et une seule écriture de l'historique, et il est tenu : l'import n'écrit rien dans
+l'historique annulable (WF-IHM-0110), et la forme par lot écrit une seule entrée pour un écrivain qui
+a une session. La tenue des verrous, dont il ne dit rien, n'est pas corrigée ici : #7946 la suit, à
+trancher par l'auteur. Elle se ventile ainsi, aux deux passages :
 
 | Part, sous verrou | Durée |
 |---|---|
