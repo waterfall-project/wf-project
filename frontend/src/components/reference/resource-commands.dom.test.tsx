@@ -71,7 +71,7 @@ const ACTIVE_NODES = NODE_CHOICES.filter((node) => node.active);
 const VOLUMES = (example("volume/cost_categories") as { items: CostCategory[] }).items;
 
 /** The first categories of labour of the volumes, as the page offers them to a role. */
-const LABOUR: Choice[] = (labourOf(VOLUMES) ?? []).slice(0, 2);
+const LABOUR = (labourOf(VOLUMES) ?? []).slice(0, 2);
 
 /** The calendars, the thirty-nine-hour week deactivated among them. */
 const CALENDAR_CHOICES: Choice[] = calendars.items.map((calendar) => ({

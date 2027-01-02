@@ -80,7 +80,8 @@ export function useRiskChips(
     kit.add(
       "review",
       t("risks.filters.unreviewed"),
-      isPlanningDate(lastMarkedOn) ? formatPlanningDate(lastMarkedOn, locale) : lastMarkedOn,
+      (isPlanningDate(lastMarkedOn) ? formatPlanningDate(lastMarkedOn, locale) : undefined) ??
+        lastMarkedOn,
       [REVIEW_PERIOD.from, REVIEW_PERIOD.to],
     );
   } else {

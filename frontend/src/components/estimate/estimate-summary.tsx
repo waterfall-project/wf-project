@@ -131,11 +131,11 @@ function Figured({
 }) {
   const t = useTranslations();
   // A value the API calls computable yet leaves out is not made up either: it is said missing.
-  const computed = value.is_computable ? (value.value ?? null) : null;
+  const computed = value.is_computable ? value.value : null;
   if (computed !== null) {
     return format(computed);
   }
-  const reason = value.reason ?? null;
+  const reason = value.reason;
   return reason === null
     ? t("indicator.notComputable")
     : t("estimateSummary.notComputable", { reason: t(`enums.NotComputableReason.${reason}`) });

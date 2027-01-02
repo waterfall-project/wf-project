@@ -29,7 +29,7 @@ const IDENTIFIER = {
 
 /** The identifier of an object of a kind — a list holds its own kind alone. */
 export function idOf(kind: ReferenceKind, object: ReferenceObject): string {
-  const id: unknown = (object as Partial<Record<string, unknown>>)[IDENTIFIER[kind]];
+  const id = (object as Partial<Record<string, unknown>>)[IDENTIFIER[kind]];
   if (typeof id !== "string") {
     throw new Error(`an object of the kind ${kind} has its identifier`);
   }

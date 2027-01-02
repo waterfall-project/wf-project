@@ -19,7 +19,7 @@ y ajoute la section qu'elle établit, et une section encore vide nomme celle qui
 | `backend/`                                 | un seul projet Python, un seul paquet `waterfall` : le noyau (`core/`, un sous-paquet par module, calqué sur un bloc FBS), le service d'API (`api/`), le worker (`worker/`) ; les tests dans `backend/tests/` ; à côté du paquet, `backend/measure/`, la mesure du cœur (`make measure-core`), hors de l'image et de la couverture | PBS-2   |
 | `frontend/`                                | l'application Next.js ; le client engendré dans `frontend/src/api/` ; les parcours de bout en bout dans `frontend/e2e/`                                                                                       | PBS-1   |
 | `fixtures/`                                | le relevé engendré des exemples chiffrés des Vérif, et les fixtures qui s'y rattachent                                                                                                                        | —       |
-| `tools/`                                   | les outils du dépôt, un seul paquet Python, `wftools`, et leurs tests                                                                                                                                         | PBS-5.2 |
+| `tools/`                                   | les outils du dépôt, un seul paquet Python, `wftools`, et leurs tests ; `tools/videos/`, l'outillage des vidéos de présentation                                                                               | PBS-5.2 |
 | `deploy/compose/`, `deploy/helm/`          | l'empaquetage : Compose et le chart Helm                                                                                                                                                                     | PBS-5.1 |
 | `deploy/keycloak/`                         | l'image de Keycloak : l'extension Java (`extension/`), les thèmes, le royaume `waterfall` (`realm/`), et ce que la plateforme de développement lui ajoute (`development/`)                                    | PBS-5.4 |
 | `.github/workflows/`                       | la chaîne                                                                                                                                                                                                     | PBS-5.2 |
@@ -105,7 +105,9 @@ dans la forme du contrat, que lisent les mêmes tranches (`waterfall.demo.loader
 l'entreprise), et trois fichiers propres, lus par des modèles stricts : `activities.json`, les activités
 (WF-REF-0200) et, pour chacune, ses taux propres (WF-REF-0210) — `own_rates`, par catégorie de
 main-d'œuvre, `amounts` par année ; ailleurs, les taux par défaut de la grille valent —, écrits après
-les taux par défaut (`waterfall.demo.activities`) ; `access_roles.json`, les rôles
+les taux par défaut (`waterfall.demo.activities`), les uns et les autres jusqu'à l'année du chargement
+et pas au-delà : les taux à venir ne sont pas connus, et un projet valorise ces années par son taux
+d'inflation ; `access_roles.json`, les rôles
 d'habilitation ajoutés aux trois livrés (« Visiteur », qui consulte le référentiel, le portefeuille
 et les projets, tous, et ne modifie ni n'administre rien), et `accounts.json`, les comptes — nom,
 prénom, adresse en `acme.example`, nœud de rattachement, rôles, nommés par la clé d'un rôle du
@@ -144,7 +146,8 @@ le reste à engager et les coûts réels de chaque revue se déduisent des dates
 (`project_tracking`) : une tâche finie est terminée, une tâche commencée l'est à sa part des jours
 ouvrés, les coûts de main-d'œuvre suivent cette part et les achats tombent à l'achèvement, avec une
 dispersion tirée de la graine. Avant d'écrire quoi que ce soit, tous les fichiers sont jugés : années
-de la grille des taux (`demo_anchor_out_of_rates`), événements passés (`demo_anchor_in_the_future`),
+de la grille des taux (`demo_anchor_out_of_rates`, sur les événements et non sur le début de la
+planification, qu'une offre attend une année sans taux), événements passés (`demo_anchor_in_the_future`),
 clés nommées (`demo_project_names_unknown`). Chaque projet s'écrit en une transaction, ses
 identifiants dans sa propre série ; un projet présent est passé, même sous un autre ancrage, et un
 chargement interrompu reprend au suivant. `backend/tests/test_demo_projects.py` l'éprouve sur les
@@ -155,7 +158,9 @@ risque, et la transaction du projet n'a pas de statistiques.
 Le contenu est engendré (`make demo-data`, `wftools.demodata`) : le référentiel
 (`wftools.demoreference`) et les projets, depuis des gabarits écrits à la main (`wftools.demodrone*`,
 `demodroneplan.txt`). Chaque tâche de main-d'œuvre dit son périmètre, ses entrées et ses sorties,
-les entrées étant les sorties de ses prédécesseurs (`tools/tests/test_demodata.py`).
+les entrées étant les sorties de ses prédécesseurs (`tools/tests/test_demodata.py`). Le projet de
+l'hélicoptère (`wftools.demohelico*`, `tools/tests/test_demohelico.py`) est une offre en cours : sans
+commande, il n'a ni code ni référence.
 
 **Le jeu de référence (EP-13, US-2950).** `waterfall-api load-reference` charge le jeu de données de
 référence de WF-QUA-0040 : le témoin d'abord, comme `load-witness` le charge (ou rien, sur une
@@ -5091,6 +5096,13 @@ la commande, non ce que le shell en calcule. Ses limites connues, qu'il ne code 
   code 0, et la commande passe sans être jugée ; le hook n'a pas de `timeout` ;
 - `gh api graphql` est permis plus largement que la seule mise en file : décision consignée, et
   maintenue le 2026-11-16 ([`agents.md`](agents.md), « La mise en file »).
+
+L'outillage des vidéos de présentation (`tools/videos/`) n'est pas du paquet `wftools` : des scripts
+Node, shell et Python qui rejouent dans un navigateur, sur la plateforme de service et son jeu de
+démonstration, les scénarios des vidéos publiées, pour les refaire sur une nouvelle version. Son mode
+d'emploi est [`tools/videos/README.md`](../../tools/videos/README.md). Ses scripts suivent les règles
+de tout le dépôt — en-têtes, `make sources`, `make lint-shell`, `make lint-tools` pour ses deux
+scripts Python (exemptés de `T201` et `INP001` dans `ruff.toml`) — ; aucun test ne joue un scénario.
 
 _Contrôle_ : `make test-tools`.
 

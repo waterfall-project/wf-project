@@ -13,7 +13,7 @@
 import { type APIRequestContext, type Browser, expect, type Page, test } from "@playwright/test";
 
 import { openHydrated, openMenu } from "../hydration";
-import { createOwnProject, inscribe, openRevision, type OwnProject } from "../own-project";
+import { createOwnProject, inscribe, openRevision } from "../own-project";
 import { heldToTheContract } from "./contract";
 import {
   type Administrator,
@@ -92,7 +92,7 @@ test("the hidden columns and the widths of the table of the history of the revis
     pages.push(mine, hers);
     await signInAt(mine, first, ACCOUNT);
     await signInAt(hers, second, ACCOUNT);
-    const own: OwnProject = await createOwnProject(mine, "Historique des colonnes");
+    const own = await createOwnProject(mine, "Historique des colonnes");
     await inscribe(browser, calls, first, second, own);
     await openRevision(mine, own);
     const screen = `${own.path}/revisions`;

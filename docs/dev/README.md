@@ -19,7 +19,7 @@ section it establishes, and a section still empty names the one that will write 
 | `backend/`                                 | a single Python project, a single package `waterfall`: the core (`core/`, one sub-package per module, modelled on an FBS block), the API service (`api/`), the worker (`worker/`); the tests in `backend/tests/`; beside the package, `backend/measure/`, the measure of the core (`make measure-core`), outside the image and the coverage | PBS-2   |
 | `frontend/`                                | the Next.js application; the generated client in `frontend/src/api/`; the end-to-end paths in `frontend/e2e/`                                                                                                 | PBS-1   |
 | `fixtures/`                                | the generated report of the numeric examples of the Vérif, and the fixtures attached to it                                                                                                                    | —       |
-| `tools/`                                   | the repository tools, a single Python package, `wftools`, and their tests                                                                                                                                     | PBS-5.2 |
+| `tools/`                                   | the repository tools, a single Python package, `wftools`, and their tests; `tools/videos/`, the tooling of the presentation videos                                                                            | PBS-5.2 |
 | `deploy/compose/`, `deploy/helm/`          | the packaging: Compose and the Helm chart                                                                                                                                                                     | PBS-5.1 |
 | `deploy/keycloak/`                         | the Keycloak image: the Java extension (`extension/`), the themes, the `waterfall` realm (`realm/`), and what the development platform adds to it (`development/`)                                            | PBS-5.4 |
 | `.github/workflows/`                       | the chain                                                                                                                                                                                                     | PBS-5.2 |
@@ -104,7 +104,8 @@ in the form of the contract, read by the same slices (`waterfall.demo.loader`, w
 company besides), and three files of its own, read by strict models: `activities.json`, the activities
 (WF-REF-0200) and, for each, its own rates (WF-REF-0210) — `own_rates`, by category of labour,
 `amounts` by year; elsewhere the default rates of the grid hold —, written after the default rates
-(`waterfall.demo.activities`); `access_roles.json`, the roles
+(`waterfall.demo.activities`), both up to the year of the loading and no further: the rates to come are
+not known, and a project prices those years by its rate of inflation; `access_roles.json`, the roles
 added to the three delivered ones (« Visiteur », which consults the reference, the portfolio and every
 project, and changes and administers nothing), and `accounts.json`, the accounts — last name, first
 name, address in `acme.example`, node, roles, named by the key of a role of the file or of a delivered
@@ -143,7 +144,8 @@ progress, the remaining to commit and the actual costs of each review are derive
 engine computes (`project_tracking`): a task finished is completed, a task started is so to its share
 of the working days, the costs of labour follow that share and the purchases fall at completion, with
 a spread drawn from the seed. Before anything is written, every file is judged: years of the grid of
-rates (`demo_anchor_out_of_rates`), events in the past (`demo_anchor_in_the_future`), keys named
+rates (`demo_anchor_out_of_rates`, on the events and not on the start of the planning, which an offer
+expects a year without a rate), events in the past (`demo_anchor_in_the_future`), keys named
 (`demo_project_names_unknown`). Each project is written in one transaction, its identifiers in its
 own series; a project held is skipped, even under another anchor, and a loading stopped is taken up
 at the next one. `backend/tests/test_demo_projects.py` tries it on the two projects of
@@ -154,7 +156,9 @@ project has no statistics.
 The content is generated (`make demo-data`, `wftools.demodata`): the reference
 (`wftools.demoreference`) and the projects, from templates written by hand (`wftools.demodrone*`,
 `demodroneplan.txt`). Each labour task says its scope, its inputs and its outputs, the inputs
-being the outputs of its predecessors (`tools/tests/test_demodata.py`).
+being the outputs of its predecessors (`tools/tests/test_demodata.py`). The project of the
+helicopter (`wftools.demohelico*`, `tools/tests/test_demohelico.py`) is an offer in progress: without
+an order, it has neither a code nor a reference.
 
 **The reference set (EP-13, US-2950).** `waterfall-api load-reference` loads the reference data set of
 WF-QUA-0040: the witness first, as `load-witness` loads it (or nothing, on a platform that holds
@@ -5040,6 +5044,13 @@ the command, not what the shell computes from it. Its known limits, which it doe
   the command passes unjudged; the hook has no `timeout`;
 - `gh api graphql` is allowed more widely than the merge queue alone: a recorded decision,
   upheld on 2026-11-16 ([`agents.md`](agents.md), « La mise en file »).
+
+The tooling of the presentation videos (`tools/videos/`) is not part of the `wftools` package: Node,
+shell and Python scripts that replay in a browser, on the service platform and its demonstration
+set, the scenarios of the published videos, to shoot them again on a new version. Its manual is
+[`tools/videos/README.md`](../../tools/videos/README.md), in French. Its scripts follow the rules of
+the whole repository — headers, `make sources`, `make lint-shell`, `make lint-tools` for its two
+Python scripts (exempt from `T201` and `INP001` in `ruff.toml`) —; no test plays a scenario.
 
 _Check_: `make test-tools`.
 

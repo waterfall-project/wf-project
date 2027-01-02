@@ -20,7 +20,7 @@ for renegotiation file by file. Taking part means holding to the
 | `docs/legal` | the contributor licence agreement and the project's commitments to its community edition, in French |
 | `backend/` | one Python package: the business core, the API service and the worker |
 | `frontend/` | the Next.js application, its client generated from the contract, its end-to-end paths |
-| `tools/` | the repository tools: requirement coverage, roadmap check, source rules, lot size |
+| `tools/` | the repository tools: requirement coverage, roadmap check, source rules, lot size; and, in `tools/videos`, the tooling that replays the presentation videos |
 | `fixtures/` | the numeric examples of the specification; the witness, the contract's examples that the fake back serves and `make service-witness` loads on the service (`fixtures/api`); the corpus of MS Project schedules the date computation is tested against (`fixtures/msproject`) |
 | `deploy/` | packaging: the Compose files (development, service, tests, demonstration, production), the Keycloak image and its extension, the test directory, and the Helm chart for Kubernetes |
 | `.github/workflows/` | the chain, run on every pull request |

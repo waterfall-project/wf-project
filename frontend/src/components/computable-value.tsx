@@ -21,11 +21,11 @@ export function ComputableValue({
   readonly format: (value: string) => ReactNode;
 }) {
   const t = useTranslations();
-  const computed = value.is_computable ? (value.value ?? null) : null;
+  const computed = value.is_computable ? value.value : null;
   if (computed !== null) {
     return format(computed);
   }
-  const reason = value.reason ?? null;
+  const reason = value.reason;
   return reason === null
     ? t("indicator.notComputable")
     : t("projectIndicators.notComputable", { reason: t(`enums.NotComputableReason.${reason}`) });

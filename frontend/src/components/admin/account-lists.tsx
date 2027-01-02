@@ -432,8 +432,8 @@ function runsOf(permissions: readonly Permission[]): Permission[][] {
 
 /** Whether two permissions cover the same function, or are of the same kind outside any. */
 function sameRun(one: Permission, other: Permission): boolean {
-  const fbs = one.fbs_code ?? null;
-  return fbs === (other.fbs_code ?? null) && (fbs !== null || one.kind === other.kind);
+  const fbs = one.fbs_code;
+  return fbs === other.fbs_code && (fbs !== null || one.kind === other.kind);
 }
 
 /**
@@ -443,7 +443,7 @@ function sameRun(one: Permission, other: Permission): boolean {
  */
 function RunHeading({ head }: { readonly head: Permission }) {
   const t = useTranslations();
-  const fbs = head.fbs_code ?? null;
+  const fbs = head.fbs_code;
   const fn = fbs === null ? undefined : functionAt(fbs);
   return fn === undefined ? t(`enums.Permission.kind.${head.kind}`) : t(fn.label);
 }

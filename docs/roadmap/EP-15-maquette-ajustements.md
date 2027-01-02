@@ -1218,6 +1218,7 @@ d'un risque, et qu'EP-08 le serve tel qu'il est validé.
   réexaminé et un troisième déclaré survenu, le premier n’existe plus, le second présente la
   probabilité et l’état de la dernière révision marquée, et le troisième est identifié, avec sa
   provision et sans coût à la survenance. » : EP-08.
+- écart : `WF-RIS-0020-A` — « Sur un projet dont toutes les révisions sont marquées, le réexamen, la modification, la suppression et la déclaration de survenance d'un risque sont refusés et nomment la condition manquante, sans créer de révision ; chacun aboutit une fois la révision ouverte, la suppression portant alors sur un risque déclaré dans cette révision. » : ajouté par la spécification 1.0.17 (#7611) ; EP-40 le réalise (US-5440).
 - `WF-RIS-0030-A` — « La grille de devis d’un risque offre les mêmes opérations que celle du
   projet. » : le devis propre s'ouvre dans la grille de devis (US-0500) et y reçoit les gestes
   d'US-0460, quel que soit l'état du projet (WF-DEV-0050).
@@ -1387,6 +1388,13 @@ la vue qui les répartit par état.
 - écart : `WF-RAE-0030-A` — « Sur un projet qui n’est pas En cours, le Kanban ne propose aucun
   geste. » : ajouté par la spécification 1.0.7 (#3372) ; le contrat ferme déjà tout geste du Kanban
   hors En cours.
+- écart : `WF-RAE-0030-A` — « Sur une révision marquée d'un projet qui était En cours à son
+  marquage, le Kanban présente les tâches dans l'état qu'elles avaient à ce marquage et ne propose
+  aucun geste ; une tâche démarrée depuis y figure non démarrée. » : ajouté par la spécification
+  1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement de son cadrage.
+- écart : `WF-RAE-0030-A` — « Sur un projet Terminé, le Kanban de sa dernière révision marquée se
+  lit de même. » : ajouté par la spécification 1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage.
 - `WF-IHM-0090-A` — « Sur un projet en chiffrage, la commande de terminaison est présentée
   indisponible en nommant la condition manquante. » : sur la carte du Kanban, un geste que l'état
   de la tâche rend momentanément impossible est présenté indisponible avec la condition qui lui
@@ -1453,6 +1461,13 @@ pour un projet et pour le portefeuille, et atteindre le plan de charge depuis le
 - écart : `WF-DEV-0070-A` — « Une tâche non démarrée dont la date de début est antérieure à la date
   de calcul ne présente aucune charge sur les mois écoulés ; sa charge est la même avant et après
   son démarrage. » : EP-09.
+- écart : `WF-DEV-0070-A` — « Ouvert depuis une révision marquée, le plan de charge présente sans
+  autre action la charge réestimée de cette révision ; ouvert depuis la révision en cours, celle de
+  la révision en cours. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage.
+- écart : `WF-DEV-0070-A` — « Sur un projet sans révision en cours, la base de la révision en cours
+  n'est pas proposée. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage.
 - `WF-PTF-0060-A` — « Un mois à 120 % de la capacité est signalé. » : dans la table sous
   l'histogramme agrégé, qui garde la capacité, le taux de charge et les signaux par rôle ; la droite
   en pointillés porte la capacité du périmètre que le serveur rend.
@@ -1471,8 +1486,8 @@ pour un projet et pour le portefeuille, et atteindre le plan de charge depuis le
   à la matrice. » : la bulle se place aux valeurs que le serveur rend ; le changement est du
   service — EP-08.
 - écart : `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec
-  une provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : ajouté par la
-  spécification 1.0.9 (#4517) ; EP-30 (US-3080).
+  une provision nulle, et compte dans la matrice au plus bas niveau de gravité ; le nuage la place à
+  part. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080).
 - écart : `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité
   est passé de 60 à 75 depuis la révision marquée précédente est présenté en hausse ; passé de 60 à
   45, en baisse ; resté à 60, stable. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30

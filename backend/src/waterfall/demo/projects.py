@@ -5,7 +5,8 @@
 ``projects/<key>.json``, one file a project (``project_format``). All of them are read, and judged
 against the reference of the set and the anchor, before the loader writes anything: a file that
 strays, a task or a risk it names that it does not hold, an account, a role or a category that is
-none, an event in the future or out of the years of the grid of the rates, refuse the loading.
+none, an event in the future or out of the years of the grid of the rates, refuse the loading. The
+day the planning starts on is not judged: an offer expects its order a year no rate is known for.
 Each project is then written in a transaction of its own (``project_writing``), under its own
 series of identifiers, so that two loadings give the same ones whatever the platform holds; one the
 platform holds already is passed over, so that a loading stopped is taken up where it stopped.
@@ -111,7 +112,7 @@ def _judge_dates(
     project: ProjectFile, anchor: Anchor, now: datetime, years: frozenset[int]
 ) -> None:
     events = [project.created, *(each.at for each in project.events)]
-    for when in (*events, project.planning_start):
+    for when in events:
         if when.on(anchor).year not in years:
             raise ProjectRefusedError(OUT_OF_RATES, project.key, f"{when.on(anchor):%Y-%m}")
     for when in events:
