@@ -102,12 +102,13 @@ def test_the_worker_of_the_chart_keeps_what_the_worker_of_the_compose_keeps(
     # propre à US-2830 : « background_task_retention_days est un paramètre d'exploitation » :
     # the two retentions of the purge are set on the worker of the chart as on the Compose's.
     # And, of US-2850, the wait of a task of a kind the worker does not run; of US-2830/L4, the
-    # size of the reserve of partitions.
+    # size of the reserve of partitions; of US-5390, the validity of the entries it writes.
     names = (
         "WATERFALL_UNDO_RETENTION_HOURS",
         "WATERFALL_BACKGROUND_TASK_RETENTION_DAYS",
         "WATERFALL_UNKNOWN_KIND_WAIT_SECONDS",
         "WATERFALL_PARTITION_RESERVE_SIZE",
+        "WATERFALL_INDICATORS_CACHE_TTL",
     )
     compose = services()["worker"]["environment"]
     (container,) = pod(of_kind(objects, "Deployment")["worker"])["containers"]

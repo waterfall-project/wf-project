@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""[US-5310] [US-5320] The client and its reference in the journal and the tasks: 0087 to 0089.
+"""[US-5310] [US-5320] The client and its reference in the journal and the tasks: 0088 to 0090.
 
 The inscriptions and the tasks already there keep every value and receive neither, the code
 before the migrations goes on writing on the schema, the step that takes the lock of a table is
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.story("US-5310"), pytest.mark.story("US-5320")]
 
-BEFORE, JOURNAL, TASKS, REFERENCES = "0086", "0087", "0088", "0089"
+BEFORE, JOURNAL, TASKS, REFERENCES = "0087", "0088", "0089", "0090"
 # As the code before the migrations writes them: without the columns they add.
 INSCRIPTION = text(
     "INSERT INTO audit_entry (id, occurred_at, actor_user_id, actor_display_name, action, "
@@ -114,9 +114,9 @@ def test_the_code_before_the_migrations_goes_on_writing_on_their_schema(
 @pytest.mark.parametrize(
     "migration",
     [
-        (BEFORE, JOURNAL, "0087_audit_entry_client.py", "audit_entry"),
-        (JOURNAL, TASKS, "0088_background_task_client.py", "background_task"),
-        (TASKS, REFERENCES, "0089_background_task_reference.py", "background_task"),
+        (BEFORE, JOURNAL, "0088_audit_entry_client.py", "audit_entry"),
+        (JOURNAL, TASKS, "0089_background_task_client.py", "background_task"),
+        (TASKS, REFERENCES, "0090_background_task_reference.py", "background_task"),
     ],
     ids=["the journal", "the tasks", "the references of the tasks"],
 )

@@ -606,6 +606,8 @@ services:
       WATERFALL_UNKNOWN_KIND_WAIT_SECONDS: ${WATERFALL_UNKNOWN_KIND_WAIT_SECONDS:-3600}
       # How many sets of partitions it keeps made for the projects to come (US-2830/L4).
       WATERFALL_PARTITION_RESERVE_SIZE: ${WATERFALL_PARTITION_RESERVE_SIZE:-3}
+      # How long the entries it writes to warm the views of the portfolio live: as the API's (US-5390).
+      WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
       # The longest a copy of a backup to an external location takes, in seconds, then it is refused
       # as timed out (#4656).
       WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS: ${WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS:-3600}
@@ -629,7 +631,8 @@ services:
   # Kubernetes): `waterfall-worker schedule` deposits what is due — the reading of the accounts and
   # the backup at the time their schedules say, which an administrator sets on the screen and the
   # database keeps (US-3040, US-2910), the purge of what expired at the end of each purge interval,
-  # ten minutes by default (EP-06, "La purge") — unless a task of the kind is queued or running,
+  # ten minutes by default (EP-06, "La purge"), the warming of the views of the portfolio while
+  # Redis does not say the day warmed (US-5390) — unless a task of the kind is queued or running,
   # and runs nothing: the worker does, the storage included. It reaches PostgreSQL and
   # Redis alone (TFX-10). A schedule that says a setting is wrong, 2, stops the service with 2.
   scheduler:

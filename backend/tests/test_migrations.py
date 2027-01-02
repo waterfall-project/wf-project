@@ -411,7 +411,7 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     # Created, read, changed, deactivated; never deleted (WF-DAT-0080).
     "user_account": {"SELECT", "INSERT", "UPDATE"},
     # The withdrawals of the agreements: written again at each one, read, never deleted (US-5280,
-    # migration 0090).
+    # migration 0091).
     "user_client_closure": {"SELECT", "INSERT", "UPDATE"},
     # Inscribed and read; never deleted, and changed only in the two labels that name an account,
     # a grant on those columns alone that test_audit_journal.py checks (WF-SEC-0030).

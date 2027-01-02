@@ -40,8 +40,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-revision: str = "0087"
-down_revision: str | None = "0086"
+revision: str = "0088"
+down_revision: str | None = "0087"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -49,7 +49,7 @@ TABLE = "audit_entry"
 INDEX = "ix_audit_entry_client_latest"
 # How long the step that takes the exclusive lock of the journal waits for it, and the pause before
 # it tries again; a WARNING at the first refusal, then one every ``LOG_EVERY_SECONDS`` at most.
-# Not imported from ``0086``: a migration stays on its own.
+# Not imported from ``0087``: a migration stays on its own.
 LOCK_WAIT = "500ms"
 LOCK_RETRY_SECONDS = 1.0
 LOG_EVERY_SECONDS = 10.0
