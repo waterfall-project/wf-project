@@ -18,8 +18,8 @@ nothing of it timed — and gives the work to time. ``measured`` plays it once t
 
 Every run is one transaction, rolled back whole; the database is vacuumed and analysed after the
 passes decomposed, whose rows are dead, before what is measured next. An operation the state of the
-project refuses (409) is said not measured, with its reason. ``widen`` gives the database more sets of
-partitions, empty, for what their number costs; ``partition_sets`` counts those it holds.
+project refuses (409) is said not measured, with its reason. ``widen`` gives the database more sets
+of partitions, empty, for what their number costs; ``partition_sets`` counts those it holds.
 """
 
 import inspect
