@@ -3,14 +3,15 @@
 /**
  * The filters of the journal of audit (FBS-1.5, WF-SEC-0030, #2916), folded into the bar of its
  * grid (`filtering`): by period, by author — an account, or whether an account or the platform
- * acted —, by action, by project, by object kind, and by the correlation of a request
- * (WF-OBS-0020); the one object whose history the address asks is told by a chip. The authors and
- * the projects to choose are those the whole journal names (`listAuditFacets`), which the
- * consultation of the journal alone reads (WF-ADM-0100) — an account anonymised by the neutral
- * label, never by a name it no longer has (WF-ADM-0060). A filter chosen only changes the address,
- * under the names of the contract (`audit-address.ts`), back to the first page; the page reads anew
- * the inscriptions the server retains. The front filters nothing. A change goes on from the address
- * last asked (`usePendingAddress`): a filter chosen right after a sort or another filter keeps it.
+ * acted —, by client of the contract, by action, by project, by object kind, and by the correlation
+ * of a request (WF-OBS-0020); the one object whose history the address asks is told by a chip. The
+ * authors, the clients and the projects to choose are those the whole journal names
+ * (`listAuditFacets`), which the consultation of the journal alone reads (WF-ADM-0100) — an account
+ * anonymised by the neutral label, never by a name it no longer has (WF-ADM-0060). A filter chosen
+ * only changes the address, under the names of the contract (`audit-address.ts`), back to the first
+ * page; the page reads anew the inscriptions the server retains. The front filters nothing. A
+ * change goes on from the address last asked (`usePendingAddress`): a filter chosen right after a
+ * sort or another filter keeps it.
  *
  * The period is two instants, entered in the local time of the workstation and sent as the
  * contract takes them, in universal time, the start included and the end excluded (`PeriodFilter`,
@@ -41,9 +42,11 @@ import {
   AUDIT_ACTIONS,
   AUDIT_PAGE,
   type AuditFilters,
+  CLIENT,
   CORRELATION,
   CORRELATION_PATTERN,
   FROM,
+  namesClient,
   OBJECT_KIND,
   OBJECT_KINDS,
   PROJECT,
@@ -66,13 +69,14 @@ export interface AuditFilterPanelProps extends AuditNames {
 export function AuditFilterPanel({
   filters,
   users,
+  clients,
   projects,
   named,
   refused,
 }: AuditFilterPanelProps) {
   const t = useTranslations();
   const naming = useAccountNaming();
-  const ids = { user: useId(), project: useId(), kind: useId() };
+  const ids = { user: useId(), client: useId(), project: useId(), kind: useId() };
   const actors: FilterValue<(typeof ACTOR_KINDS)[number]>[] = ACTOR_KINDS.map((kind) => ({
     value: kind,
     text: t(`enums.AuditActorKind.${kind}`),
@@ -84,6 +88,8 @@ export function AuditFilterPanel({
         ? undefined
         : naming.kept(named.user);
   const authors = users.map((user) => ({ value: user.id, text: naming.kept(user.name) }));
+  // A client the query cannot name is not offered: choosing it would filter on others.
+  const callers = clients.filter(namesClient).map((client) => ({ value: client, text: client }));
   const projectName = ({ code, label }: Omit<ProjectChoice, "id">) =>
     code === null ? label : t("admin.auditLog.project", { code, label });
   const offered = projects.map((project) => ({ value: project.id, text: projectName(project) }));
@@ -124,6 +130,18 @@ export function AuditFilterPanel({
           choices={authors}
           chosen={filters.user}
           unknown={chosenAuthor}
+          page={AUDIT_PAGE}
+        />
+      )}
+      {/* As the authors: none to offer in a journal whose inscriptions carry no client. */}
+      {callers.length === 0 && filters.client === undefined ? null : (
+        <ChoiceFilter
+          id={ids.client}
+          name={CLIENT}
+          label={t("admin.auditLog.filters.client")}
+          every={t("admin.auditLog.filters.everyClient")}
+          choices={callers}
+          chosen={filters.client}
           page={AUDIT_PAGE}
         />
       )}

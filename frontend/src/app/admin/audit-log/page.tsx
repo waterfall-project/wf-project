@@ -2,26 +2,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The journal of audit (FBS-1.5, WF-SEC-0030), outside any project: a page of the inscriptions the
- * server retains, each with its date, its author, its action, its object and its project as the
- * inscription keeps them — the object and the project links where the session may consult them
- * (WF-ADM-0110) —, on a dense grid read only, sorted by date, the most recent first, unless the
- * address or the account asks another column or direction, searched on the label of the object,
- * filtered and paged by the server as the address asks, under the names of the contract (`from`,
- * `to`, `user_id`, `actor_kind`, `actions`, `project_id`, `object_kind`, `object_id`,
- * `correlation_id`, `search`, `sort_by`, `sort_order`, `offset`). The journal of a project
- * terminated long ago is read by the same filter as that of a project in progress. Nothing modifies
- * nor deletes an inscription: the screen offers no command. The screen is tight and fills the
- * window; the table and its pages stand in a card without a title of section (EP-25, US-2100).
+ * server retains, each with its date, its author, the client through which it acted, its action,
+ * its object and its project as the inscription keeps them — the object and the project links where
+ * the session may consult them (WF-ADM-0110) —, on a dense grid read only, sorted by date, the most
+ * recent first, unless the address or the account asks another column or direction, searched on the
+ * label of the object, filtered and paged by the server as the address asks, under the names of the
+ * contract (`from`, `to`, `user_id`, `actor_kind`, `client`, `actions`, `project_id`,
+ * `object_kind`, `object_id`, `correlation_id`, `search`, `sort_by`, `sort_order`, `offset`). The
+ * journal of a project terminated long ago is read by the same filter as that of a project in
+ * progress. Nothing modifies nor deletes an inscription: the screen offers no command. The screen
+ * is tight and fills the window; the table and its pages stand in a card without a title of section
+ * (EP-25, US-2100).
  *
  * The screen is the consultation of the journal (`audit_log.read`): a session without it finds it
- * not found, as an address that leads nowhere (WF-ADM-0110). The authors and the projects are
- * offered from those the whole journal names (`listAuditFacets`), which that permission alone
- * reads: an auditor who may not read the accounts filters by author all the same. The links lead to
- * the projects the server says the session may open (`AuditProject.can_open`), and to the screens
- * of their objects whose function it may read (`auditReach`). A period that ends before it starts,
- * which the API refuses (422), is said in place of the inscriptions, the filters kept to be
- * changed, and at the field of its end, which names the start the API was given (`params.minimum`);
- * any other read the API refuses, or cannot answer, is thrown for the pages of the shell to say.
+ * not found, as an address that leads nowhere (WF-ADM-0110). The authors, the clients and the
+ * projects are offered from those the whole journal names (`listAuditFacets`), which that
+ * permission alone reads: an auditor who may not read the accounts filters by author all the same.
+ * The links lead to the projects the server says the session may open (`AuditProject.can_open`),
+ * and to the screens of their objects whose function it may read (`auditReach`). A period that ends
+ * before it starts, which the API refuses (422), is said in place of the inscriptions, the filters
+ * kept to be changed, and at the field of its end, which names the start the API was given
+ * (`params.minimum`); any other read the API refuses, or cannot answer, is thrown for the pages of
+ * the shell to say.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -90,12 +92,14 @@ function AuditHeader() {
 }
 
 /**
- * The authors and the projects the whole journal names, to choose among in its filters: the
- * accounts by the names they show today, deactivated ones included, none for an anonymised one
- * (WF-ADM-0060), the projects by their codes and labels, whether the session may open them or not.
+ * The authors, the clients and the projects the whole journal names, to choose among in its
+ * filters: the accounts by the names they show today, deactivated ones included, none for an
+ * anonymised one (WF-ADM-0060), the clients by their identifiers (WF-SEC-0030), the projects by
+ * their codes and labels, whether the session may open them or not.
  */
 async function readFacets(): Promise<{
   readonly authors: AuthorChoice[];
+  readonly clients: string[];
   readonly projects: ProjectChoice[];
 }> {
   const facets = await readOrFail("listAuditFacets", () =>
@@ -103,6 +107,7 @@ async function readFacets(): Promise<{
   );
   return {
     authors: facets.actors.map((actor) => ({ id: actor.user_id, name: actor.display_name })),
+    clients: facets.clients,
     projects: facets.projects.map((project) => ({
       id: project.project_id,
       code: project.code,
@@ -284,7 +289,12 @@ export default async function AuditLogPage({
   const journal = "journal" in read ? read.journal : undefined;
   const named = namedBy(journal?.items ?? [], filters);
   const account = await readChosenAuthor(filters, facets.authors, named);
-  const names = { users: facets.authors, projects: facets.projects, named: { ...named, account } };
+  const names = {
+    users: facets.authors,
+    clients: facets.clients,
+    projects: facets.projects,
+    named: { ...named, account },
+  };
   const panel = (
     <AuditFilterPanel
       filters={filters}

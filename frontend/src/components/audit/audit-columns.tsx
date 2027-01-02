@@ -3,12 +3,14 @@
 /**
  * The configuration of the dense grid of the journal of audit (FBS-1.5, WF-SEC-0030), alone on its
  * screen, with the key of its settings in the account (WF-ADM-0040): each inscription with its
- * date, its author, its action and, under it, what it did — composed in the language of the reader
- * from the parameters the inscription keeps (WF-ARC-0110) —, the nature and the label of its
- * object, its project and the correlation of the request that produced it — every name as the
- * inscription keeps it, that of the moment of the action —, and the link to the history of its
- * object. Read only: no cell is entered, and nothing modifies nor deletes an inscription. The
- * server searches the inscriptions on the label of their object (`search`).
+ * date, its author, the client of the contract through which it acted — by its identifier, the cell
+ * empty for an inscription that carries none, never a client supposed —, its action and, under it,
+ * what it did — composed in the language of the reader from the parameters the inscription keeps
+ * (WF-ARC-0110) —, the nature and the label of its object, its project and the correlation of the
+ * request that produced it — every name as the inscription keeps it, that of the moment of the
+ * action —, and the link to the history of its object. Read only: no cell is entered, and nothing
+ * modifies nor deletes an inscription. The server searches the inscriptions on the label of their
+ * object (`search`).
  *
  * The server sorts the inscriptions both ways on each of their columns (WF-IHM-0060) — the action
  * and the nature in the order of their enumeration, not of their words —, by their dates unasked,
@@ -180,6 +182,15 @@ export function auditGrid(reach: AuditReach): GridConfig<AuditEvent, AuditSort, 
         contract: "actor",
         value: (event) => event.actor.display_name ?? event.actor.kind,
         render: (event) => <ActorCell actor={event.actor} />,
+      },
+      {
+        key: "client",
+        label: "auditClient",
+        help: "auditLog.client",
+        format: "text",
+        width: 180,
+        contract: "client",
+        value: (event) => event.client,
       },
       {
         key: "action",

@@ -417,11 +417,11 @@ describe("the sentence of a refusal", () => {
       params: { missing_condition: "last_administrator" },
     });
     expect(say(deactivation, "fr")).toBe(
-      "L\u2019état actuel ne permet pas cette opération. Condition non remplie\u00A0: un autre compte actif portant les permissions d\u2019administration.",
+      "L\u2019état actuel ne permet pas cette opération. Condition non remplie\u00A0: un autre compte actif d\u2019une personne portant les permissions d\u2019administration.",
     );
     for (const name of ["user_access_roles_refused", "access_role_update_refused"]) {
       expect(say(fromExample(name, { code: "LAST_ADMINISTRATOR" }), "fr")).toBe(
-        "Au moins un compte actif doit garder les permissions d\u2019administration.",
+        "Au moins un compte actif d\u2019une personne doit garder les permissions d\u2019administration.",
       );
     }
   });

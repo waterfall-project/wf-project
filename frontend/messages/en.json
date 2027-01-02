@@ -259,6 +259,7 @@
       "updatedBy": "Last modified by",
       "occurredAt": "Date",
       "author": "Author",
+      "auditClient": "Client",
       "auditAction": "Action",
       "objectKind": "Kind of object",
       "auditObject": "Object",
@@ -2071,6 +2072,9 @@
       "author": {
         "help": "Account that acted, under the name it bore then, or the platform."
       },
+      "client": {
+        "help": "Identifier of the client through which the author acted; empty when the entry carries none."
+      },
       "action": {
         "help": "Action recorded in the journal, and under it what it did to its object."
       },
@@ -3815,6 +3819,8 @@
         "everyActor": "Every author",
         "user": "Author",
         "everyUser": "Every account",
+        "client": "Client",
+        "everyClient": "All clients",
         "actions": "Action",
         "actorChip": "Author kind",
         "everyAction": "Every action",
@@ -3895,7 +3901,7 @@
     "STATE_FORBIDS_OPERATION": "The current state does not allow this operation.",
     "ALREADY_EXISTS": "This item already exists.",
     "UNDO_CONFLICT": "Cannot undo: the data has changed since.",
-    "LAST_ADMINISTRATOR": "At least one active account must keep the administration permissions.",
+    "LAST_ADMINISTRATOR": "At least one active account of a person must keep the administration permissions.",
     "LAST_PROJECT_MANAGER": "A project keeps at least one project manager.",
     "ACCESS_ROLE_IN_USE": "This access role is still assigned to accounts.",
     "REFERENCE_INCOMPLETE": "The minimum reference data is incomplete.",

@@ -322,7 +322,7 @@
       "cost_category_unused": "catégorie employée par aucune ligne",
       "cost_category_unrated": "catégorie sans taux horaire",
       "cost_category_without_role": "catégorie rattachée à aucun rôle de ressource",
-      "last_administrator": "un autre compte actif portant les permissions d’administration",
+      "last_administrator": "un autre compte actif d’une personne portant les permissions d’administration",
       "backup_verified": "sauvegarde vérifiée",
       "no_backup_running": "aucune sauvegarde en cours",
       "no_restore_running": "aucune restauration en cours",

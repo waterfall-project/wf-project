@@ -4,7 +4,8 @@
  * The filters of the journal of audit (FBS-1.5, WF-SEC-0030), as the address carries them, under
  * the names of the contract (`listAuditEvents`): the period — `from` included, `to` excluded, two
  * instants —, the author (`user_id`), whether an account or the platform acted (`actor_kind`), the
- * actions (`actions`, a list), the project (`project_id`), the nature and the identifier of the
+ * client of the contract through which the author acted (`client`), the actions (`actions`, a
+ * list), the project (`project_id`), the nature and the identifier of the
  * object (`object_kind`, `object_id`) — the history of one object —, and the correlation of the
  * request that produced the inscriptions (`correlation_id`, WF-OBS-0020); with the search of the
  * grid on the label of the object (`search`) and its sort (`sort_by`, `sort_order`). The page reads
@@ -47,6 +48,7 @@ export const FROM = "from";
 export const TO = "to";
 export const USER = "user_id";
 export const ACTOR_KIND = "actor_kind";
+export const CLIENT = "client";
 export const ACTIONS = "actions";
 export const PROJECT = "project_id";
 export const OBJECT_KIND = "object_kind";
@@ -63,6 +65,7 @@ export const AUDIT_LIST: PagedList = pagedList(
   TO,
   USER,
   ACTOR_KIND,
+  CLIENT,
   ACTIONS,
   PROJECT,
   OBJECT_KIND,
@@ -133,6 +136,8 @@ export interface AuditFilters {
   readonly user: string | undefined;
   /** The authors the address names: none, or both, is every author. */
   readonly actorKinds: readonly AuditActorKind[];
+  /** The client of the contract the address names, by its identifier. */
+  readonly client: string | undefined;
   /** The actions the address names, in the order of the contract: none is every action. */
   readonly actions: readonly AuditAction[];
   readonly project: string | undefined;
@@ -161,6 +166,17 @@ function uuidOf(search: SearchParameters, name: string): string | undefined {
   return value !== null && isUuid(value) ? value : undefined;
 }
 
+/** The longest identifier of a client the contract takes. */
+const CLIENT_LENGTH = 255;
+
+/**
+ * Whether the query of the contract may name a client: its values being written apart by commas
+ * (`explode: false`), an identifier that contains one would be read as two others.
+ */
+export function namesClient(identifier: string): boolean {
+  return identifier !== "" && identifier.length <= CLIENT_LENGTH && !identifier.includes(",");
+}
+
 /** An instant the address names under a parameter, if the API may take it. */
 function instantOf(search: SearchParameters, name: string): string | undefined {
   const value = search.get(name);
@@ -174,11 +190,13 @@ function instantOf(search: SearchParameters, name: string): string | undefined {
 export function readAuditFilters(search: SearchParameters): AuditFilters {
   const kind = search.get(OBJECT_KIND);
   const correlation = search.get(CORRELATION);
+  const client = search.get(CLIENT);
   return {
     from: instantOf(search, FROM),
     to: instantOf(search, TO),
     user: uuidOf(search, USER),
     actorKinds: readValues(search, ACTOR_KIND, ACTOR_KINDS),
+    client: client !== null && namesClient(client) ? client : undefined,
     actions: readValues(search, ACTIONS, AUDIT_ACTIONS),
     project: uuidOf(search, PROJECT),
     objectKind: OBJECT_KINDS.find((each) => each === kind),
@@ -198,12 +216,23 @@ export function narrows(filters: AuditFilters, search: string | undefined): bool
     filters.to !== undefined ||
     filters.user !== undefined ||
     filters.actorKinds.length === 1 ||
+    filters.client !== undefined ||
     filters.actions.length > 0 ||
     filters.project !== undefined ||
     filters.objectKind !== undefined ||
     filters.object !== undefined ||
     filters.correlation !== undefined
   );
+}
+
+/** What the query asks of who acted: an account, its kind — one, not both —, and its client. */
+function authorQuery({ user, actorKinds, client }: AuditFilters): AuditQuery {
+  const [actorKind, other] = actorKinds;
+  return {
+    ...(user === undefined ? {} : { user_id: user }),
+    ...(actorKind === undefined || other !== undefined ? {} : { actor_kind: actorKind }),
+    ...(client === undefined ? {} : { client: [client] }),
+  };
 }
 
 /**
@@ -216,15 +245,13 @@ export function auditQuery(
   grid: GridQuery<AuditSort>,
   offset: number | undefined,
 ): AuditQuery {
-  const [actorKind, other] = filters.actorKinds;
   return {
     ...(offset === undefined ? {} : { offset }),
     ...(grid.search === undefined ? {} : { search: grid.search }),
     ...limited(grid),
     ...(filters.from === undefined ? {} : { from: filters.from }),
     ...(filters.to === undefined ? {} : { to: filters.to }),
-    ...(filters.user === undefined ? {} : { user_id: filters.user }),
-    ...(actorKind === undefined || other !== undefined ? {} : { actor_kind: actorKind }),
+    ...authorQuery(filters),
     ...(filters.actions.length === 0 ? {} : { actions: [...filters.actions] }),
     ...(filters.project === undefined ? {} : { project_id: filters.project }),
     ...(filters.objectKind === undefined ? {} : { object_kind: filters.objectKind }),
@@ -264,6 +291,7 @@ const EVERY_FILTER = [
   TO,
   USER,
   ACTOR_KIND,
+  CLIENT,
   ACTIONS,
   PROJECT,
   OBJECT_KIND,

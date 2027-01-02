@@ -2584,7 +2584,9 @@ toute fonction par sa permission de consulter, et `WritableFunction` celles qui 
 permission de modifier, seules que `platformOffer` accepte. L'écran est gardé par `audit_log.read`,
 introuvable sans elle comme une adresse qui ne mène nulle part (WF-ADM-0110). Il présente une page
 des inscriptions de `listAuditEvents` sur la grille dense, en lecture seule (`audit-columns.tsx`,
-préférences sous la clé `audit_log`) : la date, en heure locale, l'auteur, l'action et, sous elle,
+préférences sous la clé `audit_log`) : la date, en heure locale, l'auteur, le client du contrat
+par lequel il a agi (`AuditEvent.client`, son identifiant, la cellule vide sans client, jamais un
+client supposé), l'action et, sous elle,
 ce qu'elle a fait à son objet — composé par le front dans la langue du lecteur à partir des codes et
 des paramètres que l'inscription garde (`AuditEvent.params`, `useAuditDetails`), l'API ne rendant
 aucune phrase (WF-ARC-0110) ; une seconde ligne dans la cellule de l'action, qui se trie par le code
@@ -2608,7 +2610,9 @@ Les filtres n'écrivent que l'adresse, sous les noms du contrat, et ramènent à
 universel — seul le navigateur connaît son fuseau, si bien que les champs montrent ceux de l'adresse
 une fois la page hydratée ; une borne laissée telle quelle repart comme l'adresse la nomme, et une
 saisie est datée par la période de l'adresse, le formulaire jamais remonté —, la nature de l'auteur
-(`ValuesFilter`), l'auteur et le projet parmi ceux que nomme le journal entier (`listAuditFacets`,
+(`ValuesFilter`), le client parmi ceux du journal entier (`listAuditFacets`, filtre `client`, non
+offert sans client à choisir ni choisi ; un identifiant qui contient une virgule n'est pas proposé,
+la requête ne pouvant le nommer), l'auteur et le projet parmi ceux que nomme le journal entier (`listAuditFacets`,
 que la seule consultation du journal lit : un auditeur sans `users.read` filtre par auteur) — sans
 auteur à choisir ni auteur choisi, le filtre d'auteur n'est pas offert —, les actions dans un menu,
 la nature de l'objet, l'objet dont l'adresse demande l'histoire, nommé et levé, et la corrélation,

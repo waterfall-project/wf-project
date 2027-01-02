@@ -259,6 +259,7 @@
       "updatedBy": "Modifié par",
       "occurredAt": "Date",
       "author": "Auteur",
+      "auditClient": "Client",
       "auditAction": "Action",
       "objectKind": "Nature de l’objet",
       "auditObject": "Objet",
@@ -2071,6 +2072,9 @@
       "author": {
         "help": "Compte qui a agi, sous le nom qu’il portait alors, ou la plateforme."
       },
+      "client": {
+        "help": "Identifiant du client par lequel l’auteur a agi ; vide quand l’inscription n’en porte aucun."
+      },
       "action": {
         "help": "Action inscrite au journal, et sous elle ce qu’elle a fait à son objet."
       },
@@ -3815,6 +3819,8 @@
         "everyActor": "Tous les auteurs",
         "user": "Auteur",
         "everyUser": "Tous les comptes",
+        "client": "Client",
+        "everyClient": "Tous les clients",
         "actions": "Action",
         "actorChip": "Nature de l’auteur",
         "everyAction": "Toutes les actions",
@@ -3895,7 +3901,7 @@
     "STATE_FORBIDS_OPERATION": "L’état actuel ne permet pas cette opération.",
     "ALREADY_EXISTS": "Cet élément existe déjà.",
     "UNDO_CONFLICT": "Impossible d’annuler : la donnée a été modifiée depuis.",
-    "LAST_ADMINISTRATOR": "Au moins un compte actif doit garder les permissions d’administration.",
+    "LAST_ADMINISTRATOR": "Au moins un compte actif d’une personne doit garder les permissions d’administration.",
     "LAST_PROJECT_MANAGER": "Un projet garde au moins un chef de projet.",
     "ACCESS_ROLE_IN_USE": "Ce rôle d’habilitation est encore attribué à des comptes.",
     "REFERENCE_INCOMPLETE": "Le référentiel minimal est incomplet.",

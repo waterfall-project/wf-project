@@ -20,6 +20,7 @@ describe("what the journal reads of its address", () => {
       to: "2026-06-01T00:00:00Z",
       user: ID,
       actorKinds: ACTOR_KINDS.slice(0, 1),
+      client: "suivi-engagements",
       actions: AUDIT_ACTIONS.slice(0, 2),
       project: ID,
       objectKind: OBJECT_KINDS[0],
@@ -32,7 +33,7 @@ describe("what the journal reads of its address", () => {
       size: undefined,
     } as const;
     const asked = Object.keys(auditQuery(every, sorted, undefined));
-    expect(asked).toHaveLength(12);
+    expect(asked).toHaveLength(13);
     expect(AUDIT_LIST.reads).toEqual(expect.arrayContaining(asked));
   });
 });

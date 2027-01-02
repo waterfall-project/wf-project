@@ -486,7 +486,7 @@ test("enters the table of the accounts — a state on its switch, the roles of a
   });
   await expect(camille).toHaveAttribute("aria-disabled", "true");
   await expect(camille).toHaveAccessibleDescription(
-    "Condition non remplie\u00a0: un autre compte actif portant les permissions d’administration.",
+    "Condition non remplie\u00a0: un autre compte actif d’une personne portant les permissions d’administration.",
   );
 
   // A role of the installation given to an account that held none, in its cell.

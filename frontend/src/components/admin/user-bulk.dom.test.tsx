@@ -265,7 +265,8 @@ describe("the actions of the bar on the accounts selected", () => {
       ]),
     );
     const stale = "refaites la modification si elle vaut encore.";
-    const last = "Au moins un compte actif doit garder les permissions d’administration.";
+    const last =
+      "Au moins un compte actif d’une personne doit garder les permissions d’administration.";
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(4);
     [

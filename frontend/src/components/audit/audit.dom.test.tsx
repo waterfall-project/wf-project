@@ -126,11 +126,12 @@ function journal({
           preferences={{ filters_open: true }}
           reach={auditReach(permissionsOf(session))}
           filters={filters}
-          names={{ users, projects, named }}
+          names={{ users, clients: [], projects, named }}
           panel={
             <AuditFilterPanel
               filters={filters}
               users={users}
+              clients={[]}
               projects={projects}
               named={named}
               refused={refused}
@@ -175,7 +176,7 @@ describe("the grid of the journal", () => {
     render(journal());
     const row = within(grid()).getAllByRole("row")[1];
     expect(row?.textContent).toMatch(
-      /^.+Camille MartinApplication d’un importImport : Coûts réelsImportcouts-reels-2026-05\.xlsxPRJ-001 · Modernisation du poste de commande01926f3a-7c00-7000-8000-000800000041$/,
+      /^.+Camille Martinwaterfall-frontApplication d’un importImport : Coûts réelsImportcouts-reels-2026-05\.xlsxPRJ-001 · Modernisation du poste de commande01926f3a-7c00-7000-8000-000800000041$/,
     );
     expect(grid().querySelector("tfoot tr")?.textContent).toBe("43 inscriptions");
     // The header of every column is grey, as that of every table (#508).
@@ -183,7 +184,7 @@ describe("the grid of the journal", () => {
   });
 
   // Each sort is a test of its own, one render and one press, under a window of two rows — some
-  // fourteen rendered with the margin of the grid, the press rendering them anew: the six columns
+  // fourteen rendered with the margin of the grid, the press rendering them anew: each column
   // and both ways in a single test, under a screenful, went past its time under load (EP-02/L46).
   describe("its sorts", () => {
     beforeEach(() => {
@@ -217,6 +218,7 @@ describe("the grid of the journal", () => {
 
     it.each([
       ["Auteur", "actor"],
+      ["Client", "client"],
       ["Action", "action"],
       ["Nature de l’objet", "object_kind"],
       ["Objet", "object_label"],
@@ -467,7 +469,7 @@ describe("the grid of the journal", () => {
   });
 
   it("leads to the whole history of an object, every other filter lifted, its sort kept, back to the first page", async () => {
-    page.search = `sort_by=occurred_at&sort_order=asc&from=2026-01-01T00%3A00%3A00Z&to=2026-06-01T00%3A00%3A00Z&user_id=${CAMILLE}&actor_kind=user&actions=import_apply&project_id=${PROJECT}&offset=10`;
+    page.search = `sort_by=occurred_at&sort_order=asc&from=2026-01-01T00%3A00%3A00Z&to=2026-06-01T00%3A00%3A00Z&user_id=${CAMILLE}&actor_kind=user&client=suivi-engagements&actions=import_apply&project_id=${PROJECT}&offset=10`;
     render(journal({ shown: second }));
     const history = within(grid()).getByRole("link", {
       name: "Histoire de «\u00a0couts-reels-2026-04.xlsx\u00a0»",
@@ -934,10 +936,10 @@ describe("an anonymised account in the journal", () => {
     );
     const rows = within(grid()).getAllByRole("row").slice(1, -1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "3 juin 2026, 16:05CMCamille MartinAnonymisation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000047",
-      "2 mars 2026, 17:20CMCamille MartinDésactivation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000027",
-      "12 janv. 2026, 11:00CMCamille MartinAttribution des rôles d’un compteRôle donné : Chef de projetCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000020",
-      "12 janv. 2026, 11:00CMCamille MartinCréation d’un compteCréé dans WaterfallCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000019",
+      "3 juin 2026, 16:05CMCamille Martinwaterfall-frontAnonymisation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000047",
+      "2 mars 2026, 17:20CMCamille Martinwaterfall-frontDésactivation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000027",
+      "12 janv. 2026, 11:00CMCamille Martinwaterfall-frontAttribution des rôles d’un compteRôle donné : Chef de projetCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000020",
+      "12 janv. 2026, 11:00CMCamille Martinwaterfall-frontCréation d’un compteCréé dans WaterfallCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000019",
     ]);
     expect(grid().querySelector("tfoot tr")?.textContent).toBe("4 inscriptions");
     expect(
@@ -958,7 +960,7 @@ describe("an anonymised account in the journal", () => {
       }),
     );
     const row = within(grid()).getAllByRole("row")[1];
-    expect(row?.textContent).toMatch(/^.+Compte anonymiséApplication d’un import/);
+    expect(row?.textContent).toMatch(/^.+Compte anonymiséwaterfall-frontApplication d’un import/);
     const author = screen.getByRole("combobox", { name: "Auteur" });
     expect(author).toHaveValue(ALIX);
     expect(within(author).getByRole("option", { selected: true })).toHaveTextContent(

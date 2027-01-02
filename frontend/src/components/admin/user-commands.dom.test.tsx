@@ -250,7 +250,7 @@ describe("the table of the accounts, its own entry", () => {
     );
     const trigger = within(grid()).getByRole("button", { name: /^Rôles de «\sNoé Vidal\s» :/ });
     const unmet =
-      "Condition non remplie\u00A0: un autre compte actif portant les permissions d’administration.";
+      "Condition non remplie\u00A0: un autre compte actif d’une personne portant les permissions d’administration.";
     expect(trigger).toHaveAttribute("aria-disabled", "true");
     expect(trigger).toHaveAccessibleDescription(unmet);
     await userEvent.click(trigger);
@@ -500,7 +500,7 @@ describe("the state of an account, on its switch", () => {
       name: "Compte de «\u00A0Camille Martin\u00A0» actif",
     });
     const unmet =
-      "Condition non remplie\u00A0: un autre compte actif portant les permissions d’administration.";
+      "Condition non remplie\u00A0: un autre compte actif d’une personne portant les permissions d’administration.";
     expect(camille).toHaveAttribute("aria-disabled", "true");
     expect(camille).toHaveAccessibleDescription(unmet);
     await userEvent.click(camille);
@@ -642,7 +642,7 @@ describe("the access roles of an account, cell by cell", () => {
     const direction = roles.find((role) => role.id === DIRECTION)?.label ?? "";
     await userEvent.click(within(list).getByRole("checkbox", { name: direction }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Au moins un compte actif doit garder les permissions d’administration.",
+      "Au moins un compte actif d’une personne doit garder les permissions d’administration.",
     );
     expect(within(list).getByRole("checkbox", { name: direction })).toBeChecked();
   });
