@@ -79,6 +79,8 @@ class TestRealm:
         # refused with, when a test sets one, and the clients the withdrawals received named.
         self.consents: dict[str, list[str]] | None = None
         self.withdrawal_status: HTTPStatus | None = None
+        # The status answered once the agreement is withdrawn all the same: an answer lost.
+        self.withdrawal_answer_lost: HTTPStatus | None = None
         self.withdrawals: list[str] = []
         # The version the extension gives the service account: until a test sets it, the realm
         # answers neither it nor the token of the service account, as one without the extension.
@@ -215,7 +217,7 @@ class TestRealm:
         if client not in accepted:
             return HTTPStatus.NOT_FOUND
         accepted.remove(client)
-        return HTTPStatus.NO_CONTENT
+        return self.withdrawal_answer_lost or HTTPStatus.NO_CONTENT
 
     def read_version(self) -> tuple[bytes, HTTPStatus]:
         """Answer a request of the version: the body the extension sends and its status."""

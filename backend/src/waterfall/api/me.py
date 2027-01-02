@@ -55,6 +55,7 @@ from waterfall.platform.errors import (
     json_pointer,
 )
 from waterfall.platform.installation import FOLLOWED
+from waterfall.platform.keycloak_admin import FRONT_CLIENT, PATH_STEPS
 from waterfall.platform.logs import get_logger
 
 router = APIRouter(tags=["me"])
@@ -64,6 +65,8 @@ logger = get_logger(__name__)
 LANGUAGE = "language"
 # The origin of an account read from a directory the realm federates.
 DIRECTORY = "directory"
+# The longest identifier the contract gives a client (``ClientIdentifier``).
+LONGEST_CLIENT = 255
 # The fields of the preferences, and of the settings of a grid, that the contract never lets null.
 GRIDS = "grids"
 TASK_TREES = "task_trees"
@@ -282,6 +285,19 @@ def get_my_client_grants(account: Caller, services: ServicesOf) -> list[ClientGr
     ]
 
 
+def closable(client_id: str) -> bool:
+    """Tell whether a closure may be noted for a client the provider holds no agreement to.
+
+    Not for the front, whose session goes on, nor for a text the contract gives no client, nor
+    for a step of a path.
+    """
+    return (
+        client_id not in {FRONT_CLIENT, *PATH_STEPS}
+        and 0 < len(client_id) <= LONGEST_CLIENT
+        and "\x00" not in client_id
+    )
+
+
 # The identifier of a client is a text of its administrator, an address at times: its slashes,
 # encoded by the caller, are decoded before the route is looked for.
 @router.delete(
@@ -293,14 +309,22 @@ def delete_my_client_grant(
     """Withdraw the agreement of the caller from a client: it is refused at its next request.
 
     The provider first, outside of any transaction (#669): one that does not record the withdrawal
-    is a component unavailable, and nothing is written. The moment is noted once it has, so that no
-    token it lent before then comes after it; the sessions of the other clients go on. A note that
-    fails then is a failure of the request, never said done: the provider renews nothing of the
-    client, whose last token lives its five minutes at most.
+    is a component unavailable, and nothing is written. The moment is noted once it has answered,
+    so that no token it lent before then comes after it; the sessions of the other clients go on.
+
+    A note that fails then, or an answer of the provider lost, is a failure of the request, never
+    said done, while the agreement may be gone: the next request finds none. So the moment is
+    noted too when the provider holds no agreement to the client, before the request is answered
+    not found, and that next request closes the tokens already lent. Admitted with it: one row at
+    most by name asked for (``closable``), without effect on a client without agreement: at most
+    the tokens it already holds in the caller's own name are refused.
     """
-    if not services.keycloak_admin.withdraw_client_grant(account.subject, client_id):
+    withdrawn = services.keycloak_admin.withdraw_client_grant(account.subject, client_id)
+    if withdrawn or closable(client_id):
+        with services.database.transaction() as session:
+            note_client_closed(session, account.user_id, client_id, utc_now())
+    # Raised once the note is committed: raised inside the block, it would undo it.
+    if not withdrawn:
         raise NotFoundError(NOT_FOUND)
-    with services.database.transaction() as session:
-        note_client_closed(session, account.user_id, client_id, utc_now())
     logger.info("client_grant.withdrawn", withdrawn_client=client_id)
     return Response(status_code=204)

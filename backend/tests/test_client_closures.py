@@ -223,46 +223,100 @@ def test_a_withdrawal_while_the_provider_does_not_answer_is_not_said_done_and_wr
     assert api.get(ME, headers=program).status_code == 200
 
 
-def test_a_withdrawal_waterfall_does_not_note_is_not_said_done(
+@pytest.mark.parametrize(
+    ("client", "noted"),
+    [
+        (FRONT, False),
+        ("nobody", True),
+        ("a/b", True),
+        ("x" * 255, True),
+        ("x" * 256, False),
+        ("\x00", False),
+        (".", False),
+        ("..", False),
+    ],
+    ids=["front", "unknown", "slash", "longest", "too long", "nul", "dot", "dots"],
+)
+def test_a_client_without_an_agreement_is_not_found_and_the_provider_is_asked_to_withdraw_none(
+    client: str, noted: bool, api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # The front is never withdrawn, were the realm to list it; a text that names no client accepted
+    # never reaches the path of a withdrawal. A closure is noted for a name a client may bear, and
+    # for no other.
+    user_id = person(database)
+    realm.consents = {SUBJECT: [PROGRAM, FRONT]}
+    # The dots encoded too: a client of HTTP would take them for steps of the path.
+    path = quote(client, safe="").replace(".", "%2E")
+    refused = api.request("DELETE", f"{GRANTS}/{path}", headers=lent(realm, FRONT))
+    assert answer(refused) == (404, "NOT_FOUND")
+    assert realm.withdrawals == []
+    assert set(closures(database)) == ({(user_id, client)} if noted else set())
+
+
+def test_an_agreement_already_withdrawn_is_not_found_and_noted_at_the_later_moment(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # No longer the moment of the first withdrawal: a request that finds no agreement notes one,
+    # as the next after a withdrawal half done must.
+    user_id = person(database)
+    realm.consents = {SUBJECT: [PROGRAM]}
+    assert withdrawn(api, realm, PROGRAM).status_code == 204
+    first = closures(database)[user_id, PROGRAM]
+    assert answer(withdrawn(api, realm, PROGRAM)) == (404, "NOT_FOUND")
+    second = closures(database)[user_id, PROGRAM]
+    assert second > first
+    # Withdrawn by another request between the list and the withdrawal: the realm says so.
+    realm.consents = {SUBJECT: [PROGRAM]}
+    realm.withdrawal_status = HTTPStatus.NOT_FOUND
+    assert answer(withdrawn(api, realm, PROGRAM)) == (404, "NOT_FOUND")
+    assert closures(database)[user_id, PROGRAM] > second
+
+
+@pytest.mark.requirement("WF-SEC-0020-A")
+def test_a_withdrawal_waterfall_failed_to_note_is_caught_up_by_the_next_request(
     api: ContractClient, database: Database, realm: TestRealm, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     person(database)
     realm.consents = {SUBJECT: [PROGRAM]}
+    program, front = lent(realm, PROGRAM), lent(realm, FRONT)
 
     def failing(*_: object) -> None:
         message = "the base did not write"
         raise RuntimeError(message)
 
-    monkeypatch.setattr(me, "note_client_closed", failing)
-    assert answer(withdrawn(api, realm, PROGRAM)) == (500, "INTERNAL_ERROR")
+    with monkeypatch.context() as patched:
+        patched.setattr(me, "note_client_closed", failing)
+        assert answer(withdrawn(api, realm, PROGRAM)) == (500, "INTERNAL_ERROR")
+    assert api.get(ME, headers=program).status_code == 200
+    assert answer(withdrawn(api, realm, PROGRAM)) == (404, "NOT_FOUND")
+    assert answer(api.get(ME, headers=program)) == REVOKED
+    assert api.get(ME, headers=front).status_code == 200
 
 
-@pytest.mark.parametrize("client", [FRONT, "nobody", "a/b", "x" * 300, "\x00"])
-def test_a_client_without_an_agreement_is_not_found_and_the_provider_is_asked_to_withdraw_none(
-    client: str, api: ContractClient, database: Database, realm: TestRealm
-) -> None:
-    # The front is never withdrawn, were the realm to list it; a text that names no client accepted
-    # never reaches the path of a withdrawal.
-    person(database)
-    realm.consents = {SUBJECT: [PROGRAM, FRONT]}
-    assert answer(withdrawn(api, realm, client)) == (404, "NOT_FOUND")
-    assert realm.withdrawals == []
-    assert closures(database) == {}
-
-
-def test_an_agreement_already_withdrawn_is_not_found_and_keeps_its_moment(
+@pytest.mark.requirement("WF-SEC-0020-A")
+def test_a_withdrawal_whose_answer_is_lost_is_caught_up_by_the_next_request(
     api: ContractClient, database: Database, realm: TestRealm
 ) -> None:
     person(database)
     realm.consents = {SUBJECT: [PROGRAM]}
-    assert withdrawn(api, realm, PROGRAM).status_code == 204
-    noted = closures(database)
+    program, front = lent(realm, PROGRAM), lent(realm, FRONT)
+    realm.withdrawal_answer_lost = HTTPStatus.BAD_GATEWAY
+    assert answer(withdrawn(api, realm, PROGRAM)) == (503, "COMPONENT_UNAVAILABLE")
+    assert realm.consents == {SUBJECT: []}
+    assert closures(database) == {}
     assert answer(withdrawn(api, realm, PROGRAM)) == (404, "NOT_FOUND")
-    # Withdrawn by another request between the list and the withdrawal: the realm says so.
+    assert answer(api.get(ME, headers=program)) == REVOKED
+    assert api.get(ME, headers=front).status_code == 200
+
+
+def test_a_withdrawal_asked_of_the_front_leaves_its_session_going_on(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    person(database)
     realm.consents = {SUBJECT: [PROGRAM]}
-    realm.withdrawal_status = HTTPStatus.NOT_FOUND
-    assert answer(withdrawn(api, realm, PROGRAM)) == (404, "NOT_FOUND")
-    assert closures(database) == noted
+    front = lent(realm, FRONT)
+    assert answer(withdrawn(api, realm, FRONT)) == (404, "NOT_FOUND")
+    assert api.get(ME, headers=front).status_code == 200
 
 
 @pytest.mark.parametrize("client", [".", ".."])

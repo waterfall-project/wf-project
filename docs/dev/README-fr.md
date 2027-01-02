@@ -6823,7 +6823,9 @@ ses paramètres, jamais une phrase.
   n'écrit rien tant qu'il ne répond pas, `updateUser`, qui reporte chez Keycloak l'identité d'un
   compte local entre deux transactions courtes (vérifier, `carry_identity`, écrire) et la défait
   (`restore_identity`) si l'écriture est refusée, `listMyClientGrants`, qui lit les accords chez
-  Keycloak, et `revokeMyClientGrant`, qui y retire l'accord avant d'en noter l'heure — ne prend pas `Transaction`, mais ouvre les siennes avant
+  Keycloak, et `revokeMyClientGrant`, qui y retire l'accord avant d'en noter l'heure, qu'il en ait
+  trouvé un ou non — un nouvel essai après un retrait à moitié fait ferme ainsi les jetons déjà
+  remis — ne prend pas `Transaction`, mais ouvre les siennes avant
   et après l'appel. Un jeton absent ou invalide est
   un 401 `SESSION_REQUIRED`, un jeton expiré un 401 `SESSION_EXPIRED`, un jeton dont la
   connexion (`auth_time`, à défaut `iat`) précède la dernière fermeture des sessions du compte, ou
