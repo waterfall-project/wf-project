@@ -4,10 +4,11 @@
 
 Each scene holds one side right after its first lock of the project or of the revision, whichever
 it is, starts the other, and lets the first go once PostgreSQL has shown where the second stands:
-the crossing is reached, not hoped for. An abandonment and the request of a marking lock the
-revision, then the project, and judge the background task under the two only: the task of the
-occurrence, pending, does not keep them from their locks. Its worker takes the same order, or each
-would hold what the other awaits (40P01). Its request locks the project and never the revision.
+the crossing is reached, not hoped for. An abandonment and the request of a marking read the
+background task without a lock first, and are refused there (US-5410): they meet the occurrence when
+its task is submitted once they have read there was none. They lock the revision, then the project,
+and judge the task again under the two. Its worker takes the same order, or each would hold what the
+other awaits (40P01). Its request locks the project and never the revision.
 """
 
 import re
@@ -34,6 +35,7 @@ from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from contextlib import AbstractContextManager
 
     from occurrence_support import Occurring
     from projects_support import Scene
@@ -44,6 +46,9 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.story("US-5440")
 
 FIRST_LOCK = re.compile(r"\bFROM (project|revision)\b.*\bFOR (?:UPDATE|SHARE)\b", re.DOTALL)
+REVISION_LOCK = re.compile(r"\bFROM revision\b.*\bFOR (?:UPDATE|SHARE)\b", re.DOTALL)
+# What the reading of the background tasks of a project asks of their payload, and no other does.
+TASK_READ = re.compile(r"background_task\.payload ->>")
 TASK_RUNNING = (409, occurrence.CONDITION, {"missing_condition": "no_background_task_running"})
 
 # The fixtures of the tests of the occurrence, read by their names.
@@ -88,7 +93,7 @@ REFUSED_CLOSINGS = pytest.mark.parametrize(
 
 @dataclass
 class Held:
-    """A session of the service held after its first lock: its backend, the table it locked."""
+    """A session of the service held after a statement: its backend, the table it locked if any."""
 
     pid: int = 0
     table: str = ""
@@ -97,16 +102,16 @@ class Held:
 
 
 @contextmanager
-def held_at_first_lock(stage: Scene) -> Generator[Held]:
-    """Hold the first session that locks a project or a revision, once it has, until released."""
+def held_at_first(stage: Scene, sought: re.Pattern[str]) -> Generator[Held]:
+    """Hold the first session that sends the statement sought, once it has, until released."""
     held = Held()
 
     def hear(connection: Any, _cursor: Any, statement: str, *_: Any) -> None:
-        locked = FIRST_LOCK.search(statement)
-        if locked is None or held.reached.is_set():
+        found = sought.search(statement)
+        if found is None or held.reached.is_set():
             return
         held.pid = connection.connection.driver_connection.info.backend_pid
-        held.table = locked[1]
+        held.table = found[1] if found.groups() else ""
         held.reached.set()
         assert held.release.wait(30)
 
@@ -116,6 +121,11 @@ def held_at_first_lock(stage: Scene) -> Generator[Held]:
     finally:
         held.release.set()
         event.remove(stage.database.engine, "after_cursor_execute", hear)
+
+
+def held_at_first_lock(stage: Scene) -> AbstractContextManager[Held]:
+    """Hold the first session that locks a project or a revision, once it has, until released."""
+    return held_at_first(stage, FIRST_LOCK)
 
 
 def revision_locked(ready: Occurring) -> bool:
@@ -136,34 +146,54 @@ def task_status(ready: Occurring, asked: Any) -> str:
 
 
 @CLOSINGS
-@pytest.mark.parametrize("occurrence_first", [True, False], ids=["worker_first", "closing_first"])
-def test_the_worker_of_an_occurrence_and_a_closing_of_its_revision_never_await_each_other(
-    ready: Occurring,
-    worker: Worker,
-    close: Callable[[Occurring], Any],
-    accepted: int,
-    *,
-    occurrence_first: bool,
+def test_a_closing_that_read_no_task_waits_for_the_worker_of_an_occurrence_and_finds_it_done(
+    ready: Occurring, worker: Worker, close: Callable[[Occurring], Any], accepted: int
 ) -> None:
-    # Whichever takes its first lock first, the other waits for it and both end: the closing finds
-    # the occurrence done, or is refused for its task. When the worker locked the project before the
-    # revision, PostgreSQL aborted one of the two as a deadlock in each of the four cases.
-    asked = occurrence.confirm(ready)
-    assert asked.status_code == 202, asked.text
+    # The occurrence is asked once the closing has read that no task runs: its worker holds the
+    # revision, the closing waits for it, and both end. The request of the occurrence locks no
+    # revision: the first to do so is its worker. Both listeners are set before any session runs,
+    # which the engine requires.
+    stage = ready.project.stage
+    with (
+        concurrently() as started,
+        held_at_first(stage, TASK_READ) as judged,
+        held_at_first(stage, REVISION_LOCK) as held,
+    ):
+        closing = started(lambda: close(ready))
+        assert judged.reached.wait(30)
+        asked = occurrence.confirm(ready)
+        assert asked.status_code == 202, asked.text
+        running = started(worker.step)
+        assert held.reached.wait(30)
+        judged.release.set()
+        assert blocked_by(stage.owner, held.pid, closing)
+        held.release.set()
+        assert running.result(timeout=60)
+        answer = closing.result(timeout=60)
+    assert answer.status_code == accepted, answer.text
+    assert task_status(ready, asked) == "succeeded"
+
+
+@REFUSED_CLOSINGS
+def test_the_worker_of_an_occurrence_waits_for_a_closing_that_holds_the_revision_and_is_refused(
+    ready: Occurring, worker: Worker, close: Callable[[Occurring], Any]
+) -> None:
+    # The other way round: the closing holds the revision when the occurrence is asked, and its
+    # worker waits for it; the closing, which reads the task under its locks, is refused. A worker
+    # that locked the project before the revision would deadlock with the closing here, and
+    # PostgreSQL would abort one of the two.
     stage = ready.project.stage
     with concurrently() as started, held_at_first_lock(stage) as held:
-        leading = started(worker.step if occurrence_first else lambda: close(ready))
+        closing = started(lambda: close(ready))
         assert held.reached.wait(30)
-        following = started((lambda: close(ready)) if occurrence_first else worker.step)
-        assert blocked_by(stage.owner, held.pid, following)
+        assert held.table == "revision"
+        asked = occurrence.confirm(ready)
+        assert asked.status_code == 202, asked.text
+        running = started(worker.step)
+        assert blocked_by(stage.owner, held.pid, running)
         held.release.set()
-        ended = [leading.result(timeout=60), following.result(timeout=60)]
-    ran, answer = ended if occurrence_first else reversed(ended)
-    assert ran
-    if occurrence_first:
-        assert answer.status_code == accepted, answer.text
-    else:
-        assert refusal(answer) == TASK_RUNNING
+        assert refusal(closing.result(timeout=60)) == TASK_RUNNING
+        assert running.result(timeout=60)
     assert task_status(ready, asked) == "succeeded"
 
 

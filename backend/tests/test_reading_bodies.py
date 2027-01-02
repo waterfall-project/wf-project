@@ -329,6 +329,7 @@ def test_the_comparison_filtered_by_its_marks_reads_to_the_byte_what_it_read_at_
     assert gains_digest(answer.content) == COMPARED_DIGESTS[name]
 
 
+@pytest.mark.story("US-5410")
 def test_the_nodes_of_a_marked_revision_read_to_the_byte_what_they_read_before_the_lot(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:

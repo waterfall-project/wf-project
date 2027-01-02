@@ -47,6 +47,7 @@ from waterfall.core.projects.interface import (
     project_code,
     project_facts,
     project_label,
+    refuse_while_task_runs,
     require_project_manager,
 )
 from waterfall.core.revisions.commands import REVISION_DRAFT
@@ -217,7 +218,16 @@ def lock_draft(
     abandonment that locked one first, then waited for the project, deadlocked with it. Nothing is
     written then, and the refusal is that of a revision read once its designation commits, or
     before. A draft is locked, then its project, and judged again under the two.
+
+    While a background task writes in the project, a marking holds the two: the same is judged
+    without a lock, then the task named, neither being asked (``refuse_while_task_runs``, US-5410).
     """
+
+    def earlier() -> None:
+        read = found_revision(session, revision_id, project_id, lock=False)
+        _judge_draft(session, read, lock_version, viewer)
+
+    refuse_while_task_runs(session, project_id, earlier=earlier)
     return lock_draft_judged(
         session,
         project_id,
