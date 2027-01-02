@@ -200,6 +200,18 @@ désigné ; reporté hors d'EP-40, il touche le même code, la restauration d'un
   qu'US-5390/L1 a posée pour le jeu de référence, écrite une fois, pour les deux jeux et pour
   `service-reference-restore`.
 
+Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de la 0.4.1, EP-40 et EP-47
+réunis ; lus dans le code, aucun joué :
+
+- #7973 — le jeu de démonstration est refusé le premier lundi du mois avant 15 h UTC quand aucune
+  ancre n'est donnée : deux de ses projets ont ce jour-là des événements encore à venir ;
+- #7974 — la garde du chargement du jeu de démonstration ne regarde que les nœuds d'organisation et
+  les projets : une installation dont seul le reste du référentiel est saisi la passe. Un essai
+  d'abord ;
+- #7975 — sous Helm, le port 8443 de Keycloak, qui sert aussi la console et le royaume `master`, est
+  ouvert à tout pod, clients du contrat compris ; Compose les en sépare. À trancher au cadrage :
+  nommer les appelants, ou dire dans la page d'exploitation ce que le port expose.
+
 ## Conception
 
 À établir au cadrage.
