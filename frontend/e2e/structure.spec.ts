@@ -467,6 +467,17 @@ test("deletes a task at once and a summary after its confirmation against the se
   await expect(table.getByRole("row", { name: new RegExp(SEEDED[5]) })).toBeVisible();
 });
 
+/**
+ * Wait for the cards the first line of an empty estimate adds. They are read after the rows
+ * (US-3920) and push the grid down: a click aimed before would land on the header of the column,
+ * the cell gone from under the pointer (#7893).
+ */
+async function cardsOfTheLines(page: Page) {
+  await expect(page.getByRole("region", { name: "Par nature de coût" })).toBeVisible({
+    timeout: WORKING,
+  });
+}
+
 // The estimate grid is served (US-1560): the carry-over of #1057 is played from the grid itself, a
 // task created in the estimate and a line under it, read in the planning, the structure being
 // shared.
@@ -506,6 +517,7 @@ test("reads in the planning a task created in the estimate grid, automatic, of o
   await line.getByRole("button", { name: "Insérer", exact: true }).click();
   await saidAndRead(page, estimate, "« Câbles » créée.");
   await expect(estimate.getByRole("row", { name: /^2 .*Câbles/ })).toBeVisible();
+  await cardsOfTheLines(page);
 
   // A second task, created below the line, indented under the first from the grid.
   await task.click({ button: "right" });
@@ -648,6 +660,7 @@ test("creates from the estimate grid a line of labour by a role and a line of ex
     await line.getByRole("textbox", { name: "Quantité" }).fill("2");
     await line.getByRole("button", { name: "Insérer", exact: true }).click();
     await saidAndRead(page, estimate, `« ${label} » créée.`);
+    await cardsOfTheLines(page);
   }
 
   // A role, a line of labour; a category of expense, a line of expense.

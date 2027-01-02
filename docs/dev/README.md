@@ -3275,13 +3275,15 @@ of the contract), `CellCommand` and `UnavailableCellCommand` take the name (`lab
 the missing condition (`unavailable`), which `CommandTooltip` sets as `aria-disabled` and as
 description, without a hand-written hidden text. The header of a column carries its definition the
 same way (`GridColumn.help`, key `<grille>.<colonne>` of the `columns` catalogue, and `helpValues`
-for a sentence with parameters). The guard follows the bound names in the closest block of the
-button that binds them, no longer in the whole file. The submit and cancel buttons of a form or a
-dialog, whose label is the action, carry no help sentence. The tests of the component are in
-`command-tooltip.dom.test.tsx` (hover, focus, Escape in a menu, keys, condition, shared provider,
-axe); `help-keys.test.ts` fails for any `commands.*.help` key of the catalogue that no component
-reads, and `column-help.test.ts` for any column of the estimate, the planning, the remaining to
-commit or the risk register without a definition.
+for a sentence with parameters). Its tooltip opens above the header (`side="top"`, or below when
+there is no room above): below, it covered the first row, and the pointer going down to a cell
+entered it, which then keeps it open, without reaching the cell (#7893). The guard follows the bound
+names in the closest block of the button that binds them, no longer in the whole file. The submit
+and cancel buttons of a form or a dialog, whose label is the action, carry no help sentence. The
+tests of the component are in `command-tooltip.dom.test.tsx` (hover, focus, Escape in a menu, keys,
+condition, shared provider, axe); `help-keys.test.ts` fails for any `commands.*.help` key of the
+catalogue that no component reads, and `column-help.test.ts` for any column of the estimate, the
+planning, the remaining to commit or the risk register without a definition.
 
 ### Online help
 
