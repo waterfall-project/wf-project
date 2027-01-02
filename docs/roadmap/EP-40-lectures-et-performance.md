@@ -3400,7 +3400,7 @@ l'investigation, elle est relevée par US-5720 et cadrée à la reprise.
 
 ## US-5780 — La fusion d'un différentiel, l'ouverture d'une révision et la survenance d'un risque sont ventilées, leur correction décidée sur la mesure
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `mergeCostStructure`, `createRevision`, `markRevision`,
   `declareRiskOccurrence`, `getBackgroundTask`
@@ -3442,6 +3442,122 @@ US-5660 fait vérifier ses clés étrangères à la copie d'une structure par la
 (`KEYS_WITHOUT_VALUES`, `docs/dev/sql.md`, « Une copie vérifie ses clés étrangères sans leurs
 valeurs » ; ouverture d'une révision de PRJ-001 de 4,8–11,7 s à 3,6–3,7 s). Les dix copies de la
 fusion passent par cette copie : le lot remesure sur le code d'EP-49 avant de ventiler.
+
+US-5780 (2027-01-02). `make measure-core` ventile la fusion, la survenance, l'ouverture et le
+marquage : les instructions, l'attente de PostgreSQL et le reste en Python, relevés dans les passages
+chronométrés eux-mêmes ; chaque copie, suppression et rejeu d'une structure, sous l'étape qui le
+demande ; puis, dans des passages à part que les plans ralentissent, chaque déclencheur et chaque clé
+étrangère. `PARTITIONS=<n>` porte la base à `n` jeux de partitions. Le marquage est mesuré deux
+fois : `mark_revision` seul, comme avant, et **tel que sa tâche le joue** (`run_marking`), avec la mise
+à jour des devis propres qui le précède, que la mesure d'avant laissait de côté. Protocole, commandes et
+limites : [`heavy-operations.md`](../measures/diagnostics/heavy-operations.md).
+
+**Les chiffres et la règle du seuil.** Commit `ede0d94fe`, dont le code de production est celui de
+`65802f7e7` ; poste seul, cinq passages annulés après un passage non compté, un utilisateur, dans le
+processus ; le `COMMIT` n'est pas mesuré. En millisecondes, médiane (pire) :
+
+| Opération | DA.2511-c01, 53 jeux | 300 jeux | PRJ-001 du témoin, 12 à 15 jeux | 303 jeux | Règle du seuil |
+|---|---|---|---|---|---|
+| fusion d'un différentiel | 5 746 (5 877) | 7 215 (7 278) | 6 100 (6 252) | 6 569 (6 691) | **à corriger** : plus de 5 s sur le projet des cibles |
+| marquage, tel que sa tâche le joue | 5 820 (5 904) | 7 394 (7 477) | 4 893 (4 913) | 5 011 (5 129) | **à corriger** : plus de 5 s sur le projet des cibles |
+| ouverture d'une révision | 442 (509) | 823 (1 085) | 5 222 (5 467) | 6 143 (6 329) | fermée avec ce chiffre |
+| survenance d'un risque | 805 (817) | 870 (901) | 3 629 (3 824) | 3 582 (3 761) | fermée avec ce chiffre |
+
+Aucune n'approche la minute sur le témoin. Le marquage contredit ce que le cadrage attendait : sans
+ce qui le précède, `mark_revision` seul fait 607 ms (665) ; c'est la mise à jour des devis propres qui
+le porte au-delà du seuil, par la même cause que la fusion. Aucune correction n'est faite ici.
+
+| À 53 jeux, DA.2511-c01 | Instructions | Attente de PostgreSQL | Python |
+|---|---|---|---|
+| fusion | 2 108 | 3 402 ms | 2 389 ms |
+| marquage, sa tâche | 2 049 | 3 653 ms | 2 144 ms |
+| ouverture | 600 | 234 ms | 194 ms |
+| survenance | 181 | 509 ms | 301 ms |
+
+**La raison des dix copies et des quatre suppressions.** Retrouvée à l'identique, lue dans le code et
+confirmée par la mesure : la fusion proprement dite ne copie rien. Fusionner les deux structures prend
+216 ms des 5 746 ; le reste va aux devis propres, avant (3 855 ms) et au marquage (1 705 ms, dont 1 030
+à les élaguer).
+
+- *Deux copies* ne sont pas de la fusion : la mesure ouvre elle-même le différentiel qu'elle fusionne,
+  une copie pour lui, une pour sa base. Elles sont hors du chronomètre (`copies_prepared`). Les
+  attribuer au compte de l'investigation est une déduction : 2 + 8 font ses dix.
+- *Huit copies* viennent de `update_own_estimates` (`core/risks/marking.py`), que la fusion et le
+  marquage appellent avant d'écrire : le projet a quatre risques identifiés, dont le devis propre est
+  élagué (quatre à six nœuds) et à actualiser — il retient le compteur 2 de la structure principale,
+  qui en est à 5. Un devis élagué se recompose d'abord (`recompose_own_estimate`) : la structure
+  principale de la révision marquée qu'il nomme, 727 nœuds, est copiée **deux fois**, dans le devis et
+  dans une base (`_copy`, `core/planning/interface/recomposing.py`).
+- *Quatre suppressions* sont celles de ces quatre bases. L'étape suivante du même tour
+  (`rebase_unless_signalled`) fait nommer au devis la base de la structure principale du jour, et supprime
+  celle qu'il quitte, dont il était la seule branche. La trace les dit toutes quatre « born in the
+  operation, deleted before its end ».
+- *Quatre élagages* suivent, au marquage : les quatre devis recomposés entiers perdent de nouveau tous
+  leurs nœuds, sauf ceux qu'ils désignent (832 ms). L'investigation ne les comptait pas.
+- *Le marquage* fait de même, avec une base de plus : sans différentiel ouvert, la première mise à jour
+  crée celle de la structure principale du jour, que les quatre devis partagent et que l'élagage
+  supprime. Neuf copies, cinq suppressions de base.
+- *Sur le témoin*, ni copie ni suppression de base : les devis propres de PRJ-001 y sont à jour. Ce
+  nombre dépend donc des seuls risques identifiés dont le devis propre est élagué et à actualiser :
+  environ une seconde chacun ici, avant l'élagage. Au-delà de quatre, l'extrapolation n'est pas mesurée.
+
+**Ce qui en est évitable.** Établi : les quatre bases de recomposition ne servent qu'à comparer le
+devis, une fois, à l'état dont il part, et ne survivent pas à l'opération. Leur copie (347 ms), leur
+rejeu (365 ms) et leur suppression (758 ms) font 1 470 ms, 26 % de la fusion ; 1 575 ms dans le
+marquage, 27 %. Deux voies, à cadrer, dont aucune n'est essayée :
+
+- *les partager* : les quatre retiennent le même compteur, et nommeraient la même base
+  (`shared_base`) si tous étaient recomposés avant la première mise à jour. Le tour actuel, risque par
+  risque, supprime chaque base avant que le risque suivant ne la cherche. Une copie, un rejeu et une
+  suppression resteraient : environ 1,1 s de moins, à l'estime ;
+- *ne pas les écrire* : la mise à jour lirait l'état de départ dans la structure principale de la
+  révision marquée, dont la base est la copie. La base étant rechiffrée à la recomposition, l'égalité
+  des montants est à prouver d'abord.
+
+Hypothèse, au-delà : les devis eux-mêmes sont copiés (343 ms), rejoués deux fois (785 ms) puis élagués
+(832 ms) pour finir élagués comme ils étaient ; les mettre à jour sans les recomposer éviterait ce tour,
+mais le rejeu qui chiffre leur gravité porte sur la structure entière. Par soustraction, retirer les
+quatre bases mettrait la fusion vers 4,3 s et le marquage vers 4,2 s à 53 jeux, 5,4 et 5,6 s à 300 :
+sous le seuil à cinquante projets, non à trois cents.
+
+**Les clés étrangères vers les tables partitionnées.** Sur DA.2511-c01, médiane de trois passages
+ventilés. 53 jeux sont ceux du jeu restauré, cinquante projets et trois jeux en réserve ; 300, les mêmes
+et 247 jeux vides créés par `PARTITIONS=300`. Une clé *vérifiée* l'est par ligne écrite ; une clé
+*suivie*, par ligne supprimée, sa cascade comprise :
+
+| Opération | Vérifiées, 53 jeux | 300 jeux | Suivies, 53 jeux | 300 jeux | Part du passage ventilé |
+|---|---|---|---|---|---|
+| fusion | 482 ms, 41 554 × 11,6 µs | 952 ms, 22,9 µs | 1 503 ms, 55 212 × 27,2 µs | 1 509 ms, 27,3 µs | 34 %, 33 % |
+| marquage, sa tâche | 534 ms, 45 996 × 11,6 µs | 990 ms, 21,5 µs | 1 686 ms, 62 132 × 27,1 µs | 1 690 ms, 27,2 µs | 37 %, 36 % |
+| ouverture | 67 ms, 5 154 × 13,1 µs | 264 ms, 51,3 µs | aucune | aucune | 14 %, 26 % |
+| survenance | 1 ms, 18 appels | 2 ms | 379 ms, 13 822 × 27,4 µs | 378 ms, 27,3 µs | 44 %, 41 % |
+
+- Une clé vers une table qui n'est pas partitionnée coûte 1,4 à 1,8 µs dans les trois premières. Le
+  rapport de sept à dix tient encore, mais l'écart de l'investigation, 80 à 160 µs par ligne, a fondu ;
+  la cause n'en est pas isolée, US-5660 et US-5760 ayant changé la copie entre les deux.
+- **Le nombre de jeux ne change rien aux clés suivies**, et pèse sur les clés vérifiées sans suivre le
+  nombre de lignes : 197 ms de plus pour 5 154 contrôles, 456 pour 45 996. C'est l'allure d'un coût par
+  instruction ; `docs/dev/sql.md` le dit du plan générique, qui porte sur toutes les partitions.
+- Sur le témoin, l'ouverture vérifie 127 528 clés vers ces tables : 1 932 ms à 12 jeux (15,2 µs), 2 723 à
+  303 (21,4 µs), 35 puis 44 % du passage ventilé. Les trois autres y suivent quelque 55 000 clés, 1,5 à
+  1,6 s quel que soit le nombre de jeux.
+- Supprimer un nœud suit neuf clés, dont deux de `task` et deux d'`estimate_line` vers ce même nœud :
+  1,5 s des 5,8 de la fusion ventilée, presque tout pour des nœuds nés dans l'opération.
+- De 53 à 300 jeux, la fusion prend 1 470 ms de plus : 476 aux clés, et le reste hors de ce que les
+  plans chiffrent — analyse, planification, échanges —, non ventilé.
+
+**`ONLY=branches` passe** (sortie 0, `65802f7e7`, trois passages, les deux projets mesurés) : rien
+n'était à réparer dans ce lot. Pourquoi il échouait sur le banc de l'investigation n'est pas établi, son
+message n'ayant pas été gardé et l'ancien code n'ayant pas été rejoué. Une cause est possible, lue à
+`ae15143b5` : l'outil cherchait PRJ-001 avant toute part et s'arrêtait sans lui (« PRJ-001 has no current
+revision », sortie 1), or ce banc portait le jeu de démonstration. Elle suppose que l'outil ait été lancé
+directement : la cible de `make` rechargeait déjà le témoin. Depuis, US-5720/L3 refuse la demande hors du
+témoin en la nommant. Une autre panne, postérieure, l'aurait arrêtée au 1ᵉʳ janvier, les taux de l'année
+manquants : US-5410/L3 (`load-branches`) et US-5410/L4 (la mesure) l'ont levée. Un chiffre y regarde le
+marquage : sur le projet de vingt risques, 35,3 s (35,7 au pire), sous la minute du tableau 15.
+
+Le reste à ventiler, pour la reprise : les 1 905 lectures de la fusion et ses 2,4 s de Python ne sont
+pas rapportées à une fonction.
 
 **Hors périmètre.** L'option 3 de #3168. Le marquage en plusieurs transactions, écarté le
 2026-12-23. La tenue des verrous du marquage (US-5410).
