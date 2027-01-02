@@ -134,7 +134,18 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
 - #7922 — un préchauffage du portefeuille réussi mais plus long que la vie de sa clé (480 s au
   réglage par défaut) n'écrit pas la clé du jour : le worker le redépose à chaque balayage, sans
   pause. 20,03 s pour 305 projets ; par extrapolation, vers 7 300 projets. Espacer comme après un
-  échec, et l'écrire au journal (décision de l'auteur du 2027-01-02).
+  échec, et l'écrire au journal (décision de l'auteur du 2027-01-02) ;
+- #7946 — l'application d'un reste à engager tient ses verrous 27,6 s sur le témoin, au-delà des
+  dix secondes du délai de verrou de l'API : 14 s pour les lignes changées ou créées, 7,5 s pour
+  la nouvelle analyse du fichier. EP-40 accepte cette tenue pour un import. À juger sous la
+  charge : écrire les lignes changées en lot, puis analyser avant le verrou ;
+- #7948 — la fusion d'un différentiel et le marquage dépassent cinq secondes sur le projet des
+  cibles (5,75 et 5,82 s à 53 jeux, 7,22 et 7,39 s à 300) : `update_own_estimates` recompose
+  chaque devis propre élagué avec une base qu'il supprime ensuite. Deux voies, aucune essayée :
+  une base partagée, ou l'état de départ lu dans la révision marquée ;
+- #7936 — une saisie sur 159 est restée sans réponse sous cinquante utilisateurs, sans trace au
+  journal de l'API ; à chercher avec les connexions coupées relevées par la remesure d'US-5380,
+  journal de la passerelle à l'appui (décisions de l'auteur du 2027-01-02).
 
 #7711, #7712 et #7713 sont à rejuger sous la charge avant toute correction. Les trois premiers
 n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
