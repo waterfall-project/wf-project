@@ -38,6 +38,7 @@ from waterfall.platform.keycloak_admin import (
     NoPasswordLink,
     PasswordLink,
     ProviderAccount,
+    ServiceAccount,
 )
 from waterfall.platform.logs import configure_logging
 from waterfall.platform.queue import DEPOSIT_TIMEOUT, TaskQueue
@@ -48,7 +49,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator
 
     from fastapi.testclient import TestClient
-    from httpx2 import Response
+    from httpx2 import Client, Response
 
     from waterfall.platform.keycloak import Keycloak
 
@@ -613,10 +614,10 @@ def resolved_once(contract: OpenAPI) -> OpenAPI:
 RESOLVED: WeakKeyDictionary[OpenAPI, OpenAPI] = WeakKeyDictionary()
 
 
-class ContractClient:
+class ContractClient[Sending: Client = TestClient]:
     """A client of the application whose every answer is checked against the contract."""
 
-    def __init__(self, client: TestClient, contract: OpenAPI) -> None:
+    def __init__(self, client: Sending, contract: OpenAPI) -> None:
         self.client = client
         if contract not in RESOLVED:
             RESOLVED[contract] = resolved_once(contract)
@@ -786,6 +787,11 @@ class Watching(KeycloakAdmin):
         """Note, then close the sessions of an account."""
         self._note("close_sessions")
         super().close_sessions(subject)
+
+    def list_service_accounts(self) -> list[ServiceAccount]:
+        """Note, then read the technical accounts the realm declares."""
+        self._note("list_service_accounts")
+        return super().list_service_accounts()
 
     def list_client_grants(self, subject: str) -> list[str]:
         """Note, then read the clients an account accepted."""

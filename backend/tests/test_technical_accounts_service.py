@@ -16,24 +16,30 @@ from uuid import UUID
 
 import pytest
 from access_rows import account, cited, role, technical_account
+from fastapi.testclient import TestClient
 from history_support import redo, undo
 from nodes_support import Tree, entries, opened
 from projects_support import MANAGING, Person, Scene, create, scene
 from realm import KEY, TestRealm
 from sqlalchemy import select
-from support import ContractClient, bearer
+from support import ContractClient, Watching, bearer, nowhere
 from test_contributor_candidates import found
 from test_contributors import names, read, write
 
+from waterfall.api.app import create_app
+from waterfall.api.authentication import Services
 from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import AuditEntry
 
 if TYPE_CHECKING:
+    from openapi_core import OpenAPI
     from sqlalchemy import Engine
     from support import Logs
 
     from waterfall.platform.database import Database
+    from waterfall.platform.keycloak import Keycloak
+    from waterfall.platform.settings import ServiceSettings
 
 ATTACH = "/api/v1/technical-accounts"
 DECLARED = f"{ATTACH}/declared"
@@ -151,6 +157,26 @@ def test_an_account_declared_is_listed_until_it_is_attached(
     # Deactivated, it stays attached.
     assert put(api, claude, held, "activation", is_active=False).status_code == 200
     assert clients(api, claude) == [EXPORT]
+
+
+@pytest.mark.story("US-5290")
+def test_no_connection_is_held_while_the_provider_says_the_accounts_it_declares(
+    contract: OpenAPI,
+    database: Database,
+    keycloak: Keycloak,
+    realm_settings: ServiceSettings,
+    claude: dict[str, str],
+) -> None:
+    # #7853: read within the transaction of the attachment, the accounts of the realm would hold the
+    # lock of the rule of the last administrator for as long as Keycloak takes to answer (#669).
+    watching = Watching(keycloak, realm_settings, database)
+    app = create_app(Services(database, keycloak, watching, *nowhere()))
+    api = ContractClient(TestClient(app, raise_server_exceptions=False), contract)
+    assert clients(api, claude) == [EXPORT, IMPORT]
+    assert watching.held == [("list_service_accounts", 0)]
+    watching.held.clear()
+    attached(api, claude)
+    assert watching.held == [("list_service_accounts", 0)]
 
 
 def test_an_account_attached_is_born_active_without_a_role_and_the_journal_says_who_did_it(
