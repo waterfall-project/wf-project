@@ -203,8 +203,9 @@ def submit_marking(
     (412), a marked revision (409 ``revision_draft``), a background task that writes
     in the project — another marking among them — (409 ``no_background_task_running``), a name of
     version taken (409 ``ALREADY_EXISTS``). A marked revision is refused before any lock, its
-    status read first (``lock_draft``, US-4120). For an exit, the counter of the project the chief
-    read is judged last, under the lock of the project (412). Nothing is written then.
+    status read first (``lock_draft``, US-4120), and so is any while a background task writes, up to
+    that task (US-5410). For an exit, the counter of the project the chief read is judged last,
+    under the lock of the project (412). Nothing is written then.
     """
     project_id = request.project_id
     revision = lock_draft(session, project_id, request.revision_id, request.lock_version, viewer)

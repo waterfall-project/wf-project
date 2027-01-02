@@ -93,10 +93,10 @@ class ExitRequest:
 
     ``fate`` is what the caller says of the current revision. ``moved`` is the number of times the
     transaction has advanced the counter of the project already (the abandonment of the current
-    revision does, once). ``no_task_running`` is what the module of the projects reads of the
-    background tasks; ``tasks_under_lock`` has the exit read them again once it holds the lock of
-    the project, so that a task deposited since the caller read them is not missed (#2220). The
-    exit that follows a marking leaves it off: the task that marks is itself one.
+    revision does, once). ``tasks_under_lock`` has the exit read the background tasks once it holds
+    the lock of the project, into ``no_task_running``, so that a task deposited since the exit was
+    judged without a lock (``judge_exit_unlocked``) is not missed (#2220). The exit that follows a
+    marking leaves it off: the task that marks is itself one.
     """
 
     to_state: ExitState
@@ -281,13 +281,16 @@ def judge_exit_unlocked(session: Session, project_id: UUID, request: ExitRequest
 
     A route that abandons the current revision before the exit calls this first, so that the first
     refusal of the contract (the counter, then the conditions of the state) is the one that is
-    told, and the revision is not abandoned for an exit that was refused anyway. It takes no lock,
-    and decides nothing: ``exit_project`` judges again under the lock of the project.
+    told, and the revision is not abandoned for an exit that was refused anyway. The background task
+    that writes in the project comes last among them, and is named without awaiting the locks it
+    holds (``refuse_while_task_runs``, US-5410). It takes no lock, and decides nothing:
+    ``exit_project`` judges again under the lock of the project.
     """
     project = session.get(Project, project_id)
     if project is None:
         raise NotFoundError(NOT_FOUND)
     _judge_state(project, request)
+    refuse_while_task_runs(session, project_id)
 
 
 def stored_lock_version(session: Session, project_id: UUID) -> int:

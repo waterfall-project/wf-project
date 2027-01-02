@@ -339,7 +339,10 @@ function cornerOf(column: HeaderColumn | undefined): ReactNode {
 
 /**
  * A header with the definition of its column in a tooltip, which opens on the header as on its
- * focus; the header itself when the column has none.
+ * focus; the header itself when the column has none. The tooltip opens above the header: below, it
+ * covered the first row, and the pointer going down to a cell entered it, which keeps it open
+ * (WCAG 1.4.13), so that the click never reached the cell (#7893). With no room above, Radix flips
+ * it below.
  */
 function Defined({
   column,
@@ -355,7 +358,11 @@ function Defined({
     return children;
   }
   return (
-    <CommandTooltip label={label} help={definitions(`${column.help}.help`, column.helpValues)}>
+    <CommandTooltip
+      label={label}
+      help={definitions(`${column.help}.help`, column.helpValues)}
+      side="top"
+    >
       {children}
     </CommandTooltip>
   );
