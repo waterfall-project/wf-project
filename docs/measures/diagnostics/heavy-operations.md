@@ -22,8 +22,21 @@ légers des autres lots. Charge à une minute, à la fin des rapports : 1,6, 2,0
 
 L'outil a changé depuis ce commit : il nettoie la base (`VACUUM (ANALYZE)`) après les passages
 `decomposed`, avant les parties chronométrées suivantes, que ces rapports ont pris sans ce nettoyage ;
-il ferme aussi une étape quittée par une exception, et dit non mesurée une opération refusée par l'état
-du projet (409). Aucun rapport n'a été rejoué.
+il ferme aussi une étape quittée par une exception, et dit non mesurée une opération refusée parce que des
+devis propres ne sont pas à jour (409, `OWN_ESTIMATES_OUT_OF_DATE`) ; tout autre refus remonte. Aucun de
+ces quatre rapports n'a été rejoué.
+
+La fusion et le marquage ont été rejoués avec l'outil corrigé, au commit `943a64818`, en mode exclusif
+(`make measure-core MEASURE_SET=standard ONLY="merge kept" RUNS=5`, DA.2511-c01, rapport non versionné).
+En millisecondes, médiane (pire), à côté des chiffres de `ede0d94fe` :
+
+| Opération | `943a64818` | `ede0d94fe` |
+|---|---|---|
+| fusion d'un différentiel | 5 744 (5 767) | 5 746 (5 877) |
+| marquage, tel que sa tâche le joue | 5 730 (5 809) | 5 820 (5 904) |
+| `mark_revision` seul | 653 (711) | 607 (665) |
+
+Le verdict du seuil ne change pas. Les trois cents jeux et le témoin n'ont pas été rejoués.
 
 ## Ce que dit un rapport
 

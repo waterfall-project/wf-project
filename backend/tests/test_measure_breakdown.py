@@ -52,7 +52,7 @@ from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, utc_now
-from waterfall.platform.errors import NotFoundError
+from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError, NotFoundError
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
@@ -226,6 +226,16 @@ def test_an_operation_the_state_refuses_is_said_unmeasured_with_its_reason(
         assert unmeasured.summary is None
         assert unmeasured.notes[0].startswith("not measured: OWN_ESTIMATES_OUT_OF_DATE")
         assert str(kept.risk["risk_id"]) in unmeasured.notes[0]
+
+
+def test_a_refusal_other_than_own_estimates_out_of_date_is_raised(database: Database) -> None:
+    def ready(_session: Session) -> Any:
+        raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": "any"})
+
+    with pytest.raises(ConflictError) as refused:
+        measured(database, Operation("refused", uuid4(), ready), 1, owner=None)
+
+    assert refused.value.code == STATE_FORBIDS_OPERATION
 
 
 def test_the_runs_timed_ask_no_plan_and_those_decomposed_are_bounded(

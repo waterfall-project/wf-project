@@ -17,9 +17,10 @@ nothing of it timed — and gives the work to time. ``measured`` plays it once t
   their own total, never against the duration above.
 
 Every run is one transaction, rolled back whole; the database is vacuumed and analysed after the
-passes decomposed, whose rows are dead, before what is measured next. An operation the state of the
-project refuses (409) is said not measured, with its reason. ``widen`` gives the database more sets
-of partitions, empty, for what their number costs; ``partition_sets`` counts those it holds.
+passes decomposed, whose rows are dead, before what is measured next. An operation refused because
+own estimates are out of date (409, ``OWN_ESTIMATES_OUT_OF_DATE``) is said not measured, with its
+reason; any other refusal is raised. ``widen`` gives the database more sets of partitions, empty,
+for what their number costs; ``partition_sets`` counts those it holds.
 """
 
 import inspect
@@ -55,6 +56,7 @@ from waterfall.core.revisions.interface import (
     merge_parts,
     prune_own_estimates,
 )
+from waterfall.core.risks.marking import OWN_ESTIMATES_OUT_OF_DATE
 from waterfall.platform.errors import ConflictError
 from waterfall.platform.identifiers import new_id
 
@@ -352,12 +354,14 @@ def measured(
 ) -> tuple[Measure, ...]:
     """Measure an operation, then decompose it as the ``owner`` of the tables, if one is given.
 
-    Refused by the state of the project (409) at its first run, it is given alone, not measured:
-    the other parts of the report are kept.
+    Refused at its first run for own estimates out of date, it is given alone, not measured: the
+    other parts of the report are kept. Any other refusal is raised, a defect of the product.
     """
     try:
         run_once(database, operation.project_id, operation.ready)
     except ConflictError as refused:
+        if refused.code != OWN_ESTIMATES_OUT_OF_DATE:
+            raise
         reason = f"not measured: {refused.code} {dict(refused.params)}"
         return (Measure(operation.name, notes=(*operation.notes, reason)),)
     timed = [run_once(database, operation.project_id, operation.ready) for _ in range(runs)]
