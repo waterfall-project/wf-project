@@ -80,6 +80,45 @@ Chacune est dictée par une exigence, et aucune ne se discute au cas par cas.
 | Une opération longue renvoie une tâche de fond, jamais un résultat | WF-ARC-0090 |
 | L'API ne localise rien ; seuls les documents qu'elle engendre suivent la langue du destinataire | WF-ARC-0110, WF-INTF-0180 |
 
+## Obtenir un jeton et le renouveler
+
+Un programme autre que le front s'authentifie par un jeton du fournisseur d'identité de
+l'installation, qu'il porte à chaque requête dans l'en-tête `Authorization: Bearer <jeton>`
+(WF-ARC-0120). `securitySchemes.bearer` d'`openapi.yaml` en est la règle ; voici la marche à suivre.
+L'exploitant déclare d'abord le programme pour l'API et lui remet son identifiant, `client_id`
+([Déclarer un client du contrat](../exploitation/raccorder-un-fournisseur.md#déclarer-un-client-du-contrat)),
+puis le déploie dans l'installation, d'où seul le service se joint
+([Déployer un client du contrat](../exploitation/clients-du-contrat.md)).
+
+Les adresses de l'autorisation et du jeton se lisent, sans jeton, dans le document de découverte,
+`https://<domaine>/auth/realms/waterfall/.well-known/openid-configuration`, sous
+`authorization_endpoint` et `token_endpoint`. Une demande de jeton est un `POST` de formulaire.
+
+| | Au nom d'une personne | Sous un compte technique |
+|---|---|---|
+| Qui agit | la personne, avec ses rôles et ses projets | le compte, avec les rôles et les projets qu'on lui a donnés |
+| Avant le premier appel | elle se connecte, et accepte que le programme agisse en son nom | un administrateur rattache le compte dans Waterfall (`attachTechnicalAccount`), lui donne ses rôles et l'inscrit aux projets |
+| Obtenir le jeton | envoyer son navigateur à l'autorisation (`response_type=code`, `client_id`, `scope=openid`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`), puis `grant_type=authorization_code` avec `client_id`, `code`, `redirect_uri` et `code_verifier`, et `client_secret` s'il en a un | `grant_type=client_credentials` avec `client_id` et `client_secret` |
+| Le renouveler | `grant_type=refresh_token` avec `client_id`, `client_secret` s'il en a un et le dernier `refresh_token` reçu : il ne sert qu'une fois, et la réponse en porte un autre | il n'y a pas de jeton de rafraîchissement : refaire la même demande |
+| Quand recommencer du début | la session de la personne est finie, ou elle a retiré son accord (`revokeMyClientGrant`) : la demande est refusée par `invalid_grant`, et elle se connecte de nouveau | jamais, tant que le secret vaut : après un `SESSION_REVOKED` aussi, la même demande suffit |
+
+Un jeton d'accès vaut cinq minutes au plus ; la réponse dit sa durée en secondes (`expires_in`). Le
+renouveler un peu avant ce terme. Un 401 de l'API dit pourquoi elle refuse le jeton :
+
+| Code | Ce que fait le programme |
+|---|---|
+| `SESSION_EXPIRED` | renouveler le jeton, puis refaire l'appel |
+| `SESSION_REVOKED` | au nom d'une personne, la session est fermée, ou l'accord retiré : reprendre sa connexion. Sous un compte technique, le jeton est antérieur à une fermeture des sessions du compte : demander un nouveau jeton |
+| `SESSION_REQUIRED` | le jeton manque, ou n'est pas un jeton de l'API : revoir la déclaration du programme |
+| `ACCOUNT_NOT_ADMITTED` | le compte n'est pas connu de Waterfall : un compte technique reste à rattacher |
+| `ACCOUNT_DEACTIVATED` | un administrateur a désactivé le compte : ne pas insister |
+
+Le premier appel utile est `getMe` : il rend le compte sous lequel le programme agit, ses droits et la
+version du contrat servie (`contract_version`). Le programme suit ensuite les mêmes opérations et les
+mêmes contrôles que le front. `backend/tests/test_keycloak_contract_journey.py` en joue un parcours
+entier, des deux façons : lire un projet, y déposer et appliquer un import de coûts réels, relire son
+compte rendu.
+
 ## Vérifier, assembler, simuler
 
 Depuis la racine du dépôt :

@@ -800,7 +800,7 @@ d'aller plus loin :
 
 ## US-5320 — Un programme accomplit par le contrat les flux d'un compte, sous les mêmes contrôles que l'IHM, et le contrat dit comment obtenir son jeton
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-INTF-0150-A`
 - **opérations** : `getMe`
 - **issue** : #7737
@@ -819,6 +819,8 @@ d'aller plus loin :
 - propre à l'US : les pages d'exploitation (`docs/exploitation`) décrivent la déclaration d'un client et celle d'un compte technique par `kcadm.sh`, le rattachement du compte technique, que la page de la 0.4.0 disait absent, son déploiement dans l'installation, et le guide du contrat (`docs/api/README-fr.md` et sa traduction) la façon d'obtenir un jeton et de le renouveler.
 
 **Notes de réalisation.** Le contrat ne déclare aujourd'hui que le jeton porté par l'en-tête ; il est publié sous Apache-2.0 pour qu'on s'y intègre. Le client engendré du front (`make generate-client`) ne doit pas changer de forme parce que le contrat déclare une seconde façon d'obtenir un jeton. Le parcours de preuve n'est pas un client livré : il vit avec les tests.
+
+**Choix du lot L3 (2027-01-02).** Le parcours de preuve, `backend/tests/test_keycloak_contract_journey.py`, se joue par `make test-keycloak` contre l'API et le worker de la plateforme de service, depuis un conteneur à part de son réseau, `contract-client`. Cette plateforme n'a qu'un réseau, en HTTP : que le client joigne le service en HTTPS et rien d'autre reste constaté par les essais d'US-5330. La comparaison avec l'IHM se fait avec le client du front, `waterfall-front`, sous le même compte : le même fichier, sur deux projets jumeaux, donne le même compte rendu, les mêmes lignes et les mêmes refus, aux identifiants, aux instants et au code du projet près. La précision du dernier administrateur (#7860) ne monte pas la version 1.15.0, qui n'est pas encore entrée dans `main`.
 
 **Hors périmètre.** Tout client livré avec la plateforme. L'extraction de l'ERP (FLX-08).
 

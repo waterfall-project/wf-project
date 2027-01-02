@@ -1409,7 +1409,7 @@ class UserRolesWrite(ContractModel):
     access_role_ids: Annotated[
         list[Uuid],
         Field(
-            description="The full list of the account's roles, which replaces the one it held; empty, the account holds no role (WF-ADM-0180). A role the installation does not have, or a deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove one of the four administration permissions from the last administrator — the last active account that has already signed in and holds them —, 409 `LAST_ADMINISTRATOR` (WF-ADM-0120)."
+            description="The full list of the account's roles, which replaces the one it held; empty, the account holds no role (WF-ADM-0180). A role the installation does not have, or a deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove one of the four administration permissions from the last administrator — the last active account of a person that has already signed in and holds them —, 409 `LAST_ADMINISTRATOR` (WF-ADM-0120)."
         ),
     ]
     lock_version: LockVersion

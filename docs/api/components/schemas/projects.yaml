@@ -356,11 +356,11 @@ CommandCondition:
     (WF-DAT-0120): `uploadFile` names it in its 409, `params.maximum` at `20`; no command states
     it in advance (#4423). One depends on the accounts, and the account names it
     (`User.available_commands`): `last_administrator` is missing for the deactivation of the
-    last administrator — the last active account that has already signed in and holds the four
-    permissions of the administration, `users.read`, `users.write`, `access_roles.read` and
-    `access_roles.write`; an account that holds them without ever having signed in does not count
-    (WF-ADM-0120; #5405) —; `setUserActivation` names it in its 409. Two depend on the nature of the
-    account, and `createPasswordSetupLink` and `resendInvitation` name them in their 409:
+    last administrator — the last active account of a person that has already signed in and
+    holds the four permissions of the administration, `users.read`, `users.write`,
+    `access_roles.read` and `access_roles.write`; an account that holds them without ever having
+    signed in does not count (WF-ADM-0120; #5405) —; `setUserActivation` names it in its 409.
+    Two depend on the nature of the account, and `createPasswordSetupLink` and `resendInvitation` name them in their 409:
     `is_local_account` is missing for an account that is not local — an account from the
     directory or from an external provider authenticates with the identity provider and has no
     password to set in Waterfall, and does not list these commands —, and `is_active_account`

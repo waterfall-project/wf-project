@@ -16360,6 +16360,12 @@ corrélation, sans lire celui d'une requête, inscrit `X-Client-Reference`, quan
 dans les journaux et dans `AuditEvent.client_reference`, et rend `contract_version`, qui vaut
 `info.version`.
 
+**Le dernier administrateur est le compte d'une personne (US-5320/L3, #7860).** Décision de l'auteur
+du 2027-01-01 : partout où le contrat le définit, il dit « the last active account of a person that
+has already signed in… ». La règle ne change pas — un compte technique n'a jamais de première
+connexion inscrite, et n'était déjà pas retenu (WF-ADM-0120, WF-ADM-0210) —, seules des descriptions
+la précisent ; `info.version` reste `1.15.0`, qui n'est pas encore entrée dans `main`.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

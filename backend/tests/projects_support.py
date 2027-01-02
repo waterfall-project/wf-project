@@ -90,19 +90,22 @@ def person(database: Database, realm: TestRealm, *permissions: str, name: str = 
     return Person(bearer(token), UUID(str(account["id"])))
 
 
-def complete_reference(database: Database) -> None:
-    """Complete the reference the bootstrap leaves: a category of labour and a role under a node."""
+def complete_reference(database: Database, mark: str = "") -> None:
+    """Complete the reference the bootstrap leaves: a category of labour and a role under a node.
+
+    ``mark`` ends the codes, on a platform that may be given those of a witness afterwards.
+    """
     act = Act(None, utc_now())
     with database.transaction() as session:
-        nature = create_cost_type(session, CostTypeDraft("MO", "Main-d'œuvre", "labor"), act)
-        draft = CostCategoryDraft("MO-001", "Ingénierie", "641001", nature.cost_type_id)
+        nature = create_cost_type(session, CostTypeDraft(f"MO{mark}", "Main-d'œuvre", "labor"), act)
+        draft = CostCategoryDraft(f"MO-001{mark}", "Ingénierie", "641001", nature.cost_type_id)
         category = create_cost_category(session, draft, act).cost_category_id
-        node = create_node(session, NodeWrite("DIR", "Direction"), act)
+        node = create_node(session, NodeWrite(f"DIR{mark}", "Direction"), act)
         calendar_id = session.scalars(select(Calendar.id).where(Calendar.is_default)).one()
         session.execute(
             insert(ResourceRole).values(
                 id=new_id(),
-                code="ING",
+                code=f"ING{mark}",
                 label="Ingénieur",
                 org_node_id=node.node_id,
                 cost_category_id=category,

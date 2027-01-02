@@ -286,11 +286,15 @@ paths = [
     "backend/tests/support.py",
     # The accounts and roles written around the service, which they take (#886).
     "backend/tests/access_rows.py",
+    # The client deployed in the platform, and the extraction it imports (US-5320).
+    "backend/tests/actual_costs_import_support.py",
+    "backend/tests/deployed_client.py",
     # The helpers those tests and their conftest import, one by one: the others of the back, which no
     # test of Keycloak takes, do not start the platform.
     "backend/tests/anonymization_support.py",
     "backend/tests/backup_support.py",
     "backend/tests/estimate_support.py",
+    "backend/tests/imports_trial.py",
     "backend/tests/installations.py",
     "backend/tests/installed_reference.py",
     "backend/tests/keycloak_support.py",
@@ -311,6 +315,12 @@ paths = [
     # The scratch database and the head of the migrations, that of the bootstrap (US-0420).
     "backend/tests/test_migrations.py",
     "backend/src/waterfall/**",
+    # What the image of Waterfall, which test-keycloak builds for the API and the worker of the
+    # journey of a client of the contract, is made of besides the code and the dependencies
+    # (US-5320).
+    "backend/Dockerfile",
+    "backend/.dockerignore",
+    "backend/pgdg.asc",
     "backend/pyproject.toml",
     "backend/coverage-keycloak.toml",
     "backend/uv.lock",

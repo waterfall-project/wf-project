@@ -4,8 +4,8 @@
 # The image of Keycloak (US-0350): built from deploy/keycloak — the extension compiled and tested in
 # it; in the full tier by the job keycloak-image of ci.yml, loaded here (#7262) —, started on the
 # service platform with its realm applied, and tried by the tests of
-# backend/tests/test_keycloak_*.py, the API that validates its tokens included. images.yml publishes
-# it, at each merge (US-0430).
+# backend/tests/test_keycloak_*.py, the API that validates its tokens and the journey of a client of
+# the contract on the platform included. images.yml publishes it, at each merge (US-0430).
 name: keycloak
 
 on:
@@ -31,7 +31,9 @@ env:
 jobs:
   check:
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    # Fourteen minutes before the journey of a client of the contract (US-5320), which builds and
+    # starts the API and the worker of the platform and adds some three minutes of tests.
+    timeout-minutes: 25
     env:
       # The platform lives for the job and is reachable from the runner alone: development values,
       # visible, named as such, as the secrets of a workstation would be.
@@ -94,6 +96,7 @@ jobs:
       - run: make check-keycloak
         env:
           WATERFALL_KEYCLOAK_LOADED: ${{ inputs.tier == 'full' && '1' || '' }}
-      # What the platform said, when it failed to start or to apply the realm.
+      # What the platform said, when it failed to start, to apply the realm or to serve the client
+      # of the contract (US-5320).
       - if: failure()
-        run: make service-logs SERVICES="keycloak keycloak-front-end keycloak-database openldap"
+        run: make service-logs SERVICES="keycloak keycloak-front-end keycloak-database openldap migrate api worker"

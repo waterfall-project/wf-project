@@ -185,11 +185,11 @@ UserCommand:
     decision of 2026-12-08, US-4390, #5980). The refusal of the identity provider that does not
     know the account (`known_to_identity_provider`) is never listed in advance (US-4380). The
     last administrator — the last
-    active account that has already signed in and holds the four permissions of the
+    active account of a person that has already signed in and holds the four permissions of the
     administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write`
     — has its deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes
-    available as soon as a second active account that has already signed in holds them; an
-    account that holds them without ever having signed in does not count (author's decision of
+    available as soon as a second active account of a person that has already signed in holds them;
+    an account that holds them without ever having signed in does not count (author's decision of
     2026-11-21, #5405), nor does a technical account, which never signs in: the last
     administrator is always a person (WF-ADM-0210). The assignment of its roles stays
     available: WF-ADM-0120 only forbids removing these permissions from it, and giving it
@@ -438,8 +438,9 @@ UserRolesWrite:
         The full list of the account's roles, which replaces the one it held; empty, the
         account holds no role (WF-ADM-0180). A role the installation does not have, or a
         deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove one of the four
-        administration permissions from the last administrator — the last active account that
-        has already signed in and holds them —, 409 `LAST_ADMINISTRATOR` (WF-ADM-0120).
+        administration permissions from the last administrator — the last active account
+        of a person that has already signed in and holds them —, 409 `LAST_ADMINISTRATOR`
+        (WF-ADM-0120).
     lock_version: { $ref: ../common.yaml#/LockVersion }
 
 DisplayPreferences:
@@ -877,8 +878,8 @@ AccessRole:
   required: [access_role_id, label, permissions, is_predefined, holder_count, audit, lock_version]
   description: >-
     Named set of permissions (WF-ADM-0090). The three predefined roles can be
-    modified and deleted (WF-ADM-0010); at least one active account that has already signed in
-    always keeps the four administration permissions, `users.read`, `users.write`,
+    modified and deleted (WF-ADM-0010); at least one active account of a person that has
+    already signed in always keeps the four administration permissions, `users.read`, `users.write`,
     `access_roles.read` and `access_roles.write` (WF-ADM-0120).
   properties:
     access_role_id: { $ref: ../common.yaml#/Uuid }
