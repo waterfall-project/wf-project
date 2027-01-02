@@ -35,7 +35,7 @@ dans `main`.
 ## Ce qui n'en fait pas partie
 
 - les cibles sous la charge, leurs mesures et la montée de version en 0.4.2 — EP-50, qui reçoit
-  aussi les quatre constats de son code (#7693, #7688, #7702, #7682) ;
+  aussi les constats de son code (#7693, #7688, #7702, #7682, #7841) ;
 - les mineurs de revue qui ne sont pas prioritaires — EP-55, dans la 0.5.0 ;
 - les défauts d'affichage — EP-56 ;
 - #7781, la sonde de vie qui dépasse sa borne sur un poste chargé — il reste sous surveillance
@@ -44,8 +44,8 @@ dans `main`.
 
 ## Exigences réalisées
 
-À établir au cadrage. Deux constats touchent le texte d'une exigence, qui revient à l'auteur :
-`WF-ADM-0070-A` (#7616) et `WF-ADM-0180-A` (#7543).
+À établir au cadrage. Trois constats touchent le texte d'une exigence, qui revient à l'auteur :
+`WF-ADM-0070-A` (#7616), `WF-ADM-0180-A` (#7543) et `WF-CMP-0010-A` (#7695).
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
@@ -134,6 +134,30 @@ L'exploitation et les textes :
   annuaire ne rend personne ;
 - #7543 — reçu d'EP-49, spécification : suspendre ou retirer un fournisseur externe laisse ses
   comptes actifs, et `WF-ADM-0180-A` ne dit pas si c'est voulu.
+
+Reçus le 2027-01-02, à la ventilation, demandée par l'auteur, des constats reportés sans EPIC
+désigné.
+
+Les tests du back que le calendrier fera échouer, reportés hors d'EP-40 :
+
+- #7890 — trois fichiers de tests posent des tâches manuelles à des dates fixes d'une année
+  relative, qui tombent un week-end selon l'année (422 `NON_WORKING_DAY`) :
+  `test_rebases_own_estimates.py`, `test_risks_grids.py` et `test_own_estimates_reference.py`.
+  C'est le défaut de #7858, qu'US-5410/L4 a corrigé ailleurs. Rien n'échoue avant 2028 ; la revue
+  le classe majeur pour cette échéance, ce qui l'écarte d'EP-55 ;
+- #7891 — reporté avec #7890 (décision de l'auteur du 2027-01-01) : la docstring de
+  `referencing_on` (`backend/tests/nodes_support.py`) ne dit pas que le bloc s'arrête au passage
+  En cours ; mineur, sans effet sur les deux montages qui s'en servent.
+
+Les textes qu'une décision déjà prise a laissés en retard, reçus d'EP-40 :
+
+- #7695 — spécification : `WF-CMP-0010-A` dit les écrans de saisie utilisables à 1366 points de
+  large, quand l'auteur a décidé le 2026-12-29 que l'application vise un écran Full HD au minimum
+  (1920 x 1080) ; le texte revient à l'auteur ;
+- #7692 — pour ce qui suit cette révision : le constat lui-même est accepté (décision de l'auteur
+  du 2026-12-29), les totaux du reste à engager sous la fenêtre à 768 de haut ne se corrigent
+  pas ; restent la phrase du guide (`docs/dev/README-fr.md`) qui les dit dans la fenêtre, et
+  `grid-frame.spec.ts`, qui suivent la révision de la spécification.
 
 ## Conception
 

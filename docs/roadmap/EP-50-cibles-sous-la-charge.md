@@ -156,6 +156,17 @@ service :
   au cadrage avant la première mesure de l'EPIC : l'issue note qu'un outil changé entre deux
   mesures les rend incomparables.
 
+Reçu le 2027-01-02, à la ventilation, demandée par l'auteur, des constats reportés sans EPIC
+désigné ; reporté hors d'EP-40, il touche le même code, la restauration d'un jeu de mesure :
+
+- #7841 — la restauration d'un jeu de mesure peut supprimer les données de la plateforme de
+  service du créneau avant de savoir l'archive lisible : `standard-kept` accepte un lien
+  symbolique vers l'extérieur de `REFERENCE_ARCHIVES`, et `make service-reference-restore`, lancé
+  directement, ne vérifie pas que l'archive est là. Lu dans le `Makefile`, non joué ; un jeu de
+  mesure se restaure de nouveau, aucune installation n'est touchée. Proposé par l'issue : la garde
+  qu'US-5390/L1 a posée pour le jeu de référence, écrite une fois, pour les deux jeux et pour
+  `service-reference-restore`.
+
 ## Conception
 
 À établir au cadrage.
