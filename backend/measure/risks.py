@@ -26,9 +26,16 @@ from waterfall.core.planning.interface import (
     list_nodes,
     load_merge,
     open_differential,
+    rebase_differential,
+    recompose_own_estimate,
     update_task_facet,
 )
 from waterfall.core.projects.interface import Viewer
+from waterfall.core.revisions.interface import (
+    OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
+    own_estimate_lacks,
+)
 from waterfall.core.risks.interface import (
     OccurrenceLoad,
     RiskFilters,
@@ -41,17 +48,19 @@ from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.orm import Session
 
     from measure.breakdown import Work
     from measure.report import Measure
     from measure.target import Target
+    from waterfall.core.risks.interface import RiskView
     from waterfall.platform.database import Database
 
 _LABEL = "measure"
 _VERSION = "measure"
+_BROUGHT_NOTE = (
+    "the own estimate of the risk is brought whole and up to date first when it is not, untimed"
+)
 _PAGE = RiskPage(limit=100, offset=0)
 
 
@@ -68,7 +77,7 @@ def _merge(session: Session, *, target: Target) -> Work:
     return partial(load_merge, session, amendment, (_VERSION, None), act)
 
 
-def _identified(session: Session, target: Target) -> UUID:
+def _identified(session: Session, target: Target) -> RiskView:
     viewer = Viewer(target.manager_id, ())
     found = list_risks(
         session,
@@ -79,14 +88,29 @@ def _identified(session: Session, target: Target) -> UUID:
     if not found.risks:
         message = "the project has no identified risk the occurrence can be measured on"
         raise MeasureError(message)
-    return found.risks[0].risk_id
+    return found.risks[0]
+
+
+def _brought(session: Session, place: Place, writer: Writer) -> None:
+    """Make an own estimate whole and up to date, as its screen does before an occurrence."""
+    where = (session, place.project_id, place.structure_id)
+    if OWN_ESTIMATE_WHOLE in own_estimate_lacks(*where):
+        recompose_own_estimate(session, place, writer)
+    if OWN_ESTIMATE_UP_TO_DATE in own_estimate_lacks(*where):
+        rebase_differential(session, place, writer, None)
 
 
 def _occur(session: Session, *, target: Target) -> Work:
-    """Find an identified risk of the project; give its occurrence: its own estimate merged."""
-    risk_id = _identified(session, target)
+    """Find an identified risk of the project; give its occurrence: its own estimate merged.
+
+    An occurrence asks an own estimate whole and up to date: one that is not is brought so first,
+    untimed.
+    """
+    risk = _identified(session, target)
     act = Act(target.manager_id, utc_now())
-    return partial(load_occurrence, session, target.place.project_id, OccurrenceLoad(risk_id), act)
+    project_id, revision_id = target.place.project_id, target.place.revision_id
+    _brought(session, Place(project_id, revision_id, risk.structure_id), Writer(act, None))
+    return partial(load_occurrence, session, project_id, OccurrenceLoad(risk.risk_id), act)
 
 
 def measure_merge(
@@ -103,5 +127,10 @@ def measure_occurrence(
     database: Database, target: Target, runs: int, owner: Database | None = None
 ) -> tuple[Measure, ...]:
     """Measure the occurrence of an identified risk, its own estimate merged into the main one."""
-    occurrence = Operation("occur a risk", target.place.project_id, partial(_occur, target=target))
+    occurrence = Operation(
+        "occur a risk",
+        target.place.project_id,
+        partial(_occur, target=target),
+        (_BROUGHT_NOTE,),
+    )
     return measured(database, occurrence, runs, owner)

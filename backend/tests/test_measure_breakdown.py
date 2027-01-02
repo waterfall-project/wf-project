@@ -151,6 +151,8 @@ def test_a_merge_tells_its_copies_and_its_deletions_by_the_step_that_asks_them(
 
     assert _state(database) == before
     _holds(measure, decomposed)
+    # The differential the measure opens, and its base: copied before the merge, outside it.
+    assert measure.facts["copies_prepared"] == 2
     steps = _steps(measure)
     update = "before the marking > update an own estimate"
     # The differential opened first bore the base of the main structure as it is: the own estimate
@@ -183,6 +185,21 @@ def test_an_occurrence_an_opening_and_a_marking_are_broken_down_and_leave_nothin
     # Two structures: the main one, and the own estimate the marked revision pruned.
     assert _steps(opening[0])[("copy the nodes", "2 structures")] == 1
     assert ("mark > prune the own estimates", "") in _steps(marking[0])
+
+
+def test_an_occurrence_is_measured_on_an_own_estimate_first_brought_up_to_date(
+    project: Costed,
+) -> None:
+    database, target = project.stage.database, _target(project)
+    _out_of_date(project, target)
+    before = _state(database)
+
+    (occurrence,) = measure_occurrence(database, target, 1)
+
+    assert _state(database) == before
+    # The update is made before what is timed: the occurrence alone is told.
+    assert not [step for step, _ in _steps(occurrence) if "update an own estimate" in str(step)]
+    assert ("merge the parts > replay the engine", "main") in _steps(occurrence)
 
 
 def test_the_runs_timed_ask_no_plan_and_those_decomposed_are_bounded(

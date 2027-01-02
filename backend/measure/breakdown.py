@@ -229,10 +229,15 @@ def _touched(
 
 @dataclass(frozen=True, slots=True)
 class Run:
-    """One run timed: its seconds, its statements, its steps by path and by structure touched."""
+    """One run timed: its seconds, its statements, its steps by path and by structure touched.
+
+    ``prepared`` the copies of nodes its preparation asked, which nothing else counts: an operation
+    read by its whole transaction would count them as its own.
+    """
 
     seconds: float
     clocked: Clocked
+    prepared: int
     steps: Mapping[tuple[str, str], tuple[int, float]]
 
 
@@ -248,8 +253,9 @@ def run_once(database: Database, project_id: UUID, ready: Ready) -> Run:
     """Play the operation once as the service does, timed to its last flush, and roll it back."""
 
     def work(session: Session) -> Run:
-        operation = ready(session)
-        session.flush()
+        with tracing() as prepared:
+            operation = ready(session)
+            session.flush()
         before = structure_kinds(session, project_id)
         with clocking(session) as clocked, tracing() as calls:
             started = perf_counter()
@@ -263,7 +269,9 @@ def run_once(database: Database, project_id: UUID, ready: Ready) -> Run:
             key = (" > ".join(call.path), _touched(call.structures, before, after))
             counts[key] += 1
             taken[key] = taken.get(key, 0.0) + call.seconds
-        return Run(seconds, clocked, {key: (counts[key], taken[key]) for key in taken})
+        copied = sum(_STEPS[call.code][1] is _copied for call in prepared)
+        steps = {key: (counts[key], taken[key]) for key in taken}
+        return Run(seconds, clocked, copied, steps)
 
     return _played(database, work)
 
@@ -336,6 +344,7 @@ def measured(
         summary=summarise([each.seconds for each in timed]),
         facts={
             "partition_sets": sets,
+            "copies_prepared": timed[-1].prepared,
             "statements": timed[-1].clocked.statements,
             "postgres_median_ms": _ms([each.clocked.seconds for each in timed]),
             "python_median_ms": _ms([each.seconds - each.clocked.seconds for each in timed]),
