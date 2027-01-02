@@ -143,6 +143,13 @@ Reportés hors d'EP-47 :
 
 #7865 et #7929 sont de la lecture d'écran, non de l'affichage : ils viennent ici et non à EP-56.
 
+Reçu le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` :
+
+- #8004 — la fusion d'un avenant ne relève pas le budget d'une ligne que la structure principale a
+  portée à la même valeur. Majeur, lu dans le code, non reproduit. La 0.4.2 le signale (#7994, à
+  EP-57) ; la correction, qui demande une migration et un texte de spécification, se fait en 0.5.0.
+  Ce n'est pas un mineur de revue : le cadrage dit s'il se fait ici.
+
 ## Conception
 
 À établir au cadrage.
