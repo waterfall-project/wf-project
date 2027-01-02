@@ -6736,7 +6736,9 @@ its parameters, never a sentence.
   local account to Keycloak between two short transactions (check, `carry_identity`, write) and
   undoes it (`restore_identity`) if the write is refused, `listMyClientGrants`, which reads the
   agreements at Keycloak, and `revokeMyClientGrant`, which withdraws the agreement there before
-  noting its time, whether it found one or not — a new attempt after a half-done withdrawal thus\n  closes the tokens already lent — does not take `Transaction`, but opens its own before and after\n  the call. An absent or invalid token is a 401 `SESSION_REQUIRED`, an expired
+  noting its time, whether it found one or not — a new attempt after a half-done withdrawal thus
+  closes the tokens already lent — does not take `Transaction`, but opens its own before and after
+  the call. An absent or invalid token is a 401 `SESSION_REQUIRED`, an expired
   token a 401 `SESSION_EXPIRED`, a token whose login (`auth_time`, failing that `iat`) precedes the
   last closing of the sessions of the account, or falls within its second, a 401 `SESSION_REVOKED` —
   `closeMySessions`, the deactivation and the removal of all the roles note its time,

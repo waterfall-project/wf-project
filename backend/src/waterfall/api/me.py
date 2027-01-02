@@ -315,9 +315,10 @@ def delete_my_client_grant(
     A note that fails then, or an answer of the provider lost, is a failure of the request, never
     said done, while the agreement may be gone: the next request finds none. So the moment is
     noted too when the provider holds no agreement to the client, before the request is answered
-    not found, and that next request closes the tokens already lent. Admitted with it: one row at
-    most by name asked for (``closable``), without effect on a client without agreement: at most
-    the tokens it already holds in the caller's own name are refused.
+    not found, and that next request closes the tokens already lent. Admitted with it: the number
+    of names asked for, hence of rows, is not bounded, and a signed-in person can create them
+    without any permission, for their own account only. A row has no effect on a client without
+    agreement: at most the tokens it already holds in the caller's own name are refused.
     """
     withdrawn = services.keycloak_admin.withdraw_client_grant(account.subject, client_id)
     if withdrawn or closable(client_id):
