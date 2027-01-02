@@ -147,13 +147,14 @@ def test_the_passage_enters_the_rates_of_the_year_before_its_parts(
     def opened(_: str) -> Database:
         return witness
 
-    def opening(database: Database, _: Target, __: int) -> Measure:
+    def opening(database: Database, _: Target, *__: object) -> tuple[Measure, ...]:
         seen.append(_rates(database, 2040))
-        return Measure("revision")
+        return (Measure("revision"),)
 
     monkeypatch.setattr(measure.__main__, "address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "database_of", opened)
     monkeypatch.setattr(measure.__main__, "datetime", _MidYear)
+    monkeypatch.setattr(measure.__main__, "owner_address_from_environment", address)
     monkeypatch.setattr(measure.__main__, "measure_opening", opening)
 
     assert main(["--only", "revision", "--json", str(tmp_path / "report.json")]) == 0

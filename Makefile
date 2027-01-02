@@ -588,7 +588,8 @@ measure-core-run: measure-set
 	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches $(call name-bootstrap,measure-core))
 	@cd $(BACK) && PYTHONPATH=../tools/src PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
 		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) \
-		$(if $(measure-set-kind),--set $(measure-set-kind)) $(if $(PROJECT),--project '$(subst ','\'',$(PROJECT))') --commit "$$(git rev-parse HEAD)"
+		$(if $(measure-set-kind),--set $(measure-set-kind)) $(if $(PROJECT),--project '$(subst ','\'',$(PROJECT))') \
+		$(if $(PARTITIONS),--partitions '$(subst ','\'',$(PARTITIONS))') --commit "$$(git rev-parse HEAD)"
 
 # The measure of the workbooks (US-3190/L2b, EP-33, "Les bornes des classeurs"): backend/measure/workbooks.py,
 # on workbooks it engenders alone (tests/workbook_bombs.py, the writers of the exports, the support of the
