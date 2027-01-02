@@ -45,9 +45,16 @@ import { type APIRequestContext, type Browser, test } from "@playwright/test";
 
 import { LOADED } from "../bounds";
 import { inService } from "../mode";
+import { enterRatesOfTheRun } from "../service/current-rates";
 import { type LocalPerson, resetGridPreferences } from "../service/realm";
 import { settle } from "../usable";
-import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
+import {
+  administratorReady,
+  contributorsOf,
+  MEASURE_REALM_PAGE,
+  measureUsers,
+  renewedToken,
+} from "./accounts";
 import { apiAnswered } from "./api-log";
 import { cacheRead } from "./cache-read";
 import {
@@ -177,6 +184,7 @@ async function prepared(
   origin: string,
 ): Promise<{ measurer: Measurer; users: number; volumes: Volumes }> {
   await administratorReady(browser);
+  await enterRatesOfTheRun(browser, calls, MEASURE_REALM_PAGE);
   const { users } = await measureUsers(browser, calls, USERS + 1);
   await contributorsOf(browser, calls, PROJECT, users);
   const [person, ...loaders] = users;

@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """``make measure-core``: the passage of the measure, its report on the terminal and in JSON.
 
-The set measured is the one the platform holds, which the Makefile loads before: the witness, or
-that of the standard profile (``--set standard``, ``MEASURE_SET``), whose project measured is then
-the first clone of the project its users play, the set holding no PRJ-001. ``--project`` names
-another (``PROJECT``). The parts play on that project, but ``branches``, which the witness alone
-bears. ``page`` is played when asked alone (``--only page``).
+The set measured is the one the platform holds, which the Makefile loads before: the witness, the
+reference set (``--set reference``), or that of the standard profile (``--set standard``,
+``MEASURE_SET``), whose project measured is then the first clone of the project its users play, the
+set holding no PRJ-001. ``--project`` names another (``PROJECT``). The parts play on that project,
+but ``branches``, which the witness alone bears, and ``portfolio``, which reads the whole portfolio.
+``page``, ``portfolio``, ``role-move`` and ``remaining-apply`` are played when asked alone
+(``--only page``). Before the parts, the
+hourly rates of the year the passage runs in are entered, if the set lacks them (``rates``).
 """
 
 import argparse
@@ -29,6 +32,8 @@ from measure.document import (
 )
 from measure.indicators import measure_cache
 from measure.page import measure_page
+from measure.portfolio import measure_portfolio
+from measure.rates import enter_rates_of_the_run
 from measure.reading import (
     measure_processes,
     measure_profile,
@@ -36,8 +41,10 @@ from measure.reading import (
     measure_whole,
 )
 from measure.reference import measure_reference
+from measure.remaining_apply import measure_remaining_apply
 from measure.report import Measure, Report, Scalar, render_json, render_text
 from measure.risks import measure_merge, measure_occurrence
+from measure.role_move import measure_role_move
 from measure.standard import STANDARD
 from measure.target import (
     PROJECT_CODE,
@@ -79,12 +86,13 @@ DEFAULT_PARTS = (
     "branches",
 )
 
-PARTS = (*DEFAULT_PARTS, "page")
-"""Every part: ``page`` is played when asked alone, the passage by default staying as before."""
+PARTS = (*DEFAULT_PARTS, "page", "portfolio", "role-move", "remaining-apply")
+"""Every part: those after the default ones are played when asked alone, the default unchanged."""
 
 WITNESS = "witness"
 STANDARD_SET = "standard"
-SETS = (WITNESS, STANDARD_SET)
+REFERENCE_SET = "reference"
+SETS = (WITNESS, STANDARD_SET, REFERENCE_SET)
 
 
 def _at_least_one(text: str) -> int:
@@ -100,7 +108,7 @@ def _at_least_one(text: str) -> int:
 
 def default_project(measured: str) -> str:
     """Give the project measured when none is named: of the standard set, its first clone."""
-    return PROJECT_CODE if measured == WITNESS else f"{STANDARD.played}-c01"
+    return f"{STANDARD.played}-c01" if measured == STANDARD_SET else PROJECT_CODE
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -118,14 +126,15 @@ def _parser() -> argparse.ArgumentParser:
         "--only",
         action="append",
         choices=PARTS,
-        help="a part to play, repeatable: all of them but page by default",
+        help="a part to play, repeatable: all of them but page, portfolio, role-move and "
+        "remaining-apply by default",
     )
     parser.add_argument(
         "--set",
         dest="measured",
         choices=SETS,
         default=WITNESS,
-        help="the set the platform holds: the witness, or that of the standard profile",
+        help="the set the platform holds: witness, reference set, or that of the standard profile",
     )
     parser.add_argument(
         "--project",
@@ -155,6 +164,22 @@ def _page(database: Database, target: Target, runs: int) -> tuple[Measure, ...]:
         cache.close()
 
 
+def _portfolio(database: Database, target: Target, runs: int) -> tuple[Measure, ...]:
+    cache = cache_from_environment()
+    try:
+        return measure_portfolio(database, target.manager_id, cache, runs)
+    finally:
+        cache.close()
+
+
+def _remaining_apply(database: Database, target: Target, runs: int) -> tuple[Measure, ...]:
+    cache = cache_from_environment()
+    try:
+        return measure_remaining_apply(database, target, cache, runs)
+    finally:
+        cache.close()
+
+
 def _unplayed(part: str) -> tuple[Measure, ...]:
     note = "not measured: the part reads PRJ-001 of the witness and the project loaded beside it"
     return (Measure(part, notes=(note,)),)
@@ -168,6 +193,8 @@ def _passage(
     # The day of an indicator, of a key, of a marking is that of the time zone of the installation,
     # which the service reads from this database at its start.
     TIME_ZONE.read_from(stored_in(database))
+    # A revision a part opens is priced at the rates of the year of its opening.
+    enter_rates_of_the_run(database, target.manager_id, datetime.now(UTC))
     plan: dict[str, Callable[[], tuple[Measure, ...]]] = {
         "read": lambda: (
             measure_whole(database, place, runs, None),
@@ -200,6 +227,9 @@ def _passage(
             else _unplayed("branches")
         ),
         "page": lambda: _page(database, target, runs),
+        "portfolio": lambda: _portfolio(database, target, runs),
+        "role-move": lambda: measure_role_move(database, target, runs),
+        "remaining-apply": lambda: _remaining_apply(database, target, runs),
     }
     return tuple(measure for part in PARTS if part in parts for measure in plan[part]())
 

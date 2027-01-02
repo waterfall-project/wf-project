@@ -12,7 +12,7 @@ The role of the service reads, adds and changes a row, and deletes none (WF-DAT-
 
 The key to ``user_account`` takes of that table a lock that stops its writes: the step awaits it
 ``LOCK_WAIT`` at most at a time, in a savepoint that, refused, gives it back, and is tried again
-after ``LOCK_RETRY_SECONDS`` (``docs/dev/sql.md``, rule 6), as in ``0089``.
+after ``LOCK_RETRY_SECONDS`` (``docs/dev/sql.md``, rule 6), as in ``0090``.
 
 The descent drops the table: a token lent before a withdrawal is admitted again until it expires.
 """
@@ -31,8 +31,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-revision: str = "0090"
-down_revision: str | None = "0089"
+revision: str = "0091"
+down_revision: str | None = "0090"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -49,7 +49,7 @@ $$
 """
 # How long the step that takes the lock of the accounts waits for it, and the pause before it tries
 # again; a WARNING at the first refusal, then one every ``LOG_EVERY_SECONDS`` at most.
-# Not imported from ``0089``: a migration stays on its own.
+# Not imported from ``0090``: a migration stays on its own.
 LOCK_WAIT = "500ms"
 LOCK_RETRY_SECONDS = 1.0
 LOG_EVERY_SECONDS = 10.0

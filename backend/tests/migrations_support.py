@@ -152,7 +152,7 @@ TECHNICAL_ACCOUNTS = [
 def without_technical_accounts(owner: Engine) -> None:
     """Delete the technical accounts, and what names them, as owner.
 
-    ``0086`` (EP-47) refuses to be undone while the table of the accounts holds one (WF-ADM-0210),
+    ``0087`` (EP-47) refuses to be undone while the table of the accounts holds one (WF-ADM-0210),
     and the witness holds one: a test that takes a loaded database below it takes it out first.
     The journal, which no key ties to an account, keeps what it did.
     """
