@@ -58,7 +58,11 @@ from waterfall.core.planning.carrying import (
     bearing,
     refuse_completed,
     refuse_completed_on,
-    refuse_provision,
+)
+from waterfall.core.planning.entering import (
+    enter_lines,
+    judge_bearer,
+    lines_named,
 )
 from waterfall.core.planning.interface.facets import (
     FacetCreation,
@@ -66,8 +70,7 @@ from waterfall.core.planning.interface.facets import (
     facets,
     refused_at,
 )
-from waterfall.core.planning.shaping import deleted, stamp
-from waterfall.core.planning.shaping import place as put_in_place
+from waterfall.core.planning.shaping import stamp
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.planning.tree import LINE, TASK, read_tree
@@ -92,13 +95,12 @@ if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, SQLColumnExpression, Subquery
     from sqlalchemy.orm import Session
 
-    from waterfall.core.planning.interface.facets import FacetHooks
+    from waterfall.core.planning.entering import LinesWrite
     from waterfall.core.planning.interface.nodes import NodeCreation
     from waterfall.core.planning.tree import NodeColumns, TaskColumns, Tree
     from waterfall.core.planning.writing import NodesWritten, Place, Write, Writer
     from waterfall.platform.audit import Act
 
-UNKNOWN_TASK = "UNKNOWN_TASK"
 NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
 # Which lines of a revision ``line_lineages`` gives.
 type LinesHeld = Literal["main", "bases", "every"]
@@ -119,22 +121,6 @@ class FacetChange:
     apply: Callable[[FacetWrite], None]
     sent: frozenset[str]
     redating: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class LinesWrite:
-    """The lines an import writes in one write of the tree (``write_lines``, US-1550).
-
-    ``moved`` the lines given another task, by the task that receives them, in their order;
-    ``changed`` the lines whose facet is written, each with what writes it; ``created`` the lines
-    created, each by its task and what its facet sends (``FacetCreation.entry``), in their order;
-    ``removed`` the lines deleted, none of them moved nor changed (US-3220), none by default.
-    """
-
-    moved: Mapping[UUID, tuple[UUID, ...]]
-    changed: Mapping[UUID, Callable[[FacetWrite], None]]
-    created: tuple[tuple[UUID, object], ...]
-    removed: tuple[UUID, ...] = ()
 
 
 def lines_of(
@@ -620,21 +606,6 @@ def node_rows(
     return found
 
 
-def judge_bearer[N: NodeColumns, T: TaskColumns](tree: Tree[N, T], parent: UUID | None) -> UUID:
-    """Refuse a bearer that is no task of the structure (422); give it."""
-    if parent is None or parent not in tree.tasks:
-        fault = FieldError("/parent_id", UNKNOWN_TASK)
-        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
-    return parent
-
-
-def _judge_bearer(write: Write, parent: UUID | None) -> UUID:
-    """Refuse a bearer that is no task of the structure (422), or completed on the main (409)."""
-    bearer = judge_bearer(write.tree, parent)
-    refuse_completed(write, (bearer,))
-    return bearer
-
-
 def _rank(tree: Tree, creation: NodeCreation, parent: UUID) -> int:
     """Give the rank of a line created among the lines of its task (#1183, #1187).
 
@@ -840,125 +811,13 @@ def _facet_written[N: NodeColumns, T: TaskColumns](
 def write_lines(session: Session, place: Place, lines: LinesWrite, writer: Writer) -> NodesWritten:
     """Write the lines of an import, removed, moved, changed and created, in one write of the tree.
 
-    Under the lock of the structure: a line it does not hold is not found (404), a task that is
-    none refused (``UNKNOWN_TASK``), a line removed or moved from a completed task of the main
-    structure, or written under one, refused (409 ``task_not_completed``), and a provision line of
-    the main structure removed refused, as its deletion is (409 ``line_not_provision``, #4007).
-    The lines removed go first, as their deletion takes a line (``delete_node``): their facets by
-    the hooks of their kind, their nodes; a line bears no node, as the guard that refuses a task
-    among them (``NOT_FOUND``) sees to, so no provision passes to another task, and no summary is
-    left without subordinate. The lines moved go after those that stay
-    under the task that receives them, in the order given, the lines created after them; the facet
-    of each line changed, then created, writes what it sends under its task as the removals and
-    the moves leave it. Nothing is judged across lines before the end — the hooks of the kind do
-    not judge the lines moved (``FacetHooks.moved``) —: the caller has judged, under the lock of
-    the structure, the structure the whole write leaves, which the engine replays once
-    (WF-PLA-0010, US-3220). The counters are not read: the caller holds that lock since it read
-    the structure. The entry of the history is named a paste, which writes several lines; an
-    import keeps none (WF-IHM-0110).
+    What ``enter_lines`` writes, which the engine replays once (WF-PLA-0010, US-3220). The entry of
+    the history is named a paste, which writes several lines; an import keeps none (WF-IHM-0110).
     """
-    hooks = facets()[LINE]
-    created = [(new_id(), task_id, entry) for task_id, entry in lines.created]
-    moving = [node for nodes in lines.moved.values() for node in nodes]
-    removed = list(dict.fromkeys(lines.removed))
-    if not {*moving, *lines.changed}.isdisjoint(removed):
-        msg = "a line removed is neither moved nor changed"
-        raise ValueError(msg)
-    kept = tuple(dict.fromkeys((*moving, *lines.changed, *(node for node, _, _ in created))))
-    named = (*removed, *kept)
-    with writing(session, place, writer, ("paste", named)) as write:
-        tree, act = write.tree, writer.act
-        lined = [*removed, *moving, *lines.changed]
-        if not all(each in tree.nodes and each not in tree.tasks for each in lined):
-            raise NotFoundError(NOT_FOUND)
-        former = {parent for each in lined if (parent := tree.nodes[each].parent_id) is not None}
-        receiving = {*lines.moved, *(task_id for _, task_id, _ in created)}
-        for task_id in receiving:
-            _judge_bearer(write, task_id)
-        refuse_completed(write, former)
-        for each in removed:
-            refuse_provision(write, each)
-        gone = frozenset(removed)
-        places = _places(tree, lines.moved, gone)
-        ranks = {task_id: _last_rank(tree, task_id, places, gone) for task_id in receiving}
-        write.before(named)
-        if removed:
-            deleted(session, place.project_id, tree, removed)
-        put_in_place(write, places, places)
-        for node_id, apply in lines.changed.items():
-            parent = tree.nodes[node_id].parent_id
-            if parent is None:
-                raise NotFoundError(NOT_FOUND)
-            bearer = bearing(session, place.project_id, tree, parent, is_main=write.facts.is_main)
-            apply(FacetWrite(session, place.project_id, place.revision_id, node_id, bearer, act))
-            if node_id not in places:
-                stamp(tree.nodes[node_id], act)
-        for node_id, task_id, entry in created:
-            ranks[task_id] += 1
-            _created(write, (node_id, task_id, ranks[task_id]), hooks, entry)
+    named = lines_named(lines)
+    with writing(session, place, writer, ("paste", named.every)) as write:
+        write.before(named.every)
+        former, receiving = enter_lines(write, lines, named)
         redated = write.redate(None, None, (*former, *receiving))
-        write.after(named)
-        return redated.written(kept, former)
-
-
-def _places(
-    tree: Tree, moved: Mapping[UUID, tuple[UUID, ...]], removed: Collection[UUID]
-) -> dict[UUID, tuple[UUID | None, int]]:
-    """Give the parent and the rank of each line moved, after the lines that stay under its task.
-
-    ``removed`` the lines the write deletes, which stay under no task.
-    """
-    leaving = {*removed, *(node for nodes in moved.values() for node in nodes)}
-    places: dict[UUID, tuple[UUID | None, int]] = {}
-    for task_id, nodes in moved.items():
-        staying = [tree.nodes[each].rank for each in tree.lines(task_id) if each not in leaving]
-        rank = max(staying, default=0)
-        for node in nodes:
-            rank += 1
-            places[node] = (task_id, rank)
-    return places
-
-
-def _last_rank(
-    tree: Tree,
-    task_id: UUID,
-    places: Mapping[UUID, tuple[UUID | None, int]],
-    removed: Collection[UUID],
-) -> int:
-    """Give the last rank of the lines a task bears once the lines removed and moved have gone."""
-    staying = (
-        tree.nodes[each].rank
-        for each in tree.lines(task_id)
-        if each not in places and each not in removed
-    )
-    arrived = (rank for parent, rank in places.values() if parent == task_id)
-    return max((*staying, *arrived), default=0)
-
-
-def _created(write: Write, made: tuple[UUID, UUID, int], hooks: FacetHooks, entry: object) -> None:
-    """Create a line under its task at its rank, and have the hooks of its kind write its facet."""
-    session, place, tree, act = write.session, write.place, write.tree, write.writer.act
-    node_id, task_id, rank = made
-    session.add(
-        Node(
-            project_id=place.project_id,
-            id=node_id,
-            revision_id=place.revision_id,
-            structure_id=place.structure_id,
-            lineage_id=node_id,
-            kind=LINE,
-            parent_id=task_id,
-            rank=rank,
-            origin_risk_id=None,
-            lock_version=1,
-            created_at=act.at,
-            created_by=act.author,
-            updated_at=act.at,
-            updated_by=act.author,
-        )
-    )
-    session.flush()
-    bearer = bearing(session, place.project_id, tree, task_id, is_main=write.facts.is_main)
-    hooks.create(
-        FacetCreation(session, place.project_id, place.revision_id, node_id, bearer, entry, act)
-    )
+        write.after(named.every)
+        return redated.written(named.kept, former)

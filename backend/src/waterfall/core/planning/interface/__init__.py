@@ -30,6 +30,11 @@ from waterfall.core.exchanges.interface import (
     register_structure_guard,
 )
 
+# Beside the interface (US-1550/L3; US-5420/L2): the lines an import writes, entered in its write.
+from waterfall.core.planning.entering import (
+    LinesWrite as LinesWrite,
+)
+
 # ``borne_lines`` (US-2570/L1; US-2580/L1; US-2590/L2): the tasks a risk names, the provision line
 # it asks for, brings back and moves, and the module that owns the lines a deletion or an import
 # moves (EP-08).
@@ -150,9 +155,6 @@ from waterfall.core.planning.interface.lines import (
 )
 from waterfall.core.planning.interface.lines import (
     LineJudged as LineJudged,
-)
-from waterfall.core.planning.interface.lines import (
-    LinesWrite as LinesWrite,
 )
 from waterfall.core.planning.interface.lines import (
     NodeRow as NodeRow,
@@ -379,8 +381,9 @@ from waterfall.core.planning.interface.predecessors import (
 )
 
 # ``progress`` (US-1380/L1; US-1410; US-1580/L2; US-1590/L1): the state of a task, its completion
-# by the re-estimate that sets its last open line to nought (``write_remaining``), the gestures of
-# a card of the Kanban (``progress_commands``).
+# by the re-estimate that sets its last open line to nought (``write_remaining``; of several lines
+# in one write, ``write_remainings``, US-5420/L2), the gestures of a card of the Kanban
+# (``progress_commands``).
 from waterfall.core.planning.interface.progress import (
     KanbanCommand as KanbanCommand,
 )
@@ -413,6 +416,9 @@ from waterfall.core.planning.interface.progress import (
 )
 from waterfall.core.planning.interface.progress import (
     write_remaining as write_remaining,
+)
+from waterfall.core.planning.interface.progress import (
+    write_remainings as write_remainings,
 )
 
 # ``pruning`` (US-3070/L4): the part of the planning in the pruning of an own estimate, and what

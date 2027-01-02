@@ -238,7 +238,7 @@ function DescriptionOffer({
         revisionId: revision.revision_id,
         name,
         lockVersion: revision.lock_version,
-        description: revision.description ?? null,
+        description: revision.description,
       }}
     />
   );

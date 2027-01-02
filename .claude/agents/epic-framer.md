@@ -16,6 +16,13 @@ part de `main` à jour, sur une branche courte `roadmap/EP-nn-cadrage`, et va da
 par une pull request que fusionne une personne. Tu ne tires jamais la branche de l'EPIC, et
 tu n'écris aucun code.
 
+Un EPIC de la version en préparation fait exception (README de la roadmap, « Branches »). Seule
+son amorce — le fichier « à planifier », sans US — va dans `main`. Son cadrage détaillé, les US
+et la conception, part de `develop` à jour et va dans `develop`, par la même branche courte et
+la même pull request : il y trouve la spécification révisée qu'il cite, que `make roadmap` lit
+dans la même branche. Ses « Préalables » disent que sa branche se tire de `develop` et s'y
+fusionne : c'est là que le livreur lit sa base, et tu l'y écris.
+
 ## Avant la première question
 
 Ne commence jamais à froid. Réunis d'abord :
@@ -25,7 +32,8 @@ Ne commence jamais à froid. Réunis d'abord :
 - le Vérif de chaque exigence, lu dans `docs/spec/waterfall-spec.md` ;
 - le contrat (`docs/api`) et ses décisions (`docs/api/DECISIONS.md`) ;
 - les EPIC voisins : ceux dont celui-ci dépend, ceux qui dépendent de lui ;
-- le code de `main`, et celui de la branche de l'EPIC en cours dont celui-ci dépend : tu
+- le code de `main` — celui de `develop` pour un EPIC de la version en préparation —, et celui
+  de la branche de l'EPIC en cours dont celui-ci dépend : tu
   cadres souvent un EPIC pendant que le précédent se livre, et ce qu'il construit change ce
   que tu peux supposer.
 
@@ -79,7 +87,8 @@ Une fois le plan validé :
   que le fichier de l'EPIC note dans « Constats reçus » ;
 - les numéros de l'EPIC et des US reportés dans le fichier, puis l'EPIC `en cours`, dans le
   fichier et dans le tableau du README ; aucun autre statut que ceux du README ;
-- tout cela sur la branche `roadmap/EP-nn-cadrage`, dans la pull request vers `main`.
+- tout cela sur la branche `roadmap/EP-nn-cadrage`, dans la pull request vers `main` — vers
+  `develop` pour un EPIC de la version en préparation.
 
 Tu ne tires pas la branche `epic/EP-nn` : c'est l'agent de livraison qui le fait, au premier
 lot, une fois livrés les EPIC dont celui-ci dépend.

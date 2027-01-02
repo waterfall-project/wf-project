@@ -1218,6 +1218,8 @@ chaque EPIC suivant écrive ses tables et ses journaux sans décider à nouveau 
 - écart : `WF-DAT-0080-A` — « Une tâche de fond terminée depuis plus que la rétention de son
   résultat n’est plus dans la base ; un compte rendu d’import et un plan de collage expirés non
   plus. » : ajouté par la spécification 1.0.7 (#3388) ; la purge est à EP-13 (#921).
+- écart : `WF-DAT-0080-A` — « Après le retrait du taux horaire propre d'une activité, sa ligne n'est
+  plus dans la base. » : ajouté par la spécification 1.0.17 (#6078) ; EP-43 l'a réalisé (US-4160).
 - écart : `WF-DAT-0090-A` — « L’insertion d’une ligne de devis référençant une catégorie inexistante est rejetée par la base. » : le devis arrive en EP-07, qui clôt
   l'exigence.
 - écart : `WF-DAT-0090-A` — « L’insertion de deux sous-projets de même code dans un projet est rejetée par la base, avant toute règle des services. » : EP-04.

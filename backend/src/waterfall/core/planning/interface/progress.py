@@ -38,8 +38,9 @@ which and of its subordinates' it is completed at (WF-PLA-0130) —, refused as 
 a date or before its start. Reopening or restarting a leaf puts back to started the summaries above
 it that their own line completed, and clears the day they were completed at (``_closed_above``): a
 completion kept on their facet would be stale, and read by the next one (WF-PLA-0130, #2768); the
-history keeps them in the entry of the gesture, which undone completes them again at that day. The
-line is judged before the revision, in the order of its
+history keeps them in the entry of the gesture, which undone completes them again at that day.
+Several lines are re-estimated in one write, the engine replayed once (``write_remainings``,
+US-5420). The line is judged before the revision, in the order of its
 ``remaining_entry``: ``task_not_completed``, then ``line_not_provision`` — a line of a category of
 provision, which the tree holds as the estimate tells it (``Tree.provisions``), never judged by the
 risk it came from (EP-08, "Ce qui reconnaît une ligne de provision"; #4378) —, then the phase of
@@ -53,12 +54,13 @@ from typing import TYPE_CHECKING, Literal, cast
 
 from sqlalchemy import exists, select
 
-from waterfall.core.planning.carrying import bearing
-from waterfall.core.planning.interface.facets import FacetWrite
+from waterfall.core.planning.carrying import borne
+from waterfall.core.planning.entering import enter_lines, lines_named
+from waterfall.core.planning.interface.facets import FacetWrite, calendars_of
 from waterfall.core.planning.shaping import stamp
 from waterfall.core.planning.snapshotting import taken
 from waterfall.core.planning.tables import Node, Task
-from waterfall.core.planning.tree import TASK, read_tree
+from waterfall.core.planning.tree import TASK, held_again, read_tree
 from waterfall.core.planning.views import COMPLETED, NOT_STARTED, STARTED, state_of
 from waterfall.core.planning.writing import (
     NodesWritten,
@@ -82,14 +84,17 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from datetime import date
     from uuid import UUID
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.planning.calendars import Applicable
+    from waterfall.core.planning.entering import LinesWrite
     from waterfall.core.planning.tree import Tree
     from waterfall.core.planning.views import TaskView
+    from waterfall.core.planning.writing import Write
     from waterfall.platform.audit import Act
 
 SUMMARY_TASK_DERIVED = "SUMMARY_TASK_DERIVED"
@@ -388,24 +393,21 @@ def _bearer_of(tree: Tree, node_id: UUID) -> UUID:
     return node.parent_id
 
 
-def _judge_entry(session: Session, where: tuple[Place, bool], tree: Tree, node_id: UUID) -> None:
+def _judge_entry(tree: Tree, node_id: UUID, phase: str | None, *, main: bool) -> None:
     """Refuse a re-estimate the line, then the phase of its project, forbid; the first named.
 
     ``node_id`` the line, refused when the structure holds no such line (404). The lines of a
     completed task of the main structure are not re-estimated (``task_not_completed``,
     WF-RAE-0040); a provision line never is (``line_not_provision``, WF-RIS-0010, WF-RAE-0010), on
     any structure, as its reading says (``remaining_entry``; #4378): the tree holds the lines of a
-    category of provision as the estimate tells them (``Tree.provisions``). Then the rule of
-    ``edit_remaining``: the project in progress, on the main structure. A terminal project is left
-    to the judgement of its revision (``project_not_terminal``).
+    category of provision as the estimate tells them (``Tree.provisions``). Then ``phase``, the
+    condition the phase of the project lacks (``remaining_phase``).
     """
-    place, main = where
     task_id = _bearer_of(tree, node_id)
     if main and state_of(tree, task_id).progress == COMPLETED:
         raise _refuse(TASK_NOT_COMPLETED)
     if node_id in tree.provisions:
         raise _refuse(LINE_NOT_PROVISION)
-    phase = remaining_phase(session, place.project_id, main=main)
     if phase is not None:
         raise _refuse(phase)
 
@@ -496,52 +498,125 @@ def write_remaining(
     """Re-estimate a line at the counter read, and complete its task by it; the nodes written.
 
     The completion of a task by its remaining to commit (``setLineRemaining``, US-1580/L2), which
-    the estimate calls with what writes the facet of the line. Under the lock of the structure: the
-    line is no line of the structure (404), the counter read is not its own (412), then its entry
-    lacks a condition (409, ``_judge_entry``). The facet is written, refusing what it does not
-    accept (422); then, when none of the lines of a task keeps a remaining to commit, the task is
-    completed in the same write — a leaf (``_complete``), a summary whose subordinates are all
-    completed (``_close``) —: the line and the task written, and both kept by
-    the entry of the history, the task only when it is completed. When the revision itself refuses
-    the write, the entry is judged on the tree as it is first, as a gesture is. The structure is
-    replayed, its lines priced again.
+    the estimate calls with what writes the facet of the line: the batch of ``write_remainings``,
+    of one.
     """
-    node_id = change.node_id
+    return write_remainings(session, place, (change,), writer)
+
+
+def write_remainings(
+    session: Session,
+    place: Place,
+    changes: Sequence[RemainingChange],
+    writer: Writer,
+    lines: LinesWrite | None = None,
+) -> NodesWritten:
+    """Re-estimate lines, each at its counter read, and complete their tasks, in one write (#4886).
+
+    One lock of the structure, one reading of its tree, one replay of the engine, one entry of the
+    history. Each line is judged, written and its task completed in the order given, on what those
+    before it leave (``_reestimated``): the last subordinate of a summary may be completed by one,
+    and the summary by the next. What is written is what as many writes of one line would leave,
+    but the counter of the structure, which advances once: a re-estimate moves no date — neither a
+    figure nor the state of a task is one the engine reads —, so that replaying once is replaying
+    each time. The first line refused is the one these writes would refuse, by the same refusal, and
+    nothing is written.
+
+    The line and the task written are both kept by the entry of the history, the task only when it
+    is completed. When the revision itself refuses the write, the first entry is judged on the tree
+    as it is first, as a gesture is. ``lines`` the other lines an import writes in the same write,
+    none of them re-estimated by ``changes``: entered before them (``enter_lines``), the entry of
+    the history then named as theirs is.
+    """
+    node_ids = tuple(dict.fromkeys(each.node_id for each in changes))
+    others = None if lines is None else lines_named(lines)
+    if not node_ids and others is None:
+        msg = "a write of the remaining to commit names a line"
+        raise ValueError(msg)
+    named = () if others is None else others.every
+    if not set(named).isdisjoint(node_ids):
+        msg = "a line re-estimated is not written otherwise in the same write"
+        raise ValueError(msg)
+    kind = "remaining" if others is None else "paste"
     stack = ExitStack()
     try:
-        write = stack.enter_context(writing(session, place, writer, ("remaining", (node_id,))))
+        write = stack.enter_context(writing(session, place, writer, (kind, (*named, *node_ids))))
     except ConflictError:
-        main = facts_of(session, place, lock=False).is_main
-        tree = read_tree(session, place.project_id, place.structure_id)
-        _judge_entry(session, (place, main), tree, node_id)
+        if others is None:
+            main = facts_of(session, place, lock=False).is_main
+            tree = read_tree(session, place.project_id, place.structure_id)
+            phase = remaining_phase(session, place.project_id, main=main)
+            _judge_entry(tree, node_ids[0], phase, main=main)
         raise
     with stack:
-        tree, act = write.tree, writer.act
-        task_id = _bearer_of(tree, node_id)
-        node = tree.nodes[node_id]
-        if node.lock_version != change.lock_version:
-            raise PreconditionFailedError(
-                STALE_LOCK_VERSION, {"expected_lock_version": node.lock_version}
-            )
-        main = write.facts.is_main
-        _judge_entry(session, (place, main), tree, node_id)
-        before = taken(session, place.project_id, (node_id, task_id))
-        bearer = bearing(session, place.project_id, tree, task_id, is_main=main)
-        change.apply(FacetWrite(session, place.project_id, place.revision_id, node_id, bearer, act))
-        stamp(node, act)
-        written: tuple[UUID, ...] = (node_id,)
-        closes = not change.keeps_open(session, place.project_id, tree.lines(task_id))
-        completes = _close if tree.is_summary(task_id) else _complete
-        if closes and completes(tree, task_id, change.completed_on, act):
-            written = (node_id, task_id)
-        # The task enters the entry of the history only when it is written: kept unchanged, it
+        bearers = _bearers(write.tree, node_ids)
+        touched = (*named, *(each for pair in bearers.items() for each in pair))
+        before = taken(session, place.project_id, dict.fromkeys(touched))
+        write.touched.update(named)
+        former: set[UUID] = set()
+        receiving: set[UUID] = set()
+        if lines is not None and others is not None:
+            former, receiving = enter_lines(write, lines, others)
+            write.reshape()
+        tree, tasks = write.tree, tuple(dict.fromkeys(bearers.values()))
+        calendars = calendars_of(session, place.project_id, tasks)
+        phase = remaining_phase(session, place.project_id, main=write.facts.is_main)
+        entered: dict[UUID, None] = {}
+        for change in changes:
+            if entered and tree.is_summary(_bearer_of(tree, change.node_id)):
+                held_again(session, place.project_id, tree)
+            entered.update(dict.fromkeys(_reestimated(write, change, calendars, phase)))
+        # A task enters the entry of the history only when it is written: kept unchanged, it
         # would refuse the undoing of the line after another write of the task (UNDO_CONFLICT).
+        written = (*named, *entered)
         write.touched.update(written)
-        write.frame.keep_before(tuple(state for state in before if state.object_id in written))
+        write.frame.keep_before(tuple(each for each in before if each.object_id in written))
         write.name(written)
-        redated = write.redate((task_id, tree.tasks[task_id].label), None, (task_id,))
+        blamed = (tasks[0], tree.tasks[tasks[0]].label) if others is None else None
+        redated = write.redate(blamed, None, (*former, *receiving, *tasks))
         write.after(written)
-        return redated.written(written)
+        kept = () if others is None else others.kept
+        return redated.written((*kept, *entered), former)
+
+
+def _bearers(tree: Tree, node_ids: Sequence[UUID]) -> dict[UUID, UUID]:
+    """Give the task that bears each line named, those the structure does not hold left out."""
+    lines = (each for each in node_ids if each in tree.nodes and each not in tree.tasks)
+    return {each: _bearer_of(tree, each) for each in lines}
+
+
+def _reestimated(
+    write: Write,
+    change: RemainingChange,
+    calendars: Mapping[UUID, Applicable],
+    phase: str | None,
+) -> tuple[UUID, ...]:
+    """Re-estimate a line in a write open already, and complete its task by it; the nodes written.
+
+    The line is no line of the structure (404), the counter read is not its own (412), then its
+    entry lacks a condition (409, ``_judge_entry``). The facet is written, refusing what it does not
+    accept (422); then, when none of the lines of a task keeps a remaining to commit, the task is
+    completed — a leaf (``_complete``), a summary whose subordinates are all completed
+    (``_close``). ``calendars`` the calendar applicable to each task, ``phase`` what the phase of
+    the project lacks: neither changes from a re-estimate to the next.
+    """
+    session, place, tree, act = write.session, write.place, write.tree, write.writer.act
+    main, node_id = write.facts.is_main, change.node_id
+    task_id = _bearer_of(tree, node_id)
+    node = tree.nodes[node_id]
+    if node.lock_version != change.lock_version:
+        raise PreconditionFailedError(
+            STALE_LOCK_VERSION, {"expected_lock_version": node.lock_version}
+        )
+    _judge_entry(tree, node_id, phase, main=main)
+    bearer = borne(tree, task_id, calendars[task_id], is_main=main)
+    change.apply(FacetWrite(session, place.project_id, place.revision_id, node_id, bearer, act))
+    stamp(node, act)
+    closes = not change.keeps_open(session, place.project_id, tree.lines(task_id))
+    completes = _close if tree.is_summary(task_id) else _complete
+    if closes and completes(tree, task_id, change.completed_on, act):
+        return (node_id, task_id)
+    return (node_id,)
 
 
 def load_progress(session: Session, project_id: UUID, load: ProgressLoad, act: Act) -> None:

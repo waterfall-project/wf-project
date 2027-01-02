@@ -678,7 +678,7 @@ services:
   # `make test-keycloak` alone; `make service-down` removes it.
   contract-client:
     profiles: [contract-client]
-    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
     command: ["sleep", "infinity"]
     init: true
     user: "65534:65534"
@@ -805,7 +805,7 @@ services:
 
   grafana:
     profiles: [supervision]
-    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     environment:
       GF_SECURITY_ADMIN_PASSWORD: chain-only-grafana
       GF_SERVER_PROTOCOL: https

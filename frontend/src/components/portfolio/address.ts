@@ -29,7 +29,6 @@ import { identifierOf, textOf } from "@/components/reference/address";
 import { isPlanningDate } from "@/i18n/format";
 import type { SearchParameters } from "@/navigation/context";
 import type { ProjectState } from "@/navigation/home";
-import type { PagedList } from "@/navigation/pages";
 
 /** The state of a project, as the contract names it: the one declaration of the home. */
 export type { ProjectState };
@@ -122,7 +121,7 @@ export const MARKED_PERIOD: PeriodNames = {
  * The list of the projects: its sort, its search, its perimeter and its filters — the zones, the
  * code, the bounds of the columns of figures and the period of the last marking.
  */
-export const PROJECTS_LIST: PagedList = pagedList(
+export const PROJECTS_LIST = pagedList(
   CONTRACT_ADDRESS,
   STATES,
   FROM,

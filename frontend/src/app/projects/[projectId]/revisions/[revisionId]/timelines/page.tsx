@@ -214,8 +214,8 @@ export default async function TimelinesPage({
     asShown === undefined
       ? undefined
       : session?.display_preferences?.timelines?.[asShown.timeline_id];
-  const kept = preferences?.lanes ?? undefined;
-  const colors = preferences?.colors ?? undefined;
+  const kept = preferences?.lanes;
+  const colors = preferences?.colors;
   const query = searchQuery(search);
   const href = (timeline: Timeline) => {
     const next = new URLSearchParams(query);

@@ -1038,6 +1038,7 @@ la table des imports ne croisse pas sans fin et qu'aucun import de plus de trent
 - écart : `WF-DAT-0080-A` — « Celle d'un sous-projet référencé par une révision marquée est refusée, et le sous-projet reste proposé à la saisie. » : constaté par EP-04, inchangé.
 - écart : `WF-DAT-0080-A` — « Celle d'un poste référencé par une révision marquée le marque supprimé : la révision l'affiche toujours, la saisie ne le propose plus. » : idem.
 - écart : `WF-DAT-0080-A` — « Aucune commande ne supprime physiquement un rôle de ressource, un rôle d'habilitation ou un compte. » : constaté par EP-03 et EP-05, inchangé.
+- écart : `WF-DAT-0080-A` — « Après le retrait du taux horaire propre d'une activité, sa ligne n'est plus dans la base. » : ajouté par la spécification 1.0.17 (#6078) ; EP-43 l'a réalisé (US-4160).
 - écart : `WF-ARC-0100-A` — « Entre l'analyse et la confirmation, aucune donnée du projet n'a changé. » : US-3210.
 - écart : `WF-ARC-0100-A` — « L'interruption de l'application laisse le projet dans son état antérieur. » : constaté par EP-06, inchangé.
 - écart : `WF-ARC-0100-A` — « Un import confirmé par un utilisateur dont la permission est retirée avant l'exécution n'est pas appliqué, le refus nomme la condition manquante et son fichier n'est plus sur le stockage objet. » : idem ; l'import

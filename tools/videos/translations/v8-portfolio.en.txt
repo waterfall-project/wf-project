@@ -1,0 +1,33 @@
+Isabelle Fontaine is a manager. Her role opens, in the sidebar, the “Portefeuille” (portfolio) group: seven pages, which look at all projects at once.
+These views consolidate: nothing is entered there. They aggregate the projects in scope, whether the manager contributes to them or not.
+The scope in use is recalled under the title. By default: projects in progress, calculated as of today. Here, a single project, the tactical communication station.
+Portfolio value separates what is signed from what is not. The order book is the sum of the baseline budgets of projects in progress: 4,543,000 euros.
+The pipeline is the sum of the estimates of projects being costed, gross, then weighted by their win probability. The demo data set has no project being costed: it stays at zero.
+Delivered value counts the projects completed over a period. Let's also include the “Terminé” (completed) state, from 1 January 2025 to 31 December 2026.
+The payload computer for a drone, completed in October 2026, enters the list. Its actual cost makes up the delivered value: 2,595,000 euros.
+The conversion rate is the share of offers that left costing over the period and moved to in progress: here, 100 percent.
+The list gives, for each project, its baseline budget, the project manager's projection and its variance from the baseline, the cost and schedule indices with their zone, and the date of the last marked revision.
+Last scope setting: the calculation date. Let's go back to 30 June 2026.
+At a past date, each project contributes through its last marked revision, here the June review, and according to the state it had then: the drone was still in progress.
+The order book then combines both budgets: 7,183,000 euros.
+The list can be searched, filtered, for example by index zone, and sorted with a click on a header. Sorted by cost index, it puts the project in alert first: the station, at 0.71, ahead of the drone, at 1.01.
+Second page: the aggregated workload plan. The scope is set page by page: we carry the same date over to it.
+The bars add up, month by month and role by role, the remaining-to-commit workload of projects in progress. In June 2026: 2,888 hours, for a capacity of 42,000 hours per month, all roles together.
+The table gives, for each role, its monthly capacity and, for each month, its workload and load rate. The integration and validation engineer is at 306 percent in June: 1,394 hours, for a capacity of 455. That is an overload.
+Conversely, a month below the underload threshold is flagged too. This threshold, the horizon, from 6 to 24 months, and the organisation unit are set in the scope, and the page keeps them. “Exporter” produces the detail as an Excel file.
+Third page: portfolio performance. These are a project's indices, aggregated. The cost index stands at 0.84, in the watch zone: it is the sum of earned values divided by the sum of actual costs, not the average of the two projects' indices.
+Variances add up: the cumulative cost variance is minus 871,000 euros. The three projections at completion read like those of a project, against the aggregated baseline budget.
+The distribution by zone counts projects: for the cost index, one in the nominal zone, one in alert.
+The quarterly trend carries one point per quarter, calculated at past dates. The aggregated cost index falls to 0.74 at the end of 2025, then climbs back to 0.84.
+Fourth page: cost structure. The aggregated baseline budget is broken down by cost type: 52 percent labour, 34 percent equipment purchases, 12 percent subcontracting.
+The same reading applies to the remaining-to-commit, which includes risk provisions; then labour, by organisation unit. Actual cost, for its part, is not broken down by type: the management software does not provide that detail.
+Fifth page: risks. The provisions of the identified risks of both projects total 233,000 euros.
+Aggregated coverage starts from the baseline reserve, and takes away these remaining provisions and the cost of occurred risks: the coverage gap is 442,000 euros.
+The heaviest risks are ranked by provision, across all projects, each with its project. Finally, the matrix places the nine identified risks by probability and severity.
+Sixth page: the portfolio S-curve, the sum of the projects' curves. The cumulative baseline budget; the actual cost, up to the calculation date; then the project managers' projection.
+“Lire en décaissements” (read as cash outflows) shifts each amount to its payment date, and adds each month's outflows: paid out, then still to be paid out.
+Last page: steering health. The previous figures are only as good as the reviews that feed them: this view says whether the steering itself is being kept up.
+At 30 June 2026, five signals. On each project, risks that were not reviewed from one review to the next, in the watch zone. And three contractual milestones whose baseline date has passed, in alert.
+Two other signals exist: a last review that is too old, and the absence of an actual-cost import. Neither project triggers them.
+Each signal, like each row of the project list, opens the project concerned. Here we are in the station, with its schedule, its risks and its indicators.
+Value, workload, performance, cost structure, risks, S-curve and steering health: the Waterfall portfolio consolidates projects over a chosen scope and date, and leads back to each of them.

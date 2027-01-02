@@ -399,7 +399,7 @@ describe("the export of the Gantt", () => {
       legend: undefined,
     };
     expect(ganttOverflow(1000, rows.length, false)).toBeUndefined();
-    const colours: GanttColours = {
+    const colours = {
       text: "",
       grid: "",
       mark: "",

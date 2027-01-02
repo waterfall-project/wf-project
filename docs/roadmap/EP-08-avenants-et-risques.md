@@ -1644,6 +1644,11 @@ registre dise ce qu'on pense des risques aujourd'hui et garde ce qu'on en pensai
   plus, ni son identité ; le second a la probabilité et l'état de la dernière révision marquée, et
   son historique ne garde aucun réexamen de la révision abandonnée ; le troisième est identifié,
   avec sa ligne de provision, son devis propre, et `occurrence_cost` nul ;
+- écart : `WF-RIS-0020-A` — « Sur un projet dont toutes les révisions sont marquées, le réexamen, la
+  modification, la suppression et la déclaration de survenance d'un risque sont refusés et nomment
+  la condition manquante, sans créer de révision ; chacun aboutit une fois la révision ouverte, la
+  suppression portant alors sur un risque déclaré dans cette révision. » : ajouté par la
+  spécification 1.0.17 (#7611) ; EP-40 le réalise (US-5440) ;
 - `WF-IHM-0110-A` — « La suppression d'une tâche puis son annulation restituent la tâche, ses lignes
   et ses liaisons. » : tenu par EP-06 pour la tâche et ses liaisons, par EP-07 pour ses lignes, non
   touché ici ;
@@ -1714,8 +1719,8 @@ ses totaux, **afin de** mener la revue des risques par ordre d'importance.
   totaux — les identifiés pour leur provision courante, les survenus et les écartés pour celle de la
   référence — et la réserve de la référence ;
 - écart : `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec
-  une provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : ajouté par la
-  spécification 1.0.9 (#4517) ; EP-30 (US-3080) ;
+  une provision nulle, et compte dans la matrice au plus bas niveau de gravité ; le nuage la place à
+  part. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080) ;
 - écart : `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité
   est passé de 60 à 75 depuis la révision marquée précédente est présenté en hausse ; passé de 60 à
   45, en baisse ; resté à 60, stable. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30
@@ -1815,6 +1820,18 @@ savoir si le projet consomme ses provisions sans que cela se voie dans son budge
 - écart : `WF-RIS-0050-A` — « Sur un projet de réserve 60 dont un risque est survenu à 250, la
   survenance d'une opportunité de −50 porte le coût des survenus à 200 et l'écart de couverture de
   −190 à −140. » : ajouté par la spécification 1.0.9 (#4518) ; EP-30 (US-3110) ;
+- écart : `WF-RIS-0050-A` — « Sur un projet de budget de référence 1 000 et de réserve 60, dont les
+  provisions restantes sont de 40, la réserve est présentée à 6 % du budget de référence et les
+  provisions restantes à 4 % ; après la survenance du dernier risque identifié, les provisions
+  restantes sont présentées à 0 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le
+  réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet sans révision de référence, ces parts sont présentées
+  non calculables. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet dont deux révisions marquées portent des provisions
+  restantes de 150 puis de 100 pour un budget de référence de 1 000, la première présente 15 % et la
+  seconde 10 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - `WF-RAE-0020-A` — « Sur un projet de budget 1 000, de coût réel 500 et de reste à engager 550, la
   marge sur le budget vaut − 50 ; un reste à engager passé de 600 à 550 depuis la revue précédente
   donne un écart de − 50. » : tenu par EP-09, non touché ici ;
@@ -1952,6 +1969,11 @@ autre — planifié, réestimé, terminé —, sans budget, et que ce qu'il coû
 - écart : `WF-RIS-0060-A` — « Une tâche ajoutée à la structure principale après la préparation du
   devis propre, que celui-ci ne désigne pas, figure toujours dans la structure principale après la
   survenance. » : ajouté par la spécification 1.0.9 (#4518) ; EP-30 (US-3100) ;
+- écart : `WF-RIS-0060-A` — « Sur un projet dont toutes les révisions sont marquées, le réexamen, la
+  modification, la suppression et la déclaration de survenance d'un risque sont refusés et nomment
+  la condition manquante, sans créer de révision ; chacun aboutit une fois la révision ouverte, la
+  suppression portant alors sur un risque déclaré dans cette révision. » : ajouté par la
+  spécification 1.0.17 (#7611) ; EP-40 le réalise (US-5440) ;
 - propre à l'US : `getRiskOccurrenceReport` est une lecture qui n'écrit rien : les tâches et les
   lignes du devis propre ajoutées dans l'ordre de son plan, la tâche porteuse modifiée par ses dates
   et sa durée, la ligne de provision retirée et son montant, les motifs de refus

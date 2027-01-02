@@ -13,6 +13,7 @@ the third, #3168). Every write is rolled back: the witness is left as it was.
 """
 
 from dataclasses import dataclass
+from functools import partial
 from time import perf_counter
 from typing import TYPE_CHECKING
 from uuid import uuid4
@@ -20,6 +21,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from measure.breakdown import Operation, measured
 from measure.figures import ratio, summarise
 from measure.report import Measure
 from measure.target import MeasureError
@@ -36,6 +38,7 @@ from waterfall.core.revisions.interface import (
     list_cost_structures,
     mark_revision,
     marked_revisions_at,
+    run_marking,
 )
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -44,6 +47,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Any
 
+    from measure.breakdown import Work
     from measure.target import Target
     from waterfall.platform.database import Database
 
@@ -240,6 +244,31 @@ def measure_marking(database: Database, target: Target, runs: int) -> Measure:
         },
         notes=("the minute of table 15 is the bound of a marking (§4.6.2)",),
     )
+
+
+def _marking(session: Session, *, target: Target) -> Work:
+    """Give the marking of the current revision as its task runs it."""
+    payload = {
+        "revision_id": str(target.place.revision_id),
+        "version_name": f"measure {uuid4().hex}",
+    }
+    return partial(run_marking, session, payload, Act(target.manager_id, utc_now()))
+
+
+def measure_marking_task(
+    database: Database, target: Target, runs: int, owner: Database | None = None
+) -> tuple[Measure, ...]:
+    """Measure the marking of the current revision as the worker runs it, broken down (US-5780).
+
+    With what its task does before it marks, which ``measure_marking`` leaves out: the own estimates
+    out of date brought up to date (``register_before_marking``, EP-30).
+    """
+    marking = Operation(
+        "mark the current revision, as its task",
+        target.place.project_id,
+        partial(_marking, target=target),
+    )
+    return measured(database, marking, runs, owner)
 
 
 def _marked_pair(database: Database, target: Target) -> ComparisonAsked:

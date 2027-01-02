@@ -139,7 +139,7 @@ function unplotted(points: readonly Point[]): readonly (readonly [Reason | null,
   const counts = new Map<Reason | null, number>();
   for (const point of points) {
     if (ratioOf(point) === undefined) {
-      const reason = point.severity_ratio.reason ?? null;
+      const reason = point.severity_ratio.reason;
       counts.set(reason, (counts.get(reason) ?? 0) + 1);
     }
   }

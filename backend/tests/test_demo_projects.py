@@ -115,7 +115,16 @@ def test_the_projects_of_the_set_are_read_and_judged() -> None:
     act = Act(None, utc_now())
     source = Witness(DEMO, act)
     judged = projects.judge(source, read_description(source), ANCHOR, utc_now())
-    assert [each.key for each in judged.projects] == ["drone", "station"]
+    assert [each.key for each in judged.projects] == ["drone", "enregistreur", "helico", "station"]
+
+
+def test_an_offer_may_expect_its_order_a_year_the_grid_has_no_rate_for() -> None:
+    source = Witness(DEMO, Act(None, utc_now()))
+    # The last months of the last year of the grid: the events are in it, the order expected is not.
+    anchor, now = Anchor(year=2029, month=11), datetime(2029, 12, 1, tzinfo=UTC)
+    judged = projects.judge(source, read_description(source), anchor, now)
+    offer = next(each for each in judged.projects if each.key == "helico")
+    assert offer.planning_start.on(anchor).year == 2030
 
 
 def test_the_projects_are_loaded_and_read_back_by_the_api(

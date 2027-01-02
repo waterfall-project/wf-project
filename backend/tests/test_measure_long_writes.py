@@ -5,6 +5,7 @@
 The tool is no requirement's: its tests cite the story whose criteria it carries.
 """
 
+from contextlib import nullcontext
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -46,7 +47,7 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from estimate_support import Costing
@@ -63,6 +64,15 @@ if TYPE_CHECKING:
     from waterfall.platform.queue import TaskQueue
 
 pytestmark = pytest.mark.story("US-5420")
+
+
+def _not_held(_: object) -> nullcontext[Callable[[], None]]:
+    """Stand for the warming held off, no Redis asked: nothing written again between two parts."""
+
+    def written() -> None:
+        return None
+
+    return nullcontext(written)
 
 
 @pytest.fixture
@@ -230,11 +240,15 @@ def test_the_application_counts_the_tasks_it_completes_and_leaves_none_completed
 
     facts = measured.facts
     assert (facts["rows_read"], facts["rows_rejected"], facts["tasks_completed"]) == (3, 0, 2)
-    # One replay for the other line of the task of two, then one for each task completed.
-    assert (facts["set_line_remaining_calls"], facts["engine_replays"]) == (2, 3)
+    # One write and one replay, for the other line of the task of two and the two tasks completed.
+    assert (facts["set_lines_remaining_calls"], facts["engine_replays"]) == (1, 1)
     (row,) = measured.rows
     total = float(row["total_ms"])
-    assert 0 < float(row["in_completions_ms"]) <= total
+    under = [float(row[name]) for name in ("in_reading_ms", "in_analysis_ms", "in_write_ms")]
+    assert min(under) > 0
+    assert sum(under) <= float(row["locked_ms"])
+    inside = float(row["in_write_entry_ms"]) + float(row["in_write_replay_ms"])
+    assert 0 < inside <= float(row["in_write_ms"])
     assert 0 < float(row["rows_ms"]) <= float(row["locked_ms"]) <= total
     assert _states(database) == (0, 0)
 
@@ -318,6 +332,7 @@ def test_the_two_parts_are_played_when_asked_alone(
     monkeypatch.setattr(measure.__main__, "TIME_ZONE", SimpleNamespace(read_from=nothing))
     monkeypatch.setattr(measure.__main__, "enter_rates_of_the_run", nothing)
     monkeypatch.setattr(measure.__main__, "cache_from_environment", cached)
+    monkeypatch.setattr(measure.__main__, "_warming_held", _not_held)
     monkeypatch.setattr(measure.__main__, "measure_role_move", part("role-move"))
     monkeypatch.setattr(measure.__main__, "measure_remaining_apply", part("remaining-apply"))
     out = str(tmp_path / "report.json")

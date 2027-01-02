@@ -122,7 +122,7 @@ def test_a_revision_opened_by_the_measure_leaves_the_current_one_and_nothing_els
     before = _state(tree.stage.database)
 
     with logging_context(correlation_id=new_correlation_id(), actor=PLATFORM):
-        measure = measure_opening(tree.stage.database, target, 2)
+        (measure,) = measure_opening(tree.stage.database, target, 2)
 
     assert _state(tree.stage.database) == before
     assert measure.summary is not None

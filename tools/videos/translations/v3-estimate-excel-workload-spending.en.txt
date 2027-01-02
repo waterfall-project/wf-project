@@ -1,0 +1,27 @@
+We return to the project of the previous video: the control system of a hydroelectric power plant, in the costing phase. Its schedule has 36 tasks, but its estimate has only four lines so far.
+To cost the rest, a spreadsheet is often more convenient. Let's export the estimate: Waterfall prepares an Excel workbook, which downloads as soon as it is ready.
+The workbook opens on a presentation and a summary of the estimate, then the hours per role. Next come the estimate lines, grouped by item of the work breakdown: here, a single sheet, “Hors lot” (outside any lot).
+Two protected sheets, Tasks and Parameters, feed the drop-down lists: the schedule's tasks, and the roles and categories of the reference data.
+In Excel, the estimator works as usual. They correct two existing lines: a workload, raised from 280 to 320 hours, and a payment term, set to 45 days.
+And they add 28 more: labour, purchases, subcontracting, expenses. Each line names its task, then a role or a category.
+Existing lines keep their identifier, in a hidden column: that is what makes the round trip possible. Note the last line: its role, “Hydraulicien”, does not exist in our reference data.
+Back in Waterfall. From the costing page, “Importer / Exporter” leads to the estimate imports.
+We choose the reworked workbook, then start the analysis. At this stage, nothing is changed.
+The report comes before the import is applied. 32 lines read, two of them unchanged. And one line rejected, with its sheet, its row number in Excel and its reason: unknown resource role.
+Next come the differences from the existing estimate: two lines modified, for their workload and payment term, and 27 lines added.
+We could abandon the import, fix the file and start again. Let's apply it: the valid lines enter the estimate in a single operation, and the rejected line is left aside.
+Back in the estimate grid: 31 lines instead of four, each under its task.
+The key figures have followed. The estimate total goes from about 159,000 to more than 547,000 euros, and labour now accounts for 60 percent of it.
+The import relies on identifiers: importing the same workbook again would create no duplicate.
+The estimate gives hours, the schedule gives dates. The workload plan combines the two: it spreads the workload of each line over the duration of its task, and presents it by role and by month.
+Hovering over a month gives the detail by role. In May 2027, the project requires 804 hours, including 492 of developer time.
+The organisation unit filter keeps only the roles of one department. Let's choose the Software department.
+Below the chart, the values: for each role and each month, the workload and, next to it, the role's monthly capacity. In May, 492 developer hours, for a capacity of just over 3,000 hours.
+Further down, the detail by role and by task: for each task, its dates, its workload and the share of that workload in each month. Each task leads to its row in the schedule grid.
+The spending forecast is the counterpart of the workload plan, in amounts: what will have to be spent, by cost type and by month.
+May concentrates 177,000 euros: equipment purchases weigh as much as labour there.
+By default, each expense is placed at its consumption date. Let's switch to payment date: each amount is shifted by the payment term of its line.
+The peak moves from May to June and July: the forecast then shows the cash outflows.
+The forecast can also be filtered by sub-project.
+Below the chart, the grid details each cost type by cost category, with the total for each month.
+An estimate that goes out to Excel and comes back without duplicates, then its reading in hours and in euros, month by month: that is how Waterfall links costing to the schedule.
