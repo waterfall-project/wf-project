@@ -170,10 +170,13 @@ préchauffage venait d'écrire ne servaient plus. Ce lien est lu dans le code et
 passage ne l'isole. Au témoin, le seul préchauffage antérieur à la lecture à froid portait sur aucun
 projet (12 h 06 min 47) : ses 3,55 s ne sont pas préchauffées non plus.
 
-Les 18,5 à 19,4 s des mesures antérieures, prises en 2026 sans saisie de taux, ne sont pas dans les
-mêmes conditions : la cause de la hausse n'est pas établie. La lecture à froid n'est prise **qu'une
-fois par mesure**, et la **première lecture préchauffée n'est pas mesurée par l'API**, seulement dans
-le noyau (ci-dessous).
+Les mesures de 2026 n'avaient ni saisie de taux ni préchauffage (US-5390/L2 date du 2027-01-01) :
+leur lecture à froid partait, elle aussi, d'un cache sans ces entrées. Elle a fait 18,5 à 19,4 s
+dans les rapports du tableau ci-dessus, mais aussi 25,3 et 27,0 s le 2026-12-31
+([`after.md`](after.md)). Avec une seule lecture à froid par mesure, rien ne dit donc que 26,25 s
+soit une hausse : ce qui fait varier cette durée de 18 à 27 s n'est pas établi. La lecture à froid
+n'est prise **qu'une fois par mesure**, et la **première lecture préchauffée n'est pas mesurée par
+l'API**, seulement dans le noyau (ci-dessous).
 
 Dans le noyau, vue par vue, à un utilisateur, sur le jeu de référence (secondes, médiane et pire de
 cinq passages ; « préchauffée » est la première lecture après que le préchauffage a écrit le cache) :
@@ -277,8 +280,8 @@ verdicts. Ils sont repris de l'historique de `docs/measures/0.4.0.json` (état d
 - Quelle correction, quel réglage ou quelle montée de version explique un écart : aucun passage de
   cette mesure ne change une seule chose à la fois, et aucun ne rejoue l'ancien code.
 - Le bruit de chaque chiffre : une seule mesure par configuration.
-- La cause de la hausse de la lecture à froid du portefeuille (26,25 s), la part qu'y a la saisie
-  des taux, la cause des salves de la réserve de connexions et des
-  écritures sans réponse.
+- Ce qui fait varier de 18 à 27 s, d'une mesure à l'autre, la lecture à froid du portefeuille
+  (26,25 s ici), la part qu'y a la saisie des taux, la cause des salves de la réserve de connexions
+  et des écritures sans réponse.
 - La durée, dans cette version, de la fusion d'un différentiel, de l'ouverture d'une révision, et la
   part actuelle du ramasse-miettes.
