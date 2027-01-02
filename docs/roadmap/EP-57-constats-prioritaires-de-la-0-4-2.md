@@ -184,6 +184,19 @@ en premier :
 - #7985 — **majeur** : le premier test de restauration n'est jamais dit manqué avec la rotation
   livrée, l'échéance partant de la plus ancienne sauvegarde encore listée.
 
+Reçus le même jour (décision de l'auteur), de la même revue, sur les avenants et les migrations ;
+cinq majeurs, à corriger après les trois précédents :
+
+- #7992 — la mise à jour d'un avenant prend le passage en manuel d'une tâche sans ses dates, et la
+  fusion remplace celles de la structure principale ;
+- #7993 — un avenant ne suit pas la date de début de planning de la structure principale. Règle
+  décidée par l'auteur : il la suit toujours, comme un devis propre ;
+- #7994 — une ligne portée à la même valeur par l'avenant et par la structure principale n'est pas
+  signalée à la mise à jour. Ici, le signalement seul ; la correction est #8004, à EP-55 ;
+- #7995 — la montée depuis la 0.3.0, interrompue après la migration `0075`, ne reprend pas ;
+- #7996 — une valeur hors borne dans une révision marquée arrête cette même montée, et la correction
+  documentée est refusée.
+
 Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` ;
 lus dans le code, aucun reproduit, tous mineurs et déjà dans la 0.4.0 :
 
@@ -194,6 +207,19 @@ lus dans le code, aucun reproduit, tous mineurs et déjà dans la 0.4.0 :
 - #7989 — le fuseau horaire déjà connu n'est pas gardé quand la base ne répond pas ;
 - #7990 — le test d'un emplacement externe figé retient l'arrêt de l'API ;
 - #7991 — le report d'une version de risque dans la pile d'un autre compte peut répondre 500.
+
+Reçus le même jour (décision de l'auteur), de la même revue, sur les avenants, les projets et le
+témoin ; lus dans le code, aucun reproduit, tous mineurs :
+
+- #7997 — supprimer un sous-projet pendant un marquage peut bloquer les deux transactions ;
+- #7998 — la fusion d'un avenant peut donner une durée nulle à une tâche démarrée ;
+- #7999 — une récapitulative terminée, vidée puis retirée par un avenant, pourrait perdre son état à
+  la fusion ; à confirmer par un essai ;
+- #8000 — l'historique du jeu de référence est daté presque entièrement dans le futur ; son effet sur
+  les mesures est à mesurer d'abord ;
+- #8001 — une archive périmée du jeu de référence se restaure sans avertissement ;
+- #8002 — recharger le témoin remet la taille maximale des avatars à sa valeur d'origine ;
+- #8003 — rien n'empêche de charger le témoin sur une installation réelle.
 
 ## Conception
 
