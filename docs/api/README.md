@@ -98,9 +98,9 @@ document, `https://<domain>/auth/realms/waterfall/.well-known/openid-configurati
 |---|---|---|
 | Who acts | the person, with their roles and projects | the account, with the roles and projects it was given |
 | Before the first call | they sign in, and accept that the program acts in their name | an administrator attaches the account in Waterfall (`attachTechnicalAccount`), gives it its roles and registers it on the projects |
-| Obtain the token | send their browser to the authorization (`response_type=code`, `scope=openid`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`), then `grant_type=authorization_code` with `code`, `redirect_uri` and `code_verifier` | `grant_type=client_credentials` with `client_id` and `client_secret` |
-| Renew it | `grant_type=refresh_token` with the last `refresh_token` received: it serves once only, and the answer carries another | there is no refresh token: make the same request again |
-| When to start over | the person's session has ended, or they withdrew their agreement (`revokeMyClientGrant`): the request is refused with `invalid_grant`, and they sign in again | never, as long as the secret is valid |
+| Obtain the token | send their browser to the authorization (`response_type=code`, `client_id`, `scope=openid`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`), then `grant_type=authorization_code` with `client_id`, `code`, `redirect_uri` and `code_verifier`, and `client_secret` if it has one | `grant_type=client_credentials` with `client_id` and `client_secret` |
+| Renew it | `grant_type=refresh_token` with `client_id`, `client_secret` if it has one and the last `refresh_token` received: it serves once only, and the answer carries another | there is no refresh token: make the same request again |
+| When to start over | the person's session has ended, or they withdrew their agreement (`revokeMyClientGrant`): the request is refused with `invalid_grant`, and they sign in again | never, as long as the secret is valid: after a `SESSION_REVOKED` too, the same request is enough |
 
 An access token lives five minutes at most; the answer states its duration in seconds (`expires_in`).
 Renew it a little before that term. A 401 of the API says why it refuses the token:
@@ -108,7 +108,7 @@ Renew it a little before that term. A 401 of the API says why it refuses the tok
 | Code | What the program does |
 |---|---|
 | `SESSION_EXPIRED` | renew the token, then make the call again |
-| `SESSION_REVOKED` | the session is closed, or the agreement withdrawn: have the person sign in again |
+| `SESSION_REVOKED` | in the name of a person, the session is closed, or the agreement withdrawn: have them sign in again. Under a technical account, the token precedes a closing of the sessions of the account: ask for a new token |
 | `SESSION_REQUIRED` | the token is missing, or is not a token of the API: review the declaration of the program |
 | `ACCOUNT_NOT_ADMITTED` | the account is not known to Waterfall: a technical account remains to be attached |
 | `ACCOUNT_DEACTIVATED` | an administrator deactivated the account: do not insist |

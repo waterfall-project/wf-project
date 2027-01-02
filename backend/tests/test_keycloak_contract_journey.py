@@ -33,7 +33,7 @@ from uuid import UUID, uuid4
 import pytest
 from access_rows import role
 from actual_costs_import_support import SOURCE_COLUMNS, declare, extraction, line
-from deployed_client import deployed, tokens
+from deployed_client import TOKENS, deployed, tokens
 from projects_support import complete_reference, put_in_state
 from support import ContractClient, bearer
 from test_keycloak_authentication import known, service_admin, tokens_of, with_password
@@ -56,7 +56,6 @@ if TYPE_CHECKING:
 pytestmark = [
     pytest.mark.keycloak,
     pytest.mark.story("US-5320"),
-    pytest.mark.requirement("WF-INTF-0150-A"),
 ]
 
 DATABASE_VARIABLE = "WATERFALL_TEST_PLATFORM_DATABASE_URL"
@@ -350,6 +349,7 @@ def journal(site: Site, client_id: str, user_id: str) -> list[dict[str, Any]]:
     return read(site, site.claude, f"/api/v1/audit-events?{query}")["items"]
 
 
+@pytest.mark.requirement("WF-INTF-0150-A")
 @pytest.mark.requirement("WF-ADM-0210-A")
 def test_a_technical_account_imports_actual_costs_by_the_contract_alone(
     site: Site, declared: Callable[..., Declared]
@@ -462,6 +462,7 @@ def both(
     return Both(front, program, given["refresh_token"])
 
 
+@pytest.mark.requirement("WF-INTF-0150-A")
 @pytest.mark.requirement("WF-ARC-0120-A")
 @pytest.mark.requirement("WF-SEC-0030-A")
 def test_an_import_by_a_program_follows_the_same_checks_and_gives_the_same_report_as_by_the_front(
@@ -498,6 +499,7 @@ def test_an_import_by_a_program_follows_the_same_checks_and_gives_the_same_repor
         assert {each["actor"]["user_id"] for each in events} == {who.user_id}
 
 
+@pytest.mark.requirement("WF-INTF-0150-A")
 def test_a_file_the_import_refuses_is_refused_to_a_program_as_to_the_front(
     site: Site, both: Both
 ) -> None:
@@ -515,6 +517,7 @@ def test_a_file_the_import_refuses_is_refused_to_a_program_as_to_the_front(
     assert read(site, both.program, f"{project.path}/actual-costs")["items"] == []
 
 
+@pytest.mark.requirement("WF-ARC-0030-A")
 def test_a_program_renews_its_token_as_the_guide_of_the_contract_says(
     site: Site, both: Both
 ) -> None:
@@ -524,3 +527,6 @@ def test_a_program_renews_its_token_as_the_guide_of_the_contract_says(
     assert renewed["refresh_token"] != both.refresh_token
     headers = bearer(renewed["access_token"])
     assert site.api.get(project.path, headers=headers).json()["code"] == project.code
+    # « Un jeton de rafraîchissement déjà employé est refusé. »
+    again = site.program.post(TOKENS, data={"client_id": both.program.client_id, **asked})
+    assert (again.status_code, again.json()["error"]) == (400, "invalid_grant")

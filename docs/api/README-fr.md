@@ -98,9 +98,9 @@ Les adresses de l'autorisation et du jeton se lisent, sans jeton, dans le docume
 |---|---|---|
 | Qui agit | la personne, avec ses rôles et ses projets | le compte, avec les rôles et les projets qu'on lui a donnés |
 | Avant le premier appel | elle se connecte, et accepte que le programme agisse en son nom | un administrateur rattache le compte dans Waterfall (`attachTechnicalAccount`), lui donne ses rôles et l'inscrit aux projets |
-| Obtenir le jeton | envoyer son navigateur à l'autorisation (`response_type=code`, `scope=openid`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`), puis `grant_type=authorization_code` avec `code`, `redirect_uri` et `code_verifier` | `grant_type=client_credentials` avec `client_id` et `client_secret` |
-| Le renouveler | `grant_type=refresh_token` avec le dernier `refresh_token` reçu : il ne sert qu'une fois, et la réponse en porte un autre | il n'y a pas de jeton de rafraîchissement : refaire la même demande |
-| Quand recommencer du début | la session de la personne est finie, ou elle a retiré son accord (`revokeMyClientGrant`) : la demande est refusée par `invalid_grant`, et elle se connecte de nouveau | jamais, tant que le secret vaut |
+| Obtenir le jeton | envoyer son navigateur à l'autorisation (`response_type=code`, `client_id`, `scope=openid`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`), puis `grant_type=authorization_code` avec `client_id`, `code`, `redirect_uri` et `code_verifier`, et `client_secret` s'il en a un | `grant_type=client_credentials` avec `client_id` et `client_secret` |
+| Le renouveler | `grant_type=refresh_token` avec `client_id`, `client_secret` s'il en a un et le dernier `refresh_token` reçu : il ne sert qu'une fois, et la réponse en porte un autre | il n'y a pas de jeton de rafraîchissement : refaire la même demande |
+| Quand recommencer du début | la session de la personne est finie, ou elle a retiré son accord (`revokeMyClientGrant`) : la demande est refusée par `invalid_grant`, et elle se connecte de nouveau | jamais, tant que le secret vaut : après un `SESSION_REVOKED` aussi, la même demande suffit |
 
 Un jeton d'accès vaut cinq minutes au plus ; la réponse dit sa durée en secondes (`expires_in`). Le
 renouveler un peu avant ce terme. Un 401 de l'API dit pourquoi elle refuse le jeton :
@@ -108,7 +108,7 @@ renouveler un peu avant ce terme. Un 401 de l'API dit pourquoi elle refuse le je
 | Code | Ce que fait le programme |
 |---|---|
 | `SESSION_EXPIRED` | renouveler le jeton, puis refaire l'appel |
-| `SESSION_REVOKED` | la session est fermée, ou l'accord retiré : reprendre la connexion de la personne |
+| `SESSION_REVOKED` | au nom d'une personne, la session est fermée, ou l'accord retiré : reprendre sa connexion. Sous un compte technique, le jeton est antérieur à une fermeture des sessions du compte : demander un nouveau jeton |
 | `SESSION_REQUIRED` | le jeton manque, ou n'est pas un jeton de l'API : revoir la déclaration du programme |
 | `ACCOUNT_NOT_ADMITTED` | le compte n'est pas connu de Waterfall : un compte technique reste à rattacher |
 | `ACCOUNT_DEACTIVATED` | un administrateur a désactivé le compte : ne pas insister |

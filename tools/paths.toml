@@ -315,6 +315,12 @@ paths = [
     # The scratch database and the head of the migrations, that of the bootstrap (US-0420).
     "backend/tests/test_migrations.py",
     "backend/src/waterfall/**",
+    # What the image of Waterfall, which test-keycloak builds for the API and the worker of the
+    # journey of a client of the contract, is made of besides the code and the dependencies
+    # (US-5320).
+    "backend/Dockerfile",
+    "backend/.dockerignore",
+    "backend/pgdg.asc",
     "backend/pyproject.toml",
     "backend/coverage-keycloak.toml",
     "backend/uv.lock",
