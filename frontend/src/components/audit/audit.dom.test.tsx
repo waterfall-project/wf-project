@@ -469,7 +469,7 @@ describe("the grid of the journal", () => {
   });
 
   it("leads to the whole history of an object, every other filter lifted, its sort kept, back to the first page", async () => {
-    page.search = `sort_by=occurred_at&sort_order=asc&from=2026-01-01T00%3A00%3A00Z&to=2026-06-01T00%3A00%3A00Z&user_id=${CAMILLE}&actor_kind=user&actions=import_apply&project_id=${PROJECT}&offset=10`;
+    page.search = `sort_by=occurred_at&sort_order=asc&from=2026-01-01T00%3A00%3A00Z&to=2026-06-01T00%3A00%3A00Z&user_id=${CAMILLE}&actor_kind=user&client=suivi-engagements&actions=import_apply&project_id=${PROJECT}&offset=10`;
     render(journal({ shown: second }));
     const history = within(grid()).getByRole("link", {
       name: "Histoire de «\u00a0couts-reels-2026-04.xlsx\u00a0»",

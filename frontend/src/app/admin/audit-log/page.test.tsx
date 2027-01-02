@@ -555,6 +555,7 @@ describe("the journal of audit", () => {
       { actions: "restore" },
       { search: "avenant 9" },
       { correlation_id: "r-1" },
+      { client: "suivi-engagements" },
     ]) {
       const narrowed = await journal(narrowing);
       expect(text(narrowed)).not.toContain("Le journal ne tient aucune inscription.");
