@@ -2560,7 +2560,8 @@ consult, and `WritableFunction` those that also have the permission to change, t
 `platformOffer` accepts. The screen is guarded by `audit_log.read`, not found without it like an
 address that leads nowhere (WF-ADM-0110). It presents a page of the entries of `listAuditEvents` on
 the dense grid, read-only (`audit-columns.tsx`, preferences under the `audit_log` key): the date, in
-local time, the author, the action and, under it, what it did to its object — composed by the front
+local time, the author, the client of the contract through which they acted (`AuditEvent.client`,
+its identifier, the cell empty without a client, never a client supposed), the action and, under it, what it did to its object — composed by the front
 in the language of the reader from the codes and the parameters the entry keeps
 (`AuditEvent.params`, `useAuditDetails`), the API returning no sentence (WF-ARC-0110); a second line
 in the action cell, which sorts by the code of the action — never a column of its own, which the
@@ -2583,7 +2584,9 @@ address, under the names of the contract, and bring back to the first page (`aud
 the period, two instants entered in local time and sent in universal time — only the browser knows
 its time zone, so that the fields show those of the address once the page is hydrated; a bound left
 as is leaves again as the address names it, and an input is dated by the period of the address, the
-form never remounted —, the nature of the author (`ValuesFilter`), the author and the project among
+form never remounted —, the nature of the author (`ValuesFilter`), the client among those of the whole log
+(`listAuditFacets`, filter `client`, not offered without a client to choose nor one chosen; an
+identifier that holds a comma is not offered, the query being unable to name it), the author and the project among
 those the whole log names (`listAuditFacets`, which the mere consultation of the log reads: an
 auditor without `users.read` filters by author) — without an author to choose nor an author chosen,
 the author filter is not offered —, the actions in a menu, the nature of the object, the object
