@@ -310,6 +310,12 @@ CHECKED_BY_THE_ROUTE: dict[tuple[str, str, str], str] = {
     ("testExternalBackupLocation", "path", "location_name"): (
         "declared nothing, contract pattern='^[a-z0-9][a-z0-9_-]{0,62}$'"
     ),
+    # The client whose agreement is withdrawn, read as text: one the caller has given no agreement,
+    # empty or too long included, is not found, 404 as the contract says, which admits no 422 here
+    # (``revokeMyClientGrant``, US-5280/L1).
+    ("revokeMyClientGrant", "path", "client_id"): (
+        "declared nothing, contract min_length=1, max_length=255"
+    ),
     # The threshold of the workload, read as text and judged by the route with the horizon, every
     # fault of the view named at once (``NUMBER_INVALID``, ``getPortfolioWorkload``, US-2700).
     ("getPortfolioWorkload", "query", "under_load_threshold"): (
