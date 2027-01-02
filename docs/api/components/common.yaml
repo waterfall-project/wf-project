@@ -589,8 +589,8 @@ ErrorCode:
     # `params.conflicting_object_label` name that object, a task, an estimate line or a risk
     # (`undoLastChange`, `redoLastUndo`, WF-IHM-0110; E-07, US-0702/L1).
     - UNDO_CONFLICT
-    # Roles sent, or a modified role, that would take away from the last active account that
-    # carries them the permission to modify accounts or access roles (WF-ADM-0120); the
+    # Roles sent, or a modified role, that would take away from the last active account of a
+    # person that carries them the permission to modify accounts or access roles (WF-ADM-0120); the
     # deactivation of that account, which its command states in advance, is
     # `STATE_FORBIDS_OPERATION`.
     - LAST_ADMINISTRATOR

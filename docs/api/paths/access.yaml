@@ -9,8 +9,8 @@
       (WF-ADM-0050, WF-ADM-0060, WF-ADM-0030). A flat table: each column sorts in both
       directions, on the server (WF-IHM-0060). Each account carries its commands,
       available or not (`available_commands`, WF-IHM-0090): deactivating the last
-      administrator — the last active account that has already signed in and holds the four
-      administration permissions — is unavailable (WF-ADM-0120), which the list, being
+      administrator — the last active account of a person that has already signed in and holds
+      the four administration permissions — is unavailable (WF-ADM-0120), which the list, being
       paginated, would not let one infer; the setup link and the resending of the invitation of
       an account that holds a permission the caller does not hold are not listed (WF-ADM-0090).
 
@@ -385,8 +385,8 @@
       attributable (WF-ADM-0060). Deactivation revokes all its sessions
       (WF-SEC-0020) — a token from a sign-in that precedes it is refused with 401
       `SESSION_REVOKED`, even after reactivation (#835) — and is refused if it is the
-      last administrator: the last active account that has already signed in and holds the four
-      administration permissions, `users.read`, `users.write`, `access_roles.read` and
+      last administrator: the last active account of a person that has already signed in and holds
+      the four administration permissions, `users.read`, `users.write`, `access_roles.read` and
       `access_roles.write` (WF-ADM-0120; #5405). Reactivating an
       anonymised account is refused: anonymisation is irreversible (WF-ADM-0060).
     parameters:
@@ -412,9 +412,9 @@
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
-          Deactivating the last administrator — the last active account that has already
-          signed in and holds the four administration permissions; a second account that holds
-          them without ever having signed in does not count —, refused, nothing being written
+          Deactivating the last administrator — the last active account of a person that has
+          already signed in and holds the four administration permissions; a second account that
+          holds them without ever having signed in does not count —, refused, nothing being written
           (WF-ADM-0120):
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `last_administrator`, which the
           account's `deactivate` command says in advance (`available_commands`). Reactivating
@@ -522,9 +522,9 @@
       from a sign-in that precedes it is refused with 401 `SESSION_REVOKED`, even after a role
       is given back to them, and the person signs in again (#855). Removing one of the four
       administration permissions — `users.read`, `users.write`, `access_roles.read`,
-      `access_roles.write` — from the last administrator, the last active account that has
-      already signed in and holds them, is refused (WF-ADM-0120), with `LAST_ADMINISTRATOR`; giving
-      it more remains possible, and that account's `set_access_roles` command stays
+      `access_roles.write` — from the last administrator, the last active account of a person that
+      has already signed in and holds them, is refused (WF-ADM-0120), with `LAST_ADMINISTRATOR`;
+      giving it more remains possible, and that account's `set_access_roles` command stays
       available: the server judges the roles sent. Assigning or removing a role falls under
       role management (FBS-1.2, WF-ADM-0090): the operation requires, besides the permission to
       modify accounts (`users.write`), the permission to modify access roles
@@ -556,8 +556,8 @@
         description: >-
           Roles that would remove one of the four administration permissions — `users.read`,
           `users.write`, `access_roles.read`, `access_roles.write` — from the last administrator,
-          the last active account that has already signed in and holds them, refused, nothing
-          being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, like `LAST_PROJECT_MANAGER` —
+          the last active account of a person that has already signed in and holds them, refused,
+          nothing being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, like `LAST_PROJECT_MANAGER` —
           the refusal depends on the roles sent, which no command says in advance.
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
@@ -1311,8 +1311,8 @@
         description: >-
           A modification that would remove one of the four administration permissions —
           `users.read`, `users.write`, `access_roles.read`, `access_roles.write`, a permission to
-          consult included — from the last administrator, the last active account that has already
-          signed in and holds them, refused, nothing being written (WF-ADM-0120):
+          consult included — from the last administrator, the last active account of a person that
+          has already signed in and holds them, refused, nothing being written (WF-ADM-0120):
           `LAST_ADMINISTRATOR`, the refusal depending on the permissions sent.
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
@@ -1356,9 +1356,9 @@
         description: >-
           Role still held by an account, deactivated ones included, `ACCESS_ROLE_IN_USE`
           (WF-ADM-0090); nothing is deleted. The role that gives the last administrator — the
-          last active account that has already signed in and holds the four administration
-          permissions — its permissions is held, and is refused so, before any judgement of
-          the last administrator (WF-ADM-0120).
+          last active account of a person that has already signed in and holds the four
+          administration permissions — its permissions is held, and is refused so, before any
+          judgement of the last administrator (WF-ADM-0120).
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
