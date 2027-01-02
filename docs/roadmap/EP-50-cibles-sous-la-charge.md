@@ -148,8 +148,9 @@ Reçus d'EP-40 le 2026-12-31 (décision de l'auteur), à sa reprise après la re
   journal de la passerelle à l'appui (décisions de l'auteur du 2027-01-02).
 
 #7711, #7712 et #7713 sont à rejuger sous la charge avant toute correction. Les trois premiers
-n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures de la
-0.4.1, qui nomme l'issue de chaque objectif dépassé (US-5480 d'EP-40, US-5850 d'EP-47).
+n'ont pas encore d'issue : elles s'ouvrent avec le rapport de mesures intermédiaire d'EP-40
+(US-5480), qui nomme l'issue de chaque objectif dépassé ; le rapport de la 0.4.1, pris par
+US-5850 d'EP-47, les reprend (décision de l'auteur du 2027-01-02).
 
 Reçus le 2026-12-31 (décision de l'auteur, à la ventilation des constats sans EPIC désigné),
 reportés hors d'EP-40 — ils touchent le code que cet EPIC reprend, la mesure et la plateforme de
