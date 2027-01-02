@@ -20,13 +20,12 @@ import {
   type ProjectState,
   STATES_PARAMETER,
 } from "@/navigation/home";
-import type { PagedList } from "@/navigation/pages";
 
 /**
  * The list of the projects: its sort, its search, its filter by contributor, by state and by
  * period.
  */
-export const HOME_LIST: PagedList = pagedList(
+export const HOME_LIST = pagedList(
   CONTRACT_ADDRESS,
   CONTRIBUTOR_PARAMETER,
   STATES_PARAMETER,

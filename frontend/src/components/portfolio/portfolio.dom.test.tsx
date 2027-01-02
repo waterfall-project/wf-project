@@ -27,7 +27,6 @@ import { roomForCharts } from "@/test/chart-room";
 import { example, fakeClient } from "@/test/fixtures";
 
 import {
-  type Perimeter,
   PROJECTS_LIST,
   type ProjectState,
   readPerimeter,
@@ -154,7 +153,7 @@ function perimeterBar(
   view?: ViewParameters,
 ) {
   page.search = search;
-  const perimeter: Perimeter = readPerimeter(new URLSearchParams(search));
+  const perimeter = readPerimeter(new URLSearchParams(search));
   return inLanguage(
     <PerimeterBar
       perimeter={perimeter}

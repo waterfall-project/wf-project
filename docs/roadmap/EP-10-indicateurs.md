@@ -1519,6 +1519,13 @@ que quiconque ne l'ait dit.
 - écart : `WF-RAE-0030-A` — « Sur un projet qui n’est pas En cours, le Kanban ne propose aucun
   geste. » : ajouté par la spécification 1.0.7 (#3372) ; le contrat ferme déjà tout geste du Kanban
   hors En cours ;
+- écart : `WF-RAE-0030-A` — « Sur une révision marquée d'un projet qui était En cours à son
+  marquage, le Kanban présente les tâches dans l'état qu'elles avaient à ce marquage et ne propose
+  aucun geste ; une tâche démarrée depuis y figure non démarrée. » : ajouté par la spécification
+  1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RAE-0030-A` — « Sur un projet Terminé, le Kanban de sa dernière révision marquée se
+  lit de même. » : ajouté par la spécification 1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - propre à l'US : `getMilestoneTracking` est calculé pour le seul projet, sans `scope` ; un point
   par révision marquée après le passage En cours du projet — l'instant de la transition, lu par
   l'interface des projets, comparé à `marked_at` — qui porte la lignée, à sa date de marquage, la
@@ -1804,6 +1811,12 @@ prévoir la dépense des mois qui viennent, main-d'œuvre et débours totalisés
 - `WF-DEV-0100-A` — « Une ligne de provision n’y figure sous aucune nature. »
 - `WF-DEV-0100-A` — « Le total de chaque mois égale la somme des natures de ce mois, et celui de
   chaque nature la somme de ses catégories. »
+- écart : `WF-DEV-0100-A` — « Ouverte depuis une révision marquée, la projection présente sans autre
+  action le reste à engager de cette révision, à sa date de marquage. » : ajouté par la
+  spécification 1.0.17 (#7511) ; EP-46 le réalisera, à l'ajustement de son cadrage.
+- écart : `WF-DEV-0100-A` — « Sur un projet sans révision en cours, la base de la révision en cours
+  n'est pas proposée. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage.
 - propre à l'US : le contrat reçoit avant le code une opération nouvelle, `getProjectSpending`, sur
   le modèle de `getProjectWorkload` : les trois mêmes bases et leurs refus, la date de consommation
   ou, sur demande, de paiement, le filtre par sous-projet ; elle rend chaque nature de coût, ses

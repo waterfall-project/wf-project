@@ -345,7 +345,9 @@ describe("the commands of the timelines of a project", () => {
       const command = screen.getByRole("button", { name });
       expect(command).toHaveAttribute("aria-disabled", "true");
       expect(command).toHaveAccessibleDescription("Condition non remplie\u00a0: projet non clos.");
-      // The tooltip says it, which the focus opens.
+      // The tooltip says it, which the focus of the keyboard opens: after the click of the command
+      // before, a focus no key preceded opens none (radix-ui 1.10).
+      await userEvent.keyboard("{Shift}");
       command.focus();
       await screen.findByRole("tooltip");
       expect(document.querySelector("[data-slot=tooltip-content]")).toHaveTextContent(

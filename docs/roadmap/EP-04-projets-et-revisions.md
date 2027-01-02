@@ -1007,6 +1007,8 @@ devis se rejoignent à la maille du sous-projet (#1337).
 - écart : `WF-DAT-0080-A` — « Une tâche de fond terminée depuis plus que la rétention de son
   résultat n’est plus dans la base ; un compte rendu d’import et un plan de collage expirés non
   plus. » : ajouté par la spécification 1.0.7 (#3388) ; la purge est à EP-13 (#921) ;
+- écart : `WF-DAT-0080-A` — « Après le retrait du taux horaire propre d'une activité, sa ligne n'est
+  plus dans la base. » : ajouté par la spécification 1.0.17 (#6078) ; EP-43 l'a réalisé (US-4160) ;
 - propre à l'US : les trois conditions de `delete` et `project_not_terminal` sont dites d'avance
   par `Subproject.available_commands`, dans l'ordre du contrat, et un refus nomme la première qui
   manque ; la création et la modification suivent la commande `update` du projet (chefs de

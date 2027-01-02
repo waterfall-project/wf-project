@@ -242,7 +242,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
     requestSession(),
   ]);
   refuseWithoutSettings(session);
-  const grids = session?.display_preferences?.grids ?? undefined;
+  const grids = session?.display_preferences?.grids;
   const breakdownQuery = readGridQuery<never>(search, [], undefined, BREAKDOWN_ADDRESS);
   const breakdownKinds = readValues(search, BREAKDOWN_KIND_FILTER, BREAKDOWN_KINDS);
   const subprojectQuery = readGridQuery(

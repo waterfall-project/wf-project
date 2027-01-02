@@ -155,8 +155,7 @@ function lineageOfWitnessNode(nodeId: string): string {
   const witness: unknown = JSON.parse(
     readFileSync(join(import.meta.dirname, "../../fixtures/api/witness_tasks.json"), "utf-8"),
   );
-  const tasks: unknown =
-    isRecord(witness) && isRecord(witness.value) ? witness.value.tasks : undefined;
+  const tasks = isRecord(witness) && isRecord(witness.value) ? witness.value.tasks : undefined;
   const task: unknown = Array.isArray(tasks)
     ? (tasks as unknown[]).find(
         (one) => isRecord(one) && one.revision === WITNESS_REVISION && one.node_id === nodeId,

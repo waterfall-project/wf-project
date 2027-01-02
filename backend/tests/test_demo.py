@@ -27,6 +27,7 @@ from installed_reference import install
 from project_rows import empty_database
 from pydantic import ValidationError
 from realm import KEY
+from sqlalchemy import text
 from support import bearer
 
 from waterfall.core.access_roles.interface import (
@@ -133,9 +134,10 @@ def test_the_set_is_loaded_its_roles_and_its_accounts_read_back(
 
 @pytest.mark.requirement("WF-REF-0210-A")
 def test_each_activity_bears_its_own_rates_over_the_default_ones(
-    platform: Database, service_database_url: str, provider: Provider
+    platform: Database, owner: Engine, service_database_url: str, provider: Provider
 ) -> None:
     assert loaded(service_database_url)[0] == 0
+    known = utc_now().year
     declared = Witness(DEMO, Act(None, utc_now())).read(ACTIVITIES_FILE, DemoActivities)
     identifiers = [each.activity_id for each in declared.activities]
     with platform.transaction() as session:
@@ -147,9 +149,14 @@ def test_each_activity_bears_its_own_rates_over_the_default_ones(
             for rate in each.own_rates:
                 category = rate.cost_category_id
                 for year, amount in rate.amounts.items():
+                    if year > known:
+                        continue
                     own = resolved_rates(session, [category], year, activity_id=each.activity_id)
                     usual = resolved_rates(session, [category], year, activity_id=None)
                     assert own[category] == amount != usual[category]
+    # The rates of the years to come are not known: the files hold them, the platform does not.
+    with owner.connect() as connection:
+        assert connection.execute(text("SELECT max(year) FROM hourly_rate")).scalar_one() <= known
     assert provider.accounts
 
 

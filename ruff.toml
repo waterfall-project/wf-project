@@ -190,3 +190,7 @@ convention = "pep257"
     "INP001", # scripts, run from their own directory: not a package
     "S314",   # they parse the repository's own draw.io and Word files, never untrusted XML
 ]
+"tools/videos/**" = [
+    "T201",   # the scripts of the videos speak on the console
+    "INP001", # scripts, run by their path: not a package
+]

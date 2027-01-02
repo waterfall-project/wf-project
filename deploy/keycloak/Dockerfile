@@ -12,7 +12,7 @@
 # here and in extension/pom.xml together, and keycloak-config-cli with it.
 
 # The extension, compiled and tested here: no JVM is asked of the workstation. The JDK is 27, but
-# the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.3.
+# the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.4.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
 FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:d83a21e811015316979636601b39ad091a98b3dd544268e4ebb3521401daa6b4 AS extension
@@ -101,7 +101,7 @@ FROM ${WATERFALL_MIRROR}adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe082
 
 # Keycloak runs as its own unprivileged user, 1000, that of its image, said again at the end of the
 # stage: the image never runs as root, whatever its base sets.
-FROM ${WATERFALL_MIRROR}keycloak/keycloak:26.8.3-0@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222 AS production
+FROM ${WATERFALL_MIRROR}keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165 AS production
 COPY --from=extension /build/target/waterfall-keycloak-extension.jar /opt/keycloak/providers/
 COPY themes/ /opt/keycloak/themes/
 # Liquibase, which migrates the schema of Keycloak at its start, otherwise asks config.liquibase.com

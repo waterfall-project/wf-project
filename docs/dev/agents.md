@@ -115,8 +115,8 @@ l'accorde. Un test des outils (`tools/tests/test_permissions.py`) l'éprouve.
 - **Ce qu'elle n'interdit pas, et que les règles interdisent.** La permission ne garantit rien là
   contre : sur une branche qui a sa file, le livreur met en file et ne fusionne pas à la main,
   c'est une consigne d'`epic-deliverer` et des règles communes. De même `Bash(git push:*)` et
-  `Bash(cd:*)` sont larges : ce sont les règles des agents qui interdisent de pousser sur `main`
-  ou sur une branche `epic/*` et de forcer une poussée. Le garde (`guard.py`) ne vise que
+  `Bash(cd:*)` sont larges : ce sont les règles des agents qui interdisent de pousser sur `main`,
+  sur `develop` ou sur une branche `epic/*` et de forcer une poussée. Le garde (`guard.py`) ne vise que
   l'arrêt de processus (`kill`, `pkill`, `killall`, `kill-port`), `docker`, les fichiers `.lock` et
   `.git`, et `make merge-queue` : il ne voit ni `gh pr merge` ni `git push`, et la largeur de
   `gh api graphql` est l'une de ses limites connues (guide, « Outils du dépôt »).
@@ -151,7 +151,8 @@ un même test. Une instabilité ne se rejoue donc pas en silence.
   remise en file sans correction prévue. Le livreur la met en avant dans son relevé
   (« instabilité vue deux fois : #n »). Le pilote ouvre alors un **petit lot qui la corrige**,
   dans la branche de l'EPIC où vit le test : celle de l'EPIC qui l'a écrit ou modifié et qui
-  n'est pas encore fusionné dans `main`, et à défaut celle où elle a été vue. Ce lot passe
+  n'est pas encore livré — fusionné dans `main`, ou dans `develop` pour un EPIC de la version en
+  préparation —, et à défaut celle où elle a été vue. Ce lot passe
   **avant les autres lots prêts** : il prend le premier créneau libre. La correction traite la
   cause, une lecture lente, un rendu ou une attente mal bornée, et ne se contente pas d'élargir un
   délai sans la mesure qui le justifie (`frontend/e2e/bounds.ts`). Le lot qui la corrige retire
@@ -172,7 +173,11 @@ un même test. Une instabilité ne se rejoue donc pas en silence.
 ## Comment le travail se fait
 
 - **Un lot, une issue, une branche `lot/<identifiant>`, une pull request** vers la branche
-  de son EPIC, `epic/EP-nn` — jamais vers `main`.
+  de son EPIC, `epic/EP-nn` — jamais vers `main` ni vers `develop`.
+- **La branche d'un EPIC a une base : `main`, ou `develop`** quand les « Préalables » de l'EPIC le
+  disent — c'est un EPIC de la version en préparation (README de la roadmap, « Branches »). Elle
+  s'en tire, la reprend et s'y fusionne à la livraison ; un agent lit la base dans le fichier de
+  l'EPIC, il ne la suppose pas.
 - **Chaque test cite l'exigence qu'il couvre** (WF-QUA-0010), ou l'US dont il porte un critère
   propre, `[US-nnnn]` ; un test qui peut se sauter se déclare non exécuté : la forme est dans le
   guide, « Un test qui cite son exigence ».
@@ -277,9 +282,10 @@ Un agent rend la main plutôt que de trancher à la place d'une personne :
 
 Et quelles que soient les circonstances :
 
-- **aucun agent ne fusionne dans `main`**, ni ne pousse sur `main` ou sur une branche
-  `epic/*` — sauf `epic-deliverer`, pour créer la branche de son EPIC au premier lot ; la
-  fusion d'une branche d'EPIC dans `main` est faite par une personne ;
+- **aucun agent ne fusionne dans `main` ni dans `develop`**, ni ne pousse sur `main`, sur
+  `develop` ou sur une branche `epic/*` — sauf `epic-deliverer`, pour créer la branche de son
+  EPIC au premier lot ; la fusion d'une branche d'EPIC dans sa base, `main` ou `develop`, est
+  faite par une personne, comme celle de `develop` dans `main` au marquage d'une version ;
 - **seul `epic-deliverer` fusionne**, dans la branche d'un EPIC, la pull request d'un lot dont
   la revue locale et la chaîne sont au vert ;
 - aucun agent ne modifie la spécification (`docs/spec`), ni les jeux de règles des outils

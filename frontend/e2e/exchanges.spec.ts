@@ -10,7 +10,6 @@ import {
   type Locator,
   type Page,
   type Request,
-  type Route,
 } from "@playwright/test";
 
 import { firstWords } from "../src/i18n/report-titles";
@@ -135,7 +134,7 @@ test("imports a file in two steps: the report lists the lines rejected with thei
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/projects/**", async (route: Route) => {
+  await page.route("**/projects/**", async (route) => {
     if (route.request().postData()?.includes(APPLICATION) === true) {
       await released;
     }
@@ -700,7 +699,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
     request.headers()["next-action"] === undefined
       ? undefined
       : /^\["([0-9a-f-]{36})"\]$/.exec(request.postData() ?? "")?.[1];
-  await page.route("**/*", async (route: Route) => {
+  await page.route("**/*", async (route) => {
     const task = readTask(route.request());
     if (task !== undefined && task !== analysis && task !== exported) {
       sent();

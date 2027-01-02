@@ -52,7 +52,7 @@ export async function GET(
     await outcome.data?.cancel();
     return sentBack(downloadRefusedHref(from, backupId, BAD_GATEWAY));
   }
-  return handedOn(outcome.data ?? null, { ...file, type });
+  return handedOn(outcome.data, { ...file, type });
 }
 
 /**

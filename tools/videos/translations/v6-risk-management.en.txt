@@ -1,0 +1,31 @@
+The tactical communication station is in progress. Its “Gestion des risques” (risk management) page holds the register: 19 risks, identified, occurred or dismissed.
+Let's filter on identified risks: four remain.
+Each has a probability, a severity and a provision. Severity is what the risk would cost the project if it occurred. The provision is that severity, weighted by the probability. Neither is typed in: they are calculated.
+For scrapped boards in series production: 56,189 euros, at 25 percent, that is 14,047 euros of provision.
+The provisions of identified risks total just under 71,000 euros. They weigh on the project's remaining-to-commit, without ever entering its baseline budget.
+The baseline, for its part, holds a risk reserve: 492,000 euros. Coverage sets against it the remaining provisions, and the cost of risks that have already occurred: about 182,600 euros.
+The difference is the coverage gap: about 238,400 euros of reserve that risks have not used up.
+A new risk appears in production: a crimping defect on the batch 4 harnesses.
+“Identifier un risque” (identify a risk) asks for its label, its description, its mitigation actions…
+… and its probability: 30 percent. Its provision will sit on a task of the project, the wiring of the batch 4 boards.
+A first cost line prices it straight away: 12,000 euros of cables and connectors.
+The risk is identified, and its estimate opens. It is prepared apart from the project, like an amendment: the banner says the screen is reading a risk estimate.
+“Écarts seulement” (differences only) keeps only what the risk changes in the project: our 12,000-euro line, under the batch 4 wiring.
+Let's re-estimate this risk: reworking the harnesses will also require labour. Under the same task, we insert a line of wiring fitter…
+… for 120 hours.
+Back to the register. The risk's severity has risen to just over 18,915 euros, and its provision, at 30 percent, to nearly 5,675 euros.
+This risk was born after the baseline: it has no share in the reserve. Its provision is added to the remaining provisions, and the coverage gap decreases by the same amount.
+Meanwhile, the project moves on. In the remaining-to-commit, the integration of the batch 3 cabinets is re-estimated: 70 hours instead of 50.
+The “Gestion des révisions” (revision management) page lists risk estimates along with amendments. Ours is to be updated: the project's main structure has changed since its last update.
+“Mettre à jour le chiffrage du risque” (update the risk estimate) takes over the main structure, and presents a report: the project's re-estimation enters the estimate, and nothing we entered there is changed.
+Severity and provision are recalculated on today's project. Here, they do not change. Let's confirm: the estimate is up to date.
+As with an amendment, a value changed on both sides would keep that of the estimate, and would be reported. And marking a revision waits for the estimate of every identified risk to be updated.
+Another risk has just occurred: the series production rate is not being met. Its detail recalls its description, its mitigation actions and the history of its reviews.
+“Déclarer survenu” (declare occurred) starts by taking over the main structure: the risk estimate is updated on today's project, without asking anything when there is nothing to report.
+Then comes the occurrence report. One task, one link and one estimate line will join the project; the provision line will be removed from it: nearly 19,675 euros less provision.
+The declaration is final. Let's confirm.
+The occurrence is complete: the risk estimate is merged into the project. The risk has occurred, and its cost at occurrence is frozen: 98,374 euros.
+Coverage reflects it. This risk's provision leaves the remaining provisions, its cost joins that of occurred risks, and the coverage gap falls to 154,000 euros. The reserve has not moved.
+In the remaining-to-commit, the task that came from the risk, “Renfort de montage sur la série” (assembly reinforcement on the series), is now a task of the project.
+Its budgeted amount is zero: the baseline budget does not know it, and its cost reads as an overrun. The occurrence marks no revision, and does not move the baseline.
+Identify, estimate, re-estimate, update, then declare occurred: in Waterfall, each risk weighs on the project to the extent of its provision, and coverage says whether the reserve is enough.

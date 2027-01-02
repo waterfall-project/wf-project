@@ -1,0 +1,34 @@
+Before the first estimate, an organisation describes in Waterfall what all its projects share. This is the “Paramètres applicatifs” (application settings) group in the sidebar: five pages, for costs, resources, risks, indicators and actual costs.
+Isabelle Fontaine is a manager: this role gives her the create and edit commands. A project manager opens the same pages, read-only.
+First page: costs. A cost type carries a kind, which sets how an estimate line is priced: hours and an hourly rate for labour, a quantity and a unit cost for the rest.
+Each cost type is detailed into categories, with their accounting code. These are what a purchase or subcontracting line carries; the labour ones carry the hourly rates.
+Nothing is deleted from this reference data. An item is deactivated: it is no longer offered for entry, and remains readable in the projects that use it.
+Hourly rates form a grid: one row per labour category, one column per year, added by hand when the year's rates are known.
+A business line can depart from the default rate. Let's choose “Défense et Aéronautique”, the business line of the tactical communication station: its own rates are in bold.
+Let's correct the 2027 rate of the project manager for this business line: 140 euros, instead of 138.50. A click on the cell, the value, Enter: the rate is saved.
+What becomes of this rate in a project? Here is the station, with its project manager, Mathieu Lacroix. He has just marked the January review and opened the next revision: the first of 2027.
+Its remaining-to-commit: 446,725 euros. A revision keeps the rates that priced it: our correction changes nothing there by itself.
+But the revisions page offers a command: “Appliquer la mise à jour des taux” (apply the rate update).
+Waterfall sets, category by category, the previous rate, projected by the project's inflation, against the 2027 rate of the reference data. For the project manager: 140 euros, the value entered a moment ago.
+It is a proposal, never imposed: each category can be accepted or not. We accept them all, and confirm.
+The labour lines are re-priced at the 2027 rates: the remaining-to-commit rises to 449,423 euros. Marked revisions, for their part, keep the rates of their marking.
+Second page, back with the manager: resources. The organisation tree mirrors the organisation chart. It classifies roles, and the workload plan is grouped by its units.
+A resource role describes a position, not a person: it is what a labour line of an estimate carries. It takes its place from its unit, its hourly rate from its cost category, its working days from its calendar.
+A calendar is seven numbers of hours, from Monday to Sunday, with no public holidays. Duration units, for their part, convert into hours the days, weeks and months entered in the schedule.
+A role's headcount gives its capacity: the headcount, times the calendar's weekly hours, times 52, divided by 12. The project quality engineer: four people at 35 hours, that is 607 hours per month.
+Let's bring the headcount down to two. The capacity is recalculated on saving: 303 hours.
+This capacity is the one the workload plan sets against the projects' workload. Let's open the portfolio's aggregated workload plan.
+The role shows 303 hours of monthly capacity there. Its 102 hours in January make a load rate of 34 percent: it was 17 percent with four people.
+Third page: risks. Three probability bounds and three severity bounds, the latter as a percentage of the project's baseline budget, divide the matrix into 16 cells.
+Each cell is given its zone: nominal, watch or alert. The matrix applies to all projects: it is the company's risk policy.
+Fourth page: indicators. A cost or schedule index is nominal from the watch threshold, 0.9, and in alert below the alert threshold, 0.8.
+The maximum interval between two reviews, eight weeks, feeds the late-review signal of steering health.
+Let's tighten the watch threshold of the cost index: 0.96.
+Fifth page: actual costs. The extract from the management software names its columns in its own way: the mapping gives the heading of each of the five columns the import reads.
+As long as a required column has no heading, the actual-cost import is refused. The other columns of the extract are kept, for information, only if they are declared here.
+Let's find these settings again in the station, which the manager opens read-only.
+Its risk matrix is gridded by the bounds of the reference data: 15, 25 and 35 percent for probability; 1, 3 and 5 percent for severity.
+And its indicators: the cost index has not moved, 0.95, but it leaves the nominal zone for the watch zone.
+Thresholds and bounds are not kept by revisions: even a marked revision is read with their current values. The value of its index does not change, its zone can.
+The rest is set project by project, in “Paramètres de projets” (project settings): the business line, the inflation rate, the win probability, the work breakdown, the sub-projects and the contributors.
+Costs, resources, risks, indicators, actual costs: this shared reference data feeds everything this series has covered, from the first estimate to the portfolio. And its corrections change no amount of a marked revision.

@@ -308,6 +308,7 @@ def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_the_lot_
     awaited = {
         "attend EP-46 (US-5240)": "US-5240",
         "attend EP-46 (US-5250)": "US-5250",
+        "attend EP-46 (#7512)": "#7512",
     }
     for each in examples.PENDING:
         assert each.lot == awaited[each.reason], each.key
@@ -326,5 +327,6 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # US-4730/L3 gave their test, the update, the merge and the occurrence: 24; less the twelve
     # US-4730/L4 gave theirs, from the rates of an activity to the severity of a risk: 12; less the
     # seven EP-45 delivered, which US-4730c gave theirs: 5; less the hours a total counts, delivered
-    # by EP-48 (US-5350): 4.
-    assert len(examples.FROZEN_PENDING) <= 4
+    # by EP-48 (US-5350): 4; plus the two parts of the reference budget the specification 1.0.17
+    # brought (#7512), which EP-46 delivers: 6.
+    assert len(examples.FROZEN_PENDING) <= 6

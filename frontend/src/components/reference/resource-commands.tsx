@@ -96,7 +96,7 @@ function keptParent(
   const row = rows.find((each) => each.org_node_id === id);
   return row === undefined
     ? { id, label, above: null }
-    : { id, code: row.code, label: row.label, level: row.level, above: row.parent_id ?? null };
+    : { id, code: row.code, label: row.label, level: row.level, above: row.parent_id };
 }
 
 /**

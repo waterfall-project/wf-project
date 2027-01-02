@@ -272,6 +272,9 @@ test("slides the detail of a risk over the page, goes through the risks from its
   await page.mouse.move(0, 0);
   const reached = new URL(page.url()).searchParams.get("risk") ?? "";
   const previous = open.getByRole("link", { name: "Risque précédent" });
+  // A key first: after the click of the step, a focus no key preceded opens no tooltip
+  // (radix-ui 1.10).
+  await page.keyboard.press("Shift");
   await previous.focus();
   // The tooltip of that step, by its name: the label of the risk the step leads to, which the
   // register lists. Another tooltip left open on the page would not be this one.

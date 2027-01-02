@@ -17,7 +17,6 @@ import { type Period, type PeriodNames, readPeriod } from "@/components/grid/per
 import { ORIGIN_RISK_PARAMETER } from "@/components/grid/origin-filter";
 import { CONTRACT_ADDRESS, pagedList } from "@/components/grid/query";
 import type { SearchParameters } from "@/navigation/context";
-import type { PagedList } from "@/navigation/pages";
 
 /**
  * The day, `YYYY-MM-DD`, of an instant in universal time — the zone in which the front reads and
@@ -69,7 +68,7 @@ export const REVIEW_PERIOD: PeriodNames = { from: "last_review_on_from", to: "la
  * The list of the risks: its search, its sort, its page and the size of its pages, and the filters
  * it reads (`readingOf` tells two addresses that read it alike).
  */
-export const RISKS_LIST: PagedList = pagedList(
+export const RISKS_LIST = pagedList(
   CONTRACT_ADDRESS,
   STATES,
   ZONES,

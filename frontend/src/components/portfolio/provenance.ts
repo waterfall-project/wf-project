@@ -27,8 +27,8 @@ export function useScopeSentence(): (scope: PortfolioScope) => string {
     const date = (value: string) => formatPlanningDate(value, locale);
     const states = format.list(scope.states.map((state) => enums(state)));
     const asOf = date(scope.as_of);
-    const from = scope.from ?? null;
-    const to = scope.to ?? null;
+    const from = scope.from;
+    const to = scope.to;
     const count = scope.project_count;
     if (from !== null && to !== null) {
       return t("period", { states, count, asOf, from: date(from), to: date(to) });
