@@ -58,7 +58,8 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - deux dettes de l'API des révisions, décidées le 2026-11-17 et jamais faites (#3768, #3776) ;
 - le parcours au volume du marquage d'une révision de dix mille objets (#4446) ;
 - les finitions des outils de mesure (#3402, #3413, #3640, #3906, #5626) ;
-- le rapport de mesures de la version, rejoué sur le jeu de référence et au profil standard ;
+- la mesure de la version, rejouée sur le jeu de référence et au profil standard : un rapport
+  intermédiaire, qui vérifie l'efficacité de l'EPIC ; celui de la 0.4.1 est pris par EP-47 ;
 - deux causes que la remesure d'US-5380 isole, chacune d'un gain mesuré et d'un seul lot à elles
   deux : la compilation JIT, coupée dans les sessions du service, et le plan des totaux d'un
   avenant, que chaque page relit (US-5860, reprise du 2026-12-31).
@@ -337,7 +338,7 @@ chaque geste reste sous le double de sa cible.
 - `make measure-version`, sur le jeu de référence restauré et sous cinquante utilisateurs, poste
   seul : aucune étape non atteinte, aucune requête annulée à son délai d'instruction, aucun 503
   hors d'un marquage en cours, et la charge dans sa tolérance.
-- Le rapport de la version cite chaque opération du tableau 15 ; chaque objectif encore dépassé y
+- Le rapport de mesures de l'EPIC, intermédiaire (`docs/measures/diagnostics/`), cite chaque opération du tableau 15 ; chaque objectif encore dépassé y
   est chiffré, documenté par sa note, et porte une issue.
 - La vue de portefeuille y est mesurée sur trois cents projets au moins, à froid et à chaud.
 - `make check-measures`, `make roadmap` et `make check` passent sur `epic/EP-40`.
@@ -923,7 +924,7 @@ modifie le contrat.
 | Le réglage de PostgreSQL de la plateforme de mesure écrit dans son Compose | mesurer aux 128 Mo par défaut : on mesurerait le réglage, pas le service |
 | Une seule montée de version du contrat pour US-5440 et US-5450 | une par US : deux reprises du client engendré et du faux back |
 | Cibles de fluidité propres à l'EPIC : libellé 250 ms, durée 600 ms, geste de structure 700 ms, ouverture d'une grille 1 s, à la médiane, front construit, un utilisateur, sur un projet de la taille de DA.2511 ; au profil standard, le 95ᵉ centile sous le double (recommandation retenue par délégation de l'auteur, 2026-12-27) | en faire des exigences, ou changer le tableau 15 et WF-QUA-0060 : la spécification mène, et son objectif d'une seconde vaut pour mille tâches sous cinquante utilisateurs ; aucune cible : la fluidité n'aurait pas de critère de fin |
-| Tout reste dans EP-40, en quatre temps (auteur, 2026-12-27) | un EPIC à part pour le troisième temps — portefeuille, marquage, écritures longues, grille comparée, opérations lourdes — : écarté par l'auteur ; EP-40 est le dernier EPIC avant la v0.4.1, dont le rapport de mesures est celui d'US-5480 |
+| Tout reste dans EP-40, en quatre temps (auteur, 2026-12-27) | un EPIC à part pour le troisième temps — portefeuille, marquage, écritures longues, grille comparée, opérations lourdes — : écarté par l'auteur ; EP-40 est le dernier EPIC avant la v0.4.1, dont US-5480 prend la mesure ; depuis le 2027-01-02, son rapport est intermédiaire et celui de la 0.4.1 est pris par US-5850 d'EP-47 |
 | Un geste de structure relit les seuls nœuds, sans modification du contrat (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la réponse de l'écriture qui porte ce que le geste a changé : une modification du contrat figé, cadrée seulement si la mesure montre la cible non tenue, à la reprise qui suit US-5380 |
 | Une colonne `revision_id` sur `task` et `estimate_line`, donc une migration de schéma et un remplissage (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | garder la jointure à `node` et ne grouper que l'écriture : à 301 jeux de partitions, c'est la garde, non l'écriture, qui fait passer un `UPDATE` de 0,2 à 2,7 ms |
 | Une opération lourde est corrigée au-delà de cinq secondes sur le projet des cibles, ou, sur le témoin, de l'objectif du marquage au tableau 15, une minute ; sinon fermée avec le chiffre ; la correction de la fusion cadrée après sa ventilation (US-5780 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | corriger d'office la fusion, l'ouverture, le marquage et la survenance : trois d'entre eux font 1,8 à 2,8 s, et aucun n'a d'objectif au tableau 15 ; cadrer la correction de la fusion avant de savoir d'où viennent ses dix copies |
@@ -2485,7 +2486,7 @@ et le guide le dit (#3402, point 2, seconde option ; #7666). EP-36 touche `grids
 - **issue** : #7608
 
 **En tant qu'**exploitant, **je veux** le rapport de mesures de la version pris sur le service
-corrigé, **afin de** publier une version dont aucune opération n'est hors d'atteinte.
+corrigé, **afin de** savoir, avant la version, qu'aucune opération n'est hors d'atteinte.
 
 **Critères d'acceptation.**
 
@@ -2507,6 +2508,12 @@ corrigé, **afin de** publier une version dont aucune opération n'est hors d'at
   centile et sa valeur de départ (US-5720) ; une cible dépassée y est chiffrée, documentée par sa
   note, et la note nomme son issue.
 - propre à l'US : `make check-measures` passe.
+- propre à l'US (décision de l'auteur du 2027-01-02) : le rapport est intermédiaire — il vérifie
+  l'efficacité d'EP-40 et n'est pas celui de la 0.4.1. Il s'écrit sous
+  `docs/measures/diagnostics/` (`final-version.json`, sa note `final.md`), la version ne change
+  pas, et « la version précédente » y est la 0.4.0. Le rapport de la 0.4.1,
+  `docs/measures/0.4.1.json`, est pris par US-5850 (EP-47) sur la version publiée ; il vérifie
+  qu'EP-47 n'introduit pas de régression par rapport à celui-ci.
 
 **Notes de réalisation.** Dernière US : elle attend toutes les autres, et celles que la reprise
 du cadrage aura ajoutées après US-5380 — US-5860, seule ajoutée le 2026-12-31. Les causes que la
