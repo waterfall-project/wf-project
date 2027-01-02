@@ -212,18 +212,6 @@ réunis ; lus dans le code, aucun joué :
   ouvert à tout pod, clients du contrat compris ; Compose les en sépare. À trancher au cadrage :
   nommer les appelants, ou dire dans la page d'exploitation ce que le port expose.
 
-Reçus le 2027-01-02 (décision de l'auteur), de la revue de code du back de `v0.3.0` à `v0.4.0` ;
-lus dans le code, aucun reproduit, tous déjà dans la 0.4.0. Un grave et deux majeurs, que l'auteur
-place ici plutôt qu'à EP-57 ; il redécoupera l'EPIC s'il le faut :
-
-- #7983 — **grave** : une restauration reprend ce qu'une restauration abandonnée avait mis de côté,
-  même si la plateforme a repris son service depuis ; le journal d'audit et les sauvegardes faits
-  entre-temps sont perdus. La procédure du README est corrigée dès la 0.4.1 (US-5850) ;
-- #7984 — **majeur** : annuler l'écriture d'une ligne de devis dont le sous-projet a été supprimé
-  répond 500 au lieu du 409 du contrat, et bloque les annulations plus anciennes ;
-- #7985 — **majeur** : le premier test de restauration n'est jamais dit manqué avec la rotation
-  livrée, l'échéance partant de la plus ancienne sauvegarde encore listée.
-
 ## Conception
 
 À établir au cadrage.
