@@ -1665,7 +1665,7 @@ et de `keeping` (BCH-12), secondaires et non mesurés.
 
 ## US-5410 — Le marquage ne tient plus les verrous des tâches au-delà du délai de verrou de l'API
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6753 ; le critère 3 d'US-5080 (EP-39) sur le jeu de référence
 - **opérations** : `markRevision`, `getBackgroundTask`, `updateTaskFacet`
 - **issue** : #7593
