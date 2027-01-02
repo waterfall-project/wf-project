@@ -264,11 +264,11 @@ class ConsentingBrowser(FrontBrowser):
     def answer(self, page: httpx2.Response, choice: str) -> httpx2.Response:
         """Answer the page of the consent, ``accept`` or ``cancel``; give what comes next."""
         action = re.search(r'<form[^>]*\baction="([^"]*)"', page.text)
-        code = re.search(r'name="code" value="([^"]*)"', page.text)
+        session = re.search(r'name="session_code" value="([^"]*)"', page.text)
         assert action is not None, page.text
-        assert code is not None, page.text
+        assert session is not None, page.text
         address = urljoin(realm_address(), html.unescape(action.group(1)))
-        fields = {"code": html.unescape(code.group(1)), choice: "yes"}
+        fields = {"session_code": html.unescape(session.group(1)), choice: "yes"}
         return self.followed(self._send("POST", address, fields))
 
     def consented(self, client_id: str, **parameters: str) -> dict[str, Any]:
